@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -82,7 +83,7 @@ namespace Roda.ActionCentre
 
             if (filesOnly && _phoneView == PhoneRoomRules.BackupView && stage != PhoneRoomStage.Ready)
             {
-                HeadLines(_phone.Backup.MtpPhoneName ?? "Your phone", Text("Files only (no setup)"));
+                HeadLines(_phone.Backup.MtpPhoneName ?? Text("Your phone"), Text("Files only (no setup)"));
                 DrawBackup(stage);
                 PhoneFootLines.Children.Add(FootLine("Back", null, () => { _phoneView = PhoneRoomRules.Screen; RebuildPhone(); }));
             }
@@ -109,9 +110,11 @@ namespace Roda.ActionCentre
             Dispatcher.BeginInvoke(new Action(PlaceDocked), DispatcherPriority.Loaded);   // once the spot has its size
         }
 
+        /// <param name="text">The phone's name, or Roda's words from Text().</param>
         private TextBlock PhoneTitle(string text)
         {
-            var t = Plain(text, 16);
+            var t = Plain(text, RodaFonts.LargeSize);
+            AutoTranslate.SetKeep(t, true);
             t.FontWeight = FontWeights.SemiBold;
             return t;
         }
@@ -119,13 +122,13 @@ namespace Roda.ActionCentre
         private void HeadLines(string title, string status)
         {
             PhoneHead.Children.Add(PhoneTitle(title));
-            if (!string.IsNullOrEmpty(status)) { var s = Muted(status, 12); s.Margin = new Thickness(0, 2, 0, 0); PhoneHead.Children.Add(s); }
+            if (!string.IsNullOrEmpty(status)) { var s = Muted(status, RodaFonts.NoteSize); s.Margin = new Thickness(0, 2, 0, 0); PhoneHead.Children.Add(s); }
         }
 
         /// <summary>A plain paragraph in the room's body.</summary>
         private void Para(string text, bool muted = false)
         {
-            TextBlock t = muted ? Muted(text, 12) : Plain(text, 13);
+            TextBlock t = muted ? Muted(text, RodaFonts.NoteSize) : Plain(text, RodaFonts.MediumSize);
             t.Margin = new Thickness(2, 0, 2, 10);
             PhoneBody.Children.Add(t);
         }
@@ -133,7 +136,7 @@ namespace Roda.ActionCentre
         /// <summary>The room's main button, in the theme's accent, as the Programs menu's chosen view.</summary>
         private Button MainButton(string text, Action action)
         {
-            var label = new TextBlock { Text = text, FontSize = 13, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = RodaFonts.MediumSize, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, "MenuBackgroundGradient");
             var box = new DecoBorder { CornerRadius = new CornerRadius(4), Padding = new Thickness(14, 7, 14, 7), Child = label };
             box.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
@@ -152,7 +155,7 @@ namespace Roda.ActionCentre
 
         private void DrawNoTools()
         {
-            HeadLines("Your phone in Roda", null);
+            HeadLines(Text("Your phone in Roda"), null);
             Para("See your phone here and use its apps with the mouse and keyboard, with its sound on the PC.");
             Para("Roda needs one more part for this: scrcpy, a free program. Nothing is downloaded until you say yes on the next page.", muted: true);
             PhoneBody.Children.Add(MainButton("Get the part...", () => _phone.GetTools()));
@@ -161,7 +164,7 @@ namespace Roda.ActionCentre
 
         private void DrawNoPhone()
         {
-            HeadLines("Your phone in Roda", null);
+            HeadLines(Text("Your phone in Roda"), null);
             Para("See your phone here and use its apps with the mouse and keyboard, with its sound on the PC.");
             if (!string.IsNullOrEmpty(_phone.Status)) Para(_phone.Status, muted: true);
             PhoneBody.Children.Add(MainButton("Add your phone...", () => _phone.StartPairing()));
@@ -176,7 +179,7 @@ namespace Roda.ActionCentre
             if (b == null || !b.FilesOnlyMode) return;
             var stack = new StackPanel();
             string phoneLabel = b.MtpPhoneName ?? Text("your phone");
-            var title = Plain(string.Format(Text("Copy files from {0} (no setup)"), phoneLabel), 12.5);
+            var title = Plain(string.Format(Text("Copy files from {0} (no setup)"), phoneLabel), RodaFonts.MediumSize);
             title.FontWeight = FontWeights.SemiBold;
             stack.Children.Add(title);
             stack.Children.Add(SmallMuted("Photos, videos, downloads and documents only. Contacts and messages need USB debugging."));
@@ -200,13 +203,13 @@ namespace Roda.ActionCentre
             var row = new Grid { Margin = new Thickness(2, 0, 2, 10) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(22) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var number = Styled(new TextBlock { Text = n.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = 15, FontWeight = FontWeights.SemiBold }, "RodaBarAmber");
+            var number = Styled(new TextBlock { Text = n.ToString(System.Globalization.CultureInfo.CurrentCulture), FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold }, "RodaBarAmber");
             row.Children.Add(number);
             var stack = new StackPanel();
-            var head = Plain(text, 13);
+            var head = Plain(text, RodaFonts.MediumSize);
             head.FontWeight = FontWeights.SemiBold;
             stack.Children.Add(head);
-            stack.Children.Add(Muted(detail, 12));
+            stack.Children.Add(Muted(detail, RodaFonts.NoteSize));
             Grid.SetColumn(stack, 1);
             row.Children.Add(stack);
             PhoneBody.Children.Add(row);
@@ -214,8 +217,8 @@ namespace Roda.ActionCentre
 
         private void DrawPairing()
         {
-            HeadLines("Add your phone", null);
-            // 12 Dec 2026 (Erlend: "We need more text ... how to enable developer mode, where the wireless developer
+            HeadLines(Text("Add your phone"), null);
+            // 12 Dec 2026 (the owner: "We need more text ... how to enable developer mode, where the wireless developer
             // mode is located"): each step says where the setting is, and the same Wi-Fi is a step of its own, as it
             // is what a first try stumbles on
             Step(1, "Turn on Developer options", "On the phone, open Settings, then About phone, and tap Build number seven times. On a Samsung, Build number is under Software information. The phone asks for your PIN and then says you are a developer.");
@@ -231,7 +234,7 @@ namespace Roda.ActionCentre
                 PhoneBody.Children.Add(picture);
                 PhoneBody.Children.Add(new Roda.Common.CreditLine { Credit = "QRCoder", HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
             }
-            var wait = Muted("Waiting for your phone...", 12);
+            var wait = Muted("Waiting for your phone...", RodaFonts.NoteSize);
             wait.HorizontalAlignment = HorizontalAlignment.Center;
             wait.Margin = new Thickness(0, 0, 0, 10);
             PhoneBody.Children.Add(wait);
@@ -267,7 +270,7 @@ namespace Roda.ActionCentre
 
         private void DrawUnauthorized()
         {
-            HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
+            HeadLines(_phone.PhoneName ?? Text("Your phone"), _phone.Status);
             Para("Allow USB debugging on the phone");
             Para("A question is waiting on the phone's screen. Tick Always allow from this computer, then tap Allow.", muted: true);
             DrawFilesOnlyOffer();
@@ -278,7 +281,7 @@ namespace Roda.ActionCentre
             if (stage == PhoneRoomStage.Ready) PhoneHead.Children.Add(NameAndSwitch());
             else
             {
-                HeadLines(_phone.PhoneName ?? "Your phone", _phone.Status);
+                HeadLines(_phone.PhoneName ?? Text("Your phone"), _phone.Status);
                 PhoneSwitch.Children.Add(SwitchBox());
             }
             if (_phoneView == PhoneRoomRules.Screen)
@@ -304,7 +307,7 @@ namespace Roda.ActionCentre
             foreach (string view in new[] { PhoneRoomRules.Screen, PhoneRoomRules.AppsView, PhoneRoomRules.BackupView })
             {
                 bool on = view == _phoneView;
-                var text = new TextBlock { Text = view, FontSize = 13 };
+                var text = new TextBlock { Text = view, FontSize = RodaFonts.MediumSize };
                 text.SetResourceReference(TextBlock.ForegroundProperty, on ? "MenuBackgroundGradient" : "RodaBarText");
                 var box = new DecoBorder { CornerRadius = new CornerRadius(4), Padding = new Thickness(11, 3, 11, 3), Child = text };
                 if (on) box.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
@@ -345,11 +348,12 @@ namespace Roda.ActionCentre
             }
 
             var inner = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-            var name = Plain(_phone.PhoneName ?? "", 14);
+            var name = Plain(_phone.PhoneName ?? "", RodaFonts.LargeSize);
+            AutoTranslate.SetKeep(name, true);
             name.FontWeight = FontWeights.SemiBold;
             name.TextAlignment = TextAlignment.Center;
             inner.Children.Add(name);
-            var hint = Muted(stage == PhoneRoomStage.Away ? "Away" : "Show the screen", 12);
+            var hint = Muted(stage == PhoneRoomStage.Away ? "Away" : "Show the screen", RodaFonts.NoteSize);
             hint.TextAlignment = TextAlignment.Center;
             hint.Margin = new Thickness(0, 4, 0, 0);
             inner.Children.Add(hint);
@@ -361,6 +365,7 @@ namespace Roda.ActionCentre
             var picture = new Button { Style = (Style)FindResource("LineButton"), Content = body, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Center,
                                        HorizontalContentAlignment = HorizontalAlignment.Center, IsEnabled = stage == PhoneRoomStage.Ready,
                                        Margin = new Thickness(0, 0, 0, 6) };
+            Roda.Common.Localization.AccessibleNames.Say(picture, _phone.PhoneName, hint);
             picture.Click += (s, e) => PhoneDo("screen", () => _phone.ShowScreen());
             picture.MouseRightButtonUp += (s, e) =>
             {
@@ -371,7 +376,7 @@ namespace Roda.ActionCentre
             PhoneBody.Children.Add(ScreenControls(stage));
         }
 
-        // 14 Dec 2026 (Erlend: "just add the text as two extra icons to the right of the screen control ... text box on
+        // 14 Dec 2026 (the owner: "just add the text as two extra icons to the right of the screen control ... text box on
         // hover"): the Screen view's actions sit as icons after Android's three buttons, their words in the tooltip, so
         // the foot takes no height from the docked screen
         private FrameworkElement ScreenControls(PhoneRoomStage stage)
@@ -399,13 +404,13 @@ namespace Roda.ActionCentre
             return glyph;
         }
 
-        // 14 Dec 2026 (Erlend: "'connected by wifi' is something that should be an icon description"): the phone's
+        // 14 Dec 2026 (the owner: "'connected by wifi' is something that should be an icon description"): the phone's
         // name with a Wi-Fi or USB icon after it, the status line in its tooltip. 18 Dec 2026 (option A on the decision
         // page "Roda: the docked phone screen"): the Screen · Apps switch shares the line, which gives the docked screen
         // a row of height; a long name is cut with an ellipsis, the icon going with it
         private FrameworkElement NameAndSwitch()
         {
-            TextBlock title = PhoneTitle(_phone.PhoneName ?? "Your phone");
+            TextBlock title = PhoneTitle(_phone.PhoneName ?? Text("Your phone"));
             title.TextTrimming = TextTrimming.CharacterEllipsis;
             title.VerticalAlignment = VerticalAlignment.Center;
             var link = new Border { Background = Brushes.Transparent, Margin = new Thickness(8, 0, 0, 0),
@@ -443,7 +448,7 @@ namespace Roda.ActionCentre
                 _phoneScrollHooked = true;
                 PhoneScroll.SizeChanged += (s, e) => { if (_phoneDock.Drawn && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1) RebuildPhone(); };
             }
-            PhoneBody.Children.Add(_phoneDock.Draw(Muted("Showing the screen...", 12), PlaceDocked));
+            PhoneBody.Children.Add(_phoneDock.Draw(Muted("Showing the screen...", RodaFonts.NoteSize), PlaceDocked));
         }
 
         /// <summary>The spot's height in DIP: the room's height less Android's three buttons under it.</summary>
@@ -562,13 +567,15 @@ namespace Roda.ActionCentre
             stack.Children.Add(icon);
             var name = new TextBlock
             {
-                Text = app.Name, FontSize = 11, FontFamily = RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                Text = app.Name, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
             };
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             stack.Children.Add(name);
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name };
+            AutoTranslate.SetKeep(b, true);
+            Roda.Common.Localization.AccessibleNames.Say(b, app.Name);   // not the letter drawn while there is no icon
             b.Click += (s, e) => PhoneDo("open " + app.Package, () => _phone.OpenApp(app));
             return b;
         }
@@ -600,7 +607,7 @@ namespace Roda.ActionCentre
             {
                 headline = Text("No backup yet");
             }
-            var headText = Plain(headline, 13.5);
+            var headText = Plain(headline, RodaFonts.MediumSize);
             headText.FontWeight = FontWeights.SemiBold;
             wellStack.Children.Add(headText);
 
@@ -676,7 +683,7 @@ namespace Roda.ActionCentre
             PhoneBody.Children.Add(actions);
 
             // Category checkboxes (3873A)
-            var catHeader = Plain("Included in this backup", 12.5);
+            var catHeader = Plain("Included in this backup", RodaFonts.MediumSize);
             catHeader.FontWeight = FontWeights.SemiBold;
             catHeader.Margin = new Thickness(2, 0, 2, 4);
             PhoneBody.Children.Add(catHeader);
@@ -703,7 +710,7 @@ namespace Roda.ActionCentre
                 int capturedFlag = flag;
                 var cb = new CheckBox
                 {
-                    Content = Plain(name, 12.5),
+                    Content = Plain(name, RodaFonts.MediumSize),
                     IsChecked = ticked,
                     IsEnabled = !b.Running && available,
                     Margin = new Thickness(2, 2, 2, 4),
@@ -711,7 +718,9 @@ namespace Roda.ActionCentre
                 };
                 cb.SetResourceReference(StyleProperty, "RodaCheckBox");
                 System.Windows.Automation.AutomationProperties.SetName(cb, Text(name));
-                cb.Click += (s, e) => PhoneDo(name, () => _phone.ToggleBackupCategory(capturedFlag));
+                RoutedEventHandler changed = (s, e) => PhoneDo(name, () => _phone.ToggleBackupCategory(capturedFlag));   // not Click: a screen reader's toggle raises none
+                cb.Checked += changed;
+                cb.Unchecked += changed;
                 PhoneBody.Children.Add(cb);
             }
 
@@ -722,7 +731,7 @@ namespace Roda.ActionCentre
             toggleLabel.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(toggleLabel, Dock.Right);
             toggleDock.Children.Add(toggleLabel);
-            var limitsTitle = Plain("What is not included", 12);
+            var limitsTitle = Plain("What is not included", RodaFonts.NoteSize);
             limitsTitle.FontWeight = FontWeights.SemiBold;
             toggleDock.Children.Add(limitsTitle);
 
@@ -768,14 +777,14 @@ namespace Roda.ActionCentre
 
         private TextBlock SmallMuted(string text)
         {
-            var t = Muted(text, 11);
+            var t = Muted(text, RodaFonts.SmallSize);
             t.FontFamily = RodaFonts.Small;
             return t;
         }
 
         private TextBlock SmallPlain(string text)
         {
-            var t = Plain(text, 11);
+            var t = Plain(text, RodaFonts.SmallSize);
             t.FontFamily = RodaFonts.Small;
             return t;
         }
@@ -785,7 +794,7 @@ namespace Roda.ActionCentre
 
         private Button RaisedButton(string text, bool primary, bool enabled, Action click)
         {
-            var label = new TextBlock { Text = text, FontSize = 12, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = RodaFonts.NoteSize, FontWeight = primary ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, primary ? "MenuBackgroundGradient" : "RodaBarText");
             var box = new DecoBorder { CornerRadius = new CornerRadius(4), BorderThickness = new Thickness(1), Padding = new Thickness(10, 5, 10, 5), Child = label };
             box.SetResourceReference(Border.BackgroundProperty, primary ? "RodaAccent" : "RodaBarRise");

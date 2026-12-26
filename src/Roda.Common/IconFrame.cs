@@ -12,7 +12,7 @@ using System.Windows.Media.Effects;
 namespace Roda.Common
 {
     /// <summary>
-    /// The one frame of every icon on the status panel's rail and on the menu bar (Erlend, 16 Dec 2026: "a unified design
+    /// The one frame of every icon on the status panel's rail and on the menu bar (the owner, 16 Dec 2026: "a unified design
     /// model ... Convert all existing buttons", "this is not just only the buttons, these are all of the icons"). The
     /// place draws the frame, the icon only supplies its picture: an icon hands its frame Border to <see cref="Attach"/>
     /// and the frame follows the pointer, the keyboard focus, the open flyout, <see cref="SelectedProperty"/> and IsEnabled.
@@ -27,8 +27,9 @@ namespace Roda.Common
     /// on        RodaIconOn / RodaIconOnLine         RodaBarActive / RodaBarLine (3282A)
     /// focus     RodaIconFocusLine                   RodaBarAmber (the border only)
     /// glyph     RodaIconGlyph                       the icon's own colour (the drawing's Foreground, for a theme with plates); a drawing
-    ///                                               points at RodaIconInk, or at RodaIconAmber while it says something is on, which
-    ///                                               the theme service defines as RodaIconGlyph, or the text colour and amber
+    ///                                               points at RodaIconInk, at RodaIconAmber while it says something is on, or at
+    ///                                               RodaIconMuted for a quiet one, which the theme service defines as
+    ///                                               RodaIconGlyph, or the text colour, amber and grey
     /// lit       RodaIconGlyphHover, RodaIconGlow    the drawing's colour and a halo while hovered or open; nothing unless a theme sets them
     /// disabled  the icon is dimmed to <see cref="DisabledOpacity"/> and takes no hover, press or focus (3283A)
     /// </summary>
@@ -179,7 +180,7 @@ namespace Roda.Common
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(part); i++)
             {
                 DependencyObject child = VisualTreeHelper.GetChild(part, i);
-                if (child is UIElement { Focusable: true } stop) stops.Add(stop);
+                if (child is UIElement { Focusable: true, IsEnabled: true } stop) stops.Add(stop);
                 stops.AddRange(Stops(child));
             }
             return stops;
@@ -240,12 +241,13 @@ namespace Roda.Common
             foreach (var icon in _entries) Refresh(icon.Key);
         }
 
-        /// <summary>A theme may light the icon as the power button's brass sign is lit (Erlend, 17 Dec 2026: "the hover effect should be the
+        /// <summary>A theme may light the icon as the power button's brass sign is lit (the owner, 17 Dec 2026: "the hover effect should be the
         /// same as the one on the power button"): RodaIconGlyphHover is the drawing's colour while lit and RodaIconGlow a halo round the plate.</summary>
         private static void Light(FrameworkElement host, Border frame, Entry entry, bool lit, Brush mark)
         {
-            Brush glyph = mark ?? (lit ? frame.TryFindResource("RodaIconGlyphHover") as Brush : null);
-            foreach (string ink in new[] { "RodaIconInk", "RodaIconAmber" })
+            // at rest too: an icon in an open menu would get the lit colour of the icon that opened it
+            Brush glyph = mark ?? (lit ? frame.TryFindResource("RodaIconGlyphHover") as Brush : null) ?? frame.TryFindResource("RodaIconGlyph") as Brush;
+            foreach (string ink in new[] { "RodaIconInk", "RodaIconAmber", "RodaIconMuted" })
             {
                 if (glyph != null) host.Resources[ink] = glyph;
                 else host.Resources.Remove(ink);
@@ -266,13 +268,13 @@ namespace Roda.Common
         /// all of them for as long as the pointer is over it.</summary>
         private static void Tint(FrameworkElement host, Entry entry, Brush mark)
         {
-            if (mark != null && !entry.Tinted)
+            if (mark != null)   // also while it is tinted: the theme may have changed under the pointer
             {
                 host.Resources["RodaBarText"] = mark;
                 if (host is Control control) control.SetCurrentValue(Control.ForegroundProperty, mark);
                 entry.Tinted = true;
             }
-            else if (mark == null && entry.Tinted)
+            else if (entry.Tinted)
             {
                 host.Resources.Remove("RodaBarText");
                 host.InvalidateProperty(Control.ForegroundProperty);

@@ -24,8 +24,8 @@ namespace Roda.MenuBarExtensions
         {
             // 3132A, 3134B (15 Dec 2026): the ring, with the battery drawn small inside it
             _icon = new BatteryRing(26) { Pieces = true, Glyph = Geometry.Parse("M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2"), GlyphBody = Geometry.Parse("M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"), VerticalAlignment = VerticalAlignment.Center };
-            _text = new TextBlock { Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
-            _text.SetResourceReference(TextBlock.ForegroundProperty, "MenuItemForeground");
+            _text = new TextBlock { Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = Roda.Common.RodaFonts.NoteSize };
+            _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaIconInk");
 
             _row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
             _row.Children.Add(_icon);
@@ -48,7 +48,7 @@ namespace Roda.MenuBarExtensions
         {
             if (!ReferenceEquals(Window.GetWindow(this), Roda.Common.PanelColumn.Rail)) return;
             _text.Visibility = Visibility.Collapsed;
-            _icon.LayoutTransform = new ScaleTransform(1.45, 1.45);   // the rail's plate is 44 wide: a big battery on it (Erlend, 16 Dec 2026: "way too small")
+            _icon.LayoutTransform = new ScaleTransform(1.45, 1.45);   // the rail's plate is 44 wide: a big battery on it (the owner, 16 Dec 2026: "way too small")
             _row.Margin = new Thickness(0);
             _frame.Height = double.NaN;
         }

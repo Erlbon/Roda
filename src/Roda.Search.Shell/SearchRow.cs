@@ -1,3 +1,4 @@
+using Roda.Common.Localization;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,14 +11,17 @@ namespace Roda.Search.Shell
     // Pc: a system command typed (913, 16 Dec 2026), Payload = Roda.Common.PcCommand
     // Web: search the web for the text (1629B, 11 Dec 2026), Payload = the text
     // Window: an open window (1629B, 11 Dec 2026), Payload = Roda.ActionCentre.OpenWindow
+    // Guide: how to do it with Roda's own buttons (4261A, 25 Dec 2026), Payload = Roda.ActionCentre.Guide
     // Volume: set the speaker's volume (1629B, 11 Dec 2026), Payload = the percent (0 mutes)
     // DarkMode: Windows and Roda light or dark, Payload = true for dark
     // Radio: Wi-Fi or Bluetooth on or off, Payload = (PcRadio, bool)
     // Brightness: set the screens' brightness, Payload = the percent; Airplane: Payload = the wanted state (bool)
+    // Job: something one of Roda's parts can do (4259A, 25 Dec 2026), Payload = (PartEntry, PartJob)
     // Settings: a Windows Settings page (881, 16 Dec 2026), Payload = the Roda.Common.WindowsSettings.SettingsPage
-    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Volume, Brightness, Airplane, Radio, DarkMode, Pc, Settings }
+    public enum SearchRowKind { Header, Message, Program, File, ShowAll, TurnOn, Clock, Machine, Calc, Web, Window, Job, Volume, Brightness, Airplane, Radio, DarkMode, Pc, Settings, Guide }
 
-    /// <summary>One row in the search box's list.</summary>
+    /// <summary>One row in the search box's list. The list shows its texts bound, where AutoTranslate does not reach, so Roda's own words
+    /// are put in the chosen language where the row is made; the names of programs, files, windows and machines never are.</summary>
     public sealed class SearchRow : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
@@ -26,6 +30,8 @@ namespace Roda.Search.Shell
         public string Title { get; set; }
         public string Subtitle { get; set; }
         public string ToolTip { get; set; }
+        /// <summary>The words on a button at the end of the row that does what the row does; null for none.</summary>
+        public string ButtonText { get; set; }
         private ImageSource _icon;
 
         /// <summary>A file row's icon may come a moment after the row (2833, B2: it is loaded on the icon worker, not
@@ -50,8 +56,11 @@ namespace Roda.Search.Shell
         public bool IsMessage => Kind == SearchRowKind.Message;
         public bool CanActivate => Kind != SearchRowKind.Header && Kind != SearchRowKind.Message;
 
-        public static SearchRow Header(string title) => new SearchRow { Kind = SearchRowKind.Header, Title = title };
-        public static SearchRow Message(string title) => new SearchRow { Kind = SearchRowKind.Message, Title = title };
+        public static SearchRow Header(string title) => new SearchRow { Kind = SearchRowKind.Header, Title = AutoTranslate.Text(title) };
+        public static SearchRow Message(string title) => new SearchRow { Kind = SearchRowKind.Message, Title = AutoTranslate.Text(title) };
+
+        /// <summary>What a screen reader calls the row.</summary>
+        public override string ToString() => string.IsNullOrEmpty(Subtitle) ? Title : $"{Title}, {Subtitle}";
     }
 
     /// <summary>Picks the look of a row: group title, message, or a clickable item.</summary>

@@ -35,7 +35,17 @@ To run the tests, use this command in the `src` folder:
 dotnet test Roda.sln -c Release -p:Platform=x64
 ```
 
+You can work on the PC while the tests run: you see no window of theirs, and they do not take the keyboard. Keep it so
+in a new test:
+
+- A window becomes active when something in it gets the focus, even if the window is not shown. Windows can then put it
+  in front. Make the window as `KeyWindow` in `Roda.Settings.Tests\IconFrameTests.cs` does.
+- `HwndSource` makes a visible window, unless you give it `WindowStyle = 0`.
+
 `Installer\Roda_x64.nsi` makes the installer, with NSIS. `.github/workflows/build.yml` has the full release build.
+
+At every release, go through [the open code map](open-code-map.md) for the parts the release changed: their lines, the
+numbers in its table, and the date at its top.
 
 ## RodaPE
 

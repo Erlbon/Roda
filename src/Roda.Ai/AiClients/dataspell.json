@@ -1,0 +1,8 @@
+{
+  "id": "dataspell",
+  "name": "DataSpell",
+  "kind": "ai",
+  "windows": { "programs": [ "dataspell64.exe", "dataspell.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

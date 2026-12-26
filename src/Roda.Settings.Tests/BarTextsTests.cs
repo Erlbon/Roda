@@ -55,6 +55,10 @@ namespace Roda.Settings.Tests
             Assert.Equal("Åpne vinduer: 8", nb("Open windows: 8"));
             Assert.Equal("Skrivebord 2", nb("Desktop 2"));
             Assert.Equal("Lukk alle 3 vinduer", nb("Close all 3 windows"));
+            // 25 Dec 2026: Roda's sentences around a name out of the user's data; the name stays as it is
+            Assert.Equal("Play (kjører)", nb("Play (running)"));
+            Assert.Equal("Lukk dette vinduet", nb("Close this window"));   // it was taken for "Close {0}"
+            Assert.Equal("Venstre skjerm 2", nb("Left screen 2"));
             Assert.Equal("Varsler (3)", nb("Alerts (3)"));
             Assert.Equal("4 holdt tilbake; hastevarsler vises fortsatt", nb("4 held back; urgent alerts still show"));
             Assert.Equal("3 Windows-oppdateringer venter", nb("3 Windows updates are waiting"));
@@ -87,9 +91,20 @@ namespace Roda.Settings.Tests
             Assert.Equal("Nedtelling", nb("Count-down"));
             Assert.Equal("Opptelling", nb("Count-up"));
             Assert.Equal("(valgfritt)", nb("(optional)"));
+            // 25 Dec 2026: the clock's answers in the search box; their dates are in Norwegian before the look-up
+            Assert.Equal("23 dager til 24 desember 2026 (3 uker 2 dager)", nb("23 days until 24 desember 2026 (3 weeks 2 days)"));
+            Assert.Equal("6 dager siden 25 november 2026", nb("6 days since 25 november 2026"));
+            Assert.Equal("24 desember 2025 var for 342 dager siden (48 uker 6 dager)", nb("24 desember 2025 was 342 days ago (48 weeks 6 days)"));
+            Assert.Equal("2 desember 2026 er om 1 dag", nb("2 desember 2026 is in 1 day"));
+            Assert.Equal("fredag 25 desember 2026, uke 52", nb("fredag 25 desember 2026, week 52"));
+            Assert.Equal("Legg til oppgaven: kjøp melk (frist i dag)", nb("Add the task: kjøp melk (due today)"));
+            Assert.Equal("for 3 t siden", nb("3 h ago"));       // the clipboard's lines
+            Assert.Equal("én gang", nb("once"));                // under an alarm
         }
 
         private static readonly HashSet<string> Clickable = new() { "Button", "ToggleButton", "RepeatButton", "CheckBox", "RadioButton", "MenuItem" };
+        private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+        private static readonly XNamespace[] Wpf = { "http://schemas.microsoft.com/winfx/2006/xaml/presentation", "http://schemas.microsoft.com/netfx/2007/xaml/presentation" };
 
         // W2: Narrator reads a button by its name. A button that shows only a drawing has no name unless the XAML gives
         // one (AutomationProperties.Name) or at least a tooltip (AccessibleNames uses the tooltip as the name at run time).
@@ -97,7 +112,6 @@ namespace Roda.Settings.Tests
         public void Every_button_in_the_bars_XAML_has_words_for_a_screen_reader()
         {
             string src = SourceFolder();
-            XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
             var nameless = new List<string>();
             foreach (string part in BarParts)
                 foreach (string file in Directory.EnumerateFiles(Path.Combine(src, part), "*.xaml", SearchOption.AllDirectories))
@@ -105,38 +119,62 @@ namespace Roda.Settings.Tests
                     string rel = Path.GetRelativePath(src, file).Replace('\\', '/');
                     if (rel.Contains("/obj/") || rel.Contains("/bin/")) continue;
                     XDocument doc = XDocument.Load(file, LoadOptions.SetLineInfo);
-                    foreach (XElement e in doc.Descendants().Where(x => x.Name.Namespace == wpf && Clickable.Contains(x.Name.LocalName)))
+                    foreach (XElement e in doc.Descendants().Where(x => Wpf.Contains(x.Name.Namespace) && Clickable.Contains(x.Name.LocalName)))
                     {
-                        if (!e.HasAttributes && !e.HasElements) continue;   // an empty placeholder item
-                        if (HasWords(e, wpf)) continue;
-                        nameless.Add($"{rel}:{((IXmlLineInfo)e).LineNumber}: <{e.Name.LocalName} {(string)e.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) ?? (string)e.Attribute("Name")}>");
+                        if (!e.HasElements && e.Attributes().All(a => a.Value == "")) continue;   // an empty placeholder item
+                        if (HasWords(e)) continue;
+                        nameless.Add($"{rel}:{((IXmlLineInfo)e).LineNumber}: <{e.Name.LocalName} {(string)e.Attribute(X + "Name") ?? (string)e.Attribute("Name")}>");
                     }
                 }
             Assert.True(nameless.Count == 0,
                 "These buttons or menu items have no words for a screen reader. Add AutomationProperties.Name=\"...\" (English, as the code writes it, with its " +
-                "Norwegian in texts.json) or a ToolTip:\n" + string.Join("\n", nameless));
+                "Norwegian in texts.json). Words count by themselves only where one text is all the button holds, and a ToolTip only where it has no words:\n" + string.Join("\n", nameless));
         }
 
-        private static bool HasWords(XElement e, XNamespace wpf)
+        [Theory]
+        [InlineData("<Button Content='Close'/>", true)]
+        [InlineData("<Button><TextBlock Text='Close'/></Button>", true)]
+        [InlineData("<Button ToolTip='Close (Esc)'><Path/></Button>", true)]
+        [InlineData("<Button ToolTip='Close (Esc)'><StackPanel><Path/><TextBlock Text='Close'/></StackPanel></Button>", false)]
+        [InlineData("<Button AutomationProperties.Name='Close'><StackPanel><Path/><TextBlock Text='Close'/></StackPanel></Button>", true)]
+        [InlineData("<Button ToolTip='Close'>r</Button>", false)]   // a cross, in a font of signs
+        [InlineData("<MenuItem><MenuItem.Header><StackPanel><Path/><TextBlock Text='Files'/></StackPanel></MenuItem.Header><MenuItem Header='New'/></MenuItem>", false)]
+        public void Words_beside_an_icon_are_no_name(string xaml, bool named) =>
+            Assert.Equal(named, HasWords(XDocument.Parse($"<Grid xmlns='{Wpf[0]}'>{xaml}</Grid>").Root.Elements().Single()));
+
+        private static bool HasWords(XElement e)
         {
-            string[] attrs = { "AutomationProperties.Name", "ToolTip", "Content", "Header", "Text" };
-            if (attrs.Any(a => e.Attribute(a) != null)) return true;
-            // a text, a tooltip or a name given as a child element (Button.ToolTip, MenuItem.Header)
-            foreach (XElement child in e.Elements())
-            {
-                string n = child.Name.LocalName;
-                if (n.EndsWith(".ToolTip") || n.EndsWith(".Content") || n.EndsWith(".Header")) return true;
-            }
-            // a TextBlock inside is its label, even when the code fills it in (btnUninstall's txtUninstall)
-            if (e.Descendants().Any(d => d.Name.Namespace == wpf && d.Name.LocalName is "TextBlock" or "Label" or "AccessText" or "Run"))
-                return true;
-            // buttons whose words the code sets (PanelWindow: "Dismiss all", "History" / "< Back to alerts"); the name then
-            // is that text
-            string name = (string)e.Attribute(XName.Get("Name", "http://schemas.microsoft.com/winfx/2006/xaml")) ?? (string)e.Attribute("Name");
-            if (name is "ClearButton" or "HistoryLink") return true;
+            if (HasName(e)) return true;
+            // buttons whose words the code sets (PanelWindow: "Dismiss all", "History" / "< Back to alerts"), or the tooltip of a
+            // drawing (what the network and the volume are now); the name then is that text
+            string name = (string)e.Attribute(X + "Name") ?? (string)e.Attribute("Name");
+            if (name is "ClearButton" or "HistoryLink" or "NetworkMenuItem" or "miOpenVolume") return true;
+
+            string label = e.Name.LocalName == "MenuItem" ? "Header" : "Content";
+            XElement asChild = e.Elements().FirstOrDefault(c => c.Name.LocalName.EndsWith("." + label));
+            XElement holder = asChild ?? (label == "Content" ? e : null);   // what else stands in a menu item is the menu under it
+            string text = (string)e.Attribute(label) ?? string.Concat(holder?.Nodes().OfType<XText>().Select(t => t.Value) ?? Array.Empty<string>()).Trim();
+            if (text.StartsWith("{") && text != "{Binding}") return true;
+            int letters = text.StartsWith("{") ? 0 : text.Count(char.IsLetterOrDigit);
+            if (letters > 0) return letters > 1;   // one alone is a drawing in a font of signs, and it is read as that letter
+
+            List<XElement> content = holder?.Elements().Where(c => !c.Name.LocalName.Contains('.')).ToList() ?? new();
+            static bool IsText(XElement x) => Wpf.Contains(x.Name.Namespace) && x.Name.LocalName is "TextBlock" or "Label" or "AccessText" or "Run";
+            if (content.Count == 1 && IsText(content[0])) return true;
+            if (content.SelectMany(c => c.DescendantsAndSelf()).Any(IsText)) return false;
             // the content is another control that carries its own words (a menu item holding a ProgramsMenu control)
-            if (e.Descendants().Any(d => d.Name.Namespace != wpf)) return true;
-            return false;
+            if (content.SelectMany(c => c.DescendantsAndSelf()).Any(d => !Wpf.Contains(d.Name.Namespace))) return true;
+            return e.Attribute("ToolTip") != null || e.Elements().Any(c => c.Name.LocalName.EndsWith(".ToolTip"));
+        }
+
+        /// <summary>A name given in the element itself, or by a style of the same file.</summary>
+        private static bool HasName(XElement e)
+        {
+            const string Name = "AutomationProperties.Name";
+            if (e.Attribute(Name) != null || e.Elements().Any(c => c.Name.LocalName == Name)) return true;
+            if (e.Elements().Any(c => c.Name.LocalName == "Setter" && (string)c.Attribute("Property") == Name)) return true;
+            Match style = Regex.Match((string)e.Attribute(e.Name.LocalName == "Style" ? "BasedOn" : "Style") ?? "", @"^\{StaticResource (\w+)\}$");
+            return style.Success && e.Document.Descendants().Any(s => s.Name.LocalName == "Style" && (string)s.Attribute(X + "Key") == style.Groups[1].Value && HasName(s));
         }
 
         [Fact]

@@ -92,7 +92,7 @@ namespace Roda.Common
         public static string Describe(bool muted, int percent) => muted ? "Volume: muted" : "Volume: " + percent + " %";
 
         /// <summary>
-        /// Roda addition (11 Dec 2026, 1629B; Erlend: "Also add volume control. Vol 0 mutes, Vol 100 is full"): the
+        /// Roda addition (11 Dec 2026, 1629B; the owner: "Also add volume control. Vol 0 mutes, Vol 100 is full"): the
         /// percent a search-field volume command asks for, or null when the text is not one. "vol 40", "volume 40",
         /// "volum 40" (Norwegian), with or without a space first and a "%" after; 0 to 100 only. Whole words, so a
         /// file called "volcano 2" stays a search.

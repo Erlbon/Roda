@@ -351,7 +351,7 @@ namespace Roda
                 case "state": break;
                 default: throw new ControlException("appbar: open, close, pin, unpin or state.");
             }
-            return AppBarState(h, withLines: true);
+            return AppBarState(h);
         }
 
         // The Machines menu (7 Dec 2026, 1930A): open, close or state. Opening only shows the menu; nothing is
@@ -428,7 +428,7 @@ namespace Roda
             }
         }
 
-        private static object AppBarState(AppBarHost h, bool withLines = false)
+        private static object AppBarState(AppBarHost h)
         {
             if (h == null) return null;
             return new
@@ -437,10 +437,6 @@ namespace Roda
                 pinned = h.Pinned,
                 panel = Rect(h.PanelBounds),
                 strips = h.Strips.Select(r => Rect(r)).ToList(),
-                lines = withLines
-                    ? h.Lines.Select(l => (object)new { name = l.Name, pinned = l.IsPinned, windows = l.Windows.Count }).ToList()
-                    : null,
-                lineCount = h.Lines.Count,
             };
         }
 
@@ -586,6 +582,7 @@ namespace Roda
             nameof(Settings.FileManager),
             nameof(Settings.EnableDeveloperTools),
             nameof(Settings.KeepDeveloperChannelOn),
+            nameof(Settings.EnableMcpForUsers),   // 1982C: only the person ticks what AI programs may read
             nameof(Settings.AesopFenestraPath),   // a program Roda would start (card 3406)
         };
 

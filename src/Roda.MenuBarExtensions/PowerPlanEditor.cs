@@ -3,7 +3,7 @@
 // Left: the plans, and at the foot of the list a switch between two views of the chosen plan: Simple (3832B, the three idle
 // timers as stepped bars: turn off the screen, sleep, hibernate) and All settings (3832C, every setting Windows has, with a
 // search, the filters Visible / All / Hidden / Modified, groups that fold, plugged in and on battery, and a reset). A PC
-// without a battery shows plugged in only. Duplicate and Delete are not in it (3832, Erlend: the switch takes their place).
+// without a battery shows plugged in only. Duplicate and Delete are not in it (3832, the owner: the switch takes their place).
 
 using Roda.Common;
 using Roda.Common.Localization;
@@ -36,7 +36,7 @@ namespace Roda.MenuBarExtensions
 
         private readonly bool _battery = BatteryItem.HasBattery();
         private readonly StackPanel _plansList = new StackPanel();
-        private readonly TextBlock _title = new TextBlock { FontSize = 18, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _title = new TextBlock { FontSize = RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _inUse = new TextBlock { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Opacity = 0.7 };
         private readonly Button _activate = new Button { Padding = new Thickness(14, 3, 14, 3), VerticalAlignment = VerticalAlignment.Center };
         private readonly ContentControl _view = new ContentControl { Margin = new Thickness(0, 10, 0, 0) };
@@ -150,15 +150,23 @@ namespace Roda.MenuBarExtensions
                 PowerPlan p = plan;
                 bool chosen = p.Id == _selected;
                 var name = new TextBlock { Text = p.Name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
-                var inUse = new TextBlock { Text = p.Id == _active ? AutoTranslate.Text("In use") : "", FontSize = 11, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
+                var inUse = new TextBlock { Text = p.Id == _active ? AutoTranslate.Text("In use") : "", FontSize = RodaFonts.SmallSize, Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
                 var row = new DockPanel { Margin = new Thickness(13, 5, 13, 5), Background = Brushes.Transparent };
                 DockPanel.SetDock(inUse, Dock.Right);
                 row.Children.Add(inUse);
+                if (chosen)   // 4334A: the mark of a chosen line, at the frame's left edge
+                {
+                    var mark = new Border { Width = 3, Margin = new Thickness(-13, -5, 10, -5) };
+                    mark.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
+                    DockPanel.SetDock(mark, Dock.Left);
+                    row.Children.Add(mark);
+                }
                 row.Children.Add(name);
                 var frame = new DecoBorder { Child = row, Cursor = Cursors.Hand, BorderBrush = Brushes.Transparent, BorderThickness = new Thickness(1) };
-                frame.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
+                frame.SetResourceReference(Border.BackgroundProperty, chosen ? "RodaListChosen" : "SettingsContentBackground");
                 frame.MouseLeftButtonUp += async (s, e) => await Choose(p.Id);
                 IconFrame.MakeKeyboardButton(frame, async () => await Choose(p.Id), p.Name);
+                System.Windows.Automation.AutomationProperties.SetItemStatus(frame, string.Join(", ", new[] { chosen ? AutoTranslate.Text("Selected") : "", inUse.Text }.Where(s => s.Length > 0)));
                 _plansList.Children.Add(frame);
             }
             PowerPlan shown = _plans.First(p => p.Id == _selected);
@@ -247,7 +255,7 @@ namespace Roda.MenuBarExtensions
             List<string> labels = steps.Select(TimerText).ToList();
             int at = steps.IndexOf(current);
             var strip = new StackPanel { Margin = new Thickness(0, 0, 0, 16) };
-            if (_battery) strip.Children.Add(new TextBlock { Text = AutoTranslate.Text(pluggedIn ? "Plugged in" : "On battery"), FontSize = 12, Opacity = 0.7, Margin = new Thickness(0, 0, 0, 4) });
+            if (_battery) strip.Children.Add(new TextBlock { Text = AutoTranslate.Text(pluggedIn ? "Plugged in" : "On battery"), FontSize = RodaFonts.NoteSize, Opacity = 0.7, Margin = new Thickness(0, 0, 0, 4) });
             strip.Children.Add(StepBars.Build(labels, labels, at + 1, at, 10, 4, async i =>
             {
                 if (await Set(timer, pluggedIn, steps[i]) && _all.IsChecked != true) IconFrame.KeepKeyboard(_view, () => _view.Content = SimpleView());
@@ -258,17 +266,37 @@ namespace Roda.MenuBarExtensions
         private UIElement AllView()
         {
             var search = new TextBox { Width = 220, Text = _search, Margin = new Thickness(0, 0, 14, 0), ToolTip = AutoTranslate.Text("Search settings") };
+            System.Windows.Automation.AutomationProperties.SetName(search, AutoTranslate.Text("Search settings"));
             search.TextChanged += (s, e) => { _search = search.Text; ShowTable(); };
+            _table = new StackPanel();
+            var scroll = new ScrollViewer { Content = _table, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             var chips = new StackPanel { Orientation = Orientation.Horizontal };
+            void ShowChosen()
+            {
+                foreach (DecoBorder chip in chips.Children)
+                {
+                    bool chosen = (PowerSettingFilter)chip.Tag == _filter;
+                    chip.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(chip, chosen ? AutoTranslate.Text("Selected") : "");
+                }
+            }
             foreach ((PowerSettingFilter filter, string text) in new[] { (PowerSettingFilter.Visible, "Visible"), (PowerSettingFilter.All, "All"), (PowerSettingFilter.Hidden, "Hidden"), (PowerSettingFilter.Modified, "Modified") })
             {
                 PowerSettingFilter f = filter;
-                var chip = new Border { Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 4, 0), BorderThickness = new Thickness(1), Cursor = Cursors.Hand, Child = new TextBlock { Text = AutoTranslate.Text(text) } };
+                void Filter()
+                {
+                    _filter = f;
+                    ShowChosen();
+                    ShowTable();
+                    scroll.ScrollToTop();
+                }
+                var chip = new DecoBorder { Tag = f, Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 4, 0), BorderThickness = new Thickness(1), Cursor = Cursors.Hand, Child = new TextBlock { Text = AutoTranslate.Text(text) } };
                 chip.SetResourceReference(Border.BorderBrushProperty, "SettingsButtonBorder");
-                chip.SetResourceReference(Border.BackgroundProperty, f == _filter ? "SettingsButtonPressedBackground" : "SettingsContentBackground");
-                chip.MouseLeftButtonUp += (s, e) => { _filter = f; _view.Content = AllView(); };
+                chip.MouseLeftButtonUp += (s, e) => Filter();
+                IconFrame.MakeKeyboardButton(chip, Filter, AutoTranslate.Text(text));
                 chips.Children.Add(chip);
             }
+            ShowChosen();
             var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
             bar.Children.Add(search);
             bar.Children.Add(chips);
@@ -278,8 +306,6 @@ namespace Roda.MenuBarExtensions
             heads.Children.Add(Head("Plugged in", 1));
             if (_battery) heads.Children.Add(Head("On battery", 2));
 
-            _table = new StackPanel();
-            var scroll = new ScrollViewer { Content = _table, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             var all = new DockPanel();
             DockPanel.SetDock(bar, Dock.Top);
             DockPanel.SetDock(heads, Dock.Top);
@@ -302,7 +328,7 @@ namespace Roda.MenuBarExtensions
 
         private static TextBlock Head(string text, int column)
         {
-            var head = new TextBlock { Text = AutoTranslate.Text(text), FontSize = 12, Opacity = 0.7 };
+            var head = new TextBlock { Text = AutoTranslate.Text(text), FontSize = RodaFonts.NoteSize, Opacity = 0.7 };
             Grid.SetColumn(head, column);
             return head;
         }
@@ -317,13 +343,22 @@ namespace Roda.MenuBarExtensions
             {
                 bool open = openAll || _unfolded.Contains(name);
                 string groupName = name;
-                var head = new TextBlock { Text = (open ? "▾ " : "▸ ") + name + $"  ({settings.Count})", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4), Cursor = Cursors.Hand, Background = Brushes.Transparent };
-                head.MouseLeftButtonUp += (s, e) =>
+                var text = new TextBlock { Text = (open ? "▾ " : "▸ ") + name + $"  ({settings.Count})", FontWeight = FontWeights.SemiBold };
+                var head = new DecoBorder { Child = text, BorderThickness = new Thickness(1), Margin = new Thickness(0, 9, 0, 3), Background = Brushes.Transparent };
+                if (!openAll)   // what a search or a filter finds always shows
                 {
-                    Keyboard.ClearFocus();   // a number typed in a row is committed before the table is rebuilt
-                    if (!_unfolded.Remove(groupName)) _unfolded.Add(groupName);
-                    ShowTable();
-                };
+                    void Fold()
+                    {
+                        if (!head.IsKeyboardFocused) Keyboard.ClearFocus();   // a number typed in a row is committed before the table is rebuilt
+                        if (!_unfolded.Remove(groupName)) _unfolded.Add(groupName);
+                        IconFrame.KeepKeyboard(_table, ShowTable);
+                    }
+                    head.Cursor = Cursors.Hand;
+                    head.MouseLeftButtonUp += (s, e) => Fold();
+                    IconFrame.MakeKeyboardButton(head, Fold, name);
+                    AccessibleNames.Say(head, $"{name} ({settings.Count})");
+                    System.Windows.Automation.AutomationProperties.SetItemStatus(head, AutoTranslate.Text(open ? "Unfolded" : "Folded"));
+                }
                 _table.Children.Add(head);
                 if (open) foreach (PowerSetting setting in settings) _table.Children.Add(Row(setting));
             }
@@ -335,12 +370,13 @@ namespace Roda.MenuBarExtensions
             grid.Margin = new Thickness(0, 3, 0, 3);
             var name = new TextBlock { Text = setting.Name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
             var reset = new Button { Content = "↺", MinWidth = 28, ToolTip = AutoTranslate.Text("Back to Windows' own value"), IsEnabled = PowerSettingLogic.IsModified(setting, _battery), HorizontalAlignment = HorizontalAlignment.Left };
+            AccessibleNames.Say(reset, AutoTranslate.Text("Back to Windows' own value") + ", " + AutoTranslate.Text(setting.Name));
             Action changed = () => reset.IsEnabled = PowerSettingLogic.IsModified(setting, _battery);
             reset.Click += async (s, e) =>
             {
                 if (setting.Ac.HasValue && setting.DefaultAc.HasValue && setting.Ac != setting.DefaultAc) await Set(setting, true, setting.DefaultAc.Value);
                 if (_battery && setting.Dc.HasValue && setting.DefaultDc.HasValue && setting.Dc != setting.DefaultDc) await Set(setting, false, setting.DefaultDc.Value);
-                ShowTable();
+                IconFrame.KeepKeyboard(_table, ShowTable);
             };
             Grid.SetColumn(reset, 3);
             grid.Children.Add(name);
@@ -353,12 +389,14 @@ namespace Roda.MenuBarExtensions
         private UIElement Editor(PowerSetting setting, bool pluggedIn, int column, Action changed)
         {
             uint? Value() => pluggedIn ? setting.Ac : setting.Dc;
+            string name = AutoTranslate.Text(setting.Name) + ", " + AutoTranslate.Text(pluggedIn ? "Plugged in" : "On battery");
             FrameworkElement editor;
             if (!Value().HasValue)
                 editor = new TextBlock { Text = "–", Opacity = 0.5, VerticalAlignment = VerticalAlignment.Center };
             else if (setting.Options.Count > 0)
             {
                 var box = new ComboBox { Width = 156, ItemsSource = setting.Options.Select(o => o.Value).ToList(), SelectedIndex = setting.Options.FindIndex(o => o.Key == Value()) };
+                AccessibleNames.Say(box, name);
                 bool restoring = false;
                 box.SelectionChanged += async (s, e) =>
                 {
@@ -376,6 +414,7 @@ namespace Roda.MenuBarExtensions
             else
             {
                 var text = new TextBox { Text = Value().ToString(), Width = 76, HorizontalContentAlignment = HorizontalAlignment.Right };
+                AccessibleNames.Say(text, string.IsNullOrEmpty(setting.Units) ? name : name + ", " + AutoTranslate.Text(setting.Units));
                 async Task Commit()
                 {
                     if (uint.TryParse(text.Text.Trim(), out uint typed))

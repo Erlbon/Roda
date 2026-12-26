@@ -13,10 +13,12 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using Roda.DynamicDesktop.Wallpaper;
 using Roda.Infrastructure.Services;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
@@ -54,6 +56,9 @@ namespace Roda
         {
             InitializeComponent();
             this.KeepInWorkArea();
+            // the keyboard stays on the tab that is clicked: WPF would move it into the page, where the mouse wheel then turns the first box's value
+            SettingsTabs.PreviewMouseLeftButtonDown += (s, e) =>
+                (ItemsControl.ContainerFromElement(SettingsTabs, (DependencyObject)e.OriginalSource) as TabItem)?.Focus();
 #if !RODAPE
             chkShowStacksRemovableDrives.Visibility = Visibility.Collapsed;   // the desktop build has no drive buttons
 #endif
@@ -92,6 +97,7 @@ namespace Roda
             Step("radio groups", loadRadioGroups);
             Step("desktop background", loadDesktopBackgroundSettings);
             Step("wheel wallpaper", loadWheel);   // Roda addition (7 Dec 2026, 1995D 2032-2039): SettingsWheelPanel.cs
+            Step("desktopWallpapers", loadDesktopWallpapers);   // Roda addition (26 Dec 2026, 1852A): SettingsDesktopWallpaperPanel.cs
             Step("info stamp", loadInfoStamp);   // Roda addition (6 Dec 2026, 2015-2025): SettingsInfoStampPanel.cs
             Step("feature desktops", loadFeatureDesktops);   // Roda addition (7 Dec 2026, 2165A): SettingsFeatureDesktopsPanel.cs
             Step("statuspanel",loadStatusPanelTab);   // Roda addition (9 Dec 2026): SettingsStatusPanelTab.cs
@@ -173,11 +179,23 @@ namespace Roda
                 case nameof(Settings.EnableTaskbarMultiMon):
                     showWhatApplies();
                     break;
+                case nameof(Settings.DesktopBackgroundType):   // the colour goes when a picture or the wheel is picked (1854A)
+                    selectBackgroundType();
+                    break;
+#if !RODAPE
+                case nameof(Settings.PictureEach):
+                case nameof(Settings.ScreenPictures):
+                    showWays();
+                    break;
+#endif
             }
         }
 
+        private bool _loadingRadios;   // set while the radios are ticked from the settings: that must not write them back
+
         private void loadRadioGroups()
         {
+            _loadingRadios = true;
             switch (_settings.DesktopLabelPosition)
             {
                 case 0:
@@ -236,6 +254,9 @@ namespace Roda
                     radTaskbarMode0.IsChecked = false;
                     radTaskbarMode1.IsChecked = false;
                     radTaskbarMode2.IsChecked = true;
+                    break;
+                case Settings.WindowBarHidesWhenNeeded:
+                    radTaskbarMode3.IsChecked = true;
                     break;
                 default:
                     break;
@@ -343,6 +364,7 @@ namespace Roda
                     radTrayMode1.IsChecked = true;
                     break;
             }
+            _loadingRadios = false;
         }
 
         // Roda change (6 Dec 2026, 1883B 1884A): the list shows Dark, Light, Glass, Metal Light, Metal Dark; the saved
@@ -436,10 +458,12 @@ namespace Roda
             chkEnableAppBar.Visibility = Visibility.Collapsed;           // the app bar is desktop-build only (1798A)
             chkEnableMachinesMenu.Visibility = Visibility.Collapsed;     // no Machines menu in RodaPE (1930A)
             chkEnableTaskMenu.Visibility = Visibility.Collapsed;         // no Tasks menu in RodaPE
+            chkNowPlayingTitleOnHover.Visibility = Visibility.Collapsed; // no Now Playing item in RodaPE
             chkEnableSettingsMenu.Visibility = Visibility.Collapsed;     // no Settings menu in RodaPE (2050)
             chkEnableDesktopMenu.Visibility = Visibility.Collapsed;      // no virtual desktops in RodaPE (2195A)
             chkEnableFrontProgramMenu.Visibility = Visibility.Collapsed; // no front-program menu in RodaPE (1925A)
             txtDesktopReach.Visibility = Visibility.Collapsed;
+            chkEnableFolderStrip.Visibility = Visibility.Collapsed;      // no strip beside Open and Save boxes in RodaPE (4313A)
             // RodaPE change (2 Dec 2026, card 418): the Volume item is not in the PE build, and (1179B) the network item
             // is always on there: the "Menu bar items" list greys both in the PE (MenuBarItemSwitches, 6 Dec 2026)
             // Roda change (4 Dec 2026, 3B): the PE has no Action Center item, so no tick for it
@@ -696,6 +720,7 @@ namespace Roda
             else card.Background = System.Windows.Media.Brushes.Transparent;
             card.MouseLeftButtonUp += (s, e) => pickStart(way, now);
             IconFrame.MakeKeyboardButton(card, () => pickStart(way, now), title);
+            card.SetResourceReference(FocusVisualStyleProperty, "RodaKeyFocus");
             System.Windows.Automation.AutomationProperties.SetItemStatus(card, on ? Roda.Common.Localization.AutoTranslate.Text("Selected") : "");
             return card;
         }
@@ -892,8 +917,8 @@ namespace Roda
             }
         }
 
-        // 3931: through the manager, which also gives each screen its desktop, or gives them back
-        private void chkScreenDesktops_Click(object sender, RoutedEventArgs e)
+        // 3931: through the manager, which also gives each screen its desktop, or gives them back (it ignores a value it already has, as the binding ticks the box on opening)
+        private void chkScreenDesktops_Changed(object sender, RoutedEventArgs e)
         {
 #if !RODAPE
             if (Roda.VirtualDesktops.ScreenDesktops.Current is { } screens) screens.Enabled = chkScreenDesktops.IsChecked == true;
@@ -914,31 +939,42 @@ namespace Roda
             }
         }
 
-        private void radMenuBarEdgeTop_Click(object sender, RoutedEventArgs e)
+        private void radMenuBarEdgeTop_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.MenuBarEdge = AppBarEdge.Top;
             _settings.TaskbarEdge = AppBarEdge.Bottom;   // the picture shows the window bar on the other edge
         }
 
-        private void radMenuBarEdgeBottom_Click(object sender, RoutedEventArgs e)
+        private void radMenuBarEdgeBottom_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.MenuBarEdge = AppBarEdge.Bottom;
             _settings.TaskbarEdge = AppBarEdge.Top;
         }
 
-        private void radTaskbarMode0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMode0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMode = 0;
         }
 
-        private void radTaskbarMode1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMode1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMode = 1;
         }
 
-        private void radTaskbarMode2_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMode2_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMode = 2;
+        }
+
+        private void radTaskbarMode3_Checked(object sender, RoutedEventArgs e)
+        {
+            if (_loadingRadios) return;
+            _settings.TaskbarMode = Settings.WindowBarHidesWhenNeeded;
         }
 
         private void btnSwapBars_Click(object sender, RoutedEventArgs e)
@@ -951,98 +987,117 @@ namespace Roda
             _settings.SwapPanelSides = !_settings.SwapPanelSides;
         }
 
-        private void radTaskbarPosBottom_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarPosBottom_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarEdge = AppBarEdge.Bottom;
         }
 
-        private void radTaskbarPosTop_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarPosTop_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarEdge = AppBarEdge.Top;
         }
 
-        private void radTaskbarSize0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarSize0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarIconSize = IconSize.Large;
         }
 
-        private void radTaskbarSize1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarSize1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarIconSize = IconSize.Small;
         }
 
-        private void radTaskbarSize10_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarSize10_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarIconSize = IconSize.Medium;
         }
 
-        private void radTaskbarMiddleClick0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMiddleClick0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMiddleClick = 0;
         }
 
-        private void radTaskbarMiddleClick1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMiddleClick1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMiddleClick = 1;
         }
 
-        private void radTaskbarGrouping0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarGrouping0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarGroupingStyle = 0;
         }
 
-        private void radTaskbarGrouping1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarGrouping1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarGroupingStyle = 1;
         }
 
-        private void radTaskbarGrouping2_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarGrouping2_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarGroupingStyle = 2;
         }
 
-        private void radTaskbarMultiMonMode0_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMultiMonMode0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMultiMonMode = 0;
         }
 
-        private void radTaskbarMultiMonMode1_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMultiMonMode1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMultiMonMode = 1;
         }
 
-        private void radTaskbarMultiMonMode2_Click(object sender, RoutedEventArgs e)
+        private void radTaskbarMultiMonMode2_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.TaskbarMultiMonMode = 2;
         }
 
-        private void radDesktopLabelPos0_Click(object sender, RoutedEventArgs e)
+        private void radDesktopLabelPos0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.DesktopLabelPosition = 0;
         }
 
-        private void radDesktopLabelPos1_Click(object sender, RoutedEventArgs e)
+        private void radDesktopLabelPos1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.DesktopLabelPosition = 1;
         }
 
-        private void radDesktopIconSize0_Click(object sender, RoutedEventArgs e)
+        private void radDesktopIconSize0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.DesktopIconSize = IconSize.Large;
         }
 
-        private void radDesktopIconSize2_Click(object sender, RoutedEventArgs e)
+        private void radDesktopIconSize2_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.DesktopIconSize = IconSize.ExtraLarge;
         }
 
-        private void radTrayMode0_Click(object sender, RoutedEventArgs e)
+        private void radTrayMode0_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.SysTrayAlwaysExpanded = false;
         }
 
-        private void radTrayMode1_Click(object sender, RoutedEventArgs e)
+        private void radTrayMode1_Checked(object sender, RoutedEventArgs e)
         {
+            if (_loadingRadios) return;
             _settings.SysTrayAlwaysExpanded = true;
         }
 
@@ -1081,6 +1136,9 @@ namespace Roda
             _commandService.InvokeCommand("OpenLocationInWindow", ("Path", RodaApplication.LogsFolder));
         }
 
+        // 1850B: the desktop's right-click opens the Wallpaper page; the Desktop page is one click further
+        private void btnDesktopSettings_Click(object sender, RoutedEventArgs e) => _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "desktop"));
+
         #region Desktop Background
         private void loadDesktopBackgroundSettings()
         {
@@ -1093,43 +1151,19 @@ namespace Roda
             ComboBoxItem windowsDefaultBackgroundItem = new ComboBoxItem()
             {
                 Name = "windowsDefaultBackground",
+#if RODAPE
                 Content = Common.Localization.DisplayString.sSettings_Desktop_BackgroundType_windowsDefaultBackground,
+#else
+                Content = "A picture",   // 1850B: Windows' picture; or the picture of Roda's own that was saved before, as the shell (pictureType)
+#endif
                 Tag = windowsImageBackgroundStackPanel
             };
 
             cboDesktopBackgroundType.Items.Add(windowsDefaultBackgroundItem);
 
-            // draw wallpaper
-            string regWallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "Wallpaper", "") as string;
-            string regWallpaperStyle = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", "") as string;
-            string regTileWallpaper = Registry.GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", "") as string;
+            RodaWallpaperStyle style = WindowsWallpaper.Fit();
 
-            RodaWallpaperStyle style = RodaWallpaperStyle.Stretch;
-            // https://docs.microsoft.com/en-us/windows/desktop/Controls/themesfileformat-overview
-            switch ($"{regWallpaperStyle}{regTileWallpaper}")
-            {
-                case "01": // Tiled { WallpaperStyle = 0; TileWallpaper = 1 }
-                    style = RodaWallpaperStyle.Tile;
-                    break;
-                case "00": // Centered { WallpaperStyle = 1; TileWallpaper = 0 }
-                    style = RodaWallpaperStyle.Center;
-                    break;
-                case "60": // Fit { WallpaperStyle = 6; TileWallpaper = 0 }
-                    style = RodaWallpaperStyle.Fit;
-                    break;
-                case "100": // Fill { WallpaperStyle = 10; TileWallpaper = 0 }
-                    style = RodaWallpaperStyle.Fill;
-                    break;
-                case "220": // Span { WallpaperStyle = 10; TileWallpaper = 0 }
-                    style = RodaWallpaperStyle.Span;
-                    break;
-                case "20": // Stretched { WallpaperStyle = 2; TileWallpaper = 0 }
-                default:
-                    style = RodaWallpaperStyle.Stretch;
-                    break;
-            }
-
-            txtWindowsBackgroundPath.Text = regWallpaper;
+            showWindowsPicture();
 
             #endregion
 
@@ -1163,14 +1197,21 @@ namespace Roda
                 }
 
                 // windows
-                ComboBoxItem cboWindowsItem = new ComboBoxItem()
+                bool windowsFit = true;
+#if !RODAPE
+                windowsFit = backgroundStyleItem != RodaWallpaperStyle.Span;   // Span is one of the three ways of the Screens line, not a fit (1851C)
+#endif
+                if (windowsFit)
                 {
-                    Tag = backgroundStyleItem,
-                    Content = display
-                };
-                cboWindowsBackgroundStyle.Items.Add(cboWindowsItem);
+                    ComboBoxItem cboWindowsItem = new ComboBoxItem()
+                    {
+                        Tag = backgroundStyleItem,
+                        Content = display
+                    };
+                    cboWindowsBackgroundStyle.Items.Add(cboWindowsItem);
 
-                if (backgroundStyleItem == style) cboWindowsItem.IsSelected = true;
+                    if (backgroundStyleItem == style) cboWindowsItem.IsSelected = true;
+                }
 
                 if (EnvironmentHelper.IsAppRunningAsShell)
                 {
@@ -1195,25 +1236,74 @@ namespace Roda
                     Content = Common.Localization.DisplayString.sSettings_Desktop_BackgroundType_imageWallpaper,
                     Tag = rodaImageBackgroundStackPanel
                 };
+#if RODAPE
                 cboDesktopBackgroundType.Items.Add(rodaImageWallpaperItem);
+#endif
                 txtRodaBackgroundPath.Text = _settings.BackgroundImagePath;
                 #endregion
 
-                // Roda change (5 Dec 2026, 1649A, Erlend): no video wallpaper (Cairo's "Video" choice is removed)
-                // RodaPE change (5 Dec 2026, Erlend): no Bing picture of the day in either build (was desktop-only, card 412)
-
-                var listBoxItems = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().ToList();
-                var listBoxItem = listBoxItems.FirstOrDefault(l => l.Name == _settings.DesktopBackgroundType);
-
-                cboDesktopBackgroundType.SelectedItem = listBoxItem;
+                // Roda change (5 Dec 2026, 1649A, the owner): no video wallpaper (Cairo's "Video" choice is removed)
+                // RodaPE change (5 Dec 2026, the owner): no Bing picture of the day in either build (was desktop-only, card 412)
             }
-            else
-            {
-                _loadingBackground = true;   // showing the item must not replace the saved type (card 3426)
-                cboDesktopBackgroundType.SelectedItem = windowsDefaultBackgroundItem;
-                _loadingBackground = false;
-                desktopBackgroundTypeStackPanel.Visibility = Visibility.Collapsed;
-            }
+
+#if !RODAPE
+            cboDesktopBackgroundType.Items.Add(new ComboBoxItem { Name = Settings.SolidColour, Content = "Solid colour" });   // 1854A
+            cboDesktopBackgroundType.Items.Add(new ComboBoxItem { Name = Settings.SlideshowType, Content = "Slideshow" });   // 1853A
+            buildSlideshowPanel();
+            buildWays();
+#endif
+            if (cboDesktopBackgroundType.Items.Count == 1) desktopBackgroundTypeStackPanel.Visibility = Visibility.Collapsed;
+            selectBackgroundType();
+        }
+
+        private void showWindowsPicture() => txtWindowsBackgroundPath.Text = WindowsWallpaper.Current();
+
+        private void selectBackgroundType()
+        {
+            _loadingBackground = true;   // showing the item must not replace the saved type (card 3426)
+            string saved = _settings.DesktopBackgroundType;
+#if !RODAPE
+            if (saved == ImageWallpaper) saved = Settings.WindowsBackground;   // "A picture" is both (1850B)
+#endif
+            cboDesktopBackgroundType.SelectedItem = cboDesktopBackgroundType.Items.Cast<ComboBoxItem>().FirstOrDefault(i => i.Name == saved)
+                ?? cboDesktopBackgroundType.Items[0];
+            _loadingBackground = false;
+        }
+
+        private const string ImageWallpaper = "imageWallpaper";
+
+        /// <summary>1850B: Roda's own picture saved before is kept as it is, and "A picture" shows it, until a new picture is picked.
+        /// It is drawn only as the shell.</summary>
+        private string pictureType() => EnvironmentHelper.IsAppRunningAsShell && !string.IsNullOrEmpty(_settings.BackgroundImagePath) ? ImageWallpaper : Settings.WindowsBackground;
+
+        private void showBackgroundColour()
+        {
+#if !RODAPE
+            showColourLine();
+            showSlideshowPanel((cboDesktopBackgroundType.SelectedItem as ComboBoxItem)?.Name == Settings.SlideshowType);
+            showWays();
+#endif
+        }
+
+        /// <summary>1854A: the colour's line is there for a solid colour, and for a picture with edges around it.</summary>
+        private void showColourLine()
+        {
+#if !RODAPE
+            var type = cboDesktopBackgroundType.SelectedItem as ComboBoxItem;
+            ComboBox styles = _settings.DesktopBackgroundType == ImageWallpaper ? cboRodaBackgroundStyle : cboWindowsBackgroundStyle;
+            bool edges = (styles.SelectedItem as ComboBoxItem)?.Tag is RodaWallpaperStyle.Fit or RodaWallpaperStyle.Center;
+            backgroundColourStackPanel.Visibility = type?.Name == Settings.SolidColour || edges ? Visibility.Visible : Visibility.Collapsed;
+            backgroundColourSwatch.Background = new System.Windows.Media.SolidColorBrush(WindowsWallpaper.Colour());
+#endif
+        }
+
+        private void btnBackgroundColour_Click(object sender, RoutedEventArgs e)
+        {
+            var now = WindowsWallpaper.Colour();
+            using var picker = new System.Windows.Forms.ColorDialog { FullOpen = true, Color = System.Drawing.Color.FromArgb(now.R, now.G, now.B) };
+            if (picker.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+            WindowsWallpaper.SetColour(System.Windows.Media.Color.FromRgb(picker.Color.R, picker.Color.G, picker.Color.B));
+            showBackgroundColour();
         }
 
         private void btnWindowsBackgroundFileBrowse_Click(object sender, RoutedEventArgs e)
@@ -1223,14 +1313,32 @@ namespace Roda
                 Filter = GetImageFilter()
             })
             {
-                if (dlg.SafeShowDialog() == System.Windows.Forms.DialogResult.OK)
-                {
-                    txtWindowsBackgroundPath.Text = dlg.FileName;
-                    Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "Wallpaper", dlg.FileName);
-
-                    NativeMethods.SystemParametersInfo(NativeMethods.SPI.SETDESKWALLPAPER, 0, dlg.FileName, (NativeMethods.SPIF.UPDATEINIFILE | NativeMethods.SPIF.SENDWININICHANGE));
-                }
+                if (dlg.SafeShowDialog() == System.Windows.Forms.DialogResult.OK) setWindowsPicture(dlg.FileName);
             }
+        }
+
+        private void setWindowsPicture(string file)
+        {
+#if !RODAPE
+            if (_settings.DesktopBackgroundType == ImageWallpaper)
+            {
+                // 1850B: a new picture ends Roda's own: it is Windows' picture now, with the fit it had
+                var (style, tile) = WindowsWallpaper.StyleValues((RodaWallpaperStyle)_settings.BackgroundImageStyle);
+                Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", style);
+                Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", tile);
+                _settings.BackgroundImagePath = null;
+                _settings.DesktopBackgroundType = Settings.WindowsBackground;
+            }
+#endif
+            txtWindowsBackgroundPath.Text = file;
+            Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "Wallpaper", file);
+
+            NativeMethods.SystemParametersInfo(NativeMethods.SPI.SETDESKWALLPAPER, 0, file, (NativeMethods.SPIF.UPDATEINIFILE | NativeMethods.SPIF.SENDWININICHANGE));
+#if !RODAPE
+            _settings.PictureEach = false;   // one picture for every screen, as Windows does it
+            showPicturePanels();
+            showWays();
+#endif
         }
 
         private void btnRodaBackgroundFileBrowse_Click(object sender, RoutedEventArgs e)
@@ -1240,11 +1348,13 @@ namespace Roda
                 Filter = GetImageFilter()
             })
             {
-                if (dlg.SafeShowDialog() == System.Windows.Forms.DialogResult.OK)
-                {
-                    txtRodaBackgroundPath.Text = dlg.FileName;
-                    _settings.BackgroundImagePath = dlg.FileName;
-                }
+                if (dlg.SafeShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+#if RODAPE
+                txtRodaBackgroundPath.Text = dlg.FileName;
+                _settings.BackgroundImagePath = dlg.FileName;
+#else
+                setWindowsPicture(dlg.FileName);
+#endif
             }
         }
 
@@ -1265,53 +1375,55 @@ namespace Roda
             if (cboDesktopBackgroundType.SelectedItem != null)
             {
                 ComboBoxItem item = cboDesktopBackgroundType.SelectedItem as ComboBoxItem;
-                windowsImageBackgroundStackPanel.Visibility = (item.Tag == windowsImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
-                rodaImageBackgroundStackPanel.Visibility = (item.Tag == rodaImageBackgroundStackPanel) ? Visibility.Visible : Visibility.Collapsed;
-                if (!_loadingBackground) _settings.DesktopBackgroundType = item.Name;
+                string type = item.Name;
+#if !RODAPE
+                if (type == Settings.WindowsBackground)   // already a picture: it stays what it is; from another choice it is the saved picture of Roda's own, if any
+                    type = _settings.DesktopBackgroundType is ImageWallpaper or Settings.WindowsBackground ? _settings.DesktopBackgroundType : pictureType();
+#endif
+                if (!_loadingBackground) _settings.DesktopBackgroundType = type;
+                showPicturePanels();
+                showWindowsPicture();
             }
+            showBackgroundColour();
+        }
+
+        private void showPicturePanels()
+        {
+            object panel = (cboDesktopBackgroundType.SelectedItem as ComboBoxItem)?.Tag;
+#if !RODAPE
+            if (panel == windowsImageBackgroundStackPanel && _settings.DesktopBackgroundType == ImageWallpaper) panel = rodaImageBackgroundStackPanel;
+#endif
+            windowsImageBackgroundStackPanel.Visibility = panel == windowsImageBackgroundStackPanel ? Visibility.Visible : Visibility.Collapsed;
+            rodaImageBackgroundStackPanel.Visibility = panel == rodaImageBackgroundStackPanel ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private bool _loadingBackground;
 
         private void cboWindowsBackgroundStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            showColourLine();   // not showWays: it sets this list to Windows' style, which is still the old one here
             if (cboWindowsBackgroundStyle.SelectedItem != null)
             {
-                // Stretched { WallpaperStyle = 2; TileWallpaper = 0 }
-                string wallpaperStyle = "2";
-                string tileWallpaper = "0";
+                var fit = (RodaWallpaperStyle)(cboWindowsBackgroundStyle.SelectedItem as ComboBoxItem).Tag;
+                var (wallpaperStyle, tileWallpaper) = WindowsWallpaper.StyleValues(fit);
                 string origWallpaperStyle = Registry
-                    .GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", wallpaperStyle).ToString();
+                    .GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", "2").ToString();
                 string origTileWallpaper = Registry
-                    .GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", tileWallpaper).ToString();
-
-                switch ((cboWindowsBackgroundStyle.SelectedItem as ComboBoxItem).Tag)
-                {
-                    case RodaWallpaperStyle.Tile: // Tiled { WallpaperStyle = 0; TileWallpaper = 1 }
-                        wallpaperStyle = "0";
-                        tileWallpaper = "1";
-                        break;
-                    case RodaWallpaperStyle.Center: // Centered { WallpaperStyle = 0; TileWallpaper = 0 }
-                        wallpaperStyle = "0";
-                        tileWallpaper = "0";
-                        break;
-                    case RodaWallpaperStyle.Fit: // Fit { WallpaperStyle = 6; TileWallpaper = 0 }
-                        wallpaperStyle = "6";
-                        tileWallpaper = "0";
-                        break;
-                    case RodaWallpaperStyle.Fill: // Fill { WallpaperStyle = 10; TileWallpaper = 0 }
-                        wallpaperStyle = "10";
-                        tileWallpaper = "0";
-                        break;
-                    case RodaWallpaperStyle.Span: // Span { WallpaperStyle = 22; TileWallpaper = 0 }
-                        wallpaperStyle = "22";
-                        tileWallpaper = "0";
-                        break;
-                }
+                    .GetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", "0").ToString();
 
                 // since we run here when settings opens, don't set background if nothing changed
                 if (origWallpaperStyle != wallpaperStyle || origTileWallpaper != tileWallpaper)
                 {
+                    showWindowsPicture();
+                    if (txtWindowsBackgroundPath.Text.Length == 0) return;   // hidden by a solid colour (1854A), or none: setting "" would take the picture away
+
+#if !RODAPE
+                    if (_settings.PictureEach)   // a picture for each screen: setting the picture again would give every screen the same (1851C)
+                    {
+                        _ = Task.Run(() => WindowsWallpaper.SetFit(fit));
+                        return;
+                    }
+#endif
                     Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "WallpaperStyle", wallpaperStyle);
                     Registry.SetValue(@"HKEY_CURRENT_USER\Control Panel\Desktop", "TileWallpaper", tileWallpaper);
 
@@ -1324,6 +1436,7 @@ namespace Roda
 
         private void cboRodaBackgroundStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            showBackgroundColour();
             if (cboRodaBackgroundStyle.SelectedItem != null)
             {
                 int selected = (int)(cboRodaBackgroundStyle.SelectedItem as ComboBoxItem).Tag;

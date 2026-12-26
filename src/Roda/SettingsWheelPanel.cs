@@ -12,10 +12,9 @@ using System.Windows.Controls;
 
 namespace Roda
 {
-    // Roda addition (7 Dec 2026, 1995D 2032-2039): the Desktop page's "Wallpaper" section (2036A), built in code so the
+    // Roda addition (7 Dec 2026, 1995D 2032-2039): the Wallpaper page's wheel section (2036A), built in code so the
     // XAML keeps one host panel (pnlWheel). Two ticks (2038B): Roda's wheel as the wallpaper, and the bars following the
-    // time of day; the picture for each theme (1995D, each can be changed); and what is shown now. It moves to the
-    // wallpaper page when that is built (1850B).
+    // time of day; the picture for each theme (1995D, each can be changed); and what is shown now.
     public partial class SettingsUI
     {
         private TextBlock _txtWheelNow;
@@ -27,7 +26,7 @@ namespace Roda
             return;
 #endif
             bool shell = EnvironmentHelper.IsAppRunningAsShell;
-            pnlWheel.Children.Add(new TextBlock { Text = "Wallpaper", Style = TryFindResource("SettingGroupHeader") as Style });
+            pnlWheel.Children.Add(new TextBlock { Text = "Roda's wheel", Style = TryFindResource("SettingGroupHeader") as Style });
 
             var wheel = new CheckBox
             {
@@ -35,9 +34,17 @@ namespace Roda
                 ToolTip = shell
                     ? "Roda's desktop shows the picture and fades to the next over a minute."
                     : "Roda sets Windows' wallpaper. Your picture before is kept and comes back when you untick this.",
-                IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell),
+                IsChecked = _settings.WheelShows(shell),
             };
-            wheel.Click += (s, e) => _settings.WheelWallpaper = wheel.IsChecked == true;
+            bool filling = false;   // set while the ticks follow the settings: BarsFollowDay may be unset, and showing it must not set it
+            RoutedEventHandler wheelChanged = (s, e) => 
+            {
+                if (filling) return;
+                if (wheel.IsChecked == true) _settings.PickWheel();
+                else _settings.WheelWallpaper = false;
+            };   // not Click: a screen reader's toggle raises none
+            wheel.Checked += wheelChanged;
+            wheel.Unchecked += wheelChanged;
             pnlWheel.Children.Add(wheel);
 
             var bars = new CheckBox
@@ -46,7 +53,9 @@ namespace Roda
                 ToolTip = "Like the light/dark switch: Windows' own light/dark mode goes with it, and Roda takes the theme from the \"when light\" or \"when dark\" list on the Look page.",
                 IsChecked = DayCycle.IsOn(_settings.BarsFollowDay, shell),
             };
-            bars.Click += (s, e) => _settings.BarsFollowDay = bars.IsChecked == true;
+            RoutedEventHandler barsChanged = (s, e) => { if (!filling) _settings.BarsFollowDay = bars.IsChecked == true; };
+            bars.Checked += barsChanged;
+            bars.Unchecked += barsChanged;
             pnlWheel.Children.Add(bars);
 
             var pictures = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(20, 0, 0, 0) };
@@ -65,13 +74,16 @@ namespace Roda
                 switch (e.PropertyName)
                 {
                     case nameof(Settings.WheelWallpaper):
+                    case nameof(Settings.DesktopBackgroundType):   // a solid colour lies over the wheel (1854A)
                     case nameof(Settings.BarsFollowDay):
                     case nameof(Settings.Theme):
                     case nameof(Settings.WheelPictures):
                         Dispatcher.BeginInvoke(new Action(() =>
                         {
-                            wheel.IsChecked = DayCycle.IsOn(_settings.WheelWallpaper, shell);
+                            filling = true;
+                            wheel.IsChecked = _settings.WheelShows(shell);
                             bars.IsChecked = DayCycle.IsOn(_settings.BarsFollowDay, shell);
+                            filling = false;
                             showWheelNow();
                         }));
                         break;
@@ -135,7 +147,7 @@ namespace Roda
                 if (choice == DayCycle.ChoiceFor(_settings.WheelPictures, theme)) return;   // no picture was picked in the file window
                 _settings.WheelPictures = DayCycle.WithChoice(_settings.WheelPictures, theme, choice, false);
                 // the theme in use shows its picture at once, also when the wheel was off
-                if (string.Equals(ThemeNames.ToDisplay(theme), ThemeNames.ToDisplay(_settings.Theme), StringComparison.OrdinalIgnoreCase)) _settings.WheelWallpaper = true;
+                if (string.Equals(ThemeNames.ToDisplay(theme), ThemeNames.ToDisplay(_settings.Theme), StringComparison.OrdinalIgnoreCase)) _settings.PickWheel();
             };
             row.Children.Add(cbo);
             return row;
@@ -154,7 +166,7 @@ namespace Roda
             string shareNow = DisplayString.Translate(DayCycle.ShareName(share));
             string shareNext = DisplayString.Translate(DayCycle.ShareName(DayCycle.ShareAt(next)));
             string at = next.ToString("HH:mm");
-            bool on = DayCycle.IsOn(_settings.WheelWallpaper, EnvironmentHelper.IsAppRunningAsShell);
+            bool on = _settings.WheelShows(EnvironmentHelper.IsAppRunningAsShell);
             string text = on
                 ? $"Now: {shareNow}, {theme} shows {name}. Next: {shareNext} at {at}."
                 : $"Now: {shareNow}, the wheel is off. Next: {shareNext} at {at}.";

@@ -44,14 +44,14 @@ namespace Roda.Common
         public static int HeadRoomFor(double used, double each = ItemWidth) =>
             each <= 0 ? 0 : (int)Math.Max(0, Math.Floor((HeadWidth + 0.5 - used) / each));
 
-        /// <summary>Does the column belong on a screen? Only on a screen of the full bar with a free right edge (the
-        /// panel lives there, 1797A), with the action centre on, never on a short bar or a feature desktop's bar.</summary>
-        public static bool BelongsOn(bool actionCentreOn, bool shortBar, bool featureBar, bool rightEdgeFree) =>
-            actionCentreOn && !shortBar && !featureBar && rightEdgeFree;
+        /// <summary>Does the column belong on a screen? Only on the full bar of the screen the panel stands on
+        /// (<see cref="PanelIsOn"/>), with the action centre on, never on a short bar or a feature desktop's bar.</summary>
+        public static bool BelongsOn(bool actionCentreOn, bool shortBar, bool featureBar, bool panelHere) =>
+            actionCentreOn && !shortBar && !featureBar && panelHere;
 
         /// <summary>1797A: no other screen lies beyond the screen's right edge anywhere along its length, so the pointer
         /// stops there and the panel has its place. Rectangles in device pixels.</summary>
-        public static bool RightEdgeIsFree(System.Drawing.Rectangle screen, IEnumerable<System.Drawing.Rectangle> all)
+        private static bool RightEdgeIsFree(System.Drawing.Rectangle screen, IEnumerable<System.Drawing.Rectangle> all)
         {
             foreach (System.Drawing.Rectangle other in all)
             {
@@ -63,7 +63,7 @@ namespace Roda.Common
         }
 
         /// <summary>The mirror of <see cref="RightEdgeIsFree"/>: no other screen lies beyond the screen's left edge.</summary>
-        public static bool LeftEdgeIsFree(System.Drawing.Rectangle screen, IEnumerable<System.Drawing.Rectangle> all)
+        private static bool LeftEdgeIsFree(System.Drawing.Rectangle screen, IEnumerable<System.Drawing.Rectangle> all)
         {
             foreach (System.Drawing.Rectangle other in all)
             {
@@ -74,19 +74,32 @@ namespace Roda.Common
             return true;
         }
 
-        /// <summary>The panel's edge is free for the screen with this device name: the right edge, or the left one when
-        /// the sides are swapped (true when the screen cannot be found).</summary>
-        public static bool PanelEdgeIsFreeFor(string deviceName)
+        /// <summary>The one screen the panel and its rail stand on (2788B), of those that are not rooms (1964B): the main
+        /// screen or else the first whose edge on the panel's side is free (1797A). None is free: the main screen.</summary>
+        public static System.Drawing.Rectangle PanelScreen(IEnumerable<System.Drawing.Rectangle> mayStand, IEnumerable<System.Drawing.Rectangle> all, bool onLeft)
         {
-            try
-            {
-                var screens = System.Windows.Forms.Screen.AllScreens;
-                var mine = screens.FirstOrDefault(s => string.Equals(s.DeviceName, deviceName, StringComparison.OrdinalIgnoreCase));
-                if (mine == null) return true;
-                var all = screens.Select(s => s.Bounds);
-                return OnLeft ? LeftEdgeIsFree(mine.Bounds, all) : RightEdgeIsFree(mine.Bounds, all);
-            }
-            catch { return true; }
+            var mainFirst = mayStand.OrderByDescending(s => s.Location.IsEmpty).ToList();   // Windows' main screen starts at 0,0
+            return mainFirst.FirstOrDefault(s => onLeft ? LeftEdgeIsFree(s, all) : RightEdgeIsFree(s, all), mainFirst[0]);
+        }
+
+        private static string _panelScreen;
+
+        /// <summary>Set by the status panel: the device name of the screen it stands on.</summary>
+        public static void SetPanelScreen(string deviceName)
+        {
+            if (_panelScreen == deviceName) return;
+            _panelScreen = deviceName;
+            Changed?.Invoke();
+        }
+
+        /// <summary>Does the panel stand on this screen? The bars are made before the panel has said where it is: until then
+        /// it is where it stands when no screen is a room.</summary>
+        public static bool PanelIsOn(string deviceName)
+        {
+            if (_panelScreen != null) return _panelScreen == deviceName;
+            var screens = System.Windows.Forms.Screen.AllScreens;
+            var all = screens.Select(s => s.Bounds).ToList();
+            return screens.First(s => s.Bounds == PanelScreen(all, all, OnLeft)).DeviceName == deviceName;
         }
 
         /// <summary>Swap left and right: the status panel and its rail stand on the left edge (and the program panel on the
@@ -113,7 +126,7 @@ namespace Roda.Common
             Changed?.Invoke();
         }
 
-        /// <summary>21 Dec 2026 (Erlend: the clock takes "as much width as the system panel in unfolded setting"): over the
+        /// <summary>21 Dec 2026 (the owner: the clock takes "as much width as the system panel in unfolded setting"): over the
         /// open panel the time's plate is as wide as the panel, where the bar has the room.</summary>
         public static bool ClockSpansPanel { get; private set; }
 
@@ -176,6 +189,17 @@ namespace Roda.Common
             if (_open == open && _pinned == pinned) return;
             _open = open;
             _pinned = pinned;
+            StandsOpen &= open;
+            Changed?.Invoke();
+        }
+
+        /// <summary>The panel has finished sliding open and covers <see cref="PanelWidth"/>; false again as soon as it starts to close.</summary>
+        public static bool StandsOpen { get; private set; }
+
+        /// <summary>Set by the status panel at the end of its slide.</summary>
+        public static void SetStandsOpen()
+        {
+            StandsOpen = true;
             Changed?.Invoke();
         }
 
@@ -202,7 +226,7 @@ namespace Roda.Common
         /// (it closed the panel and dropped the pin).</summary>
         public static bool BellKeepsOpen(bool open, bool pinned) => open && pinned;
 
-        /// <summary>23 Dec 2026 (Erlend: "we should be able to pin it closed"): the pin is in when it holds the panel as it
+        /// <summary>23 Dec 2026 (the owner: "we should be able to pin it closed"): the pin is in when it holds the panel as it
         /// is now. A panel pinned closed can still be opened by the bell or its key; the pin is out until it closes.</summary>
         public static bool PinIsIn(bool open, bool pinned, bool pinnedClosed) => pinned || (pinnedClosed && !open);
 

@@ -2,7 +2,7 @@
 <!--
   Metal Light (Roda, 6 Dec 2026, 1886C): brushed aluminium, as drawn on the decision page (card 1886, A): the bar
   #E4E6EA to #C3C7CD with a #8E949C edge, raised buttons #F2F3F5 to #D3D6DB framed #9AA0A8, dark text #1D2330, grey
-  #5A616C. The highlight (menu frames, the wheel, the window in front) is blued steel #3C5F86.
+  #4A505B. The highlight (menu frames, the wheel, the window in front) is blued steel #3C5F86.
   Loaded on top of the base layer (Default.xaml, Roda's shape); every key Light.xaml sets is set here too. Windows'
   own parts go light only if Roda starts in a light theme (see Light.xaml).
 -->
@@ -53,17 +53,17 @@
     <SolidColorBrush Color="#FF3C5F86" x:Key="MenuTopBorderBrush" />
     <SolidColorBrush Color="#FF8E949C" x:Key="MenuBorderBrush" />
     <SolidColorBrush Color="#FF8E949C" x:Key="MenuSeparator" />
-    <SolidColorBrush Color="#FF5A616C" x:Key="NoItemsForeground" />
-    <SolidColorBrush Color="#FF5A616C" x:Key="SysTrayExpanderColor" />
+    <SolidColorBrush Color="#FF4A505B" x:Key="NoItemsForeground" />
+    <SolidColorBrush Color="#FF4A505B" x:Key="SysTrayExpanderColor" />
     <SolidColorBrush Color="#FFE4E6EA" x:Key="NotifyBalloonBackground" />
     <SolidColorBrush Color="#FF3C5F86" x:Key="RodaAccent" />
-    <SolidColorBrush Color="#FF5A616C" x:Key="RodaMuted" />
+    <SolidColorBrush Color="#FF4A505B" x:Key="RodaMuted" />
 
     <!-- Search lists and the keyboard-layout list -->
     <SolidColorBrush Color="#FFD9DCE1" x:Key="SearchTitleBackground" />
     <SolidColorBrush Color="#FF1D2330" x:Key="SearchTitleText" />
     <SolidColorBrush Color="#FF1D2330" x:Key="SearchResultText" />
-    <SolidColorBrush Color="#FF5A616C" x:Key="SearchResultSubtext" />
+    <SolidColorBrush Color="#FF4A505B" x:Key="SearchResultSubtext" />
     <SolidColorBrush Color="#FFF0F1F3" x:Key="SearchResultBackground0" />
     <SolidColorBrush Color="#FFE4E6EA" x:Key="SearchResultBackground1" />
     <SolidColorBrush Color="#FFC9D3DF" x:Key="SearchResultHover" />
@@ -105,11 +105,11 @@
     <SolidColorBrush Color="#FFE4E6EA" x:Key="SettingsTabHoverBackground" />
     <SolidColorBrush Color="#FFF0F1F3" x:Key="SettingsTabSelectedBackground" />
     <SolidColorBrush Color="#FF3C5F86" x:Key="SettingsTabSelectedMarker" />
-    <SolidColorBrush Color="#FF5A616C" x:Key="SettingsTabForeground" />
+    <SolidColorBrush Color="#FF4A505B" x:Key="SettingsTabForeground" />
     <SolidColorBrush Color="#FF1D2330" x:Key="SettingsTabSelectedForeground" />
     <SolidColorBrush Color="#FFFFFFFF" x:Key="SettingsTextBoxBackground" />
     <SolidColorBrush Color="#FF1D2330" x:Key="SettingsText" />
-    <SolidColorBrush Color="#FF5A616C" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FF4A505B" x:Key="SettingsMutedText" />
     <SolidColorBrush Color="#FF2F6B3A" x:Key="SettingsGood" />
     <SolidColorBrush Color="#FF8A6410" x:Key="SettingsWarning" />
     <SolidColorBrush Color="#308A6410" x:Key="SettingsWarningTint" />
@@ -121,6 +121,8 @@
     <SolidColorBrush Color="#FF3C5F86" x:Key="SettingsButtonHoverBorder" />
     <SolidColorBrush Color="#FFC9CDD3" x:Key="SettingsButtonPressedBackground" />
     <SolidColorBrush Color="#FF1D2330" x:Key="SettingsButtonForeground" />
+    <SolidColorBrush Color="#FFDDE0E5" x:Key="RodaListHover" />
+    <SolidColorBrush Color="#FFC9D3DF" x:Key="RodaListChosen" />
 
     <!-- RodaBar, the action centre and the app bar -->
     <LinearGradientBrush x:Key="RodaBarBack" StartPoint="0,0" EndPoint="0,1">
@@ -140,7 +142,7 @@
     <SolidColorBrush Color="#FF3C5F86" x:Key="RodaIconHoverMark" />
     <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarText" />
     <SolidColorBrush Color="#FF1D2330" x:Key="RodaBarActiveText" />
-    <SolidColorBrush Color="#FF5A616C" x:Key="RodaBarMuted" />
+    <SolidColorBrush Color="#FF4A505B" x:Key="RodaBarMuted" />
     <SolidColorBrush Color="#FFF7F8F9" x:Key="RodaBarDial" />   <!-- the Minimal clock's dial -->
     <SolidColorBrush Color="#FFF6DCD8" x:Key="RodaBarHung" />
     <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarHungLine" />
@@ -148,13 +150,13 @@
     <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarBatteryLow" />
     <SolidColorBrush Color="#FF7FA383" x:Key="RodaBarBatteryGood" />
     <SolidColorBrush Color="#FF1F6FB5" x:Key="RodaBarBatteryFull" />
-    <!-- 3210 (16 Dec 2026, Erlend): the battery item is a full circle with a wipe in the charge's colour at 40 %, and a white battery on top -->
+    <!-- 3210 (16 Dec 2026, the owner): the battery item is a full circle with a wipe in the charge's colour at 40 %, and a white battery on top -->
     <sys:Double x:Key="RodaBarBatteryDiscTint">0.40</sys:Double>
     <SolidColorBrush Color="#FF8E2A20" x:Key="RodaBarHungText" />
     <SolidColorBrush Color="#FFF1E3BF" x:Key="RodaBarAttention" />
     <SolidColorBrush Color="#FFEEF0F3" x:Key="RodaBarHover" />
     <SolidColorBrush Color="#FF7D848E" x:Key="RodaBarHoverLine" />
-    <SolidColorBrush Color="#FF5A616C" x:Key="RodaBarCloseGlyph" />
+    <SolidColorBrush Color="#FF4A505B" x:Key="RodaBarCloseGlyph" />
     <SolidColorBrush Color="#FFB3382C" x:Key="RodaBarCloseHover" />
     <SolidColorBrush Color="#FFE9EBEE" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FF3C5F86</Color>
@@ -166,4 +168,10 @@
     <BitmapImage x:Key="VolumeOffIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeOffIconBlack.png" />
     <BitmapImage x:Key="VolumeMuteIcon" UriSource="pack://application:,,,/Roda;component/Resources/volumeMuteIconBlack.png" />
     <SolidColorBrush Color="#FFB3261E" x:Key="RodaRecording" />
+    <!-- 4331A: the alert colours, dark enough for a light ground -->
+    <SolidColorBrush Color="#FF5F6877" x:Key="RodaAlertNeutral" />
+    <SolidColorBrush Color="#FF2F6B3A" x:Key="RodaAlertGreen" />
+    <SolidColorBrush Color="#FF855F0C" x:Key="RodaAlertYellow" />
+    <SolidColorBrush Color="#FFB3382C" x:Key="RodaAlertRed" />
+    <SolidColorBrush Color="#FF1C64A3" x:Key="RodaAlertBlue" />
 </ResourceDictionary>

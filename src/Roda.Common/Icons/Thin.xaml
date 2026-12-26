@@ -43,6 +43,12 @@
               Data="M6.77,3.05 L7.01,0.97 L8.99,0.97 L9.23,3.05 L10.63,3.63 L12.27,2.33 L13.67,3.73 L12.37,5.37 L12.95,6.77 L15.03,7.01 L15.03,8.99 L12.95,9.23 L12.37,10.63 L13.67,12.27 L12.27,13.67 L10.63,12.37 L9.23,12.95 L8.99,15.03 L7.01,15.03 L6.77,12.95 L5.37,12.37 L3.73,13.67 L2.33,12.27 L3.63,10.63 L3.05,9.23 L0.97,8.99 L0.97,7.01 L3.05,6.77 L3.63,5.37 L2.33,3.73 L3.73,2.33 L5.37,3.63 Z M8,5.9 a2.1,2.1 0 1 1 -0.01,0 z" />
     </DataTemplate>
 
+    <!-- 4319C: a USB stick, its two contacts in the plug -->
+    <DataTemplate x:Key="Icon.Stick">
+        <Path Style="{StaticResource ThinSetLine}"
+              Data="M5,6 h6 v8 h-6 z M6,6 v-4 h4 v4 M7.3,3.8 h0.1 M8.7,3.8 h0.1" />
+    </DataTemplate>
+
     <!-- 22 Dec 2026: the three buttons of a remote session: the window it is shown in (full screen's corners round the
          minimise line), sign out (out through the door) and disconnect (a plug pulled apart) -->
     <DataTemplate x:Key="Icon.RemoteWindow">
@@ -122,7 +128,7 @@
                   Data="M7 6a7.75 7.75 0 1 0 10 0 M12 3v9" />
         </Viewbox>
     </DataTemplate>
-    <!-- yin and yang (16 Dec 2026, Erlend: "that clear yin-yang icon ... is superior"): Tabler Icons' outline yin-yang
+    <!-- yin and yang (16 Dec 2026, the owner: "that clear yin-yang icon ... is superior"): Tabler Icons' outline yin-yang
          (MIT, see THIRD-PARTY-NOTICES.md), a ring, the S-curve and two dots, all in the one thin line -->
     <DataTemplate x:Key="Icon.LightDark">
         <Viewbox Width="22" Height="22">
@@ -148,7 +154,7 @@
             </Canvas>
         </Viewbox>
     </DataTemplate>
-    <!-- 17 Dec 2026, Erlend's pushpin (from the caret with a red dot): the round head dead centre in teal, the needle in the
+    <!-- 17 Dec 2026, the owner's pushpin (from the caret with a red dot): the round head dead centre in teal, the needle in the
          text colour. PinOut is the whole needle, no shadow (not pinned); PinIn is stuck in, the needle short and the lower
          arm of the caret its shadow in grey-blue (pinned). The line is 1.5 on the 24 grid, not the thin 1.1: scaled into a 14 to 22 px host that left the
          needle under a pixel. No size of its own: the host sets Width and Height. -->
@@ -188,11 +194,11 @@
                             <Path Data="{Binding Arc}" StrokeThickness="3">
                                 <Path.Style>
                                     <Style TargetType="Path">
-                                        <Setter Property="Stroke" Value="{DynamicResource RodaBarMuted}" />
+                                        <Setter Property="Stroke" Value="{DynamicResource RodaIconMuted}" />
                                         <Setter Property="Opacity" Value="0.35" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding Lit}" Value="True">
-                                                <Setter Property="Stroke" Value="{DynamicResource RodaAccent}" />
+                                                <Setter Property="Stroke" Value="{DynamicResource RodaIconAmber}" />
                                                 <Setter Property="Opacity" Value="1" />
                                             </DataTrigger>
                                         </Style.Triggers>

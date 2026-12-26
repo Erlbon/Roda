@@ -1,6 +1,6 @@
 // Roda addition (13 Dec 2026, 2773, ROADMAP 3al step 4). Licensed under the Apache License 2.0, like the rest of this tree.
 // "Where should Roda keep its things?", asked the first time Roda puts something in its folder (a part from the Spokes
-// page or the welcome, a new machine, the first Android app), and only while no folder is set (Erlend: "if it is set,
+// page or the welcome, a new machine, the first Android app), and only while no folder is set (the owner: "if it is set,
 // we don't have to bring up the question again"). A folder that already holds Roda's things is kept as the choice
 // without asking: the first put happened before this question existed, and Settings can change it (2772A).
 #if !RODAPE   // the four places that ask are the desktop build's

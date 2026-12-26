@@ -50,7 +50,7 @@ namespace Roda.MenuBarExtensions
 
         public VolumeSurface(FrameworkElement hit, Action<VolumeState, bool> showIcon, Action<string> showTip, Action<bool> showAvailable, FrameworkElement framed = null)
         {
-            _hit = hit; _framed = framed ?? hit; _showIcon = showIcon; _showTip = showTip; _showAvailable = showAvailable;
+            _hit = hit; _framed = framed ?? hit; _framed.Name = "SoundButton"; _showIcon = showIcon; _showTip = showTip; _showAvailable = showAvailable;
             hit.Loaded += (s, e) => { Connect(); Refresh(); };
             hit.Unloaded += (s, e) => Disconnect();
             hit.MouseWheel += OnWheel;
@@ -163,10 +163,9 @@ namespace Roda.MenuBarExtensions
             _popup = new Popup { PlacementTarget = target, StaysOpen = false, AllowsTransparency = true, Child = _frame };
             PanelColumn.Fit(_popup, target);   // 2360A: in the action centre's column
             _popup.Opened += (s, e) => { IconFrame.SetOpen(framed, true); _svc.Changed += OnChanged; Rebuild(); _meter.Start(); };
-            _popup.Closed += (s, e) => { IconFrame.SetOpen(framed, false); _closedAt = Environment.TickCount64; _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
-            // Track mouse-down-outside closes without leaking a strong DependencyPropertyDescriptor static listener.
-            _popup.PreviewMouseDown += (s, e) => { if (!_popup.IsOpen) _closedAt = Environment.TickCount64; };
+            _popup.Closed += (s, e) => { IconFrame.SetOpen(framed, false); _meter.Stop(); _svc.Changed -= OnChanged; ClearMeters(); };
             _meter.Tick += (s, e) => Meter();
+            MenuKeyboard.Follow(_popup);
         }
 
         public void CloseAndDetach()
@@ -177,19 +176,11 @@ namespace Roda.MenuBarExtensions
             ClearMeters();
         }
 
-        private long _closedAt;
-
-        public void Toggle()
-        {
-            // A click on the speaker while the popup is open first closes it (it loses the mouse), and the same click's
-            // release then arrives here: that must not open it again.
-            if (_popup.IsOpen) _popup.IsOpen = false;
-            else if (Environment.TickCount64 - _closedAt > 300) _popup.IsOpen = true;
-        }
+        public void Toggle() => MenuKeyboard.Toggle(_popup);
 
         // ---------- small building blocks ----------
 
-        private static TextBlock Text(string s, double size = 13)
+        private static TextBlock Text(string s, double size = RodaFonts.MediumSize)
         {
             var t = new TextBlock { Text = s, FontSize = size, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             t.SetResourceReference(TextBlock.ForegroundProperty, "MenuItemForeground");
@@ -229,7 +220,7 @@ namespace Roda.MenuBarExtensions
             // 1. the speaker button, the stepped edge with a needle, the percent (2701A, 2707A)
             _masterIcon = SpeakerIcon(22);
             _masterButton = Clickable(new Border { Width = 30, Height = 30, Child = _masterIcon }, ToggleMute, AutoTranslate.Text("Mute"));
-            _master = new SteppedControl(SteppedKind.Edge) { VerticalAlignment = VerticalAlignment.Center };
+            _master = new SteppedControl(SteppedKind.Edge) { Name = "SoundLevel", VerticalAlignment = VerticalAlignment.Center };
             _master.PercentChanged += p => Try(() => _svc.SetPercent(p), UpdateMaster);
             System.Windows.Automation.AutomationProperties.SetName(_master, AutoTranslate.Text("Volume"));
             _masterPercent = Text("");
@@ -258,10 +249,12 @@ namespace Roda.MenuBarExtensions
             var head = new Grid { Margin = new Thickness(8, 4, 8, 4) };
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            head.Children.Add(Text(_svc.DefaultSpeakerName ?? AutoTranslate.Text("Speakers")));
+            var speaker = Text(_svc.DefaultSpeakerName ?? AutoTranslate.Text("Speakers"));
+            AutoTranslate.SetKeep(speaker, true);
+            head.Children.Add(speaker);
             if (speakers.Count > 1)
             {
-                var arrow = Text(_speakersOpen ? "▴" : "▾", 11);
+                var arrow = Text(_speakersOpen ? "▴" : "▾", RodaFonts.SmallSize);
                 Grid.SetColumn(arrow, 1);
                 head.Children.Add(arrow);
             }
@@ -271,6 +264,7 @@ namespace Roda.MenuBarExtensions
                 _speakersOpen = !_speakersOpen;
                 Rebuild();
             }, AutoTranslate.Text("Speakers"));
+            if (_svc.DefaultSpeakerName != null) AccessibleNames.Say(row, AutoTranslate.Text("Speakers") + ", " + speaker.Text);
             row.BorderThickness = new Thickness(1);
             row.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             box.Children.Add(row);
@@ -280,20 +274,33 @@ namespace Roda.MenuBarExtensions
                 foreach (SpeakerInfo sp in speakers)
                 {
                     string id = sp.Id;
-                    var g = new Grid { Margin = new Thickness(8, 3, 8, 3) };
-                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
-                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    g.Children.Add(Text(sp.IsDefault ? "●" : "", 11));
-                    var name = Text(sp.Name); Grid.SetColumn(name, 1); g.Children.Add(name);
-                    box.Children.Add(Clickable(g, () =>
+                    box.Children.Add(SpeakerRow(sp.Name, sp.IsDefault, false, () =>
                     {
                         _speakersOpen = false;
                         if (!sp.IsDefault) Try(() => _svc.SetDefaultSpeaker(id), null);
                         Rebuild();
-                    }, sp.Name));
+                    }));
                 }
             }
             return box;
+        }
+
+        /// <summary>A speaker to choose, with a dot on the chosen one; smaller in a program's own list.</summary>
+        internal static UIElement SpeakerRow(string name, bool chosen, bool small, Action choose)
+        {
+            double above = small ? 2 : 3;
+            var g = new Grid { Margin = new Thickness(8, above, 8, above) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(small ? 16 : 18) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.Children.Add(Text(chosen ? "●" : "", RodaFonts.SmallSize));
+            var text = Text(name, small ? RodaFonts.NoteSize : RodaFonts.MediumSize);
+            AutoTranslate.SetKeep(text, true);   // a speaker's name can be the person's own
+            Grid.SetColumn(text, 1);
+            g.Children.Add(text);
+            Border row = Clickable(g, choose, name);
+            AccessibleNames.Say(row, name);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(row, chosen ? AutoTranslate.Text("Selected") : "");
+            return row;
         }
 
         private void BuildPrograms()
@@ -311,7 +318,7 @@ namespace Roda.MenuBarExtensions
             string extra = "";
             if (_programsFolded && playing.Count == 1) extra = "  ·  " + string.Format(AutoTranslate.Text("{0} is playing"), playing[0]);
             else if (_programsFolded && playing.Count > 1) extra = "  ·  " + string.Format(AutoTranslate.Text("{0} and {1} more are playing"), playing[0], playing.Count - 1);
-            var headText = Text((_programsFolded ? "▸ " : "▾ ") + title + extra, 12);
+            var headText = Text((_programsFolded ? "▸ " : "▾ ") + title + extra, RodaFonts.NoteSize);
             headText.Margin = new Thickness(8, 4, 8, 4);
             _body.Children.Add(Clickable(headText, () => { _programsFolded = !_programsFolded; Rebuild(); }, AutoTranslate.Text("Programs")));
             if (_programsFolded || list.Count == 0) return;
@@ -330,7 +337,8 @@ namespace Roda.MenuBarExtensions
                 var muteBtn = Clickable(new Border { Width = 24, Height = 24, Child = pr.Icon }, () => { Try(() => _svc.SetProgramMuted(key, !_rows[key].Info.Muted), Update); }, AutoTranslate.Text("Mute"));
                 grid.Children.Add(muteBtn);
 
-                var name = Text(info.IsSystem ? AutoTranslate.Text("System sounds") : info.Name, 12);
+                var name = Text(info.IsSystem ? AutoTranslate.Text("System sounds") : info.Name, RodaFonts.NoteSize);
+                AutoTranslate.SetKeep(name, true);
                 name.ToolTip = name.Text;
                 name.Margin = new Thickness(4, 0, 6, 0);
                 UIElement nameCell = name;
@@ -340,11 +348,11 @@ namespace Roda.MenuBarExtensions
 
                 pr.Level = new SteppedControl(SteppedKind.Line) { VerticalAlignment = VerticalAlignment.Center };
                 pr.Level.SetPercent(info.Percent);
-                System.Windows.Automation.AutomationProperties.SetName(pr.Level, name.Text);
+                AccessibleNames.Say(pr.Level, name.Text);
                 pr.Level.PercentChanged += p => { Try(() => _svc.SetProgramPercent(key, p), null); _rows[key].Info.Percent = p; pr.Percent.Text = p + " %"; };
                 Grid.SetColumn(pr.Level, 2); grid.Children.Add(pr.Level);
 
-                pr.Percent = Text(info.Percent + " %", 12);
+                pr.Percent = Text(info.Percent + " %", RodaFonts.NoteSize);
                 pr.Percent.Width = 44; pr.Percent.TextAlignment = TextAlignment.Right; pr.Percent.Opacity = 0.7;
                 Grid.SetColumn(pr.Percent, 3); grid.Children.Add(pr.Percent);
 
@@ -361,26 +369,18 @@ namespace Roda.MenuBarExtensions
         private UIElement BuildProgramSpeakers(ProgramInfo info)
         {
             var box = new StackPanel { Margin = new Thickness(26, 0, 0, 4) };
-            var label = Text(AutoTranslate.Text("Play on (experimental)"), 11);
+            var label = Text(AutoTranslate.Text("Play on (experimental)"), RodaFonts.SmallSize);
             label.Opacity = 0.7; label.Margin = new Thickness(8, 2, 8, 2);
             box.Children.Add(label);
             string current = null;
             try { current = _svc.ProgramSpeakerOf(info.Pids); } catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Volume: " + ex.Message); }
 
-            void Add(string text, string id)
+            void Add(string text, string id) => box.Children.Add(SpeakerRow(text, current == id, true, () =>
             {
-                var g = new Grid { Margin = new Thickness(8, 2, 8, 2) };
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                g.Children.Add(Text(current == id ? "●" : "", 10));
-                var t = Text(text, 12); Grid.SetColumn(t, 1); g.Children.Add(t);
-                box.Children.Add(Clickable(g, () =>
-                {
-                    Try(() => _svc.SetProgramSpeaker(info.Pids, id), null);
-                    _speakerOpen.Remove(info.Key);
-                    Rebuild();
-                }, text));
-            }
+                Try(() => _svc.SetProgramSpeaker(info.Pids, id), null);
+                _speakerOpen.Remove(info.Key);
+                Rebuild();
+            }));
             Add(AutoTranslate.Text("Follow the default speaker"), null);
             foreach (SpeakerInfo sp in _svc.Speakers()) Add(sp.Name, sp.Id);
             return box;

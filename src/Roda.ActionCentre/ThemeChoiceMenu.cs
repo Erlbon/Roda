@@ -1,14 +1,16 @@
 // Roda addition (16 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 using System.Collections.Generic;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// 16 Dec 2026 (Erlend: a right-click on the light/dark button "should give us the option to choose all the themes,
+    /// 16 Dec 2026 (the owner: a right-click on the light/dark button "should give us the option to choose all the themes,
     /// ordered by whether they are dark or light", the dark ones on a dark ground, the light ones on a light one): the
     /// menu of Roda's own themes, the dark group first, then the light group. Choosing one puts it in its mode's list
     /// ("When Windows is dark / light") and switches Windows and Roda to that mode, so the light/dark button comes back to
@@ -47,11 +49,13 @@ namespace Roda.ActionCentre
             foreach (string theme in themes)
             {
                 (string back, string text) = Swatches.TryGetValue(theme, out var s) ? s : ("#FF12171F", "#FFD8DDE6");
-                var label = new TextBlock { Text = (theme == current ? "✓  " : "     ") + theme, Foreground = Brush(text) };
+                var label = new TextBlock { Text = (theme == current ? "✓  " : "     ") + AutoTranslate.Text(theme), Foreground = Brush(text) };
                 var item = new MenuItem
                 {
                     Header = new Border { Background = Brush(back), Padding = new Thickness(10, 4, 10, 4), CornerRadius = new CornerRadius(3), MinWidth = 150, Child = label }
                 };
+                AutomationProperties.SetName(item, theme);   // not the tick drawn before it
+                AutomationProperties.SetItemStatus(item, theme == current ? AutoTranslate.Text("Selected") : "");
                 string picked = theme;
                 item.Click += (sender, e) => Choose(picked);
                 menu.Items.Add(item);

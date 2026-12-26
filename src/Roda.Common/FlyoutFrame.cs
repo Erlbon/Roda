@@ -65,7 +65,7 @@ namespace Roda.Common
         /// <summary>A <see cref="CreditLine"/> for code the flyout's feature took from another project, or nothing. It sits under the foot.</summary>
         public UIElement Credit { get => (UIElement)GetValue(CreditProperty); set => SetValue(CreditProperty, value); }
 
-        private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false };
         private readonly Border _bodyHost = new Border();
         private readonly Border _footHolder = new Border { Padding = new Thickness(14, 8, 8, 2) };
         private readonly StackPanel _footBand = new StackPanel { Visibility = Visibility.Collapsed };
@@ -119,6 +119,35 @@ namespace Roda.Common
                 (up as MenuItem)?.Focus();
             };
 #endif
+        }
+
+        /// <summary>A button that acts when the mouse is released. A pressed button takes the mouse, and inside a menu's flyout that closes the flyout before the click
+        /// completes, so the button never fires. The keyboard still presses it.</summary>
+        public static void OnRelease(Button button, System.Action act)
+        {
+            button.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
+            button.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
+            button.Click += (s, e) => act();
+        }
+
+        /// <summary>The flyout that a menu's line or a pop-up's box holds, by itself or in a control of its own.</summary>
+        internal static FlyoutFrame In(object holder) => holder switch
+        {
+            FlyoutFrame flyout => flyout,
+            HeaderedItemsControl line => In(line.Header),
+            ContentControl control => In(control.Content),
+            Decorator box => In(box.Child),
+            _ => null
+        };
+
+        /// <summary>The keyboard to the body's first or last row; false where no row takes it.</summary>
+        internal bool ToRows(bool last) => Body?.MoveFocus(new TraversalRequest(last ? FocusNavigationDirection.Last : FocusNavigationDirection.First)) == true;
+
+        /// <summary>Up and Down in the title strip or the foot go to the rows; in the rows, the scroll area moves over them (3153A).</summary>
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (!e.Handled && e.Key is Key.Down or Key.Up) e.Handled = ToRows(last: e.Key == Key.Up);
         }
 
         private void PlaceBody()

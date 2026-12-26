@@ -1,5 +1,5 @@
 <#
-  Make-RodaMark.ps1 - Roda's own mark, the wheel (question 1534B, Erlend 4 Dec 2026), in place of Cairo's circle
+  Make-RodaMark.ps1 - Roda's own mark, the wheel (question 1534B, the owner 4 Dec 2026), in place of Cairo's circle
   (Roda carries nothing of Cairo's name or look). Writes:
     src\Roda\Application.ico                       Roda.exe's icon and the icon of every Roda window without its own
                                                    (slate rounded square, amber rim and spokes, gold hub; 16-256 px)
@@ -44,7 +44,7 @@ function New-RoundRect([single]$X, [single]$Y, [single]$W, [single]$H, [single]$
 
 function Draw-Wheel([System.Drawing.Graphics]$G, [System.Drawing.Color]$Rim, [System.Drawing.Color]$Hub) {
     # the wheel on the 100 x 100 grid (the caller has scaled the graphics)
-    # 11 Dec 2026 (Erlend): the loading screen's wheel (WheelArt): rim r 31, 7 wide; eight spokes 5-29, 4.2 wide; hub r 8
+    # 11 Dec 2026 (the owner): the loading screen's wheel (WheelArt): rim r 31, 7 wide; eight spokes 5-29, 4.2 wide; hub r 8
     $rp = New-Object System.Drawing.Pen $Rim, 7
     $G.DrawEllipse($rp, 19, 19, 62, 62); $rp.Dispose()
     $sp = New-Object System.Drawing.Pen $Rim, ([single]4.2)

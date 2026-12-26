@@ -161,8 +161,7 @@ namespace Roda
                     try
                     {
                         Window owner = System.Windows.Application.Current?.MainWindow;
-                        EgoApprovalChoice choice = EgoApprovalWindow.ShowPrompt(owner, req.CallerId, req.SecretId, req.Label, req.Reason);
-                        tcs.TrySetResult(choice.ToString());
+                        EgoApprovalWindow.Ask(owner, req.CallerId, req.SecretId, req.Label, req.Reason, choice => tcs.TrySetResult(choice.ToString()));
                     }
                     catch
                     {

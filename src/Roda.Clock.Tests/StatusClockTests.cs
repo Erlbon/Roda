@@ -80,7 +80,7 @@ namespace Roda.Clock.Tests
         [Fact]
         public void Folded_line_is_the_menu_bar_clocks_own_text()
         {
-            // Erlend, 10 Dec 2026: "You are clearly not using the same settings as the clock": the same format, the
+            // The owner, 10 Dec 2026: "You are clearly not using the same settings as the clock": the same format, the
             // same words, as the bar's Clock.FaceText (IsoWeek.Format with TimeFormat)
             var nb = new System.Globalization.CultureInfo("nb-NO");
             Assert.Equal(IsoWeek.Format(Mockup, "ddd HH:mm", nb), StatusClock.FoldedLine(Mockup, "ddd HH:mm", nb));
@@ -148,6 +148,13 @@ namespace Roda.Clock.Tests
             var chosen = ClockShows.Choose(ClockPart.WeekNumber, ClockPlaces.Both, typed, ClockShows.BlockStart);
             Assert.Equal("'w'W ddd d MMM yyyy HH:mm:ss", chosen.Bar);
         }
+
+        [Theory]
+        [InlineData("ddd HH:mm", "ddd d MMM HH:mm")]
+        [InlineData("h:mm tt", "d MMM h:mm tt")]
+        [InlineData("dddd d MMMM yyyy HH:mm", "dddd d MMMM yyyy HH:mm")]
+        public void The_other_screens_time_always_has_the_date_4341A(string format, string withDate) =>
+            Assert.Equal(withDate, ClockShows.WithDate(format));
 
         [Fact]
         public void Utc_line_is_the_same_moment_in_UTC()

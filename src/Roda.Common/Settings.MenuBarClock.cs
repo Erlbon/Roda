@@ -30,6 +30,14 @@ namespace Roda.Common
             set => Set(ref _enableMenuExtraInUse, value);
         }
 
+        // 1927A: the Now Playing item is its note sign alone, the title is in the tooltip
+        private bool _nowPlayingTitleOnHover = false;
+        public bool NowPlayingTitleOnHover
+        {
+            get => _nowPlayingTitleOnHover;
+            set => Set(ref _nowPlayingTitleOnHover, value);
+        }
+
         // 2892A (13 Dec 2026): the speed and wheel chosen in Roda per device, given back to a device that forgot them
         // while it slept: "MX Master 3S=1600,16" (LogitechDeviceLogic in Roda.MenuBarExtensions)
         private string _logitechDeviceChoices = "";
@@ -95,12 +103,28 @@ namespace Roda.Common
 
         #region Files menu (3840A-3845A)
 
-        // The Files menu's boxes in order (FilesMenuList keys and folder paths); null = Recent, Kept searches, Documents, Downloads, Desktop.
+        // The Files menu's boxes in order (FilesMenuList keys and folder paths); null = FilesMenuList.Standard.
         private string[] _filesMenuFolders;
         public string[] FilesMenuFolders
         {
             get => _filesMenuFolders;
             set => Set(ref _filesMenuFolders, value);
+        }
+
+        // 4254A: the folder last gone to from the Files menu, offered beside other programs' Open and Save boxes; null = none yet.
+        private string _filesMenuLastFolder;
+        public string FilesMenuLastFolder
+        {
+            get => _filesMenuLastFolder;
+            set => Set(ref _filesMenuLastFolder, value);
+        }
+
+        // 4313A: the strip of folders beside other programs' Open and Save boxes (4254A), on by default; desktop build only.
+        private bool _enableFolderStrip = true;
+        public bool EnableFolderStrip
+        {
+            get => _enableFolderStrip;
+            set => Set(ref _enableFolderStrip, value);
         }
 
         #endregion
@@ -461,7 +485,7 @@ namespace Roda.Common
             set => Set(ref _statusPanelBlockView, value ?? "Month");
         }
 
-        // The block folded to one line, the menu bar clock's text (Erlend, 10 Dec 2026); its fold sign flips it.
+        // The block folded to one line, the menu bar clock's text (the owner, 10 Dec 2026); its fold sign flips it.
         private bool _statusPanelBlockFolded;
         public bool StatusPanelBlockFolded
         {

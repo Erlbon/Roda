@@ -408,7 +408,7 @@ namespace Roda.FeatureDesktops
         private void AddPageFromMenu(FeatureDesktop d)
         {
             var p = new WebPage();
-            if (AskPage(p, "Add a page", on: d)) AddPage(d, p);
+            if (AskPage(p, "Add a page", on: d)) StartIn(d, p.Shown, () => AddPage(d, p));
         }
 
         private void ChangePageFromMenu(FeatureDesktop d, WebPage p)

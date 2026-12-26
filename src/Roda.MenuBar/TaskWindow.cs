@@ -51,6 +51,9 @@ namespace Roda.MenuBar
             public Thickness Indent { get; set; }
             public bool Fold { get; set; }
             public bool Expanded { get; set; }
+            public string Path { get; set; }
+            public string User { get; set; }
+            public string Publisher { get; set; }
             public string Pid { get; set; }
             public string Cpu { get; set; }
             public double CpuBar { get; set; }
@@ -61,6 +64,7 @@ namespace Roda.MenuBar
             public string Running { get; set; }
             public string Started { get; set; }
             public RunningTask Task;
+            public override string ToString() => $"{Name} {Note}".Trim();   // what a screen reader calls its row
         }
 
         /// <summary>A group as the window shows it; Key null is every task.</summary>
@@ -80,6 +84,7 @@ namespace Roda.MenuBar
             public Tile(string name)
             {
                 SetResourceReference(StyleProperty, "TaskGroupTile");
+                AutoTranslate.SetKeep(this, true);   // Roda's own words come through T; a group can have the person's own name
                 AutomationProperties.SetName(this, name);
                 var rows = new StackPanel();
                 void Row(TextBlock left, TextBlock right)
@@ -258,14 +263,14 @@ namespace Roda.MenuBar
             UIElement Mark(string shape)
             {
                 var mark = new Path { Data = Geometry.Parse(shape), StrokeThickness = 1.1, Width = 11, Height = 11 };
-                mark.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+                mark.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
                 return mark;
             }
             Add("Minimise", Mark("M0,9 H10 M0,10 H0"), () => WindowState = WindowState.Minimized);
             Add("Maximise", Mark("M0,0 H10 V10 H0 Z"), () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
             Add("Close", ButtonLook.Cross(10, 1.1), Close);
 
-            var title = new TextBlock { Text = Title, FontWeight = FontWeights.Bold, FontSize = 16, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            var title = new TextBlock { Text = Title, FontWeight = FontWeights.Bold, FontSize = RodaFonts.LargeSize, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             _problem.VerticalAlignment = VerticalAlignment.Center;
             var bar = new Border { Height = 36, Padding = new Thickness(12, 0, 8, 0), BorderThickness = new Thickness(0, 0, 0, 1), Child = new DockPanel { Children = { buttons, title, _problem } } };
             bar.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
@@ -333,7 +338,7 @@ namespace Roda.MenuBar
                 tile.ContextMenu = new ContextMenu { Items = { rename, remove } };
                 row.Children.Add(tile);
             }
-            var plus = new Button { Content = "+", FontSize = 20, Width = 34, Margin = new Thickness(3, 0, 3, 0) };
+            var plus = new Button { Content = "+", FontSize = RodaFonts.MediumTitleSize, Width = 34, Margin = new Thickness(3, 0, 3, 0) };
             plus.ToolTip = T("New group");
             plus.SetResourceReference(StyleProperty, "RodaButton");
             AutomationProperties.SetName(plus, T("New group"));
@@ -397,6 +402,7 @@ namespace Roda.MenuBar
             void Add(string name, bool here, Action act, bool can = true)
             {
                 var item = new MenuItem { Header = new TextBlock { Text = name }, IsChecked = here, IsEnabled = can };
+                AutoTranslate.SetKeep(item, true);
                 item.Click += (s, e) => act();
                 put.Items.Add(item);
             }
@@ -417,6 +423,7 @@ namespace Roda.MenuBar
             DockPanel.SetDock(_endButtons, Dock.Right);
             DockPanel.SetDock(_chosenNote, Dock.Right);
             _chosenNote.Margin = new Thickness(10, 0, 0, 0);
+            AutoTranslate.SetKeep(_chosen, true);
             var name = new DockPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Children = { _chosenNote, _chosen } };
             var graphs = new UniformGrid { Rows = 1, Margin = new Thickness(-3, 8, -3, 0), Children = { _cpu, _memory, _disk } };
             return new StackPanel { Margin = new Thickness(10, 8, 10, 10), Children = { new DockPanel { Children = { _endButtons, name } }, graphs } };
@@ -452,7 +459,7 @@ namespace Roda.MenuBar
             Redraw();
         }
 
-        // ---- the list; its columns: Name, PID, CPU, Memory, Disk, Running for; PID and Started are ticks on the header's right-click (3962D) ----
+        // ---- the list; its columns: Name, PID, CPU, Memory, Disk, Running for; PID and the rest are ticks on the header's right-click (3962D) ----
 
         private void BuildList()
         {
@@ -490,7 +497,7 @@ namespace Roda.MenuBar
             void Add(TaskColumn c, string header, DataTemplate cell, double width)
             {
                 _headers[c] = T(header);
-                _columns[c] = new GridViewColumn { Width = width, CellTemplate = cell, HeaderContainerStyle = (Style)Resources[c == TaskColumn.Name ? "TaskHeader" : "TaskHeaderRight"] };
+                _columns[c] = new GridViewColumn { Width = width, CellTemplate = cell, HeaderContainerStyle = (Style)Resources[IsText(c) ? "TaskHeader" : "TaskHeaderRight"] };
             }
             Add(TaskColumn.Name, "Name", (DataTemplate)Resources["TaskName"], 300);
             Add(TaskColumn.Pid, "PID", Figure(nameof(Line.Pid)), 70);
@@ -499,6 +506,9 @@ namespace Roda.MenuBar
             Add(TaskColumn.Disk, "Disk", Figure(nameof(Line.Disk), nameof(Line.DiskBar)), 90);
             Add(TaskColumn.RunningFor, "Running for", Figure(nameof(Line.Running)), 110);
             Add(TaskColumn.Started, "Started", Figure(nameof(Line.Started)), 120);
+            Add(TaskColumn.Path, "Path", Text(nameof(Line.Path)), 300);
+            Add(TaskColumn.User, "User", Text(nameof(Line.User)), 120);
+            Add(TaskColumn.Publisher, "Publisher", Text(nameof(Line.Publisher)), 170);
             _list.View = view;
             ApplyColumns();
             ShowSort();
@@ -508,7 +518,7 @@ namespace Roda.MenuBar
                 if (e.OriginalSource is Button { DataContext: Line folded }) Toggle(folded);
                 if (!(e.OriginalSource is GridViewColumnHeader h) || h.Column == null) return;
                 TaskColumn c = _columns.First(x => x.Value == h.Column).Key;
-                _descending = c == _sort ? !_descending : c != TaskColumn.Name && c != TaskColumn.Started;
+                _descending = c == _sort ? !_descending : !IsText(c) && c != TaskColumn.Started;
                 _sort = c;
                 ShowSort();
                 Redraw();
@@ -517,16 +527,43 @@ namespace Roda.MenuBar
             {
                 if (FindUp<GridViewColumnHeader>(e.OriginalSource as DependencyObject) == null) return;
                 var menu = new ContextMenu();
-                foreach (TaskColumn c in new[] { TaskColumn.Pid, TaskColumn.Started })
+                foreach (TaskColumn c in new[] { TaskColumn.Pid, TaskColumn.Started, TaskColumn.Path, TaskColumn.User, TaskColumn.Publisher })
                 {
                     TaskColumn column = c;
                     var item = new MenuItem { Header = _headers[column], IsCheckable = true, IsChecked = _shown.Contains(column) };
-                    item.Click += (a, b) => { if (item.IsChecked) _shown.Add(column); else _shown.Remove(column); ApplyColumns(); };
+                    item.OnTick(() => ShowColumn(column, item.IsChecked));
                     menu.Items.Add(item);
                 }
                 menu.IsOpen = true;
                 e.Handled = true;
             }));
+        }
+
+        private static bool IsText(TaskColumn c) => c is TaskColumn.Name or TaskColumn.Path or TaskColumn.User or TaskColumn.Publisher;
+
+        private void ShowColumn(TaskColumn column, bool show)
+        {
+            if (show) _shown.Add(column);
+            else _shown.Remove(column);
+            if (!show && column == _sort)   // a hidden user or publisher is not read, so nothing could be sorted by it
+            {
+                (_sort, _descending) = (TaskColumn.Cpu, true);
+                ShowSort();
+            }
+            ApplyColumns();
+            Refresh();
+        }
+
+        /// <summary>A text from the left of its column; what does not fit is in the tooltip.</summary>
+        private static DataTemplate Text(string path)
+        {
+            var text = new FrameworkElementFactory(typeof(TextBlock));
+            text.SetBinding(TextBlock.TextProperty, new Binding(path));
+            text.SetBinding(ToolTipProperty, new Binding(path));
+            text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+            text.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            text.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            return new DataTemplate { VisualTree = text };
         }
 
         /// <summary>A figure to the right of its column, with a thin bar under it when the row's figure stands out.</summary>
@@ -558,7 +595,7 @@ namespace Roda.MenuBar
         {
             var view = (GridView)_list.View;
             view.Columns.Clear();
-            foreach (TaskColumn c in new[] { TaskColumn.Name, TaskColumn.Pid, TaskColumn.Cpu, TaskColumn.Memory, TaskColumn.Disk, TaskColumn.RunningFor, TaskColumn.Started })
+            foreach (TaskColumn c in new[] { TaskColumn.Name, TaskColumn.Pid, TaskColumn.Cpu, TaskColumn.Memory, TaskColumn.Disk, TaskColumn.RunningFor, TaskColumn.Started, TaskColumn.Path, TaskColumn.User, TaskColumn.Publisher })
                 if (_shown.Contains(c)) view.Columns.Add(_columns[c]);
             FillWidth();
         }
@@ -612,12 +649,14 @@ namespace Roda.MenuBar
             if (_reading) return;
             _reading = true;
             List<OwnTaskGroup> own = _own;
+            bool users = _shown.Contains(TaskColumn.User), publishers = _shown.Contains(TaskColumn.Publisher);
             try
             {
                 _tasks = await System.Threading.Tasks.Task.Run(() =>
                 {
                     List<RunningTask> tasks = _sampler.Read();
                     TaskPrograms.Fill(tasks, own);
+                    TaskPrograms.FillDetails(tasks, users, publishers);
                     foreach (RunningTask t in tasks) TaskPrograms.Icon(t.File);   // read here, so that drawing only looks them up
                     if (_hasRates) _history.Add(tasks);   // CPU and disk use need two readings
                     _hasRates = true;
@@ -649,6 +688,7 @@ namespace Roda.MenuBar
             foreach (Group g in _groups)
             {
                 g.Tile.Tag = g.Key == _group ? "sel" : null;
+                AutomationProperties.SetItemStatus(g.Tile, g.Key == _group ? T("Selected") : "");
                 g.Tile.Show(InGroup(g.Key));
             }
 
@@ -668,6 +708,9 @@ namespace Roda.MenuBar
                 Indent = new Thickness(r.Depth * 18, 0, 0, 0),
                 Fold = r.Below > 0,
                 Expanded = r.Expanded,
+                Path = r.Task.File,
+                User = r.Task.User,
+                Publisher = r.Task.Publisher,
                 Pid = r.Task.Pid.ToString(),
                 Cpu = Percent(r.Cpu),
                 CpuBar = Bar(r.Cpu, mostCpu, 0.01),

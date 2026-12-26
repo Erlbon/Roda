@@ -1,4 +1,4 @@
-// Roda addition (11 Dec 2026, 1629B; Erlend: "Add Wi-Fi and Bluetooth on/off too"). Licensed under the Apache License
+// Roda addition (11 Dec 2026, 1629B; the owner: "Add Wi-Fi and Bluetooth on/off too"). Licensed under the Apache License
 // 2.0, like the rest of this tree. Wi-Fi and Bluetooth on and off for the search fields, through Windows' own radio
 // switches (Windows.Devices.Radios), the ones Windows' quick settings use. No administrator rights are needed. A
 // hardware switch or airplane mode can still hold a radio off; then Windows says no and the caller opens Windows' page.

@@ -1,7 +1,8 @@
 // Roda addition (new file, 7 Dec 2026; the AI desktop folded into the shared base as one kind, 2295A, 2297A-2302A;
 // from its own base's cards 1939C, 1975B, 1977A, 1981C, 2144A-2149A). Licensed under the Apache License 2.0.
-// The AI kind of feature desktop. Its windows: an app its client profile of kind "ai" recognises (not a terminal
-// tool, 1988A), or a window an AI session reported from (a terminal running Claude Code, 1975B). Such a window comes to
+// The AI kind of feature desktop, shown as the Code room. Its windows: an app its client profile of kind "ai" recognises
+// (an AI app, or since 4324A a programming tool; not a terminal tool, 1988A), or a window an AI session reported from
+// (a terminal running Claude Code, 1975B). Such a window comes to
 // the AI screen when it opens, and also when its session first reports (2298A); afterwards it may stay where it is
 // dragged. A new AI window goes behind the large one (it does not take the large place by itself).
 // Its bar: one icon per session (the client's mark with a state dot, waiting first), then one plain icon per AI window
@@ -26,28 +27,6 @@ using Roda.Common.Fanum;
 
 namespace Roda.FeatureDesktops
 {
-    /// <summary>The AI kind's list: the client profiles of kind "ai" that are apps (a terminal tool's window is found
-    /// from its session instead). Read live, so a profile added in the AI settings counts at once.</summary>
-    public sealed class AiPrograms : IFeatureProgram
-    {
-        public string Kind => FeatureKinds.Ai;
-
-        private static bool IsAiApp(ClientProfile p) =>
-            p != null && !p.Windows.Terminal && string.Equals(p.Kind ?? "ai", FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase);
-
-        public bool Matches(string programPath, string appId)
-        {
-            try { return IsAiApp(AiHub.Profiles.ForWindow(programPath, appId)); }
-            catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI profiles: " + ex.Message); return false; }
-        }
-
-        /// <summary>The AI apps as a list for the wallpaper's installed programs (2302A).</summary>
-        public static IReadOnlyList<KindProgram> List() =>
-            AiHub.Profiles.Profiles.Where(IsAiApp)
-                .Select(p => new KindProgram(FeatureKinds.Ai, p.Name, p.Windows.Programs.ToArray()) { AppIds = p.Windows.AppIds.ToArray() })
-                .ToList();
-    }
-
     /// <summary>2751A: the quota file's reading as the Code bar's strip draws it. Pure, so it is tested.</summary>
     public static class AiQuotaBar
     {
@@ -107,6 +86,8 @@ namespace Roda.FeatureDesktops
         private void BeginAi()
         {
             AiHub.Sessions.Changed += OnAiSessionChanged;
+            AiHub.ProfilesChanged += FillWalls;
+            JobQueue.Changed += ShowJobs;   // 4262A: Allow or Deny in the status panel
             SendToAiHook.AiDesktopFront = AiFront;
             // 2751A: the quota file is read again every 30 seconds (and its age drawn again) while a Code bar is up
             _quotaTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(30) };
@@ -121,9 +102,16 @@ namespace Roda.FeatureDesktops
             _quotaTimer.Start();
         }
 
+        private void FillWalls()
+        {
+            foreach (FeatureWallpaper wall in _walls) wall.Fill(WallpaperPrograms(wall.Desktop));
+        }
+
         private void EndAi()
         {
             AiHub.Sessions.Changed -= OnAiSessionChanged;
+            AiHub.ProfilesChanged -= FillWalls;
+            JobQueue.Changed -= ShowJobs;
             if (SendToAiHook.AiDesktopFront == AiFront) SendToAiHook.AiDesktopFront = null;
             _quotaTimer?.Stop();
             _quotaTimer = null;
@@ -164,6 +152,13 @@ namespace Roda.FeatureDesktops
             return _jobsSnapshot;
         }
 
+        /// <summary>Every Code bar shows the queue again, read afresh.</summary>
+        private void ShowJobs()
+        {
+            JobQueueSnapshot s = AiJobs(true);
+            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+        }
+
         /// <summary>2754B: Allow (allow = true) or Cancel for a job in the Jobs list: the job's file changes, and every Code
         /// bar shows the queue again. A job that started in the meantime is left as it is; the list shows where it is now.</summary>
         private void AiJobAction(FeatureBar bar, string id, bool allow)
@@ -174,8 +169,7 @@ namespace Roda.FeatureDesktops
                 if (!ok) ShellLogger.Warning("Feature desktops: job " + id + " is not in the queue any more");
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message); }
-            JobQueueSnapshot s = AiJobs(true);
-            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            ShowJobs();
         }
 
         /// <summary>2984C: Run again for a lost or failed job: it goes back into the queue (an agent prompt waits for Allow
@@ -184,16 +178,16 @@ namespace Roda.FeatureDesktops
         {
             try { if (JobQueue.Rerun(JobQueue.DefaultRoot(), id, DateTime.Now) == null) ShellLogger.Warning("Feature desktops: job " + id + " cannot be run again"); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException) { ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message); }
-            JobQueueSnapshot s = AiJobs(true);
-            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            ShowJobs();
         }
 
         /// <summary>2986C: registers (install) or removes the dispatcher's scheduled task by running Spoke-Struo's install.ps1
-        /// or uninstall.ps1 from the Spoke-Struo folder in the Roda folder's Spokes, hidden. Returns an error to show, or null.</summary>
-        private static Task<string> AiDispatcherChange(bool install) => Task.Run(() =>
+        /// or uninstall.ps1 from where the Spokes page put Spoke-Struo, hidden. Returns an error to show, or null. The Spokes page
+        /// also calls it before it removes Spoke-Struo: the task would else look for the scripts every minute.</summary>
+        public static Task<string> AiDispatcherChange(bool install) => Task.Run(() =>
         {
-            string script = System.IO.Path.Combine(Roda.Places.RodaFolder.Spokes, "Spoke-Struo", "dispatcher", install ? "install.ps1" : "uninstall.ps1");
-            if (!File.Exists(script)) return $"The dispatcher scripts were not found: {script}";
+            string script = PartProgram?.Invoke("struo", System.IO.Path.Combine("dispatcher", install ? "install.ps1" : "uninstall.ps1"));
+            if (script == null || !File.Exists(script)) return "Spoke-Struo is not on this PC. Add it on the Spokes page.";
             try
             {
                 using var p = Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true });
@@ -218,9 +212,28 @@ namespace Roda.FeatureDesktops
         {
             try { JobQueue.Enqueue(JobQueue.DefaultRoot(), job, DateTime.Now); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return $"The job could not be saved: {ex.Message}"; }
-            JobQueueSnapshot s = AiJobs(true);
-            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            ShowJobs();
             return null;
+        }
+
+        private const string CompitumPart = "compitum";
+
+        /// <summary>Continues a finished Claude Code job by hand: Spoke-Compitum opens its session, in the folder it ran in.
+        /// Returns an error for the list to show, or null.</summary>
+        private string AiJobContinue(JobEntry job)
+        {
+            string exe = PartExe(CompitumPart, "Compitum.exe");
+            if (exe == null) return "Spoke-Compitum is not on this PC. Add it on the Spokes page.";
+            if (!Directory.Exists(job.SessionFolder)) return $"The job's folder is not there any more: {job.SessionFolder}";
+            try
+            {
+                var start = new ProcessStartInfo(exe) { WorkingDirectory = job.SessionFolder, UseShellExecute = false };
+                start.ArgumentList.Add("--continue");
+                start.ArgumentList.Add(job.SessionId);
+                using (Process.Start(start)) { }
+                return null;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException) { return $"Compitum could not be started: {ex.Message}"; }
         }
 
         /// <summary>1981C: the AI desktop's large window takes a send, or 0 without an AI desktop.</summary>
@@ -269,7 +282,7 @@ namespace Roda.FeatureDesktops
                 list.Add(new BarProgram { Window = new IntPtr(icon.Hwnd), Name = icon.Label, Picture = mark, Front = icon.Hwnd != 0 && new IntPtr(icon.Hwnd) == large });
             }
             if (more > 0)
-                list.Add(new BarProgram { Name = "+" + more, Click = () => bar.OpenMenu(), Hover = () => new[] { "All sessions and AI windows" } });
+                list.Add(new BarProgram { Name = "+" + more, Click = () => bar.OpenMenu(), Hover = () => new[] { "All sessions and windows" } });
             return list;
         }
 
@@ -279,19 +292,19 @@ namespace Roda.FeatureDesktops
             {
                 string path = Native.ProgramPath(w, out uint pid);
                 ClientProfile p = null;
-                try { p = AiHub.Profiles.ForWindow(path, WinApi.WindowAppId(w) ?? WinApi.ProcessAppId(pid)); }
+                try { p = AiHub.Profiles.ForWindow(path, WinApi.WindowAppId(w) ?? WinApi.ProcessAppId(pid), FeatureKinds.Ai); }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI profile of a window: " + ex.Message); }
                 return new AiWindowInfo { Hwnd = w.ToInt64(), Client = p?.Id, ClientName = p?.Name, Title = WinApi.Title(w) };
             }).ToList();
             return BarIcons.All(AiHub.Sessions.All, infos, DateTime.Now, id => AiHub.Profiles.Find(id)?.Name);
         }
 
-        /// <summary>2145A: the AI kind's own lines in its menu: the sessions and AI windows (a click brings one
+        /// <summary>2145A: the AI kind's own lines in its menu: the sessions and windows (a click brings one
         /// forward), Send to AI, AI settings...</summary>
         private void FillAiMenu(FeatureDesktop d, ItemsControl menu)
         {
             List<BarIcon> all = AiIcons(OrderOf(d).All.Select(k => new IntPtr(k)).Concat(MinimisedOf(d)).ToList());
-            menu.Items.Add(new MenuItem { Header = all.Count == 0 ? "No AI windows or sessions yet" : "Sessions and AI windows", IsEnabled = false });
+            menu.Items.Add(new MenuItem { Header = all.Count == 0 ? "No windows or sessions yet" : "Sessions and windows", IsEnabled = false });
             foreach (BarIcon icon in all)
             {
                 string name = AiHub.Profiles.Find(icon.Client)?.Name ?? icon.Label;
@@ -334,18 +347,32 @@ namespace Roda.FeatureDesktops
             ["copilot"] = Color.FromRgb(0x2F, 0x6F, 0xDF),
             ["gemini"] = Color.FromRgb(0x42, 0x85, 0xF4),
             ["gemini-cli"] = Color.FromRgb(0x42, 0x85, 0xF4),
+            ["agy"] = Color.FromRgb(0x4A, 0x7F, 0xD9),   // as its badge in the Jobs list
             ["lm-studio"] = Color.FromRgb(0x6B, 0x5B, 0xD6),
             ["ollama"] = Color.FromRgb(0x55, 0x5E, 0x6E),
+            // 4324A: the programming tools; programs with the same first letter differ in colour
+            ["vs-code"] = Color.FromRgb(0x00, 0x78, 0xC8),
+            ["visual-studio"] = Color.FromRgb(0x86, 0x3C, 0xB4),
+            ["cursor"] = Color.FromRgb(0x55, 0x5E, 0x6E),
+            ["antigravity"] = Color.FromRgb(0x2F, 0x6F, 0xDF),
+            ["antigravity-ide"] = Color.FromRgb(0x1E, 0x8E, 0x5A),
+            ["git-gui"] = Color.FromRgb(0xD9, 0x4A, 0x2B),
+            ["github-desktop"] = Color.FromRgb(0x86, 0x3C, 0xB4),
+            ["zed"] = Color.FromRgb(0x2F, 0x6F, 0xDF),
+            ["intellij-idea"] = Color.FromRgb(0xD6, 0x33, 0x6C),
+            ["pycharm"] = Color.FromRgb(0x1E, 0x8E, 0x5A),
+            ["phpstorm"] = Color.FromRgb(0x86, 0x3C, 0xB4),
+            ["webstorm"] = Color.FromRgb(0x00, 0x8C, 0xA8),
+            ["rider"] = Color.FromRgb(0xD6, 0x33, 0x6C),
+            ["rubymine"] = Color.FromRgb(0xB5, 0x65, 0x0B),
+            ["rustrover"] = Color.FromRgb(0x1E, 0x8E, 0x5A),
+            ["clion"] = Color.FromRgb(0xD6, 0x33, 0x6C),
+            ["goland"] = Color.FromRgb(0x00, 0x8C, 0xA8),
+            ["dataspell"] = Color.FromRgb(0x1E, 0x8E, 0x5A),
+            ["mps"] = Color.FromRgb(0x00, 0x8C, 0xA8),
         };
 
-        public static Color StateColour(AiState s) => s switch
-        {
-            AiState.Waiting => Color.FromRgb(0xF2, 0xB8, 0x4B),
-            AiState.Working => Color.FromRgb(0x8A, 0xB4, 0xF8),
-            _ => Color.FromRgb(0x7B, 0xC4, 0x7F),
-        };
-
-        /// <summary>The client's mark: a rounded square in its colour with its first letter (2130B), and a state dot (2130A).</summary>
+        /// <summary>The client's mark: a rounded square in its colour with its first letter (2130B), and the icon of its state (2130A; a shape for each since 26 Dec 2026, it was a dot).</summary>
         public static FrameworkElement ClientIcon(string client, string name, AiState? state, bool dim)
         {
             var g = new Grid { Width = 20, Height = 20, Opacity = dim ? 0.45 : 1 };
@@ -357,22 +384,21 @@ namespace Roda.FeatureDesktops
                 Child = new TextBlock
                 {
                     Text = string.IsNullOrEmpty(name) ? "?" : name.Substring(0, 1).ToUpperInvariant(),
-                    Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.Bold,
+                    Foreground = Brushes.White, FontSize = Roda.Common.RodaFonts.SmallSize, FontWeight = FontWeights.Bold,
                     FontFamily = Application.Current?.TryFindResource("SmallFontFamily") as FontFamily ?? SystemFonts.MessageFontFamily,
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 },
             });
             if (state != null)
             {
-                var dot = new Ellipse
+                // on a piece of the bar's own ground, so that the thin lines do not run into the letter's square
+                var icon = new Border
                 {
-                    Width = 9, Height = 9, Fill = new SolidColorBrush(StateColour(state.Value)),
-                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-                    Margin = new Thickness(0, 0, 0, 1),
+                    Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(0, 0, -2, -1), Child = AiStatusIcon.Draw(AiStatusIcon.Of(state.Value), 10),
                 };
-                dot.SetResourceReference(Shape.StrokeProperty, "RodaBarBack");
-                dot.StrokeThickness = 1;
-                g.Children.Add(dot);
+                icon.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+                g.Children.Add(icon);
             }
             return g;
         }

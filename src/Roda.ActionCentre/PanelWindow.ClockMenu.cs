@@ -1,4 +1,5 @@
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Clock;
 using System;
 using System.Collections.Generic;
@@ -47,7 +48,7 @@ namespace Roda.ActionCentre
                 e.Handled = true;
                 CopyFirstFormat();
             };
-            // the folded line is the digital time: a click opens the choices (Erlend: "click on the digital time to get
+            // the folded line is the digital time: a click opens the choices (the owner: "click on the digital time to get
             // the options")
             MouseButtonEventHandler foldedClick = (s, e) =>
             {
@@ -103,7 +104,7 @@ namespace Roda.ActionCentre
         {
             _clockCard.IsOpen = false;
             _clockMenu = menu;   // the hover card stays away while it is open
-            menu.IsOpen = true;
+            MenuKeyboard.Open(menu);
             return menu;
         }
 
@@ -153,7 +154,7 @@ namespace Roda.ActionCentre
                 ? ClockCard.OtherCalendarLine(ClockCalendars.Get(_options.ClockOtherCalendar) ?? ClockCalendars.Get("Julian"), now)
                 : null;
 
-            _clockCardLines.Children.Add(new TextBlock { Text = ClockCard.CardTitle(now), FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 1, 0, 1) });
+            _clockCardLines.Children.Add(new TextBlock { Text = ClockCard.CardTitle(now), FontSize = RodaFonts.MediumSize, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 1, 0, 1) });
             foreach (string line in ClockCard.CardLines(now, ClockCard.SignedIn, seconds, work, other))
                 _clockCardLines.Children.Add(new TextBlock { Text = line, Margin = new Thickness(0, 1, 0, 1) });
 
@@ -176,6 +177,7 @@ namespace Roda.ActionCentre
         private static void CardCell(Grid g, int row, int col, string text, double opacity)
         {
             var t = new TextBlock { Text = text, Opacity = opacity, Margin = new Thickness(0, 1, 14, 1) };
+            if (col == 0) AutoTranslate.SetKeep(t, true);   // the clock's name
             Grid.SetRow(t, row);
             Grid.SetColumn(t, col);
             g.Children.Add(t);

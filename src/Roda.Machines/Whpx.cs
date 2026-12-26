@@ -33,7 +33,7 @@ namespace Roda.Machines
             try
             {
                 var psi = new ProcessStartInfo(Remote.PowerShellPath,
-                    "-NoProfile -NonInteractive -Command \"Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -NoRestart | Out-Null\"")
+                    $"-NoProfile -NonInteractive -Command \"{Roda.Common.AdministratorScript.OnlyWindowsCommands}Enable-WindowsOptionalFeature -Online -FeatureName HypervisorPlatform -NoRestart | Out-Null\"")
                 {
                     UseShellExecute = true,
                     Verb = "runas",

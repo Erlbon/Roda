@@ -261,7 +261,7 @@ unity hub	Development	hand
 unity	Development	hand
 exe:unity.exe	Development	hand
 windbg	Development;Debugger	hand
-# Erlend's own programs. "hand" = from the program's README or repository description; "name" = from the name only.
+# The owner's own programs. "hand" = from the program's README or repository description; "name" = from the name only.
 dossier	System;FileTools;FileManager	hand
 accipio	Network;FileTransfer	hand
 manuscriptum	Office;WordProcessor	hand

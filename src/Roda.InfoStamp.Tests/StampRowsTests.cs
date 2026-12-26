@@ -311,6 +311,17 @@ namespace Roda.InfoStamp.Tests
         }
 
         [Fact]
+        public void A_toggle_on_a_half_ticked_group_ticks_all_its_rows_on()
+        {
+            List<string> reach = StampRows.KindsOf("Reach").ToList();
+            string half = StampRows.WithKind(null, reach[0], false);
+            // WPF's next state for a half tick is off, yet all the rows must come on
+            Assert.True(StampRows.GroupShownAfterToggle(half, reach, false));
+            Assert.False(StampRows.GroupShownAfterToggle(null, reach, false));
+            Assert.True(StampRows.GroupShownAfterToggle(StampRows.WithKinds(null, reach, false), reach, true));
+        }
+
+        [Fact]
         public void Every_kind_has_a_name_a_unique_key_and_a_known_group()
         {
             Assert.Equal(StampRows.Kinds.Count, StampRows.Kinds.Select(k => k.Key).Distinct().Count());

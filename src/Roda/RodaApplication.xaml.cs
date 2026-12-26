@@ -1,5 +1,7 @@
-﻿using Roda.Application.Interfaces;
+﻿using Roda.ActionCentre;
+using Roda.Application.Interfaces;
 using Roda.Common;
+using Roda.Common.Localization;
 using ManagedShell.Common.Helpers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -14,17 +16,14 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Roda.Infrastructure.Options;
 using Roda.Infrastructure.Services;
 using ManagedShell.Common.SupportingClasses; // Required for StartupRunner; excluded from debug builds
-using Microsoft.Extensions.Options; // Required for StartupRunner; excluded from debug builds
 
 namespace Roda
 {
     public partial class RodaApplication : System.Windows.Application, IRodaApplication
     {
         private readonly ILogger<RodaApplication> _logger;
-        private readonly IOptionsMonitor<CommandLineOptions> _options;
         private readonly IInitializationService _initializationService;
         private readonly Settings _settings;
 
@@ -36,12 +35,10 @@ namespace Roda
         }
 
         public RodaApplication(IHost host, ILogger<RodaApplication> logger,
-            IOptionsMonitor<CommandLineOptions> options,
             IInitializationService initializationService, Settings settings)
         {
             Host = host;
             _logger = logger;
-            _options = options;
             _initializationService = initializationService;
             _settings = settings;
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -160,7 +157,7 @@ namespace Roda
             Roda.Common.Logging.StartupMarks.Mark("wpf run");   // Roda addition (8 Dec 2026): fine laps (StartupMarks)
             // Roda addition (7 Dec 2026): Roda's own English texts shown in the chosen language (texts.json)
             Roda.Common.Localization.AutoTranslate.Install();
-            Roda.Common.Localization.AccessibleNames.Install();   // 10 Dec 2026 (W2): tooltips become the names a screen reader speaks
+            Roda.Common.Localization.AccessibleNames.Install();   // 10 Dec 2026 (W2): the words and the tooltips of buttons and menu lines become the names a screen reader speaks
             Roda.Common.IconFrame.InstallKeys();
             Roda.SupportingClasses.OwnerOnlyDialogs.Install();
             // 10 Dec 2026 (W1): the status panel's alert list is bound, which AutoTranslate leaves alone, so its items translate themselves
@@ -227,33 +224,46 @@ namespace Roda
                     Roda.Common.Logging.StartupMarks.ElapsedMs, Roda.Common.Logging.StartupMarks.TakeDetail());
 #if !RODAPE
                 SignInStart.MoveRunValue();   // 11 Dec 2026: an earlier Roda's Run value becomes the sign-in task
+                if (Watchdog.ExplorerDidNotCome)   // a message, not an alert: safe mode has no status panel
+                    RodaMessage.Show(AutoTranslate.Text("Explorer could not take over the desktop, so Roda is here instead. Your open programs were not closed."),
+                        AutoTranslate.Text("Explorer did not take over"), MessageBoxButton.OK, RodaMessageImage.Warning, null, toFront: true);
 #endif
             }));
 
 #if !DEBUG
-            // login items only necessary if Explorer didn't start them
-            bool isRestart = false;
-
-            try
+            // login items only necessary if nobody started them in this session, an earlier Roda included
+            if (EnvironmentHelper.IsAppRunningAsShell)
             {
-                isRestart = _options.CurrentValue.Restart;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError("Unable to read restart command line option: {Message}", ex.Message); // RodaPE change (card 423): no format-string use of the message
-            }
-
-#if !RODAPE
-            isRestart |= Watchdog.StartedAgain;
-#endif
-
-            if (EnvironmentHelper.IsAppRunningAsShell && !isRestart)
-            {
-                StartupRunner runner = new StartupRunner();
-                runner.Run();
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        StartupOnce.Run(
+                            () =>
+                            {
+                                _logger.LogInformation("Startup programs: started by Roda.");
+                                new StartupRunner().Run();
+                            },
+                            StartStartupFolders);
+                    }
+                    catch (Exception ex) { _logger.LogError(ex, "Startup programs: not started: {Message}", ex.Message); }   // nobody waits for this task
+                });
             }
 #endif
         }
+
+#if !DEBUG
+        private void StartStartupFolders()
+        {
+            _logger.LogInformation("Startup programs: the Startup folders by Roda, the rest by Windows.");
+            foreach (StartupEntry entry in StartupSnapshot.ReadLive())
+            {
+                if (entry.IsRegistry || !ShellHelper.IsFileVisible(entry.FilePath)) continue;
+                try { Process.Start(new ProcessStartInfo(entry.FilePath) { UseShellExecute = true })?.Dispose(); }
+                catch (Exception ex) { _logger.LogWarning("Startup programs: {File} did not start: {Message}", entry.FilePath, ex.Message); }
+            }
+        }
+#endif
 
         // RodaPE change (2 Dec 2026, card 430): OnSessionEnding and OnExit both ran the exit routine as async void, so it
         // ran twice, the process could end before it finished, and an error there was reported as a crash. Now it runs
@@ -377,14 +387,14 @@ namespace Roda
             Environment.Exit(ExitCodes.RestartedAfterError);
         }
 
-        // 12 Dec 2026 (Erlend: "If it is not system threatening, showing the message in the panel is enough"): an
+        // 12 Dec 2026 (the owner: "If it is not system threatening, showing the message in the panel is enough"): an
         // error in one part (the screen grabber's picker closing twice) no longer stops Roda for the "Restart Roda?"
         // box. It is logged as before, told in the panel in one plain sentence (2812A), and Roda carries on. The box
         // stays for what threatens Roda itself, for a run of errors that does not stop, and for when the panel is
         // not there to tell it (start-up, RodaPE). The rule is ErrorReport (Roda.ActionCentre).
         private static readonly Roda.ActionCentre.ErrorReport _errorReport = new Roda.ActionCentre.ErrorReport();
 
-        // 2812A (Erlend, 12 Dec 2026): the alert is one plain sentence; the technical text is only behind its button,
+        // 2812A (the owner, 12 Dec 2026): the alert is one plain sentence; the technical text is only behind its button,
         // "Show what happened". The button writes this one error to last-error.txt in Roda's log folder and opens it.
         private void ShowWhatHappened(Exception ex, string part, DateTime when)
         {

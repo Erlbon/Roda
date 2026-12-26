@@ -6,8 +6,8 @@
              xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
              Loaded="UserControl_Loaded"
              PreviewMouseLeftButtonUp="menu_PreviewMouseLeftButtonUp" PreviewMouseMove="menu_PreviewMouseMove"
-             PreviewKeyDown="menu_PreviewKeyDown">
-    <!-- RodaPE change (1 Dec 2026, Erlend: "Cairo - B"): one list with group headings in place of Cairo's "All" +
+             PreviewKeyDown="menu_PreviewKeyDown" PreviewGotKeyboardFocus="menu_PreviewGotKeyboardFocus">
+    <!-- RodaPE change (1 Dec 2026, the owner: "Cairo - B"): one list with group headings in place of Cairo's "All" +
          category tabs. A category named "Rescue: Repair" is drawn under the section heading "Rescue" with the group
          heading "Repair"; a name without ": " is a section with no group heading. One column per section (the
          Ianitor panel's tabs: Rescue, Temp Work, Install), so the whole menu fits a 768-pixel screen without
@@ -108,7 +108,7 @@
                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_OpenAsAdministrator)}" Click="programsMenu_OpenAsAdmin" Name="miProgramsItemAdmin" />
                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sInterface_RunAsUser)}" Click="programsMenu_OpenRunAs" Visibility="Collapsed" Name="miProgramsItemRunAs" />
                 <!-- 4223: a web app opens in Roda's own window, or in the browser (3911A); shown for a web app only -->
-                <MenuItem Header="Open in my browser" Click="programsMenu_InBrowser" Visibility="Collapsed" Name="miProgramsItemBrowser" />
+                <MenuItem Header="Open in my browser" IsCheckable="True" Initialized="miProgramsItemBrowser_Initialized" Visibility="Collapsed" Name="miProgramsItemBrowser" />
                 <!-- RodaPE change (2 Dec 2026, card 413): "Add to Quick Launch" removed (nothing shows Quick Launch) -->
                 <Separator />
                 <MenuItem Header="{Binding Path=(l10n:DisplayString.sProgramsMenu_ChangeCategory)}" Name="miProgramsChangeCategory" SubmenuOpened="miProgramsChangeCategory_SubmenuOpened">
@@ -191,7 +191,7 @@
                         <MenuItem.Header>
                             <StackPanel Width="78" Height="66" Margin="3,0">
                                 <Image Source="{Binding Icon}" Width="32" Height="32" Margin="0,5,0,1" />
-                                <TextBlock Text="{Binding Name}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" LineHeight="13" LineStackingStrategy="BlockLineHeight" MaxHeight="26"
+                                <TextBlock Text="{Binding Name}" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" LineHeight="13" LineStackingStrategy="BlockLineHeight" MaxHeight="26"
                                            TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </MenuItem.Header>
@@ -202,8 +202,8 @@
                     <Button x:Name="plus" Style="{DynamicResource RodaButton}" Margin="3" Padding="0" Visibility="Collapsed"
                             PreviewMouseLeftButtonDown="topPlus_Click" Click="topPlus_Click" AutomationProperties.Name="Add icon">
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="+" FontSize="22" LineHeight="26" LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center" />
-                            <TextBlock Text="Add icon" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center" Foreground="{DynamicResource RodaMuted}" />
+                            <TextBlock Text="+" FontSize="{DynamicResource MediumTitleFontSize}" LineHeight="26" LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Center" />
+                            <TextBlock Text="Add icon" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" HorizontalAlignment="Center" Foreground="{DynamicResource RodaMuted}" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -276,6 +276,8 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
+                            <TextBlock DockPanel.Dock="Right" Margin="6,0,0,0" Text="{Binding Path=KindTag, Mode=OneWay, FallbackValue={x:Null}}" FontSize="{DynamicResource SmallFontSize}"
+                                       FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Path=Name}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                     </MenuItem.Header>
@@ -288,7 +290,7 @@
                     <MenuItem.Header>
                         <StackPanel Width="205">
                             <TextBlock Text="{Binding Path=ShownName}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Text="{Binding Path=Path}" TextTrimming="CharacterEllipsis" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaMuted}" />
+                            <TextBlock Text="{Binding Path=Path}" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaMuted}" />
                         </StackPanel>
                     </MenuItem.Header>
                 </MenuItem>
@@ -360,7 +362,7 @@
                                        TextDecorations="{Binding Path=IsMarkedForRemoval, Converter={StaticResource Strike}}" />
                             <deco:DecoBorder Grid.Column="2" Style="{StaticResource OftenRemovedTag}" Margin="4,0,0,0" Padding="4,0,4,1" CornerRadius="3"
                                     Background="{DynamicResource RodaBarActive}" VerticalAlignment="Center">
-                                <TextBlock Text="often removed" FontSize="10" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Normal" Foreground="{DynamicResource RodaMuted}" />
+                                <TextBlock Text="often removed" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Normal" Foreground="{DynamicResource RodaMuted}" />
                             </deco:DecoBorder>
                             <Ellipse Grid.Column="3" Width="7" Height="7" Margin="6,0,2,0" VerticalAlignment="Center" Fill="{DynamicResource RodaAccent}">
                                 <Ellipse.Style>
@@ -394,7 +396,7 @@
                 </Style.Triggers>
             </Style>
             <Style x:Key="InstalledMark" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="10" />
+                <Setter Property="FontSize" Value="{DynamicResource SmallFontSize}" />
                 <Setter Property="FontFamily" Value="{DynamicResource SmallFontFamily}" />
                 <Setter Property="FontWeight" Value="Normal" />
                 <Setter Property="Foreground" Value="{DynamicResource RodaMuted}" />
@@ -444,7 +446,7 @@
                             <StackPanel Width="78" Height="66" Margin="3,0" Style="{StaticResource GreyWhenInstalled}">
                                 <Path Data="M1.5,2.5 h13 v11 h-13 z M1.5,5.5 h13" Stroke="{DynamicResource RodaMuted}" StrokeThickness="1.3" Width="32" Height="32"
                                       Stretch="Uniform" Margin="0,5,0,1" SnapsToDevicePixels="True" />
-                                <TextBlock Text="{Binding Path=Name}" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" LineHeight="13" LineStackingStrategy="BlockLineHeight" MaxHeight="26"
+                                <TextBlock Text="{Binding Path=Name}" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" LineHeight="13" LineStackingStrategy="BlockLineHeight" MaxHeight="26"
                                            TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </MenuItem.Header>
@@ -487,7 +489,7 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <deco:DecoBorder Margin="3,0,0,0" Padding="4,0,4,1" CornerRadius="3" Background="{DynamicResource RodaBarActive}" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding}" FontSize="10" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Normal"
+                                            <TextBlock Text="{Binding}" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" FontWeight="Normal"
                                                        Foreground="{DynamicResource RodaMuted}" />
                                         </deco:DecoBorder>
                                     </DataTemplate>
@@ -577,7 +579,7 @@
                         </Border>
                         <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaMuted}" StrokeThickness="1.3" Width="16" Height="16"
                               Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Title}" Margin="6,0,0,0" FontWeight="SemiBold" FontSize="12.5"
+                        <TextBlock Text="{Binding Title}" Margin="6,0,0,0" FontWeight="SemiBold" FontSize="{DynamicResource MediumFontSize}"
                                    Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center" />
                         <TextBlock x:Name="foldCount" Text="{Binding Count, Mode=OneWay}" Margin="8,0,0,0" Foreground="{DynamicResource RodaMuted}" VerticalAlignment="Center"
                                    Visibility="Collapsed" />
@@ -612,7 +614,7 @@
                             </Grid>
                         </deco:DecoBorder>
                     </DockPanel>
-                    <TextBlock x:Name="message" Text="{Binding Message}" TextWrapping="Wrap" FontSize="11.5" Margin="3,4,0,0" Foreground="{DynamicResource RodaMuted}" />
+                    <TextBlock x:Name="message" Text="{Binding Message}" TextWrapping="Wrap" FontSize="{DynamicResource NoteFontSize}" Margin="3,4,0,0" Foreground="{DynamicResource RodaMuted}" />
                 </StackPanel>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding Address}" Value="">
@@ -658,12 +660,12 @@
                         <Border Background="Transparent" Width="18" MouseLeftButtonUp="sectionFold_MouseLeftButtonUp">
                             <Path x:Name="fold" Data="M1,3 h8 l-4,5 z" Fill="{DynamicResource RodaMuted}" Width="10" Height="10" VerticalAlignment="Center" />
                         </Border>
-                        <Path Data="{Binding Icon}" Stroke="{DynamicResource RodaAccent}" StrokeThickness="1.5" Width="16" Height="16"
+                        <Path Data="{Binding Icon}" Stroke="{Binding Foreground, ElementName=heading}" StrokeThickness="1.5" Width="16" Height="16"
                               Stretch="None" SnapsToDevicePixels="True" VerticalAlignment="Center" />
-                        <TextBlock Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="14" VerticalAlignment="Center">
+                        <TextBlock x:Name="heading" Text="{Binding Heading}" Margin="7,0,0,0" FontWeight="Bold" FontSize="{DynamicResource LargeFontSize}" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="{DynamicResource RodaAccent}" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MenuItemForeground}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding HasBoxColour}" Value="True">
                                             <Setter Property="Foreground" Value="{Binding BoxHeading}" />
@@ -726,7 +728,7 @@
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid>
+    <Grid x:Name="menuRows">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -746,7 +748,7 @@
                     <TextBlock Text="Back" />
                 </StackPanel>
             </Button>
-            <TextBlock Text="Install programs" FontWeight="Bold" FontSize="14" Margin="12,0,8,0" VerticalAlignment="Center" Foreground="{DynamicResource RodaAccent}" />
+            <TextBlock Text="Install programs" FontWeight="Bold" FontSize="{DynamicResource LargeFontSize}" Margin="12,0,8,0" VerticalAlignment="Center" Foreground="{DynamicResource MenuItemForeground}" />
         </StackPanel>
         <!-- Roda addition (10 Dec 2026, Spoke-Capio slice 5): "Install programs", the way to the Install page (desktop build;
              shown from code) -->
@@ -767,12 +769,12 @@
                 <Button x:Name="btnAtoZ" Content="A to Z" Style="{DynamicResource RodaSegment}" PreviewMouseLeftButtonDown="btnAtoZ_Click" Click="btnAtoZ_Click" />
             </StackPanel>
         </deco:DecoBorder>
-        <!-- Roda change (13 Dec 2026, Erlend: "make the program search bar longer and put the Groups - AZ - add - edit
+        <!-- Roda change (13 Dec 2026, the owner: "make the program search bar longer and put the Groups - AZ - add - edit
              buttons closer. This looks very stupid."): the box fills the row up to the buttons, which sit 6 apart -->
         <DockPanel x:Name="searchRow" Margin="10,6,6,4" Visibility="Collapsed">
             <!-- Roda change (11 Dec 2026): a rounded box like the side panel's app search (AppBarPanel's SearchPill); the
                  plain Windows text box looked to be from a different program -->
-            <deco:DecoBorder Height="30" CornerRadius="4" Padding="11,0" BorderThickness="1" Cursor="IBeam"
+            <deco:DecoBorder x:Name="ProgramSearch" Height="30" CornerRadius="4" Padding="11,0" BorderThickness="1" Cursor="IBeam"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}"
                     PreviewMouseLeftButtonDown="searchBox_PreviewMouseLeftButtonDown">
                 <DockPanel>
@@ -796,7 +798,7 @@
                 <ToggleButton x:Name="tglClassic" Style="{DynamicResource RodaToggle}" Padding="8,2" Margin="0,0,6,0" Content="Classic" ToolTip="What most people use" />
                 <ToggleButton x:Name="tglChoice" Style="{DynamicResource RodaToggle}" Padding="8,2" Margin="0,0,6,0" Content="Choice" ToolTip="Picked by the maker of the list" />
             </WrapPanel>
-            <TextBlock x:Name="txtInstallHint" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="{DynamicResource RodaMuted}" FontSize="11.5"
+            <TextBlock x:Name="txtInstallHint" TextWrapping="Wrap" Margin="0,5,0,0" Foreground="{DynamicResource RodaMuted}" FontSize="{DynamicResource NoteFontSize}"
                        HorizontalAlignment="Left" MaxWidth="720" />
         </StackPanel>
         <!-- 4221: the foot of the menu: Edit alone at the lower right, and beside it what edit mode does and the one
@@ -810,7 +812,7 @@
                         PreviewMouseLeftButtonDown="btnUninstall_Click" Click="btnUninstall_Click" Visibility="Collapsed">
                     <TextBlock x:Name="txtUninstall" />
                 </Button>
-                <TextBlock x:Name="txtEditHint" TextWrapping="Wrap" Foreground="{DynamicResource RodaMuted}" FontSize="11.5" MaxWidth="480"
+                <TextBlock x:Name="txtEditHint" TextWrapping="Wrap" Foreground="{DynamicResource RodaMuted}" FontSize="{DynamicResource NoteFontSize}" MaxWidth="480"
                            HorizontalAlignment="Left" VerticalAlignment="Center" />
             </DockPanel>
         </DockPanel>
@@ -819,20 +821,47 @@
                 <TextBlock x:Name="txtInstallRun" />
             </Button>
             <!-- one line, whatever it says, so the menu keeps its height -->
-            <TextBlock x:Name="txtInstallStatus" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaMuted}" FontSize="11.5" VerticalAlignment="Center" />
+            <TextBlock x:Name="txtInstallStatus" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaMuted}" FontSize="{DynamicResource NoteFontSize}" VerticalAlignment="Center" />
         </DockPanel>
-        <!-- Roda addition (11 Dec 2026): the programs of Windows' taskbar and the user's desktop, on top -->
+        <!-- Roda addition (11 Dec 2026): the programs of Windows' taskbar and the user's desktop, on top. On a low screen it
+             scrolls with the list (PlaceTop) -->
         <deco:DecoBorder x:Name="topPanel" Grid.Row="2" HorizontalAlignment="Left" Margin="8,4" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource RodaBarLine}"
                 Background="{DynamicResource RodaBarRise}" Padding="8,2" Visibility="Collapsed">
             <StackPanel>
-                <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                </ItemsControl>
-                <TextBlock x:Name="txtTopHint" Margin="4,0,4,3" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource RodaMuted}" Visibility="Collapsed" />
+                <!-- 4320A: Most used stands beside the strip's own icons when both fit on one line, else under them (ShowTop) -->
+                <StackPanel x:Name="topGroups">
+                    <ItemsControl x:Name="topList" ItemTemplate="{StaticResource TopTileTemplate}" VerticalAlignment="Bottom">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <Border x:Name="usedPanel" BorderBrush="{DynamicResource RodaBarLine}" Visibility="Collapsed">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Orientation, ElementName=topGroups}" Value="Horizontal">
+                                        <Setter Property="BorderThickness" Value="1,0,0,0" />
+                                        <Setter Property="Margin" Value="8,0,0,0" />
+                                        <Setter Property="Padding" Value="8,0,0,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="Most used" Height="26" Padding="4,7,0,0" FontWeight="SemiBold" FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaMuted}" />
+                            <ItemsControl x:Name="usedList" ItemTemplate="{StaticResource TopTileTemplate}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <TextBlock x:Name="txtTopHint" Margin="4,0,4,3" FontSize="{DynamicResource NoteFontSize}" TextWrapping="Wrap" Foreground="{DynamicResource RodaMuted}" Visibility="Collapsed" />
             </StackPanel>
         </deco:DecoBorder>
         <ScrollViewer x:Name="resultsScroller" Focusable="False" Grid.Row="3" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
@@ -843,7 +872,7 @@
                 <ItemsControl x:Name="resultsList" ItemTemplate="{StaticResource ProgramItemTemplate}" />
                 <TextBlock x:Name="txtNoResults" Text="No program matches." Margin="12,6,8,8" Foreground="{DynamicResource RodaMuted}"
                            Visibility="Collapsed" />
-                <TextBlock x:Name="txtSettingsHead" Text="Settings" Margin="12,6,8,2" FontSize="11.5" Foreground="{DynamicResource RodaMuted}"
+                <TextBlock x:Name="txtSettingsHead" Text="Settings" Margin="12,6,8,2" FontSize="{DynamicResource NoteFontSize}" Foreground="{DynamicResource RodaMuted}"
                            Visibility="Collapsed" />
                 <ItemsControl x:Name="settingsList" ItemTemplate="{StaticResource SettingsItemTemplate}" />
             </StackPanel>
@@ -851,7 +880,7 @@
         </ScrollViewer>
         <!-- RodaPE change (2 Dec 2026, card 429): MaxHeight is set in code from the work area (700 is only the start value) -->
         <ScrollViewer x:Name="programsScroller" Focusable="False" Grid.Row="3" Margin="4,0" MaxHeight="700" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel>
+            <StackPanel x:Name="listRows">
             <ItemsControl x:Name="groupedProgramsList" ItemTemplate="{StaticResource ProgramsColumnTemplate}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -865,7 +894,7 @@
                     Visibility="Collapsed">
                 <StackPanel>
                     <!-- 2883A (13 Dec 2026): heading in plain bold text -->
-                    <TextBlock Text="Left out of the menu" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource MenuItemForeground}" />
+                    <TextBlock Text="Left out of the menu" FontWeight="Bold" FontSize="{DynamicResource LargeFontSize}" Foreground="{DynamicResource MenuItemForeground}" />
                     <TextBlock Text="These are not programs of their own. Tick one to put it back. The search finds them either way." Margin="0,1,0,5"
                                Foreground="{DynamicResource RodaMuted}" />
                     <ItemsControl x:Name="leftOutList" ItemTemplate="{StaticResource LeftOutTemplate}">

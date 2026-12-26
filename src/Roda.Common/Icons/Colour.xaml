@@ -48,8 +48,17 @@
         </Canvas>
     </DataTemplate>
 
+    <!-- 4319C: a USB stick -->
+    <DataTemplate x:Key="Icon.Stick">
+        <Canvas Width="20" Height="20" SnapsToDevicePixels="True">
+            <Path Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" Data="F0 M6,1 H14 V8 H6 Z M8,3 V5 H9 V3 Z M11,3 V5 H12 V3 Z" />
+            <Path Fill="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" Data="M4,8 H16 V18 L15,19 H5 L4,18 Z" />
+            <Path Fill="{DynamicResource Icon.Teal}" Data="M7,11 H13 V16 H7 Z" />
+        </Canvas>
+    </DataTemplate>
+
     <!-- The four brass signs are drawn: a brass plate with cut corners and a bevelled edge, the sign in black enamel, and
-         under the pointer amber glass lit from inside. The brass is polished, not brushed (16 Dec 2026, Erlend: "take the
+         under the pointer amber glass lit from inside. The brass is polished, not brushed (16 Dec 2026, the owner: "take the
          brushed look away"). Drawn on a 73 x 50 grid and scaled to a plate 28 high. -->
     <!-- the brass sheet: polished, one soft highlight across the upper left -->
     <LinearGradientBrush x:Key="Icon.Brass" StartPoint="0,0" EndPoint="0.35,1">
@@ -269,7 +278,7 @@
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
-    <!-- 16 Dec 2026 (Erlend: the brass buttons must fill the entire box): the rail's power sign, the same plate drawn
+    <!-- 16 Dec 2026 (the owner: the brass buttons must fill the entire box): the rail's power sign, the same plate drawn
          44 x 40, the size of the rail's button, so it fills the box top to bottom. Icon.ShutDown stays 42 x 28 for the
          unfolded panel's row. -->
     <DataTemplate x:Key="Icon.PowerRail">

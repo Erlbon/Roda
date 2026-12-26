@@ -41,10 +41,10 @@ namespace Roda.Settings.Tests
         [InlineData(false, false, false, true, false)]   // the action centre is off: no column
         [InlineData(true, true, false, true, false)]     // a short bar has the clock only
         [InlineData(true, false, true, true, false)]     // a feature desktop's bar
-        [InlineData(true, false, false, false, false)]   // another screen lies beyond the right edge: no panel there
-        public void The_column_belongs_on_a_full_bar_with_a_free_right_edge(bool on, bool shortBar, bool feature, bool free, bool expected) // 2613A
+        [InlineData(true, false, false, false, false)]   // the panel is on another screen
+        public void The_column_belongs_on_the_full_bar_of_the_panels_screen(bool on, bool shortBar, bool feature, bool here, bool expected) // 2613A
         {
-            Assert.Equal(expected, StatusColumn.BelongsOn(on, shortBar, feature, free));
+            Assert.Equal(expected, StatusColumn.BelongsOn(on, shortBar, feature, here));
         }
 
         [Theory]
@@ -69,7 +69,7 @@ namespace Roda.Settings.Tests
         [Fact]
         public void A_menu_from_the_rail_opens_on_its_left_level_with_the_item() // 3063
         {
-            // the open rail on Erlend's 2880x1800 screen at 175 %: rail at 2215 px, the Wi-Fi item at 2219,150
+            // the open rail on the owner's 2880x1800 screen at 175 %: rail at 2215 px, the Wi-Fi item at 2219,150
             (double x, double y) = StatusColumn.LeftOfRail(2215, 2219, 150, 665, 1200, 0, 1800);
             Assert.Equal(2215 - 665, 2219 + x);   // its right edge on the rail's left edge, never over the rail
             Assert.Equal(0, y);
@@ -97,15 +97,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void The_left_edge_is_free_unless_another_screen_lies_beyond_it()
+        public void The_panel_stands_on_the_main_screen_or_one_with_a_free_edge() // 1797A, 1964B
         {
+            // the owner's desk: a screen to the left of the main one, and one above it, 10 px to the right
             var main = new System.Drawing.Rectangle(0, 0, 2560, 1440);
-            var leftOfMain = new System.Drawing.Rectangle(-2560, -14, 2560, 1440);
+            var left = new System.Drawing.Rectangle(-2560, -14, 2560, 1440);
             var above = new System.Drawing.Rectangle(10, -1440, 2560, 1440);
-            var all = new[] { main, leftOfMain, above };
-            Assert.False(StatusColumn.LeftEdgeIsFree(main, all));
-            Assert.True(StatusColumn.LeftEdgeIsFree(leftOfMain, all));
-            Assert.True(StatusColumn.LeftEdgeIsFree(above, all));
+            var desk = new[] { above, left, main };
+            Assert.Equal(main, StatusColumn.PanelScreen(desk, desk, onLeft: false));   // the one above has a free edge too
+            Assert.Equal(above, StatusColumn.PanelScreen(desk, desk, onLeft: true));   // the main screen's left edge meets the left screen
+
+            var right = new System.Drawing.Rectangle(2560, 1000, 1920, 1080);   // beside only the foot of the main screen
+            Assert.Equal(right, StatusColumn.PanelScreen(new[] { main, right }, new[] { main, right }, onLeft: false));
+            Assert.Equal(main, StatusColumn.PanelScreen(new[] { main }, new[] { main, right }, onLeft: false));   // the right one is a room
+
+            var corner = new System.Drawing.Rectangle(2560, 1440, 1920, 1080);   // meets the main screen only at the corner
+            Assert.Equal(main, StatusColumn.PanelScreen(new[] { main, corner }, new[] { main, corner }, onLeft: false));
         }
 
         [Fact]
@@ -155,6 +162,12 @@ namespace Roda.Settings.Tests
                 Assert.Equal(start + 2, raised);
                 Assert.True(StatusColumn.IsOpen);
                 Assert.True(StatusColumn.IsPinned);
+
+                Assert.False(StatusColumn.StandsOpen);   // it is still sliding
+                StatusColumn.SetStandsOpen();
+                Assert.True(StatusColumn.StandsOpen);
+                StatusColumn.Set(false, true);           // the bar's ground is back before the panel uncovers it
+                Assert.False(StatusColumn.StandsOpen);
             }
             finally
             {

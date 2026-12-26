@@ -49,15 +49,15 @@ namespace Roda
         private readonly Dictionary<SomeRoomModel.Attachment, Border> _videoSpots = new Dictionary<SomeRoomModel.Attachment, Border>();   // where each stands in the chat
         private Border _stageSpot;
         private Task _still = Task.CompletedTask;   // first pictures are read one at a time
-        private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = 16, TextTrimming = TextTrimming.CharacterEllipsis };
-        private readonly TextBlock _under = new TextBlock { FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _title = new TextBlock { FontWeight = FontWeights.Bold, FontSize = RodaFonts.LargeSize, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _under = new TextBlock { FontSize = RodaFonts.MediumSize, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly ContentControl _face = new ContentControl { Focusable = false, Margin = new Thickness(0, 0, 14, 0) };
         private readonly Button _info;
         private readonly Button _findButton;
         private readonly Button _voiceCall, _videoCall;
         private readonly TextBox _find = new TextBox { Padding = new Thickness(9, 3, 9, 3), Visibility = Visibility.Collapsed };
         private readonly ScrollViewer _column = new ScrollViewer { Width = 210, Padding = new Thickness(12), VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        private readonly TextBlock _needs = new TextBlock { FontSize = 13, Margin = new Thickness(24, 0, 0, 0) };
+        private readonly TextBlock _needs = new TextBlock { FontSize = RodaFonts.MediumSize, Margin = new Thickness(24, 0, 0, 0) };
         private UIElement _drop;
         private readonly StackPanel _waiting = new StackPanel();
         private readonly Button _attach;
@@ -75,9 +75,9 @@ namespace Roda
         private readonly DockPanel _historyStrip = new DockPanel { Margin = new Thickness(16, 6, 16, 0) };
         private readonly TextBlock _historyText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _historyButton;
-        private readonly TextBox _input = new TextBox { Padding = new Thickness(12, 2, 12, 2), VerticalContentAlignment = VerticalAlignment.Center, FontSize = 15 };
+        private readonly TextBox _input = new TextBox { Padding = new Thickness(12, 2, 12, 2), VerticalContentAlignment = VerticalAlignment.Center, FontSize = RodaFonts.LargeSize };
         private readonly Button _send;
-        private readonly TextBox _search = new TextBox { Padding = new Thickness(9, 3, 9, 3), FontSize = 14 };
+        private readonly TextBox _search = new TextBox { Padding = new Thickness(9, 3, 9, 3), FontSize = RodaFonts.LargeSize };
         private int _keptTouches;   // the model's Touches when the activity file was last written
         private readonly Button _settings;
         private Button _maximise;
@@ -90,7 +90,7 @@ namespace Roda
         private const string ClosedFold = "M3,0.5 L7.5,5 L3,9.5";
         private const string Grip = "M3,1.5 V2.5 M7,1.5 V2.5 M3,4.5 V5.5 M7,4.5 V5.5 M3,7.5 V8.5 M7,7.5 V8.5";
         private const string Star = "M5.5,0.8 L6.9,4 L10.4,4.3 L7.8,6.6 L8.6,10 L5.5,8.2 L2.4,10 L3.2,6.6 L0.6,4.3 L4.1,4 Z";
-        private readonly TextBlock _status = new TextBlock { FontSize = 13 };
+        private readonly TextBlock _status = new TextBlock { FontSize = RodaFonts.MediumSize };
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
         // Only this many lines are drawn, because every row costs time at each redraw; scrolling moves them up and down the
         // chat. _above and _below are the lines before and after them
@@ -118,6 +118,7 @@ namespace Roda
         private SomeWindow()
         {
             InitializeComponent();
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through Text; the rest are names and messages
             ButtonLook.Use(this);
             this.KeepInWorkArea();
             Title = "Garrio";   // the room is SoMe; what lives in this window is Garrio
@@ -212,14 +213,14 @@ namespace Roda
             b.MinHeight = 0;
             b.Margin = new Thickness(0);
             b.Padding = new Thickness(6, 0, 6, 1);
-            b.FontSize = 11;
+            b.FontSize = RodaFonts.SmallSize;
             return b;
         }
 
-        private static TextBlock Muted(string text, double size = 11)
+        private static TextBlock Muted(string text, double size = RodaFonts.SmallSize)
         {
             var block = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap };
-            if (size <= Roda.Common.RodaFonts.SmallMax) block.FontFamily = Roda.Common.RodaFonts.Small;
+            if (size <= Roda.Common.RodaFonts.SmallSize) block.FontFamily = Roda.Common.RodaFonts.Small;
             block.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             return block;
         }
@@ -234,14 +235,14 @@ namespace Roda
             minimise.Margin = new Thickness(10, 0, 0, 0);
             foreach (var button in new[] { close, _maximise, minimise, _settings })
                 Put(button, System.Windows.Controls.Dock.Right, title);
-            title.Children.Add(new TextBlock { Text = "Garrio", FontWeight = FontWeights.Bold, FontSize = 16, VerticalAlignment = VerticalAlignment.Center });
+            title.Children.Add(new TextBlock { Text = "Garrio", FontWeight = FontWeights.Bold, FontSize = RodaFonts.LargeSize, VerticalAlignment = VerticalAlignment.Center });
             Put(Band(title, "RodaBarBack", new Thickness(14, 8, 14, 8), new Thickness(0, 0, 0, 1)), System.Windows.Controls.Dock.Top, root);
 
             _banner.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarAmber");
             Put(_banner, System.Windows.Controls.Dock.Top, root);
 
             var status = new DockPanel();
-            var credit = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontSize = 13 };
+            var credit = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontSize = RodaFonts.MediumSize };
             credit.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var about = new Hyperlink(new Run("libpurple")) { ToolTip = Text("What Garrio is built on, and who made it") };
             about.SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
@@ -419,7 +420,7 @@ namespace Roda
             var b = new Button { Style = (Style)FindResource("RodaButtonStyle"), Width = 62, MinWidth = 0, MinHeight = 52, Padding = new Thickness(1, 6, 1, 5), Margin = new Thickness(0, 5, 0, 0), ToolTip = word };
             var words = new StackPanel { Width = 56 };
             words.Children.Add(IconSets.Icon(icon));
-            words.Children.Add(new TextBlock { Text = word, FontSize = 12, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) });
+            words.Children.Add(new TextBlock { Text = word, FontSize = RodaFonts.NoteSize, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) });
             b.Content = words;
             b.Click += (s, e) => click();
             System.Windows.Automation.AutomationProperties.SetName(b, word);
@@ -515,13 +516,15 @@ namespace Roda
             var all = new StackPanel();
             var timed = new CheckBox { Content = Text("Only at set hours"), IsChecked = area.Timed, Margin = new Thickness(0, 3, 0, 3) };
             timed.SetResourceReference(ForegroundProperty, "MenuItemForeground");
-            timed.Click += (s, e) =>
+            RoutedEventHandler timedChanged = (s, e) =>
             {
                 area.Timed = timed.IsChecked == true;
                 area.AwakeUntil = null;
                 _model.AreaChanged();
                 redraw();
             };
+            timed.Checked += timedChanged;
+            timed.Unchecked += timedChanged;
             all.Children.Add(timed);
             if (!area.Timed) return all;
 
@@ -529,11 +532,11 @@ namespace Roda
             var dial = new HoursDial(area);
             Put(dial, System.Windows.Controls.Dock.Left, row);
             var beside = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
-            var times = new TextBlock { FontSize = 17, FontWeight = FontWeights.Bold };
+            var times = new TextBlock { FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.Bold };
             void Times() => times.Text = Text($"{HoursDial.Clock(area.From)} to {HoursDial.Clock(area.To)}");
             Times();
             beside.Children.Add(times);
-            var rests = Muted(Text("Outside these hours the group rests. Messages still arrive, but they are not counted as unread and the chats leave \"All\"."), 13);
+            var rests = Muted(Text("Outside these hours the group rests. Messages still arrive, but they are not counted as unread and the chats leave \"All\"."), RodaFonts.MediumSize);
             rests.TextWrapping = TextWrapping.Wrap;
             rests.Margin = new Thickness(0, 4, 0, 0);
             beside.Children.Add(rests);
@@ -590,7 +593,9 @@ namespace Roda
             Put(add, System.Windows.Controls.Dock.Bottom, side);
             side.Children.Add(new ScrollViewer { Content = list, VerticalAlignment = VerticalAlignment.Top, MaxHeight = 330, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
 
-            void List()
+            void List() => Roda.Common.IconFrame.KeepKeyboard(list, DrawList);
+
+            void DrawList()
             {
                 list.Children.Clear();
                 foreach (var area in _model.Areas)
@@ -613,7 +618,9 @@ namespace Roda
                 }
             }
 
-            void Settings(bool fresh = false)
+            void Settings(bool fresh = false) => Roda.Common.IconFrame.KeepKeyboard(settings, () => DrawSettings(fresh));
+
+            void DrawSettings(bool fresh)
             {
                 settings.Children.Clear();
                 if (removed is var (gone, was))
@@ -686,17 +693,19 @@ namespace Roda
                     var tick = new CheckBox { Content = words, IsChecked = area.Accounts.Contains(a.Id), Margin = new Thickness(0, 3, 0, 3) };
                     tick.SetResourceReference(ForegroundProperty, "MenuItemForeground");
                     System.Windows.Automation.AutomationProperties.SetName(tick, full);
-                    tick.Click += (s, e) => { _model.PutInArea(a.Id, tick.IsChecked == true ? area : null); Settings(); };
+                    RoutedEventHandler tickChanged = (s, e) => { _model.PutInArea(a.Id, tick.IsChecked == true ? area : null); Settings(); };
+                    tick.Checked += tickChanged;
+                    tick.Unchecked += tickChanged;
                     settings.Children.Add(tick);
                 }
-                if (_model.Accounts.Count == 0) settings.Children.Add(Muted(Text("No account yet. Add one in Settings."), 13));
+                if (_model.Accounts.Count == 0) settings.Children.Add(Muted(Text("No account yet. Add one in Settings."), RodaFonts.MediumSize));
 
                 Label("Active");
                 settings.Children.Add(HoursOf(area, () => Settings()));
 
                 if (area.Off)
                 {
-                    var why = Muted(Text("Its accounts are signed off until you turn it on."), 13);
+                    var why = Muted(Text("Its accounts are signed off until you turn it on."), RodaFonts.MediumSize);
                     why.Margin = new Thickness(0, 12, 0, 0);
                     settings.Children.Add(why);
                 }
@@ -706,7 +715,7 @@ namespace Roda
                 void Move(string english, string shape, int to, bool can)
                 {
                     var b = Btn("", () => { _model.PlaceArea(area, to); List(); Settings(); });
-                    b.Content = Mark(shape);
+                    b.Content = Mark(shape, "RodaBarText");
                     b.MinWidth = 0;
                     b.IsEnabled = can;
                     Called(b, english);
@@ -750,10 +759,13 @@ namespace Roda
             System.Windows.Automation.AutomationProperties.SetName(button, Text(english));
         }
 
-        internal static System.Windows.Shapes.Path Mark(string shape)
+        internal static System.Windows.Shapes.Path Mark(string shape) => Mark(shape, "RodaIconInk");
+
+        /// <summary>A drawing that is not on a picture button takes the colour of the words beside it, as <paramref name="ink"/>.</summary>
+        private static System.Windows.Shapes.Path Mark(string shape, string ink)
         {
             var mark = new System.Windows.Shapes.Path { Data = Geometry.Parse(shape), StrokeThickness = 1.1, Width = 11, Height = 11 };
-            mark.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarText");
+            mark.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, ink);
             return mark;
         }
 
@@ -791,7 +803,7 @@ namespace Roda
         {
             var edge = new System.Windows.Shapes.Rectangle { StrokeThickness = 1, StrokeDashArray = new DoubleCollection { 4, 3 } };
             edge.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarLine");
-            var words = Muted(Text("Drop files here to attach, or paste a picture"), 13);
+            var words = Muted(Text("Drop files here to attach, or paste a picture"), RodaFonts.MediumSize);
             words.HorizontalAlignment = HorizontalAlignment.Center;
             words.Margin = new Thickness(0, 9, 0, 9);
             var strip = new Grid { Margin = new Thickness(0, 0, 0, 8) };
@@ -829,7 +841,7 @@ namespace Roda
             dialog.Width = 520;
             var panel = new StackPanel { Margin = new Thickness(16) };
             var used = UsedVersions();
-            void Part(string heading) => panel.Children.Add(new TextBlock { Text = heading, FontSize = 16, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) });
+            void Part(string heading) => panel.Children.Add(new TextBlock { Text = heading, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 8) });
             Button Link(string english, string address)
             {
                 var open = Btn(english, () => ShellHelper.StartProcess(address));
@@ -1002,7 +1014,7 @@ namespace Roda
         {
             var dialog = Dialog(Text("Choose rooms"));
             var panel = new StackPanel { Margin = new Thickness(14) };
-            panel.Children.Add(new TextBlock { Text = server, FontSize = 15, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
+            panel.Children.Add(new TextBlock { Text = server, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 4) });
             panel.Children.Add(new TextBlock { Text = Text("Only the rooms you tick are listed and counted as unread. You stay a member of the others."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
             var ticks = new StackPanel();
             foreach (var room in _model.RoomsOf(a, server))
@@ -1179,7 +1191,7 @@ namespace Roda
         /// <summary>Unread, as a pill; the other way round on the chosen row.</summary>
         private static Border Badge(int unread, bool chosen)
         {
-            var count = new TextBlock { Text = unread.ToString(), FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center };
+            var count = new TextBlock { Text = unread.ToString(), FontSize = RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center };
             count.SetResourceReference(TextBlock.ForegroundProperty, chosen ? "RodaAccent" : "SettingsTextBoxBackground");
             var pill = new Border { Child = count, CornerRadius = new CornerRadius(9), MinWidth = 22, Height = 18, Padding = new Thickness(5, 1, 5, 0), VerticalAlignment = VerticalAlignment.Center };
             pill.SetResourceReference(Border.BackgroundProperty, chosen ? "SettingsTextBoxBackground" : "RodaAccent");
@@ -1200,7 +1212,7 @@ namespace Roda
             foreach (var p in _model.Prompts)
             {
                 var prompt = p;
-                _left.Children.Add(new TextBlock { Text = p.Title, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange, Margin = new Thickness(18, 8, 18, 0) });
+                _left.Children.Add(new TextBlock { Text = Text(p.Title), TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange, Margin = new Thickness(18, 8, 18, 0) });
                 var answer = Btn("Answer...", () => AskPrompt(prompt));
                 answer.HorizontalAlignment = HorizontalAlignment.Left;
                 answer.Margin = new Thickness(18, 3, 0, 0);
@@ -1211,7 +1223,7 @@ namespace Roda
             var shown = _model.Ordered.Where(_model.InView).ToList();
             if (_model.Shown is { } resting && shown.Count > 0 && Now(resting) is { } now)
             {
-                var line = Muted(now, 13);
+                var line = Muted(now, RodaFonts.MediumSize);
                 line.TextWrapping = TextWrapping.Wrap;
                 line.Margin = new Thickness(18, 8, 18, 0);
                 _left.Children.Insert(0, line);
@@ -1235,11 +1247,11 @@ namespace Roda
                 bool open = _model.IsOpen("favourites", true);
                 int unread = _model.Conversations.Where(c => _model.IsFavourite(c.AccountId, c.Id) && !_model.LeftOut(c) && shown.Any(a => a.Id == c.AccountId)).Sum(c => c.Unread);
                 if (!open) _favourites.Children.Clear();
-                var label = Fold("favourites", Text("Favourites"), open, Muted(Text("Favourites"), 13), !open && unread > 0 ? Badge(unread, false) : null, 10);
+                var label = Fold("favourites", Text("Favourites"), open, Muted(Text("Favourites"), RodaFonts.MediumSize), !open && unread > 0 ? Badge(unread, false) : null, 10);
                 label.Margin = new Thickness(0, 8, 0, 0);
                 _favourites.Children.Insert(0, label);
             }
-            if (query.Length > 0 && _first == null) _left.Children.Add(Muted(Text("No match"), 13));
+            if (query.Length > 0 && _first == null) _left.Children.Add(Muted(Text("No match"), RodaFonts.MediumSize));
         }
 
         /// <summary>A service's part of the list: its chats, the latest written in first, with groups, Discord's servers,
@@ -1289,8 +1301,8 @@ namespace Roda
             words.Children.Add(Light(a, a.Connected ? "Connected" : a.NeedsAttention ? "Needs attention" : "Not connected"));
             string service = _model.ProtocolName(a.Protocol).ToUpper();
             if (_model.Accounts.Count(x => x.Protocol == a.Protocol) > 1) service += ", " + a.Title;
-            words.Children.Add(Muted(service, 13));
-            var grip = Mark(Grip);
+            words.Children.Add(Muted(service, RodaFonts.MediumSize));
+            var grip = Mark(Grip, "RodaBarText");
             grip.VerticalAlignment = VerticalAlignment.Center;
             var heading = Fold(a.Id, service, open, words, !open && unread > 0 ? Badge(unread, false) : grip, 10);
             // Flat at rest: the grip shows under the pointer, as the row's frame does
@@ -1322,9 +1334,9 @@ namespace Roda
                 if (rows.Count + more == 0 && !empty) return;
                 bool shown = _model.IsOpen(key, byDefault);
                 int waiting = rows.Sum(p => p.Chat.Unread);
-                var count = Muted((rows.Count + more).ToString(), 13);
+                var count = Muted((rows.Count + more).ToString(), RodaFonts.MediumSize);
                 count.VerticalAlignment = VerticalAlignment.Center;
-                section.Children.Add(Fold(key, name, shown, Muted(name, 13), !shown && waiting > 0 ? Badge(waiting, false) : count, 22));
+                section.Children.Add(Fold(key, name, shown, Muted(name, RodaFonts.MediumSize), !shown && waiting > 0 ? Badge(waiting, false) : count, 22));
                 if (!shown) return;
                 foreach (var p in rows) Chat(p.Chat, full ? p.Chat.Title : p.At.Title, 30);
                 rest?.Invoke();
@@ -1363,7 +1375,7 @@ namespace Roda
         private Button Fold(string key, string name, bool open, UIElement words, UIElement right, double indent)
         {
             var line = new DockPanel();
-            var arrow = Mark(open ? OpenFold : ClosedFold);
+            var arrow = Mark(open ? OpenFold : ClosedFold, "RodaBarText");
             arrow.Margin = new Thickness(0, 0, 8, 0);
             arrow.VerticalAlignment = VerticalAlignment.Center;
             Put(arrow, System.Windows.Controls.Dock.Left, line);
@@ -1429,9 +1441,9 @@ namespace Roda
             bool facebook = a.Protocol == SomeRoomModel.Messenger;
             if (a.NeedsAttention)
             {
-                why = a.NeedsPassword && facebook ? (a.PasswordRejected ? a.Error : Text("Sign in to Facebook"))
+                why = a.NeedsPassword && facebook ? (a.PasswordRejected ? Text(a.Error) : Text("Sign in to Facebook"))
                     : a.NeedsPassword ? Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.")
-                    : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : a.Error;
+                    : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : Text(a.Error);
                 fix = a.NeedsPassword && facebook ? Btn("Sign in...", () => SignIn(account))
                     : a.NeedsPassword ? Btn("Password...", () => AskPassword(account))
                     : a.LinkQr != null ? Btn("Show code...", () => ShowLinkCode(account))
@@ -1451,7 +1463,7 @@ namespace Roda
             mark.Children.Add(disc);
             mark.Children.Add(new TextBlock { Text = "!", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center });
             Put(mark, System.Windows.Controls.Dock.Left, line);
-            var words = Muted(why, 15);
+            var words = Muted(why, RodaFonts.LargeSize);
             words.VerticalAlignment = VerticalAlignment.Center;
             line.Children.Add(words);
             _into.Children.Add(line);
@@ -1485,7 +1497,7 @@ namespace Roda
                 Put(badge, System.Windows.Controls.Dock.Right, line);
             }
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            var name = new TextBlock { Text = title, FontSize = 15, TextTrimming = TextTrimming.CharacterEllipsis };
+            var name = new TextBlock { Text = title, FontSize = RodaFonts.LargeSize, TextTrimming = TextTrimming.CharacterEllipsis };
             var when = c == null ? default : _model.LastActivity(c);
             if (when != default)
             {
@@ -1501,7 +1513,7 @@ namespace Roda
             else words.Children.Add(name);
             if (c != null && LastSaid(c) is { Length: > 0 } last)
             {
-                var said = Muted(last, 13);
+                var said = Muted(last, RodaFonts.MediumSize);
                 said.TextWrapping = TextWrapping.NoWrap;
                 said.TextTrimming = TextTrimming.CharacterEllipsis;
                 if (chosen) said.SetResourceReference(TextBlock.ForegroundProperty, "SettingsTextBoxBackground");
@@ -1616,7 +1628,7 @@ namespace Roda
             {
                 bool pinned = _model.IsFavourite(c.AccountId, c.Id);
                 var star = Mark(Star);
-                if (pinned) star.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaAccent");
+                if (pinned) star.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaIconAmber");
                 _star.Content = star;
                 Called(_star, pinned ? "Remove from favourites" : "Add to favourites");
             }
@@ -1658,8 +1670,8 @@ namespace Roda
                 var face = Face(c.AccountId, c.Id, c.Title, 72);
                 face.HorizontalAlignment = HorizontalAlignment.Center;
                 list.Children.Add(face);
-                list.Children.Add(new TextBlock { Text = c.Title, FontSize = 15, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8, 0, 2) });
-                var number = Muted(SomeRoomModel.Number(c.Id), 13);
+                list.Children.Add(new TextBlock { Text = c.Title, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 8, 0, 2) });
+                var number = Muted(SomeRoomModel.Number(c.Id), RodaFonts.MediumSize);
                 number.TextAlignment = TextAlignment.Center;
                 list.Children.Add(number);
             }
@@ -1738,7 +1750,7 @@ namespace Roda
             if (c == null) return;
             if (c.Lines.Count == 0)
             {
-                var none = Muted(Text("No messages from this chat are saved on this PC. New ones will show here."), 13);
+                var none = Muted(Text("No messages from this chat are saved on this PC. New ones will show here."), RodaFonts.MediumSize);
                 none.TextAlignment = TextAlignment.Center;
                 none.Margin = new Thickness(0, 24, 0, 0);
                 _messages.Children.Add(none);
@@ -1753,7 +1765,7 @@ namespace Roda
                 if (l.Time.Date != day)
                 {
                     day = l.Time.Date;
-                    var date = Muted(day == DateTime.Today ? Text("Today") : day == DateTime.Today.AddDays(-1) ? Text("Yesterday") : day.ToString("d MMM yyyy"), 13);
+                    var date = Muted(day == DateTime.Today ? Text("Today") : day == DateTime.Today.AddDays(-1) ? Text("Yesterday") : day.ToString("d MMM yyyy"), RodaFonts.MediumSize);
                     date.HorizontalAlignment = HorizontalAlignment.Center;
                     date.Margin = new Thickness(0, 12, 0, 0);
                     _messages.Children.Add(date);
@@ -1789,7 +1801,7 @@ namespace Roda
 
         private UIElement MessageRow(SomeRoomModel.Conversation c, SomeRoomModel.Line l, string mark)
         {
-            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") + (l.Reason.Length > 0 ? ": " + l.Reason : "") : l.Sending ? "  " + Text("sending...") : ""), 13);
+            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") + (l.Reason.Length > 0 ? ": " + l.Reason : "") : l.Sending ? "  " + Text("sending...") : ""), RodaFonts.MediumSize);
             var side = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             who.HorizontalAlignment = side;
             who.Margin = new Thickness(6, 12, 6, 3);
@@ -1840,7 +1852,7 @@ namespace Roda
                 // A read-only box, not a label, so that words in it can be marked and copied
                 var text = new TextBox
                 {
-                    Text = l.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Tag = l, MinHeight = 0, MinWidth = 0, FontSize = 15,
+                    Text = l.Text, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Tag = l, MinHeight = 0, MinWidth = 0, FontSize = RodaFonts.LargeSize,
                     Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0)
                 };
                 text.SetBinding(ForegroundProperty, new Binding(nameof(Foreground)) { Source = this });
@@ -1860,7 +1872,7 @@ namespace Roda
                     said.Children.Add(play);
                 }
             }
-            if (l.Deleted) said.Children.Add(new TextBlock { Text = Text("You deleted this message"), FontSize = 15, FontStyle = FontStyles.Italic, Opacity = 0.7 });
+            if (l.Deleted) said.Children.Add(new TextBlock { Text = Text("You deleted this message"), FontSize = RodaFonts.LargeSize, FontStyle = FontStyles.Italic, Opacity = 0.7 });
             bool sent = l.Own && !l.Failed && !l.Sending;
             foreach (var attachment in l.Attachments)
             {
@@ -1931,7 +1943,7 @@ namespace Roda
             {
                 var chip = new Border
                 {
-                    Child = new TextBlock { Text = r.Emoji + " " + r.Count, FontSize = 13 }, CornerRadius = new CornerRadius(9),
+                    Child = new TextBlock { Text = r.Emoji + " " + r.Count, FontSize = RodaFonts.MediumSize }, CornerRadius = new CornerRadius(9),
                     BorderThickness = new Thickness(1), Padding = new Thickness(8, 1, 8, 2), Margin = new Thickness(0, 0, 4, 3)
                 };
                 chip.SetResourceReference(Border.BackgroundProperty, "RodaBarHover");
@@ -2048,8 +2060,8 @@ namespace Roda
         private static UIElement QuoteBox(string from, string words)
         {
             var inside = new StackPanel();
-            inside.Children.Add(new TextBlock { Text = from, FontSize = 13, FontWeight = FontWeights.Bold });
-            inside.Children.Add(new TextBlock { Text = words.Length > 200 ? words.Substring(0, 200) + "…" : words, FontSize = 13, TextWrapping = TextWrapping.Wrap });
+            inside.Children.Add(new TextBlock { Text = from, FontSize = RodaFonts.MediumSize, FontWeight = FontWeights.Bold });
+            inside.Children.Add(new TextBlock { Text = words.Length > 200 ? words.Substring(0, 200) + "…" : words, FontSize = RodaFonts.MediumSize, TextWrapping = TextWrapping.Wrap });
             var bar = new Border { BorderThickness = new Thickness(3, 0, 0, 0), Padding = new Thickness(8, 1, 4, 2), Margin = new Thickness(0, 0, 0, 5), Child = inside };
             bar.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             return bar;
@@ -2060,7 +2072,7 @@ namespace Roda
         {
             string kind = Path.GetExtension(name).TrimStart('.').ToUpperInvariant();
             kind = kind is "JPG" or "JPEG" or "PNG" or "GIF" or "BMP" or "WEBP" ? "IMG" : kind.Length == 0 ? "FILE" : kind.Length > 4 ? kind.Substring(0, 4) : kind;
-            var words = new TextBlock { Text = kind, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small };
+            var words = new TextBlock { Text = kind, FontSize = RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small };
             words.SetResourceReference(TextBlock.ForegroundProperty, "SettingsTextBoxBackground");
             var tag = new Border { Child = words, Padding = new Thickness(6, 2, 6, 2), VerticalAlignment = VerticalAlignment.Center };
             tag.SetResourceReference(Border.BackgroundProperty, "RodaAccent");
@@ -2094,8 +2106,8 @@ namespace Roda
                 var one = file;
                 var chip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(10, 4, 6, 4) };
                 chip.Children.Add(Kind(file.Path));
-                chip.Children.Add(new TextBlock { Text = Path.GetFileName(file.Path), FontSize = 14, Margin = new Thickness(9, 0, 0, 0), MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
-                var size = Muted(UpdateRules.SizeText(file.Size), 13);
+                chip.Children.Add(new TextBlock { Text = Path.GetFileName(file.Path), FontSize = RodaFonts.LargeSize, Margin = new Thickness(9, 0, 0, 0), MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center });
+                var size = Muted(UpdateRules.SizeText(file.Size), RodaFonts.MediumSize);
                 size.Margin = new Thickness(8, 0, 6, 0);
                 size.VerticalAlignment = VerticalAlignment.Center;
                 chip.Children.Add(size);
@@ -2268,7 +2280,7 @@ namespace Roda
             if (still != null) before.Children.Add(new Image { Source = still, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly });
             else before.Children.Add(new Border { Width = 320, Height = 180, Background = Brushes.Black });
             var play = Btn("", () => PlayVideo(c, a));
-            play.Content = Mark("M2,1 L10,5.5 L2,10 Z");
+            play.Content = Mark("M2,1 L10,5.5 L2,10 Z", "RodaBarText");
             Called(play, "Play the video");
             play.Margin = new Thickness(0);
             play.HorizontalAlignment = HorizontalAlignment.Center;
@@ -2307,7 +2319,7 @@ namespace Roda
                 }
                 if (_model.Selected != c) return;   // another chat was opened meanwhile
                 StopVideo();
-                _video = new VideoView(a, path, facts, false, Mark, Glyph, Called, Muted("", 13), () => ShowLarge(a));
+                _video = new VideoView(a, path, facts, false, Mark, Glyph, Called, Muted("", RodaFonts.MediumSize), () => ShowLarge(a));
                 PlaceVideo();
             }
             if (FileOf(c, a) is { } file) Play(file);
@@ -2385,7 +2397,7 @@ namespace Roda
             if (file.Stored) buttons.Children.Add(Glyph("Save...", Mark("M5.5,1 V7.5 M2.5,5 L5.5,8 L8.5,5 M1,10.5 H10"), () => Save(c, file)));
             buttons.Children.Add(Glyph("Back to the chat", Mark("M1.5,1.5 L9.5,9.5 M9.5,1.5 L1.5,9.5"), () => ShowLarge(null)));
             Put(buttons, System.Windows.Controls.Dock.Right, top);
-            top.Children.Add(Muted(Sender(line.Own ? line.From : _model.NameOf(c.AccountId, line.SenderId, line.From)) + " " + line.Time.ToString("d MMM yyyy HH:mm"), 13));
+            top.Children.Add(Muted(Sender(line.Own ? line.From : _model.NameOf(c.AccountId, line.SenderId, line.From)) + " " + line.Time.ToString("d MMM yyyy HH:mm"), RodaFonts.MediumSize));
             Put(top, System.Windows.Controls.Dock.Top, _stage);
 
             var strip = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 10) };
@@ -2422,7 +2434,7 @@ namespace Roda
             }
             else
             {
-                var none = Muted(Text("This picture is not here, or cannot be read."), 14);
+                var none = Muted(Text("This picture is not here, or cannot be read."), RodaFonts.LargeSize);
                 none.HorizontalAlignment = HorizontalAlignment.Center;
                 none.VerticalAlignment = VerticalAlignment.Center;
                 _stage.Children.Add(none);
@@ -2436,9 +2448,9 @@ namespace Roda
             tag.Margin = new Thickness(0, 0, 14, 0);
             Put(tag, System.Windows.Controls.Dock.Left, card);
             var about = new StackPanel();
-            about.Children.Add(new TextBlock { Text = a.Name, FontSize = 14, TextWrapping = TextWrapping.Wrap });
+            about.Children.Add(new TextBlock { Text = a.Name, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap });
             string facts = string.Join(", ", new[] { a.Size > 0 ? UpdateRules.SizeText(a.Size) : null, sent ? Text("sent") : null }.Where(f => f != null));
-            if (facts.Length > 0) about.Children.Add(Muted(facts, 13));
+            if (facts.Length > 0) about.Children.Add(Muted(facts, RodaFonts.MediumSize));
             var row = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             about.Children.Add(row);
             card.Children.Add(about);
@@ -2602,6 +2614,7 @@ namespace Roda
         private Window Dialog(string title)
         {
             var dialog = new Window { Title = title, Owner = this, Width = 340, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize };
+            AutoTranslate.SetKeep(dialog, true);   // as this window
             dialog.SetResourceReference(Window.BackgroundProperty, "MenuBackgroundGradient");
             dialog.SetResourceReference(Window.ForegroundProperty, "MenuItemForeground");
             Roda.Common.ButtonLook.Use(dialog);
@@ -2645,17 +2658,17 @@ namespace Roda
         /// <summary>A login question other than the password: the protocol's own words and fields.</summary>
         private void AskPrompt(SomeRoomModel.Prompt prompt)
         {
-            var dialog = Dialog(prompt.Title);
+            var dialog = Dialog(Text(prompt.Title));
             dialog.Width = 400;
             var panel = new StackPanel { Margin = new Thickness(14) };
             if (prompt.Subtitle.Length > 0)
-                panel.Children.Add(new TextBlock { Text = prompt.Subtitle, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+                panel.Children.Add(new TextBlock { Text = Text(prompt.Subtitle), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
             var answers = new List<(SomeRoomModel.Field Field, FrameworkElement Box, Func<object> Read)>();
             foreach (var field in prompt.Fields)
             {
                 if (field.Kind == "label")
                 {
-                    panel.Children.Add(new TextBlock { Text = field.Label, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
+                    panel.Children.Add(new TextBlock { Text = Text(field.Label), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 8) });
                     continue;
                 }
                 var (box, read) = Input(panel, field.Kind, field.Label, field.Value, field.Choices);
@@ -2709,7 +2722,7 @@ namespace Roda
             if (kind == "choice")
             {
                 var combo = new ComboBox { Margin = margin };
-                foreach (var c in choices) combo.Items.Add(new ComboBoxItem { Content = c.Label, Tag = c.Id });
+                foreach (var c in choices) combo.Items.Add(new ComboBoxItem { Content = Text(c.Label), Tag = c.Id });
                 combo.SelectedIndex = Math.Max(0, choices.FindIndex(c => c.Id == value as string));
                 (box, read) = (combo, () => (combo.SelectedItem as ComboBoxItem)?.Tag as string);
             }
@@ -2753,7 +2766,7 @@ namespace Roda
                         panel.Children.Add(new TextBlock { Text = Text($"Or tap Link with phone number instead and type: {a.LinkCode}"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
                 }
                 else
-                    panel.Children.Add(new TextBlock { Text = a.State == 0 && a.Error.Length > 0 ? a.Error : Text("Waiting for a code..."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
+                    panel.Children.Add(new TextBlock { Text = a.State == 0 && a.Error.Length > 0 ? Text(a.Error) : Text("Waiting for a code..."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
                 buttons.Children.Add(Btn("New code", () => _model.NewCode(a.Id)));
                 var close = Btn("Close", dialog.Close);
@@ -2787,7 +2800,8 @@ namespace Roda
             var advanced = new StackPanel { Visibility = Visibility.Collapsed };
             var more = new CheckBox { Content = Text("Advanced settings"), Margin = new Thickness(0, 0, 0, 8) };
             more.SetResourceReference(ForegroundProperty, "MenuItemForeground");
-            more.Click += (s, e) => advanced.Visibility = more.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            more.Checked += (s, e) => advanced.Visibility = Visibility.Visible;   // not Click: a screen reader's toggle raises none
+            more.Unchecked += (s, e) => advanced.Visibility = Visibility.Collapsed;
             var settings = new List<(SomeRoomModel.Setting Setting, FrameworkElement Box, Func<object> Read)>();
             void Settings()
             {
@@ -2820,7 +2834,7 @@ namespace Roda
             }
             Rows();
             _model.Changed += Rows;
-            var note = new TextBlock { Text = Text("The name is your own label, on this PC. What others see is your profile name, set on the service itself."), FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
+            var note = new TextBlock { Text = Text("The name is your own label, on this PC. What others see is your profile name, set on the service itself."), FontSize = RodaFonts.MediumSize, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
             note.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             panel.Children.Add(note);
             dialog.Closed += (s, e) => _model.Changed -= Rows;
@@ -2927,7 +2941,7 @@ namespace Roda
             var off = _model.AreaOf(a.Id) is { Off: true } group ? group : null;
             if (off != null || a.SignedOut || a.SelfName.Length > 0)
             {
-                var under = new TextBlock { Text = off != null ? Text($"Off with {off.Name}") : a.SignedOut ? Text("Signed out") : Text($"others see you as {a.SelfName}"), FontSize = 13, TextWrapping = TextWrapping.Wrap };
+                var under = new TextBlock { Text = off != null ? Text($"Off with {off.Name}") : a.SignedOut ? Text("Signed out") : Text($"others see you as {a.SelfName}"), FontSize = RodaFonts.MediumSize, TextWrapping = TextWrapping.Wrap };
                 under.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 named.Children.Add(under);
             }
@@ -2985,7 +2999,8 @@ namespace Roda
             var advanced = new StackPanel { Visibility = Visibility.Collapsed };
             var more = new CheckBox { Content = Text("Advanced settings"), Margin = new Thickness(0, 0, 0, 8), Visibility = Visibility.Collapsed };
             more.SetResourceReference(ForegroundProperty, "MenuItemForeground");
-            more.Click += (s, e) => advanced.Visibility = more.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            more.Checked += (s, e) => advanced.Visibility = Visibility.Visible;
+            more.Unchecked += (s, e) => advanced.Visibility = Visibility.Collapsed;
             panel.Children.Add(common);
             panel.Children.Add(more);
             panel.Children.Add(advanced);

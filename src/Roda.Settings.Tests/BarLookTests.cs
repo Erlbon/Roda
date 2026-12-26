@@ -1,4 +1,4 @@
-// Roda addition (10 Dec 2026, the UX review, questions 2590-2595). Small guards for what Erlend decided about the look of
+// Roda addition (10 Dec 2026, the UX review, questions 2590-2595). Small guards for what the owner decided about the look of
 // the bars, so a later change does not quietly bring the old look back.
 using System;
 using System.Collections.Generic;
@@ -15,7 +15,7 @@ namespace Roda.Settings.Tests
             return File.ReadAllText(SrcPath(parts));
         }
 
-        private static string SrcPath(params string[] parts)
+        internal static string SrcPath(params string[] parts)
         {
             string dir = AppContext.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(dir, "Roda.sln")) && !Directory.Exists(Path.Combine(dir, "Roda.Taskbar")))
@@ -41,7 +41,7 @@ namespace Roda.Settings.Tests
         [Fact]
         public void Buttons_built_in_code_get_a_Roda_button_class()
         {
-            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "RescuePanel" };   // RescuePanel is Windows Forms
+            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "RescuePanel", "KeepRodaQuestion" };   // the last two are Windows Forms
             var styled = new System.Text.RegularExpressions.Regex(@"ButtonLook\.Use|RodaDialogWindow|UseStripStyle|StyleProperty|\bStyle\s*=|\.Style\b");
             var bare = new System.Collections.Generic.List<string>();
             foreach (var (rel, name, text) in CodeFiles())
@@ -151,7 +151,7 @@ namespace Roda.Settings.Tests
             foreach (System.Text.RegularExpressions.Match m in buttons) Assert.Contains("Padding=\"0\"", m.Value);
         }
 
-        // 2720 2721 (11 Dec 2026): Roda's typeface is Jost, for text and titles. Erlend: "2720: Jost · 2721: same as text".
+        // 2720 2721 (11 Dec 2026): Roda's typeface is Jost, for text and titles. The owner: "2720: Jost · 2721: same as text".
         [Fact]
         public void Rodas_typeface_is_Jost_and_ships_with_Roda_2720()
         {
@@ -165,7 +165,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "Jost-OFL.txt"));
         }
 
-        // 2725 (11 Dec 2026): text at 11 px and below is in Atkinson Hyperlegible Next. Erlend: "2725: Atkinson
+        // 2725 (11 Dec 2026): text at 11 px and below is in Atkinson Hyperlegible Next. The owner: "2725: Atkinson
         // Hyperlegible Next". Fails if the font goes missing, or a small text in the bars, menus or panel drops it.
         [Fact]
         public void Small_text_is_in_Atkinson_Hyperlegible_Next_2725()
@@ -175,7 +175,6 @@ namespace Roda.Settings.Tests
             foreach (string weight in new[] { "Regular", "Medium", "SemiBold", "Bold", "Italic" })
                 Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-" + weight + ".ttf")), weight);
             Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-OFL.txt"));
-            Assert.Equal(11, Roda.Common.RodaFonts.SmallMax);
 
             // Text made in code: until 24 Dec 2026 all three names gave Windows' own fonts instead.
             _ = System.Windows.Application.Current;   // wakes the class that makes pack: addresses work; without it this passes only after certain other tests
@@ -189,11 +188,25 @@ namespace Roda.Settings.Tests
             Assert.Equal("Jost", Face(Roda.Common.RodaFonts.Text));
             Assert.Equal("Atkinson Hyperlegible Mono", Face(Roda.Common.RodaFonts.Mono));
 
-            // Every 9 to 11 px text in these files names the small face on the same element.
-            var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"(9|10|10\\.5|11)\"[^>]*>");
+            // Every text of the smallest size in these files names the small face on the same element.
+            var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"\\{DynamicResource SmallFontSize\\}\"[^>]*>");
             foreach (var file in new[] { new[] { "Roda.Taskbar", "RodaBar.xaml" }, new[] { "Roda.ActionCentre", "PanelWindow.xaml" }, new[] { "Roda.MenuBar", "ProgramsMenu.xaml" } })
                 foreach (System.Text.RegularExpressions.Match m in small.Matches(Src(file)))
                     Assert.True(m.Value.Contains("SmallFontFamily"), file[1] + ": " + m.Value);
+        }
+
+        // 4337A (25 Dec 2026): 24 hand-written text sizes became six steps, kept in RodaFonts.
+        [Fact]
+        public void Text_sizes_are_the_shared_steps_4337A()
+        {
+            string[] drawings = { "PocketCalculator.xaml", "WatchFaces.cs", "PanelWindow.Timers.cs" };   // a real calculator's keys, a watch's date, the timer's big digits
+            var byHand = new System.Text.RegularExpressions.Regex("\\bFontSize\\s*=\\s*\"?\\s*[0-9]|Property=\"FontSize\"\\s*Value=\"[0-9]|FontSizeProperty,\\s*[0-9]");
+            foreach (string file in Directory.EnumerateFiles(SrcPath(), "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".xaml") || f.EndsWith(".cs")))
+            {
+                string[] parts = file.Split(Path.DirectorySeparatorChar);
+                if (parts.Contains("obj") || parts.Contains("bin") || parts.Any(p => p.EndsWith(".Tests")) || drawings.Contains(parts[^1])) continue;
+                Assert.False(byHand.IsMatch(File.ReadAllText(file)), file + ": use a size from RodaFonts, or its key in Default.xaml");
+            }
         }
 
         [Fact]
@@ -220,7 +233,7 @@ namespace Roda.Settings.Tests
             int at = cs.IndexOf("public static void MakeWheelButton", StringComparison.Ordinal);
             Assert.True(at > 0, "the wheel button");
             string body = cs.Substring(at, cs.IndexOf("StyleButton(", at, StringComparison.Ordinal) - at);
-            Assert.DoesNotContain("RodaAccent", body);   // the wheel takes the bar's text colour (2593A, 10 Dec 2026)
+            Assert.Contains("new WheelMark(\"RodaIconInk\")", body);   // the bar's text colour (2593A, 10 Dec 2026), black enamel on brass (4339A)
         }
 
         [Fact]
@@ -235,7 +248,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("Value=\"Active\"", button);
         }
 
-        // Roda addition (11 Dec 2026). Erlend: "it only took the folders, but not the system menus ... When hovering, they
+        // Roda addition (11 Dec 2026). The owner: "it only took the folders, but not the system menus ... When hovering, they
         // should have depth". The flat buttons follow a new template (a theme loaded again) and are raised on hover.
         [Fact]
         public void Flat_buttons_stay_flat_after_a_theme_reload_and_are_raised_on_hover_2590A()
@@ -250,7 +263,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("\"MenuHeaderButtonSunken\"", frame);
         }
 
-        // Erlend, 12 Dec 2026, closing cards 2790-2799: "build the thin set". Today's icons keep their drawings and get
+        // The owner, 12 Dec 2026, closing cards 2790-2799: "build the thin set". Today's icons keep their drawings and get
         // one thin line, in the desktop build; RodaPE keeps the lines it had.
         [Fact]
         public void The_bar_and_panel_icons_take_the_thin_line()
@@ -270,7 +283,7 @@ namespace Roda.Settings.Tests
             Assert.Contains("#if RODAPE", Src("Roda.Common", "IconLine.cs"));   // RodaPE keeps its own bars
         }
 
-        // Erlend, 11 Dec 2026: "the first flat version had no distance between the icons. It gave me the choice of box or
+        // The owner, 11 Dec 2026: "the first flat version had no distance between the icons. It gave me the choice of box or
         // bad. There needs to be a minimum width". Flat buttons keep their room; what does not fit folds into ».
         [Fact]
         public void Flat_icon_buttons_keep_a_minimum_width_and_gap()

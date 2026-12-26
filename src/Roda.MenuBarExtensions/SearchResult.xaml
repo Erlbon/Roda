@@ -7,6 +7,7 @@
               VerticalAlignment="Stretch"
               CommandParameter="{Binding}"
               ToolTip="{Binding Path=PathDisplay}"
+              AutomationProperties.Name="{Binding Path=Name}"
               Header="{Binding}">
         <MenuItem.HeaderTemplate>
             <ItemContainerTemplate>

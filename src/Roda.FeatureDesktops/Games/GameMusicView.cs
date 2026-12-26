@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -43,8 +42,7 @@ namespace Roda.FeatureDesktops.Games
 
     public sealed class GameMusicView : DecoBorder
     {
-        private const string PreviousIcon = "M3,2 L3,14 M13,2 L5,8 L13,14 Z", NextIcon = "M13,2 L13,14 M3,2 L11,8 L3,14 Z",
-            PlayIcon = "M4,2 L13,8 L4,14 Z", PauseIcon = "M4,2 L6,2 L6,14 L4,14 Z M10,2 L12,2 L12,14 L10,14 Z", PencilIcon = "M3,13 L4,10 L11,3 L13,5 L6,12 Z M10,4 L12,6";
+        private const string PencilIcon = "M3,13 L4,10 L11,3 L13,5 L6,12 Z M10,4 L12,6";
         private const double WedgeWidth = 96, WedgeLow = 6, WedgeHigh = 28;
 
         private readonly GameMusicSource _source;
@@ -52,16 +50,16 @@ namespace Roda.FeatureDesktops.Games
         private readonly StackPanel _rows = new StackPanel();
         private readonly ScrollViewer _scroll;
         private readonly Button _music, _effects, _play;
-        private readonly Path _playIcon = Icon(PlayIcon);
+        private readonly Path _playIcon = Icon(PlayerIcons.Play);
         private readonly TextBlock _now = Words(), _time = Words();
-        private readonly ProgressBar _progress = new ProgressBar { Height = 8, Maximum = 1, Margin = new Thickness(0, 4, 0, 0), Cursor = Cursors.Hand };
+        private readonly Slider _progress = new Slider { Height = 8, Maximum = 1, SmallChange = 0.05, LargeChange = 0.1, Margin = new Thickness(0, 4, 0, 0), Cursor = Cursors.Hand };
         private readonly DockPanel _note = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
-        private readonly StackPanel _wedge = new StackPanel { Orientation = Orientation.Horizontal, Width = WedgeWidth, Height = WedgeHigh, Background = Brushes.Transparent, Margin = new Thickness(12, 0, 0, 0), Cursor = Cursors.Hand, ToolTip = "Volume" };
+        private readonly Wedge _wedge = new Wedge(percent => SpeakerVolume.Set(percent)) { Margin = new Thickness(12, 0, 0, 0), Cursor = Cursors.Hand, ToolTip = "Volume" };
         private readonly DispatcherTimer _tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         private readonly Dictionary<GameSound, Button> _lines = new Dictionary<GameSound, Button>();
         private IReadOnlyList<GameSound> _sounds = Array.Empty<GameSound>();
         private GameSound _shown;
-        private bool _showEffects, _unreadable;
+        private bool _showEffects, _unreadable, _showing;
 
         public GameMusicView(GameMusicSource source, GameEntry game)
         {
@@ -74,8 +72,10 @@ namespace Roda.FeatureDesktops.Games
             SetResourceReference(BackgroundProperty, "RodaBarPanel");
             SetResourceReference(BorderBrushProperty, "RodaBarLine");
 
-            var title = Words(18);
+            var title = Words(RodaFonts.MediumTitleSize);
             title.Text = game.Name;
+            AutoTranslate.SetKeep(title, true);
+            AutoTranslate.SetKeep(_now, true);
             title.FontWeight = FontWeights.SemiBold;
             title.TextTrimming = TextTrimming.CharacterEllipsis;
             _music = Segment("Music", () => ShowKind(false));
@@ -98,14 +98,16 @@ namespace Roda.FeatureDesktops.Games
 
             _play = Pressed(_playIcon, "Play", PlayOrPause);
             var transport = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
-            foreach (Button b in new[] { Pressed(Icon(PreviousIcon), "Previous", () => Step(-1)), _play, Pressed(Icon(NextIcon), "Next", () => Step(1)) }) transport.Children.Add(b);
+            foreach (Button b in new[] { Pressed(Icon(PlayerIcons.Previous), "Previous", () => Step(-1)), _play, Pressed(Icon(PlayerIcons.Next), "Next", () => Step(1)) }) transport.Children.Add(b);
             DockPanel.SetDock(_wedge, Dock.Right);
             transport.Children.Add(_wedge);
             transport.Children.Add(Display());
-            _wedge.MouseLeftButtonDown += (s, e) => { _wedge.CaptureMouse(); SetVolume(e); };
+            _wedge.PreviewMouseLeftButtonDown += (s, e) => { _wedge.CaptureMouse(); SetVolume(e); };   // the slider takes the press itself and marks it handled
             _wedge.MouseMove += (s, e) => { if (_wedge.IsMouseCaptured) SetVolume(e); };
             _wedge.MouseLeftButtonUp += (s, e) => _wedge.ReleaseMouseCapture();
-            _progress.MouseLeftButtonDown += (s, e) => _source.Player.Position = _source.Player.Length * (e.GetPosition(_progress).X / _progress.ActualWidth);
+            _progress.ValueChanged += (s, e) => { if (!_showing) _source.Player.Position = _source.Player.Length * e.NewValue; };   // a click, a key or a screen reader's command
+            System.Windows.Automation.AutomationProperties.SetName(_progress, AutoTranslate.Text("Position"));
+            System.Windows.Automation.AutomationProperties.SetName(_wedge, AutoTranslate.Text("Volume"));
 
             var all = new DockPanel();
             DockPanel.SetDock(headBox, Dock.Top);
@@ -157,16 +159,18 @@ namespace Roda.FeatureDesktops.Games
             {
                 var tick = new CheckBox { IsChecked = !_source.Skipped(_game, sound), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0), ToolTip = "Play this track in the list" };
                 tick.SetResourceReference(StyleProperty, "RodaCheckBox");
-                tick.Click += (s, e) => _source.Skip(_game, sound, tick.IsChecked != true);
+                RoutedEventHandler tickChanged = (s, e) => _source.Skip(_game, sound, tick.IsChecked != true);   // not Click: a screen reader's toggle raises none
+                tick.Checked += tickChanged;
+                tick.Unchecked += tickChanged;
                 row.Children.Add(tick);
             }
-            var pencil = new Button { Content = Icon(PencilIcon), Width = 28, Height = 26, ToolTip = "Rename" };
+            var pencil = new Button { Content = Icon(PencilIcon, "RodaIconInk"), Width = 28, Height = 26, ToolTip = "Rename" };
             pencil.SetResourceReference(StyleProperty, "RodaIconButton");
             DockPanel.SetDock(pencil, Dock.Right);
             row.Children.Add(pencil);
 
             var name = Words();
-            name.Text = NameOf(sound);
+            AutoTranslate.SetKeep(name, true);
             var time = Words();
             time.Text = sound.Seconds is double seconds ? Time(TimeSpan.FromSeconds(seconds)) : "";
             time.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
@@ -177,15 +181,20 @@ namespace Roda.FeatureDesktops.Games
             Button line = Segment(words, () => Play(sound));
             line.HorizontalContentAlignment = HorizontalAlignment.Stretch;
             line.Margin = new Thickness(0);
-            AutomationProperties.SetName(line, name.Text + " " + time.Text);
             _lines[sound] = line;
             row.Children.Add(line);
-            pencil.Click += (s, e) => EditName(row, line, sound, name);
+            void ShowName()
+            {
+                name.Text = NameOf(sound);
+                AccessibleNames.Say(line, NameOf(sound), time);
+            }
+            ShowName();
+            pencil.Click += (s, e) => EditName(row, line, sound, name, ShowName);
             return row;
         }
 
         /// <summary>The pencil: the name becomes a box. Enter or leaving it keeps the name, Escape does not.</summary>
-        private void EditName(DockPanel row, Button line, GameSound sound, TextBlock name)
+        private void EditName(DockPanel row, Button line, GameSound sound, TextBlock name, Action showName)
         {
             var box = new TextBox { Text = name.Text };
             box.SetResourceReference(StyleProperty, "RodaTextBox");
@@ -195,7 +204,7 @@ namespace Roda.FeatureDesktops.Games
                 if (done) return;
                 done = true;
                 if (keep && box.Text.Trim() != name.Text) _source.Rename(_game, sound, box.Text.Trim());
-                name.Text = NameOf(sound);
+                showName();
                 row.Children.Remove(box);
                 row.Children.Add(line);
                 ShowPlaying();
@@ -244,7 +253,7 @@ namespace Roda.FeatureDesktops.Games
             foreach (var (sound, line) in _lines) line.Tag = here && sound == player.Sound ? "sel" : null;
             if (here && player.Sound != _shown && player.Sound != null && _lines.TryGetValue(player.Sound, out Button current)) current.BringIntoView();
             _shown = player.Sound;
-            _playIcon.Data = Geometry.Parse(player.Playing ? PauseIcon : PlayIcon);
+            _playIcon.Data = Geometry.Parse(player.Playing ? PlayerIcons.Pause : PlayerIcons.Play);
             _play.ToolTip = player.Playing ? "Pause" : "Play";
             _now.Text = player.Sound == null ? "" : here ? NameOf(player.Sound) : player.Game.Name + ": " + NameOf(player.Game, player.Sound);
             ShowVolume();
@@ -279,37 +288,78 @@ namespace Roda.FeatureDesktops.Games
             GameMusic player = _source.Player;
             TimeSpan at = player.Position, length = player.Length;
             _time.Text = player.Sound == null ? "" : Time(at) + " / " + Time(length);
+            _showing = true;   // the bar follows the sound; that is not a move of the person's
             _progress.Value = length > TimeSpan.Zero ? Math.Min(1, at / length) : 0;
+            _showing = false;
         }
 
         private static string Time(TimeSpan t) => string.Format(CultureInfo.InvariantCulture, "{0}:{1:00}", (int)t.TotalMinutes, t.Seconds);
 
         #region Volume: the PC's own, as the volume menu's stepped wedge
 
-        private int _lit = -1;
-
         private void ShowVolume()
         {
             var level = SpeakerVolume.Current?.Invoke();
             _wedge.Visibility = level == null ? Visibility.Collapsed : Visibility.Visible;
-            if (level is not var (percent, muted)) return;
-            int lit = muted ? 0 : VolumeLogic.LitBars(percent);
-            if (lit == _lit) return;
-            _lit = lit;
-            _wedge.Children.Clear();
-            for (int i = 0; i < VolumeLogic.Bars; i++)
-            {
-                var bar = new Rectangle { Width = WedgeWidth / VolumeLogic.Bars - 2, Height = VolumeLogic.BarHeight(i, WedgeLow, WedgeHigh), Margin = new Thickness(0, 0, 2, 0), VerticalAlignment = VerticalAlignment.Bottom };
-                bar.SetResourceReference(Shape.FillProperty, i < lit ? "RodaBarAmber" : "RodaBarLine");
-                if (i >= lit) bar.Opacity = 0.5;
-                _wedge.Children.Add(bar);
-            }
+            if (level is var (percent, muted)) _wedge.Show(muted ? 0 : percent);
         }
 
-        private void SetVolume(MouseEventArgs e)
+        private void SetVolume(MouseEventArgs e) => _wedge.Value = VolumeLogic.PercentAt(e.GetPosition(_wedge).X / WedgeWidth);
+
+        /// <summary>A slider, so the keys and a screen reader move it; drawn as the stepped wedge.</summary>
+        internal sealed class Wedge : Slider
         {
-            SpeakerVolume.Set(VolumeLogic.PercentAt(e.GetPosition(_wedge).X / WedgeWidth));
-            ShowVolume();
+            private readonly Action<int> _asked;
+            private bool _showing;
+
+            public Wedge(Action<int> asked)
+            {
+                _asked = asked;
+                Maximum = 100;
+                SmallChange = VolumeLogic.StepPercent(false);   // the volume menu's keys: 2 a step, 10 a page
+                LargeChange = 10;
+                Width = WedgeWidth;
+                Height = WedgeHigh;
+                Template = new ControlTemplate();   // not the theme's slider: drawn below
+                SetResourceReference(ForegroundProperty, "RodaBarAmber");   // the lit bars
+                SetResourceReference(BackgroundProperty, "RodaBarLine");    // the others
+                SetResourceReference(FocusVisualStyleProperty, "RodaKeyFocus");
+            }
+
+            /// <summary>Shows the speaker's level. Unlike a move of the person's, it is not asked of the speaker.</summary>
+            public void Show(int percent)
+            {
+                _showing = true;
+                Value = percent;
+                _showing = false;
+            }
+
+            protected override void OnValueChanged(double oldValue, double newValue)
+            {
+                base.OnValueChanged(oldValue, newValue);
+                InvalidateVisual();
+                if (!_showing) _asked((int)Math.Round(newValue));
+            }
+
+            protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+            {
+                base.OnPropertyChanged(e);
+                if (e.Property == ForegroundProperty || e.Property == BackgroundProperty) InvalidateVisual();   // the theme changed
+            }
+
+            protected override void OnRender(DrawingContext dc)
+            {
+                dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));   // all of it takes the mouse
+                int lit = VolumeLogic.LitBars((int)Value);
+                double step = WedgeWidth / VolumeLogic.Bars;
+                for (int i = 0; i < VolumeLogic.Bars; i++)
+                {
+                    double height = VolumeLogic.BarHeight(i, WedgeLow, WedgeHigh);
+                    dc.PushOpacity(i < lit ? 1 : 0.5);
+                    dc.DrawRectangle(i < lit ? Foreground : Background, null, new Rect(i * step, WedgeHigh - height, step - 2, height));
+                    dc.Pop();
+                }
+            }
         }
 
         #endregion
@@ -321,7 +371,7 @@ namespace Roda.FeatureDesktops.Games
             var words = new DockPanel();
             words.Children.Add(_time);
             words.Children.Add(_now);
-            _progress.SetResourceReference(StyleProperty, "RodaProgressBar");
+            _progress.SetResourceReference(StyleProperty, "RodaSeekBar");
             var inside = new StackPanel();
             inside.Children.Add(words);
             inside.Children.Add(_progress);
@@ -331,17 +381,17 @@ namespace Roda.FeatureDesktops.Games
             return display;
         }
 
-        private static TextBlock Words(double size = 14)
+        private static TextBlock Words(double size = RodaFonts.LargeSize)
         {
             var t = new TextBlock { FontSize = size, VerticalAlignment = VerticalAlignment.Center };
             t.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             return t;
         }
 
-        private static Path Icon(string shape)
+        private static Path Icon(string shape, string ink = "RodaBarText")
         {
             var icon = new Path { Data = Geometry.Parse(shape), StrokeThickness = IconLine.Width, Width = 16, Height = 16 };
-            icon.SetResourceReference(Shape.StrokeProperty, "RodaBarText");
+            icon.SetResourceReference(Shape.StrokeProperty, ink);
             return icon;
         }
 

@@ -11,6 +11,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -24,7 +25,7 @@ namespace Roda.MenuBar
         private readonly ListBox _list = new ListBox { BorderThickness = new Thickness(0, 0, 1, 0), HorizontalContentAlignment = HorizontalAlignment.Stretch };
         private readonly Dictionary<QemuTool, Button> _buttons = new Dictionary<QemuTool, Button>();
         private readonly StackPanel _body = new StackPanel();
-        private readonly TextBlock _title = new TextBlock { FontSize = 20, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        private readonly TextBlock _title = new TextBlock { FontSize = RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _subtitle = new TextBlock { Margin = new Thickness(0, 2, 0, 0) };
         private readonly Button _detailsTab = Flat(L("Details"));
         private readonly Button _snapshotsTab = Flat(L("Snapshots"));
@@ -50,6 +51,7 @@ namespace Roda.MenuBar
 
         private QemuManagerWindow()
         {
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through L; the rest are the user's names
             Title = L("QEMU machines");
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             Width = 940;
@@ -230,7 +232,7 @@ namespace Roda.MenuBar
             grid.Children.Add(dot);
             var text = new StackPanel();
             text.Children.Add(new TextBlock { Text = m.DisplayName, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            var info = new TextBlock { Text = $"{QemuManagerModel.StateWord(m.State)}  {QemuManagerModel.GuestMark(m.Qemu)}".TrimEnd(), FontSize = 11 };
+            var info = new TextBlock { Text = $"{QemuManagerModel.StateWord(m.State)}  {QemuManagerModel.GuestMark(m.Qemu)}".TrimEnd(), FontSize = RodaFonts.SmallSize };
             info.SetResourceReference(TextBlock.ForegroundProperty, "SettingsMutedText");
             text.Children.Add(info);
             Grid.SetColumn(text, 1);
@@ -277,8 +279,7 @@ namespace Roda.MenuBar
         {
             foreach (var section in QemuManagerModel.Sections(m, DateTime.Now, SpiceViewerFound, ImgFound))
             {
-                var title = new TextBlock { Text = section.Title, FontWeight = FontWeights.SemiBold, FontSize = 14, Margin = new Thickness(0, 12, 0, 4) };
-                title.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+                var title = new TextBlock { Text = section.Title, FontWeight = FontWeights.SemiBold, FontSize = RodaFonts.LargeSize, Margin = new Thickness(0, 12, 0, 4) };
                 _body.Children.Add(title);
                 var rows = new DialogRows();
                 rows.Grid.ColumnDefinitions[0].SharedSizeGroup = "label";   // one value column for every section
@@ -314,7 +315,7 @@ namespace Roda.MenuBar
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var text = new StackPanel();
                 text.Children.Add(new TextBlock { Text = snap.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-                var info = new TextBlock { Text = snap.Taken.ToString("d MMM yyyy HH:mm") + "  " + (snap.HasRunningState ? L("with the running machine") : L("disk only")), FontSize = 11 };
+                var info = new TextBlock { Text = snap.Taken.ToString("d MMM yyyy HH:mm") + "  " + (snap.HasRunningState ? L("with the running machine") : L("disk only")), FontSize = RodaFonts.SmallSize };
                 info.SetResourceReference(TextBlock.ForegroundProperty, "SettingsMutedText");
                 text.Children.Add(info);
                 row.Children.Add(text);

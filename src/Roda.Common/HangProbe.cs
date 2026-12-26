@@ -34,6 +34,14 @@ namespace Roda.Common
 
         private static EventWaitHandle NewAnswer() => new EventWaitHandle(false, EventResetMode.AutoReset, AnswerName(Environment.ProcessId));
 
+        /// <summary>True once the process has called <see cref="Listen"/>: from then on <see cref="Answers"/> tells whether it takes clicks.</summary>
+        public static bool IsListening(int pid)
+        {
+            if (!EventWaitHandle.TryOpenExisting(AnswerName(pid), out EventWaitHandle answer)) return false;
+            answer.Dispose();
+            return true;
+        }
+
         /// <summary>For a wait the window thread must itself sit out, longer than the watchdog's limit: meanwhile only
         /// sent messages are asked for. Everything else belongs on another thread.</summary>
         public static void WaitOnPurpose(Action wait)

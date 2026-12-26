@@ -30,7 +30,7 @@ namespace Roda.MenuBarExtensions
         public PowerPlanMenu()
         {
             Visibility = Visibility.Collapsed;
-            _awakeDot.SetResourceReference(Shape.FillProperty, "RodaAccent");
+            _awakeDot.SetResourceReference(Shape.FillProperty, "RodaIconAmber");
             _dial.SetResourceReference(ContentControl.ContentTemplateProperty, IconSets.Key(IconSets.PowerPlan));
             _icon.Children.Add(_dial);
             _icon.Children.Add(_awakeDot);
@@ -96,9 +96,9 @@ namespace Roda.MenuBarExtensions
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml") });
             var style = (Style)new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.Common;component/Flyout.xaml") }["FlyoutButton"];
             var edit = new Button { Style = style, Content = AutoTranslate.Text("Edit plans…") };
-            OnRelease(edit, () => EditRequested?.Invoke());
+            FlyoutFrame.OnRelease(edit, () => EditRequested?.Invoke());
             var open = new Button { Style = style, Content = AutoTranslate.Text("Open Windows' power settings") };
-            OnRelease(open, () =>
+            FlyoutFrame.OnRelease(open, () =>
             {
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:powersleep") { UseShellExecute = true }); }
                 catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Power plan item: could not open the power settings: " + ex.Message); }
@@ -107,15 +107,6 @@ namespace Roda.MenuBarExtensions
             foot.Children.Add(edit);
             foot.Children.Add(open);
             Content = new FlyoutFrame { IconData = BarObjectUi.IconData(BarObject.PowerPlan), Title = "Power plan", ShowClose = true, Body = _body, Foot = foot, Credit = new CreditLine { Credit = "PowerPlanHub" } };
-        }
-
-        /// <summary>A button that acts when the mouse is released. A pressed button takes the mouse, and inside a menu's flyout that closes the flyout before the click
-        /// completes, so the button never fires (the Keep awake row has the same cure). The keyboard still presses it.</summary>
-        private static void OnRelease(Button button, Action act)
-        {
-            button.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
-            button.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; act(); };
-            button.Click += (s, e) => act();
         }
 
         public async Task ShowAsync()
@@ -151,6 +142,7 @@ namespace Roda.MenuBarExtensions
                 row.MouseLeave += (s, e) => row.Background = Brushes.Transparent;
                 row.MouseLeftButtonUp += async (s, e) => await Pick(plan, false);
                 IconFrame.MakeKeyboardButton(row, async () => await Pick(plan, false), plan.Name);
+                AutomationProperties.SetItemStatus(row, current ? AutoTranslate.Text("In use") : "");
                 _body.Children.Add(row);
             }
         }
@@ -160,7 +152,7 @@ namespace Roda.MenuBarExtensions
         {
             bool pluggedIn = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
             string text = !BatteryItem.HasBattery() ? "Power mode" : pluggedIn ? "Power mode while plugged in" : "Power mode on battery";
-            var caption = new TextBlock { Text = AutoTranslate.Text(text), FontSize = 12, Margin = new Thickness(14, 12, 14, 0) };
+            var caption = new TextBlock { Text = AutoTranslate.Text(text), FontSize = RodaFonts.NoteSize, Margin = new Thickness(14, 12, 14, 0) };
             caption.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             caption.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             return caption;
@@ -171,7 +163,7 @@ namespace Roda.MenuBarExtensions
             var grid = new Grid { MinHeight = 36, Background = Brushes.Transparent, Cursor = Cursors.Hand };
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var label = new TextBlock { Text = AutoTranslate.Text("Keep awake"), FontSize = 13, Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock { Text = AutoTranslate.Text("Keep awake"), FontSize = RodaFonts.MediumSize, Margin = new Thickness(14, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
             // The row takes the click and the switch only the keyboard: a real switch grabs the mouse on press, which closes a menu flyout before the click completes
@@ -235,7 +227,8 @@ namespace Roda.MenuBarExtensions
                 Edge(false);
                 step.MouseLeftButtonUp += (s, e) => pick(index);
                 IconFrame.MakeKeyboardButton(step, () => pick(index), labels[i], Edge);
-                var label = new TextBlock { Text = labels[i], FontSize = 12, TextAlignment = TextAlignment.Center, FontWeight = i == current ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 0) };
+                AutomationProperties.SetItemStatus(step, i == current ? AutoTranslate.Text("Selected") : "");
+                var label = new TextBlock { Text = labels[i], FontSize = RodaFonts.NoteSize, TextAlignment = TextAlignment.Center, FontWeight = i == current ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 4, 0, 0) };
                 label.SetResourceReference(TextBlock.ForegroundProperty, i == current ? text : muted);
                 label.SetResourceReference(TextBlock.FontFamilyProperty, "GlobalFontFamily");
                 var column = new Grid { Margin = new Thickness(i == 0 ? 0 : 3, 0, 0, 0) };

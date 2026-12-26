@@ -223,19 +223,24 @@ namespace Roda.Machines
 
         /// <summary>Makes the change with administrator rights; Windows' own box asks first. False when it was
         /// cancelled or failed.</summary>
-        public static bool Apply(RemoteDesktopChange change)
+        public static bool Apply(RemoteDesktopChange change) => RunAsAdministrator(BuildScript(change)) == 0;
+
+        internal const int StillRunning = -2;
+
+        /// <summary>Runs a script in Windows' own PowerShell with administrator rights and gives its exit code: -1 when it could
+        /// not start, <see cref="StillRunning"/> when it did not end in a minute, null when Windows' box was answered No.</summary>
+        internal static int? RunAsAdministrator(string script)
         {
-            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(BuildScript(change)));
+            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(Roda.Common.AdministratorScript.OnlyWindowsCommands + script));
             try
             {
                 using var p = Process.Start(new ProcessStartInfo(Remote.PowerShellPath, "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
                 { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
-                p?.WaitForExit(60000);
-                return p != null && p.HasExited && p.ExitCode == 0;
+                return p == null ? -1 : p.WaitForExit(60000) ? p.ExitCode : StillRunning;
             }
-            catch (System.ComponentModel.Win32Exception)
+            catch (System.ComponentModel.Win32Exception ex)
             {
-                return false;   // the administrator box was cancelled
+                return ex.NativeErrorCode == 1223 ? null : -1;   // ERROR_CANCELLED: the administrator box was cancelled
             }
         }
 

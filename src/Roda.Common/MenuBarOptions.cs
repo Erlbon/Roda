@@ -33,6 +33,7 @@ namespace Roda.Common
         public const string Dnd = "Dnd";
         public const string Presenting = "Presenting";   // 3055A (14 Dec 2026), beside Dnd
         public const string PowerPlan = "PowerPlan";   // 3830A (18 Dec 2026), after the battery
+        public const string NowPlaying = "NowPlaying";   // 1927A (25 Dec 2026); the desktop build only
 
         // 4212 (23 Dec 2026): the left side's menus. The Roda menu is always first, so it has no id.
         public const string Programs = "Programs";
@@ -43,17 +44,18 @@ namespace Roda.Common
 
         public static readonly IReadOnlyList<string> Default = new[]
         {
-            // 9 Dec 2026 (Erlend: the button "might be better ... all the way to the right, where the panel starts"):
+            // 9 Dec 2026 (the owner: the button "might be better ... all the way to the right, where the panel starts"):
             // the status panel's button is the last item. A saved order keeps its own place for it.
             // 2553A (10 Dec 2026): the panel's three buttons start just left of the panel's own button, where they came
             // from; dragging along the bar moves them like any item (1901C).
             // 2630C (10 Dec 2026): the desktop build has no clock on the menu bar; it lives in the status panel's
-            // block. A saved order's "Clock" is dropped like any unknown id. RodaPE has no status panel, so it keeps it.
+            // block, and since 4341A (25 Dec 2026) at the end of the bars on the other screens, where it is no movable item.
+            // A saved order's "Clock" is dropped like any unknown id. RodaPE has no status panel, so it keeps it.
 #if RODAPE
             Tray, Camera, Volume, Battery, Bluetooth, Brightness, WiFi, Keyboard, Clock, Search, LightDark, Timers, Dnd, Presenting, ActionCentre
 #else
             Programs, Places, Machines, SettingsMenu, Tasks,
-            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, Clipboard, Search, LightDark, Timers, Dnd, Presenting, InUse, ActionCentre
+            Tray, Camera, Volume, Battery, PowerPlan, Bluetooth, Brightness, WiFi, Keyboard, Mouse, NowPlaying, Clipboard, Search, LightDark, Timers, Dnd, Presenting, InUse, ActionCentre
 #endif
         };
 
@@ -122,7 +124,7 @@ namespace Roda.Common
     /// Roda addition (6 Dec 2026, 1905C): which screens get a menu bar, full or short. Saved as
     /// "\\.\DISPLAY2=Short;\\.\DISPLAY3=Off". The main screen is always Full; a screen not in the list follows
     /// EnableMenuBarMultiMon (Short if on, Off if not).
-    /// Roda change (7 Dec 2026, Erlend: "short bar on the other screens by default"): an unpicked screen gets the
+    /// Roda change (7 Dec 2026, the owner: "short bar on the other screens by default"): an unpicked screen gets the
     /// short bar, was the full bar.
     /// </summary>
     public static class MenuBarScreenModes

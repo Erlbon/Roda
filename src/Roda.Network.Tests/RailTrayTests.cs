@@ -5,8 +5,11 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -157,7 +160,7 @@ namespace Roda.Network.Tests
 
                 // the program behind a listed balloon is told it was shown, and how its alert ended
                 var heard = new List<int>();
-                using var program = new HwndSource(new HwndSourceParameters("rail balloon test"));
+                using var program = new HwndSource(new HwndSourceParameters("rail balloon test") { WindowStyle = 0 });   // never shown: the default style is a visible window, and that takes the keyboard
                 program.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
                 {
                     if (msg == 0x8001) heard.Add((int)(lParam.ToInt64() & 0xFFFF));
@@ -226,6 +229,154 @@ namespace Roda.Network.Tests
             bar.Primary = true;   // the screens were arranged again: this one is the main screen now
             bar.MoveTo(1, 0, 0, 1024, 24);
             Assert.Equal("1: 0,0,1536,36", Where(area));
+        });
+
+        [Fact]
+        public void The_trays_arrow_turns_once_for_a_screen_readers_toggle_and_once_for_a_click_and_the_setting_folds_it_again() => OnSta(() =>
+        {
+            var settings = new Settings { EnableSysTray = false };
+            var tray = new SystemTray(new MovingHost(), NewArea(), settings);
+            tray.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            var arrow = (ToggleButton)tray.FindName("btnToggle");
+            var others = (UIElement)tray.FindName("UnpinnedItems");
+            var promoted = (UIElement)tray.FindName("PromotedItems");
+            void ScreenReader() => ((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(arrow).GetPattern(PatternInterface.Toggle)).Toggle();
+            void Click() => typeof(ButtonBase).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(arrow, null);   // where a click and Space end
+            void IsOpen(bool open)
+            {
+                Assert.Equal(open ? Visibility.Visible : Visibility.Collapsed, others.Visibility);
+                Assert.Equal(open ? Visibility.Collapsed : Visibility.Visible, promoted.Visibility);
+            }
+
+            IsOpen(false);
+            ScreenReader(); IsOpen(true);
+            Click(); IsOpen(false);
+            Click(); IsOpen(true);
+            settings.SysTrayAlwaysExpanded = true; IsOpen(true);
+            settings.SysTrayAlwaysExpanded = false; IsOpen(false);
+            ScreenReader(); IsOpen(true);   // the arrow was folded with the list, so one toggle opens it
+        });
+
+        [Fact]
+        public void Safe_modes_button_has_a_menu_to_open() => OnSta(() =>
+        {
+            // with a style that has no menu, "Start everything again" could not be reached (seen in a VM, 26 Dec 2026)
+            string dir = AppContext.BaseDirectory;
+            while (!System.IO.Directory.Exists(System.IO.Path.Combine(dir, "Roda.Taskbar"))) dir = System.IO.Path.GetDirectoryName(dir);
+            string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Roda", "Themes", "Default.xaml"));
+            xaml = System.Text.RegularExpressions.Regex.Replace(xaml, "ImageSource=\"[^\"]*\"|<BitmapImage [^>]*/>", "");
+
+            UserControl control = new SafeModeMenuBarExtension(null).StartControl(null);
+            control.Resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(xaml);
+            control.Measure(new Size(400, 60));
+            var item = (MenuItem)((Menu)control.Content).Items[0];
+            Assert.IsType<Popup>(item.Template.FindName("SubMenuPopup", item));
+        });
+
+        private static NotificationArea NewAreaWithOwnIcons()
+        {
+            NotificationArea area = NewArea();
+            area.TrayIcons = new System.Collections.ObjectModel.ObservableCollection<NotifyIcon>();   // not ManagedShell's one list for every area
+            typeof(NotificationArea).GetMethod("prepareCollections", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(area, null);
+            return area;
+        }
+
+        private static void Say(NotificationArea area, IntPtr window, uint id, string title) =>
+            typeof(NotificationArea).GetMethod("SysTrayCallback", BindingFlags.Instance | BindingFlags.NonPublic).CreateDelegate<SystrayDelegate>(area)(
+                0 /* NIM_ADD */, new SafeNotifyIconData { hWnd = window, uID = id, uFlags = NativeMethods.NIF.TIP, szTip = title });
+
+        private static string[] Titles(System.ComponentModel.ICollectionView view) => view.Cast<NotifyIcon>().Select(i => i.Title).ToArray();
+
+        [Fact]
+        public void An_icon_dropped_on_another_takes_its_place_in_every_list_and_it_is_kept_for_the_next_start_and_a_new_icon_stands_last() => OnSta(() =>
+        {
+            var settings = new Settings { EnableSysTray = false, TrayIconOrder = "title:sync|title:gone|title:backup" };
+            NotificationArea area = NewAreaWithOwnIcons();
+            var order = new TrayOrder(area, settings);
+            foreach ((uint id, string title) in new[] { (1u, "Backup"), (2u, "Mail"), (3u, "Sync") }) Say(area, (IntPtr)1, id, title);
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            Assert.Equal(new[] { "Sync", "Backup", "Mail" }, Titles(area.UnpinnedIcons));   // the saved order; the one that is not in it last
+
+            order.Drop(area.TrayIcons.Single(i => i.Title == "Mail"), area.TrayIcons.Single(i => i.Title == "Sync"));
+            Assert.Equal(new[] { "Mail", "Sync", "Backup" }, Titles(area.UnpinnedIcons));
+            Assert.Equal("title:mail|title:sync|title:gone|title:backup", settings.TrayIconOrder);   // the program that is not running keeps its place
+
+            order.Step(area.TrayIcons.Single(i => i.Title == "Backup"), -1);
+            Assert.Equal(new[] { "Mail", "Backup", "Sync" }, Titles(area.UnpinnedIcons));
+
+            // the next start: the programs come back in another order, and one is new
+            NotificationArea next = NewAreaWithOwnIcons();
+            var again = new TrayOrder(next, settings);
+            foreach ((uint id, string title) in new[] { (1u, "Sync"), (2u, "Chat"), (3u, "Backup"), (4u, "Mail") }) Say(next, (IntPtr)1, id, title);
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            Assert.Equal(new[] { "Mail", "Backup", "Sync", "Chat" }, Titles(next.UnpinnedIcons));
+        });
+
+        [Fact]
+        public void An_icon_dragged_over_another_may_be_dropped_there_though_the_bar_refuses_all_but_its_own_objects() => OnSta(() =>
+        {
+            NotificationArea area = NewAreaWithOwnIcons();
+            foreach ((uint id, string title) in new[] { (1u, "Backup"), (2u, "Mail") }) Say(area, (IntPtr)1, id, title);
+            var mail = new SystemTrayIcon { DataContext = area.TrayIcons.Single(i => i.Title == "Mail") };
+            var bar = new Grid { Children = { mail } };
+            BarObjectUi.AcceptDrops(bar, BarPlace.Panel);
+
+            DragDropEffects Over(UIElement place)
+            {
+                var data = new DataObject(TrayOrder.DragFormat, area.TrayIcons.Single(i => i.Title == "Backup"));
+                var e = (DragEventArgs)Activator.CreateInstance(typeof(DragEventArgs), BindingFlags.Instance | BindingFlags.NonPublic, null,
+                    new object[] { data, DragDropKeyStates.None, DragDropEffects.Move, place, new Point() }, null);
+                e.RoutedEvent = DragDrop.PreviewDragOverEvent;
+                place.RaiseEvent(e);
+                return e.Effects;
+            }
+            Assert.Equal(DragDropEffects.Move, Over(mail));
+            Assert.Equal(DragDropEffects.None, Over(bar));
+        });
+
+        [Fact]
+        public void The_sweep_takes_off_icons_whose_program_has_ended_and_leaves_the_others() => OnSta(() =>
+        {
+            NotificationArea area = NewAreaWithOwnIcons();
+            using var alive = new HwndSource(new HwndSourceParameters("tray sweep alive") { WindowStyle = 0 });
+            var ended = new HwndSource(new HwndSourceParameters("tray sweep ended") { WindowStyle = 0 });
+            Say(area, alive.Handle, 1, "Alive");
+            Say(area, ended.Handle, 2, "Ended");
+            var order = new TrayOrder(area, new Settings { EnableSysTray = false });
+            order.Sweep();
+            Assert.Equal(new[] { "Alive", "Ended" }, Titles(area.UnpinnedIcons));
+            ended.Dispose();
+            order.Sweep();
+            Assert.Equal(new[] { "Alive" }, Titles(area.UnpinnedIcons));
+        });
+
+        [Fact]
+        public void A_left_click_is_heard_by_the_program_at_the_release_and_a_right_press_at_once() => OnSta(() =>
+        {
+            NotificationArea area = NewAreaWithOwnIcons();
+            var heard = new List<int>();
+            using var program = new HwndSource(new HwndSourceParameters("tray click test") { WindowStyle = 0 });
+            program.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+            {
+                if (msg == 0x8001) heard.Add((int)(lParam.ToInt64() & 0xFFFF));
+                return IntPtr.Zero;
+            });
+            area.TrayIcons.Add(new NotifyIcon(area) { HWnd = program.Handle, CallbackMessage = 0x8001 });
+            var icon = new SystemTrayIcon { DataContext = area.TrayIcons.Single() };
+            const BindingFlags Own = BindingFlags.Instance | BindingFlags.NonPublic;
+            MouseButtonEventArgs Press(RoutedEvent kind, MouseButton button) =>
+                new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, button) { RoutedEvent = kind };
+            var hit = (FrameworkElement)icon.FindName("IconHit");
+            Thread.Sleep(System.Windows.Forms.SystemInformation.DoubleClickTime + 50);   // a new icon counts a press as the second of a double click
+
+            typeof(SystemTrayIcon).GetMethod("Image_MouseDown", Own).Invoke(icon, new object[] { hit, Press(Mouse.MouseDownEvent, MouseButton.Left) });
+            Assert.Empty(heard);   // a drag would take it away: the program is told at the release
+            typeof(SystemTrayIcon).GetMethod("Image_MouseUp", Own).Invoke(icon, new object[] { hit, Press(Mouse.MouseUpEvent, MouseButton.Left) });
+            Assert.Equal(new[] { 0x201, 0x202 }, heard);   // WM_LBUTTONDOWN, WM_LBUTTONUP
+
+            heard.Clear();
+            typeof(SystemTrayIcon).GetMethod("Image_MouseDown", Own).Invoke(icon, new object[] { hit, Press(Mouse.MouseDownEvent, MouseButton.Right) });
+            Assert.Equal(new[] { 0x204 }, heard);   // WM_RBUTTONDOWN at once, as before
         });
     }
 }

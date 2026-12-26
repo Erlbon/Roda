@@ -103,7 +103,10 @@ namespace Roda.DynamicDesktop.Services
             Wheel = new Wallpaper.WheelWallpaperService(_settings, DayClock.Shared, EnvironmentHelper.IsAppRunningAsShell)
             {
                 DrawsItself = () => ShellWindow != null,
+                BackgroundType = () => WallpaperOfThisDesktop?.Kind ?? _settings.DesktopBackgroundType,
                 Draw = path => DesktopWindow?.ShowWheel(),
+                DrawSlides = () => DesktopWindow?.ShowSlides(),
+                FullScreenApp = () => _shellManager.FullScreenHelper.FullScreenApps.Count > 0,
             };
         }
 
@@ -112,6 +115,10 @@ namespace Roda.DynamicDesktop.Services
 
         /// <summary>Roda's wheel wallpaper (1995D 2032); the desktop window asks it for the picture to draw.</summary>
         public Wallpaper.WheelWallpaperService Wheel { get; }
+
+        /// <summary>1852A: the wallpaper of the desktop Windows shows now, or null when it has none of its own (as the shell only: beside
+        /// Explorer Windows keeps each desktop's picture).</summary>
+        public DesktopWallpaper WallpaperOfThisDesktop => ShellWindow == null ? null : _settings.WallpaperOfDesktop(Roda.VirtualDesktops.DesktopService.Instance?.Current?.Id);
 
         // started once Roda's shell window is there (or is known not to come), so it knows who draws the picture
         private void StartWheel()
@@ -209,7 +216,7 @@ namespace Roda.DynamicDesktop.Services
             DesktopWindow.Show();
         }
 
-        // Roda change (6 Dec 2026, Erlend: "get it the hell out"): Cairo's desktop navigation toolbar (back, up, home,
+        // Roda change (6 Dec 2026, the owner: "get it the hell out"): Cairo's desktop navigation toolbar (back, up, home,
         // browse, forward over the desktop) is deleted, with its Settings tick. The desktop always shows the Desktop
         // folder; a folder opened on it opens in a window.
 
@@ -321,28 +328,21 @@ namespace Roda.DynamicDesktop.Services
             Rect rect = new Rect();
 
             int top = SystemInformation.WorkingArea.Top;
-            int taskbarHeight = 0;
+            int bottom = SystemInformation.WorkingArea.Bottom;
 
             if (_settings.TaskbarMode != 0)
             {
                 // special case, since work area is not reduced with this setting
                 // this keeps the desktop from going beneath the TaskBar
-                // get the TaskBar's height
-                AppBarScreen screen = AppBarScreen.FromPrimaryScreen();
-                NativeMethods.Rect workAreaRect = _shellManager.AppBarManager.GetWorkArea(screen, false, false, IntPtr.Zero);
-                taskbarHeight = screen.Bounds.Bottom - workAreaRect.Bottom;
-
-                // top TaskBar means we should push down
-                if (_settings.TaskbarEdge == AppBarEdge.Top)
-                {
-                    top = workAreaRect.Top;
-                }
+                NativeMethods.Rect betweenBars = _shellManager.AppBarManager.GetWorkArea(AppBarScreen.FromPrimaryScreen(), false, false, IntPtr.Zero);
+                top = Math.Max(top, betweenBars.Top);
+                bottom = Math.Min(bottom, betweenBars.Bottom);
             }
 
             rect.X = SystemInformation.WorkingArea.Left;
             rect.Y = top;
             rect.Width = SystemInformation.WorkingArea.Width;
-            rect.Height = SystemInformation.WorkingArea.Height - taskbarHeight;
+            rect.Height = bottom - top;
 
             return rect;
         }
@@ -363,6 +363,23 @@ namespace Roda.DynamicDesktop.Services
                 // we did it
                 _logger.LogDebug("Successfully set as shell window");
             }
+            else
+            {
+                // Windows keeps its shell window under all others, but its app host (WindowsAppsHost) holds that place
+                ShellWindow.MessageReceived += StayAtBottom;
+                NativeMethods.SetWindowPos(ShellWindow.Handle, (IntPtr)NativeMethods.WindowZOrder.HWND_BOTTOM, 0, 0, 0, 0,
+                    (int)(NativeMethods.SetWindowPosFlags.SWP_NOMOVE | NativeMethods.SetWindowPosFlags.SWP_NOSIZE | NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE));
+            }
+        }
+
+        /// <summary>A click brings a window to the front: for the desktop that would be in front of every open program.</summary>
+        private static void StayAtBottom(ref Message m, ref bool handled)
+        {
+            if (m.Msg != (int)NativeMethods.WM.WINDOWPOSCHANGING) return;
+            NativeMethods.WINDOWPOS position = NativeMethods.WINDOWPOS.FromMessage(m.LParam);
+            if ((position.flags & NativeMethods.SetWindowPosFlags.SWP_NOZORDER) != 0) return;
+            position.hwndInsertAfter = (IntPtr)NativeMethods.WindowZOrder.HWND_BOTTOM;
+            position.UpdateMessage(m.LParam);
         }
 
         private void DestroyShellWindow()
@@ -549,6 +566,7 @@ namespace Roda.DynamicDesktop.Services
 
         private void ScreensChanged(object sender, WindowManagerEventArgs e)
         {
+            Wheel?.ScreensChanged();
             if (e.Reason == WindowManagerEventReason.DpiChange)
             {
                 // treat dpi change as display change

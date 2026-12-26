@@ -2,8 +2,6 @@
 {
     public class CommandLineOptions
     {
-        public bool Restart { get; set; }
-
         public bool Tour { get; set; }
 
         // Roda addition (6 Dec 2026, 2010): "Roda.exe /setup=true" shows the "Set up Roda" page again without the

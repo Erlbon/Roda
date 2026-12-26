@@ -177,19 +177,25 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 
 | Surface | Where | Its job | Opens by | Cards |
 |---|---|---|---|---|
-| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Tasks, Settings; icon buttons (folders in RodaPE only, 3am) | Always there | 1924A, 2616A |
+| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Tasks, Settings; icon buttons (folders in RodaPE only, 3am). After them a stick button while a stick is in | Always there; the stick button comes and goes | 1924A, 2616A, 4319C |
 | Desktop button | Top, the screen's middle, never moves | The desktop this screen shows (the coin with its number; every screen but the main one has its own, 2340A); dots and arrows for the others; the name part (fixed 150 DIP) shows the program in front, and the desktop's own name while none is | Always there; a left click anywhere opens the list (the desktops, then every screen with its room choices, 16 Dec 2026), a right click on the name part the program's window menu, wheel for next or previous | 2610C, 2611A, 2612B, 3160A-3163B |
 | Front program's name | In the desktop button's name part (since 15 Dec 2026) | The program in front, on the screen where its window is; its window menu, on a right click | Always there (Settings > Menu bar > "Program in front") | 1925A, 3160A-3163B |
 | Status panel head | Top right, 380 DIP | Tray, status icons, clock, search, the panel button | Always there | 2613A, 2614B |
 | Clock window | A window, centre of the screen | The time on the bar and the panel's clock as they look, with what each shows beside them (Off, Block, Both) and the time format | A click on the time, then "Roda clock"; the other choice there is Windows' date and time. A right click has the four copy lines | 3100 |
-| Status panel | Right side, full height, under the menu bar (3890C) | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned | 2534A, 2613A, 1795A |
-| Program panel | Left side | Decided: a launcher only, with pinned favourites, all programs A to Z, search, folders (2596A). Built today: pinned programs, then open ones with their windows (1798A, 1816A). Rooms as tabs (Android) | The left borderline; can be pinned | 2535A, 2596A, 2597, 2662A |
-| Window bar | Bottom | One button per open window, on the screen where the window is | Always there. Resting on a button half a second shows that window's live picture above it (desktop build) | 2536A, 3260A, 3261A |
+| Status panel | Right side, full height, under the menu bar (3890C) | State, timers, the calendar, the account (the menu bar's right side made large) | The right borderline, or the panel button in the head; can be pinned. On one screen: the main one if its right edge is free, else the first whose is. Where another screen begins at that edge it opens and closes without the slide (25 Dec 2026) | 2534A, 2613A, 1795A, 2788B |
+| Program panel | Left side | Rooms as tabs: Linux (the programs WSLg put in the Start menu), Android, Phone. No Windows programs: they are in the Programs menu (the owner, 26 Dec 2026, replacing 2596A) | The left borderline; can be pinned | 2535A, 2596A, 2597, 2662A |
+| Window bar | Bottom | One button per open window, on the screen where the window is | Always there. Resting on a button half a second shows that window's live picture above it (desktop build), with previous, play or pause, and next under it when its program plays music or video | 2536A, 3260A, 3261A, 4265A |
 | Window bar foot | Bottom right | Switch (off by default), Window list, Show desktop | Always there; 150 DIP closed, 380 with the panel open or pinned | 2613A, 2614B |
 | Room bar | Under the menu bar, on a room's screen only | The room's icons, states and programs | While the room holds anything | 2142A, 2533A |
 | Info stamp | On the desktop | Facts about the PC on the wallpaper | Always there when on | 2537B, 3s |
+| Overview (Task View) | The whole screen between the bars, on the pointer's screen | The desktops in a row on top with a box for a new one, the windows of the desktop you are on as live pictures below; a click goes there, a drag moves a window to another desktop | Win+Tab, or the desktop button's menu, as the shell only (desktop build); closes with Esc, Win+Tab or a click beside | 4321A |
 | Emoji panel | A window under the text caret of the program in front, else the middle of its screen | Emoji in the font's thin lines, in tabs, found by Norwegian and English words; a pick is typed into the program | Win + . | 4270A |
 | Window kept in sight | A small window above the others, low and to the right on the pointer's screen at first, then where it is put | One window's live picture with its title and a cross; when that window is minimised, hidden or on another desktop, words say so (under the picture, or in its place when there is none) | The window button's menu, Keep in sight; one copy at a time; desktop build only | 4264A |
+| Where was I | A window, centre of the screen | The files and folders opened lately, day by day, from the list Windows keeps; a search line, and Open and Show in folder on each line | The button on the Files menu's Recent box | 4255A |
+| Firewall | A window, centre of the screen | One line per program, with a switch for going online and one for being reached from outside; what Windows' firewall comes to on the network the PC is on now | The Power tools menu, Firewall | 4275B |
+| Leftovers | A window, centre of the screen | The folders and registry keys uninstalled programs left behind, with why each is thought to belong and how sure that is; what is ticked goes to the quarantine | Look for leftovers, in the message after an uninstall from the Programs menu | 4278A |
+| Quarantine | A window, centre of the screen | What was put aside from the list of leftovers, by program and day, each with Put back and Delete for good | The Power tools menu, Quarantine; Open the quarantine in the list of leftovers | 4278A |
+| Folders beside a box | A narrow strip right of another program's Open or Save box, else left of it | Up to three folders: the one in Dossier, the last one from the Files menu, the last one the program used; a click shows it in the box, and Save or Open is left to you | By itself, while the box is the window in front; a switch in Settings, Menu Bar turns it off | 4254A, 4313A |
 | Desktop and its overlay | Behind everything | Desktop icons; the overlay to reach them over windows | The overlay's hotkey | - |
 | What is where | A window | A picture of the screen with a numbered label on each part | Setup page, the Roda menu, `--tour` | 2012 |
 
@@ -244,8 +250,10 @@ there and here.
 | Window bar height | 44 | `RodaBar.BarHeight` (120B) |
 | Menu bar icon button | At least 36 wide, 25 high, at least 10 between buttons, the drawing centred and about 18 (12 Dec 2026; was 30 and 21). Minimums: nothing is squeezed (PR #117) | `BarLayout.IconButtonWidth`, `IconButtonGap`; `BarIcons.ButtonHeight` |
 | Status icons (volume, search and the rest) | 24, one thin line of 1.1 (RodaPE 1.9), in the text colour | `StatusIcons.BarSize` (2594A), `IconLine` (2790-2799) |
+| Icons on the lines of the Roda menu and the Power tools menu | 16, one line of 1.2 in the menu's text colour, on a 16 x 16 square; a small shield in the corner means as administrator (4325A) | `MenuBar.Items.cs`, `MenuBar.PowerTools.cs` |
 | Menu bar wheel | 19, rim and spokes in the thin line | `WheelMark` (12 Dec 2026) |
 | Icon sets | Named icons; the thin set underneath, a chosen set over it; the coloured set is the first to choose beside it | `IconSets`, `Roda.Common/Icons/Thin.xaml` (ROADMAP 3an) |
+| Date and time on the screens without the status panel | At the end of the menu bar, as wide as the words, with a 1 px line on its inner edge; a click opens the clock's menu (4341A; partly undoes 2630C) | `ClockPlate`, shared with the time at the panel's corner |
 | Desktop button coin | 25, the number 15 bold, the name 14.5 bold | 2610C |
 | Status panel, and its head | 380 | `PanelWindow.PanelWidthDip`, `StatusColumn.HeadWidth` |
 | Window bar foot | 150 closed, 380 open or pinned | `StatusColumn` (2614B) |
@@ -264,8 +272,13 @@ for reading small (2725; the owner, 11 Dec 2026: "2725: Atkinson Hyperlegible Ne
 PR #120). Also built in and free (SIL Open Font License); `SmallFontFamily` in the themes, `RodaFonts.Small` in code.
 A new small text names it; code text keeps Consolas. Emoji are Noto Emoji's line version in its thinnest weight (4270A; the
 owner, 24 Dec 2026: "I'd ideally see a thin line version of the emojis"), built in as well (SIL Open Font License): the
-emoji panel draws them as glyph runs in one colour that follows the theme, not as text (`RodaFonts.EmojiFile`). Sizes
-from the theme: 33 large title, 20 medium title, 14.5 large, 13 medium (the bars' text), 10 small (`Default.xaml`).
+emoji panel draws them as glyph runs in one colour that follows the theme, not as text (`RodaFonts.EmojiFile`).
+
+**Text sizes are steps (4337A, 25 Dec 2026):** 11 small, 12 note (hover texts too), 13 medium (the bars' text), 15 large, 20 title,
+33 the largest (the search box, a game's name over its picture). The numbers are in `RodaFonts` (`SmallSize` to
+`LargeTitleSize`); the themes' keys (`SmallFontSize` to `LargeTitleFontSize`) read them from there. A literal size fails
+`BarLookTests`. Outside the steps: drawings (watch faces, the big clock, the pocket calculator, "What is where", posters), the
+timer's digits, and a letter that is sized after its box.
 
 ## 5. Colours
 
@@ -274,26 +287,36 @@ colours come from theme keys, never from a literal in a control. The menu bar, t
 share one look and one set of keys (1794C). "Follow Windows' light/dark setting" picks a theme for each mode
 (1875B, 1876A). Each theme has a see-through step, Off to Strong (1879B; Glass starts at Strong): it covers the bars
 and, since 2880A-2882A (12 Dec 2026), the ground of the system menus, with blur behind. Boxes in a menu stay solid.
+What may lie over a light window, the menus and the open panels, never shows more than the step `ThemeModes.Firm`: 77 percent of
+the theme's colour (4338A, 25 Dec 2026; it takes over from Strong's 50 there). The bars have only the wallpaper behind them:
+they keep the chosen step, and go to the firm one while a dark theme has a wallpaper that is light along its edges
+(`WallpaperLight`).
+
+**Grey text reads (4330A, 25 Dec 2026).** A theme's grey has at least 4.5 to 1 against every ground it is written on, the bars,
+the panels, menus, a hovered and a chosen line. A new ground is checked with the grey, not only with the text.
+
+**Alert colours (4331A, 25 Dec 2026).** `RodaAlertRed`, `RodaAlertYellow`, `RodaAlertGreen`, `RodaAlertBlue` and `RodaAlertNeutral` are
+darker in the light themes than in the dark ones, so the strip and the sign can be seen on a light ground.
 
 **Metal Light is the one in daily use** (the owner, 11 Dec 2026: "My daily driver lately has been the metal light theme").
 So mockups and pictures for a decision show Metal Light first, then Dark. Its palette (`Metal Light.xaml`, 1886C):
 brushed aluminium bar `#E4E6EA` to `#C3C7CD` with a `#8E949C` edge, raised buttons `#F2F3F5` to `#D3D6DB` framed
-`#9AA0A8`, text `#1D2330`, grey `#5A616C`, and blued steel `#3C5F86` as the accent.
+`#9AA0A8`, text `#1D2330`, grey `#4A505B`, and blued steel `#3C5F86` as the accent.
 
 **Dark palette** (`Dark.xaml`): slate `#171C27`, slate-dark `#12171F`, slate-rise `#1E2535`, line `#313B4F`, amber
-`#E8A33D`, text `#E6E9EF`, subtext `#9AA4B5`. Light uses a darker amber (`#8A6410` for `RodaBarAmber`) so it reads on a
+`#E8A33D`, text `#E6E9EF`, subtext `#ABB5C5`. Light uses a darker amber (`#8A6410` for `RodaBarAmber`) so it reads on a
 light ground.
 
 **The accent by theme.** The code calls it `RodaBarAmber` and `RodaAccent`, but it is amber only in Dark (`#E8A33D`),
 Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`) and Metal Dark a light steel blue
 (`#8FB4DE`). What follows is about the accent, whatever its colour.
 
-**What the accent means (2903A, 13 Dec 2026).** The accent means *you are here, keyboard/pointer focus, running/due, or an alert action* — never decorative section headings. Popup and section headings ("Open windows", "Switch to a window", "Left out of the menu") stay bold plain text (`RodaBarText` / `MenuItemForeground`) with a divider line, the count in "Window list (N)" is plain text (2593B), and the Roda wheel is drawn in the text colour (2593A).
+**What the accent means (2903A, 13 Dec 2026).** The accent means *you are here, keyboard/pointer focus, running/due, or an alert action* — never decorative section headings. Popup and section headings ("Open windows", "Switch to a window", "Left out of the menu") stay bold plain text (`RodaBarText` / `MenuItemForeground`) with a divider line, a box's heading in a menu and its icon too (4336A, 25 Dec 2026), the count in "Window list (N)" is plain text (2593B), and the Roda wheel is drawn in the text colour (2593A).
 
 - *You are here:* the window in front (its box on the window bar), the selected tab in Roda settings, the selected search row's left marker.
 - *Pointer or keyboard is on it:* the hover, open and keyboard-focus frame of buttons and text boxes, desktop icon hover.
 - *Something is running or due:* active timers, the slowest lap, due tasks, the clock's second hand.
-- *An action:* Undo, the task hint, alert action buttons, "View all results" in search.
+- *An action:* Undo, the task hint, an alert's first button (its other buttons are ordinary ones, 4335A), "View all results" in search.
 
 ## 6. States
 
@@ -309,11 +332,11 @@ Light (`#8A6410`) and Glass (`#D4A94F`); Metal Light uses blued steel (`#3C5F86`
 | Pinned (a panel) | The panel keeps its width free; maximised windows end at it | 1796A |
 | Pinned closed (the status panel) | The pin put in while only the rail shows: the screen's edge does not open the panel, and windows keep the room. The bell and the panel's key still open it, with the pin out until it closes | Pinned closed: the owner, 23 Dec 2026. That the bell and the key still open it: chosen while building, not his ruling |
 | Pressed | Pushed in (`MenuHeaderButtonSunken`) on both bars, Settings buttons, and dialogs | 2900A, 2904A |
-| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls; a flyout's switch (`RodaSwitch`) and the status panel's alarm switch (`SlideSwitch`) have a button's frame around them instead (`RodaSwitchFocus`, desktop build), since one that is on is all accent colour | 13 Dec 2026. The switches' frame: 4280B, the owner, 24 Dec 2026 |
+| Keyboard focus | Accent border (`RodaBarAmber` / `RodaAccent`) on bar buttons, edge panels, search clear buttons, and Settings controls; a flyout's switch (`RodaSwitch`) and the status panel's alarm switch (`SlideSwitch`) have a button's frame around them instead (`RodaSwitchFocus`, desktop build), since one that is on is all accent colour. A row in the window list and a window in Switch have the hover's ground too. The button and tick classes show a second accent frame 4 px outside their own (`RodaKeyFocus`), since one that is on or is the one to press now is accent colour already; only when the keyboard brought the focus | 13 Dec 2026. The switches' frame: 4280B, the owner, 24 Dec 2026. `RodaKeyFocus`: 4332A, 25 Dec 2026 |
 | Disabled | Dimmed (`Opacity="0.45"`–`0.5`) or theme disabled brush (`DialogButtonDisabledBackground`); a rail or menu-bar icon is dimmed to 45% and takes no hover, press or focus | section 11, 3283A |
 
 **Buttons: one look per class (21 Dec 2026).** Six classes in `Roda.Common/Buttons.xaml`, merged by every theme:
-`RodaButton` (an action), `RodaButtonHot` (the one to press now), `RodaToggle`, `RodaSegment` (flat, one of a set; `Tag="sel"`
+`RodaButton` (an action), `RodaButtonHot` (the one to press now: the button's own ground with an accent border and semibold text, 4335A), `RodaToggle`, `RodaSegment` (flat, one of a set; `Tag="sel"`
 marks the one shown), `RodaIconButton` (drawn by `IconFrame`) and `RodaLinkButton`. All six follow the states above. A new
 button takes a class; a code-built window with plain buttons calls `ButtonLook.Use(this)`. The list of what was moved onto
 them, and what was left on purpose, is `docs/button-audit-2026-12-21.md`. A `RodaToggle` that is on is filled with the
@@ -321,7 +344,12 @@ accent and writes in the panel's colour (`RodaBarPanel`), the one that can be re
 (24 Dec 2026; `IconFrameTests` checks it).
 
 **Lists: one look (24 Dec 2026).** `SettingsListBox`, and for a list with columns `SettingsListView` with `SettingsListHeader`
-(`Default.xaml`). `RodaDialogWindow` and `ButtonLook.Use(this)` give them to a window's plain lists.
+(`Default.xaml`). `RodaDialogWindow` and `ButtonLook.Use(this)` give them to a window's plain lists. The line under the pointer has
+the ground `RodaListHover`; the chosen one `RodaListChosen` and a 3 px accent mark on its left edge, so the two are told apart
+without the colour (4334A, 25 Dec 2026).
+
+**Hover texts (4333A, 25 Dec 2026).** One look for every `ToolTip`: the menus' ground and line, cut corners, 12 px text
+(`Default.xaml`). A hover card with a frame of its own keeps it.
 
 **Icons on the rail and the menu bar (3280D to 3285A, 16 Dec 2026).** Every icon there is framed by one class, `IconFrame`
 (`Roda.Common`): the buttons (`StripButton`), the menu items (`FlatMenuButton`, which also frames the menu bar's
@@ -350,6 +378,9 @@ frame's foot. Open, pressed, on and focus look as before.
 `RodaIconAmber` while it says that something is on or waiting. The theme service defines both for every theme: the theme's
 `RodaIconGlyph` where it has one (Wood Dark's black enamel), else `RodaBarText` and `RodaBarAmber`. `IconFrame` changes both
 on the icon while it is hovered or open. A drawing with a colour of its own follows neither the theme nor the hover.
+A quiet part of a drawing takes `RodaIconMuted`. In Wood Dark the plates are brass, so everything drawn on one is black, the wheel
+included (4339A, 25 Dec 2026; the wheel in the text colour, 2593A, holds in the other themes); its buttons are the
+calmer wood picture (4340A).
 
 Volume, the battery and the program icons take the keyboard through `IconFrame.MakeFocusable`: Tab reaches them, the
 focus frame shows, and Enter or Space does what a click does (16 Dec 2026). A program's icon also answers the Apps key (the menu key) and Shift+F10 as a right click: the program's own menu opens beside the icon.
@@ -359,18 +390,40 @@ is listed in the status panel as one of Roda's alerts, with an Open button, and 
 alert is dismissed. It counts on the bell, pops up as a toast only at Full Alert, and is held in do not disturb like any
 alert. A tray on the menu bar shows balloons beside the icon.
 
+**The status of an AI job or session (26 Dec 2026, the owner's pick of three sets: the thin lines).** Six icons, one shape each, so
+they are told apart without the colour. They are flat, since a status cannot be pressed. One class draws them, `AiStatusIcon`, in the
+Jobs list (14) and on the AI room's bar icons (10, with a stronger line on a piece of the bar's ground).
+
+| Status | Shape | Colour key |
+|---|---|---|
+| Waiting for you | Diamond with a mark | `RodaAlertYellow` |
+| Working | Double chevron | `RodaBarAmber` (running, 2903A) |
+| Done | Tick | `RodaAlertGreen` |
+| Failed (or lost) | Cross | `RodaAlertRed` |
+| Queued | Hourglass | `RodaBarMuted` |
+| Stopped (cancelled, ended) | Box with cut corners | `RodaBarMuted` |
+
 ## 7. Words
 
 - **Every visible word goes through the language tables** (`src/Roda.Common/Localization/texts.json`). A literal in XAML
   or code is fine, because `AutoTranslate` looks it up when the element is laid out; a text glued with `+` is not,
-  because the table cannot find it. Build composed texts with `$"..."`, so the table finds `On {0}` (PR 74).
+  because the table cannot find it. Build composed texts with `$"..."`, so the table finds `{0} windows` (PR 74).
   `BarTextsTests` fails on `+` in the bars' code and on a bar text without Norwegian.
 - **English is the default.** The bars' texts have Norwegian (`BarTextsTests` checks it). An incomplete language is
   marked "(partly translated)" (2009).
 - **Plain words, short lines.** Say what a thing does ("Show desktop", "Window list"). A refusal says what to do next:
   "No room on the menu bar. Move something to the panel first." (2615A).
 - **A name is shown as it was typed.** Menu lines and buttons have no shortcut letters, so an underscore in a desktop's, a
-  folder's or a program's name stays (24 Dec 2026).
+  folder's or a program's name stays (24 Dec 2026). A name that is one of Roda's words too is not translated: a program, a
+  window, a desktop, a machine, a game or a chat called "Settings" or "Home" keeps its name in the text, in the tooltip and
+  for a screen reader. Windows' own programs go by the name Windows gives them (Erlbon, 25 Dec 2026). What Roda names itself
+  ("Left screen", a line of the Settings menu) is Roda's words.
+  In code: mark the text that shows the name with `AutoTranslate.SetKeep(text, true)`, bind a tooltip or a title
+  (`SetBinding`), and name the button with `AccessibleNames.Say`. The mark goes on to everything inside, to the tooltip and to
+  a menu opened there: never put it on a button with a right-click menu, and on a whole window only when its own words go
+  through `AutoTranslate.Text`. A sentence with a name in it is one text in the table,
+  `string.Format(Text("{0} (pinned)"), name)`, and it is bound or marked too: looked up again where it is shown, a game called
+  "Close Combat" fits "Close {0}".
 
 ## 8. Menu, panel or window
 
@@ -396,21 +449,43 @@ A sharper rule for new parts is open (section 11).
 ## 9. Input, accessibility and speed
 
 **Pointer.** Every borderline action also has a button: the status panel opens from the panel button in the head
-(2614B). Wheel over the desktop button changes desktop (2611A). The desktop bar has no folder or drive buttons
-(12 Dec 2026, ROADMAP 3am).
+(2614B). Wheel over the desktop button changes desktop (2611A). The desktop bar has no folder buttons, and
+of the drives only a stick has one (ROADMAP 3am, 4319C).
 
 **Keyboard.** A line or a heading that is pressed but is no Button is a `DecoBorder` given to `IconFrame.MakeKeyboardButton`:
 Tab or the arrow keys reach it, an accent border shows it, Enter and Space press it, and a screen reader calls it a button.
-So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026). Space does in a
-menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
+So are a machine's line, the power plans and the headings of the Programs and Machines menus (24 Dec 2026), the Data room's
+tabs with their pencils and "+", and the Settings menu's pins, which Tab reaches from the search line (25 Dec 2026). Space does
+in a menu what Enter does, and Esc leaves a closed list box as it is; both go wrong in WPF itself (`IconFrame.InstallKeys`).
 
-**Screen readers.** Every button in the bars needs a name for a screen reader. `AccessibleNames` names a drawing-only
-button by its tooltip, translated; a button that holds one text and nothing else is named by it. Words beside or under an
-icon are not read (`BarTextsTests` takes them for a name all the same), so such a button or line is given an
-`AutomationProperties.Name`, in English; it is translated, in a list's template or a style too (24 Dec 2026).
+**Screen readers.** Every button and menu line needs a name for a screen reader. WPF reads a button's words only where one
+text is all it holds; words beside or under an icon give none. `AccessibleNames` names such a button by the words it shows,
+joined and as they are at that moment, and one that shows only a drawing by its tooltip, translated (25 Dec 2026).
+A name given by hand stays: an `AutomationProperties.Name`, in English; it is translated, in a list's template or a style too
+(24 Dec 2026). Give one in the bars' XAML, where `BarTextsTests` asks for it, and to a button whose words can be hidden or
+that holds a whole panel. A name out of the user's data (a program, a file, a desktop) is never looked up in the language
+tables: bind it in the XAML, and in code give it with `AccessibleNames.Say(button, name)`, since a text set in code is looked up
+where it is shown. `Say` is also for a button that has a letter or a number as its icon: it is told which texts are the rest of
+the name. A text box needs a name as well: its tooltip is only its help. A box with no name of its own is called by the words
+before it in its row, a text or a tick. A row of a list box is read by its class's `ToString()`, so that says the row's words;
+a plain `ItemsControl` has no rows for a screen reader (the switch in `Directory.Build.props`), only what they hold. On a
+button whose content is plain text, a name out of the user's data goes through `AccessibleNames.Escape`: WPF drops its first
+"_" (all 25 Dec 2026).
 Window buttons, list rows and tiles
 are `AccessibleBorder`: a button named by the window's title that does a left click when invoked (PR 74).
+A weight, a colour, a line or a dot says nothing to a screen reader. What is chosen, runs or is in front is given on the button
+or the menu line with `AutomationProperties.SetItemStatus`, and an empty text when it is not (25 Dec 2026). Translate it there,
+`AutoTranslate.Text("Selected")`: a status is not translated where it is shown, as a name is.
+A menu line ticked because it is the one in use, of several, needs nothing: `AccessibleNames` gives every line that has a tick
+and is not `IsCheckable` that status. A line that is turned on and off is `IsCheckable`, and is then a switch to a screen
+reader. A sign drawn in the text ("✓", "●") is read out as it stands: give the name without it, and the status by hand. A box
+in a `Grid` gets the words before it with `AutomationProperties.SetLabeledBy`.
 `BarTextsTests` checks that every button in the bars' XAML has a name. Not yet tried with Narrator itself.
+Anything with a tick (a switch, a choice, a tick box, a menu line) does its work on `Checked` and `Unchecked`, a menu line
+through `MenuTick.OnTick`, never on `Click`: a screen reader's own toggle raises none (4281, 4290). Code that shows a state
+raises them too, so set the tick before the handlers are attached, or under a flag: opening a window changes nothing.
+A tick that is bound and does work gets a `Source` of its own: a page loses its DataContext when a settings card takes it over.
+`ScreenReaderTests` fails when something with a tick works on `Click`, or is bound without one.
 
 **Speed.** An idle Roda stays under the limit in ROADMAP 3af (2698A): 80 UI-thread wake-ups a second, 100 for all
 threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel open. Measured with the wake-up counter
@@ -420,7 +495,7 @@ threads, 1.5 percent of one core, no timer at 500 ms or faster with no panel ope
 
 RodaPE keeps its own bars: no desktop button in the middle, no status column, RodaPE's About menu in place of Places
 (3ab, 3t). Window buttons show the file name (2592A). Bars stay solid (no see-through), no menu shadows (1890B), and the
-brand is Ianitor's doorway with the name Ianitor sets (1888A, 1889A).
+brand is Ianitor's doorway with the name Ianitor sets (1888A, 1889A). What has a tick is the same code in both builds (4290).
 
 ---
 
@@ -466,7 +541,7 @@ the review section or card that raised it.
 3. Words through the tables; no `+` (section 7)?
 4. Sizes and colours from the theme keys and constants in sections 4 and 5, not new literals?
 5. Every state in section 6 handled: rest, hover, open, active, disabled?
-6. A screen-reader name on every new button, and a visible button for every action (sections 1 and 9)?
+6. A screen-reader name on every new button, a visible button for every action, no tick that works on `Click` (sections 1 and 9)?
 7. No new timer at 500 ms or faster while idle (section 9)?
 8. RodaPE left as it is, or the difference written in section 10?
 9. Does it use anything another company owns: a name, a logo, a registered design, its icons, wallpapers, cursors,

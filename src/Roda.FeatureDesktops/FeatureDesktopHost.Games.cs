@@ -18,6 +18,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.FeatureDesktops.Games;
 
 namespace Roda.FeatureDesktops
@@ -178,6 +179,7 @@ namespace Roda.FeatureDesktops
                     w.ActionAsked += (g, a) => Act(g, a);
                     w.SteamAsked += store => OpenSteamLink(store ? SteamStoreLink : SteamOpenLink);
                     w.CameForward += lib => SetAside(lib.Desktop, false);
+                    w.Tabs.TabEnded += _ => { if (w.Tabs.ShownName == null) SetAside(w.Desktop, false); };   // a killed game gives no foreground event
                     _libraries[d.MonitorId] = w;
                     ShowGames(w);
                     SetUpConsoles(w);
@@ -293,21 +295,21 @@ namespace Roda.FeatureDesktops
             {
                 var item = new MenuItem { Header = text, IsCheckable = true, IsChecked = d.Sort == by };
                 GameSort captured = by;
-                item.Click += (s, e) =>
+                item.OnTick(() =>
                 {
                     d.Sort = captured;
                     Save();
                     if (_libraries.TryGetValue(d.MonitorId, out GameLibraryWindow w)) ShowGames(w);
-                };
+                });
                 sort.Items.Add(item);
             }
             menu.Items.Add(sort);
             var lookUp = new MenuItem { Header = "Look up game information online", IsCheckable = true, IsChecked = d.LookUpGameInfo };
-            lookUp.Click += (s, e) =>
+            lookUp.OnTick(() =>
             {
                 d.LookUpGameInfo = lookUp.IsChecked;
                 Save();
-            };
+            });
             menu.Items.Add(lookUp);
             bool steam = _steam?.Found == true;
             var big = new MenuItem { Header = "Open Big Picture", IsEnabled = steam };
@@ -333,7 +335,7 @@ namespace Roda.FeatureDesktops
         /// the store's address; Valve documents openurl, not a name for the store's front page).</summary>
         internal const string SteamStoreLink = "steam://openurl/https://store.steampowered.com/";
 
-        /// <summary>The games bar's programs (Erlend, 8 Dec 2026: "We need to open steam and install games from there. It
+        /// <summary>The games bar's programs (the owner, 8 Dec 2026: "We need to open steam and install games from there. It
         /// was not present in the game desktop"). Steam comes first and is always there while Steam is on the PC: its
         /// open windows, or one faint "Steam" button that opens it; then "Store", which opens Steam's store to buy and
         /// install games; then the running games. Roda still only opens Steam's links: Steam does the installing.</summary>
@@ -362,7 +364,7 @@ namespace Roda.FeatureDesktops
                 });
                 list.Add(new BarProgram
                 {
-                    Name = "Store",
+                    Name = DisplayString.Translate("Store"),
                     Click = () => OpenSteamLink(SteamStoreLink),
                     Hover = () => new[] { "Steam's store, in Steam", "Buy and install games" },
                 });
@@ -580,9 +582,9 @@ namespace Roda.FeatureDesktops
             FeatureDesktop here = Present().FirstOrDefault(d => IsGames(d) && string.Equals(d.MonitorId, monitor, StringComparison.OrdinalIgnoreCase));
 
             if (game && here == null && ExclusiveFullScreen(hwnd)) TellFullScreenOnce(hwnd);
-            if (here != null)
+            // Windows tells this late: the library may have come to the front since, and it has brought the bars back
+            if (here != null && hwnd == Native.GetForegroundWindow())
             {
-                _peeking.Remove(here.MonitorId);
                 SetAside(here, game);
             }
         }
@@ -590,8 +592,10 @@ namespace Roda.FeatureDesktops
         private void SetAside(FeatureDesktop d, bool aside)
         {
             if (d == null || d.HideBars) return;
+            // a peek lets the bars over the room's window, which still fills the screen: ending it must place that window again
+            bool wasPeeking = _peeking.Remove(d.MonitorId);
             bool was = _aside.Contains(d.MonitorId);
-            if (aside == was) return;
+            if (aside == was && !wasPeeking) return;
             if (aside)
             {
                 _aside.Add(d.MonitorId);
@@ -603,6 +607,7 @@ namespace Roda.FeatureDesktops
                 _aside.Remove(d.MonitorId);
                 ShowBarsOn(d.MonitorId);
             }
+            ArrangeSoon();   // the library fills the screen or stands below the bars, so they never cover its tabs
         }
 
         [DllImport("user32.dll", EntryPoint = "ShowWindow")] private static extern bool ShowWin(IntPtr hwnd, int cmd);

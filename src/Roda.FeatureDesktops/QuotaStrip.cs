@@ -1,7 +1,7 @@
-// Roda addition (new file, 12 Dec 2026; card 2751A, Erlend's answer A of 12 Dec 2026 and the placement he picked from the
+// Roda addition (new file, 12 Dec 2026; card 2751A, the owner's answer A of 12 Dec 2026 and the placement he picked from the
 // mockups: "A, on the bar"). Licensed under the Apache License 2.0.
 // The Code room's quota strip, drawn on the right of the room's bar, before the layout button:
-//   5 h  [bar] 45%      (two rows beneath each other, 12 Dec 2026: Erlend, "make the 5h and weekly quota stand
+//   5 h  [bar] 45%      (two rows beneath each other, 12 Dec 2026: the owner, "make the 5h and weekly quota stand
 //   Week [bar] 27%       beneath each other. We can spend two lines on each bar"; dim, with "read 3 h ago" to the
 //                        right of both rows, when the reading is old)
 //   Quota unknown        (dim, when there is no reading)
@@ -23,7 +23,7 @@ namespace Roda.FeatureDesktops
         private static readonly Brush Fill = Frozen(Color.FromRgb(0x8A, 0xB4, 0xF8));
         private static readonly Brush High = Frozen(Color.FromRgb(0xF2, 0xB8, 0x4B));   // 80% and over, as the jobs' limit example
 
-        private const double TextSize = 10.5, BarWidth = 40, BarHeight = 5;   // two rows of about 13 px fit the 30 px bar
+        private const double TextSize = Roda.Common.RodaFonts.SmallSize, BarWidth = 40, BarHeight = 5;   // two rows of about 13 px fit the 30 px bar
 
         private string _shown;
 
@@ -125,7 +125,7 @@ namespace Roda.FeatureDesktops
 
         private static TextBlock Text(string s, double right)
         {
-            var t = new TextBlock { Text = s, FontSize = TextSize, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, right, 0) };
+            var t = new TextBlock { Text = s, FontSize = TextSize, FontFamily = Roda.Common.RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, right, 0) };
             t.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             return t;
         }

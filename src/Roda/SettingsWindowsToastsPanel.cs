@@ -19,7 +19,8 @@ namespace Roda
                 IsChecked = _settings.MirrorWindowsToasts,
                 Content = new Label { Content = "Show Windows' notifications in the status panel" }
             };
-            chkMirror.Click += (s, e) => _settings.MirrorWindowsToasts = chkMirror.IsChecked == true;
+            chkMirror.Checked += (s, e) => _settings.MirrorWindowsToasts = true;   // not Click: a screen reader's toggle raises none
+            chkMirror.Unchecked += (s, e) => _settings.MirrorWindowsToasts = false;
             pnlStatus.Children.Add(chkMirror);
 
             // 3277B: what Windows said when Roda asked to read its notifications
@@ -42,7 +43,8 @@ namespace Roda
                 Content = new Label { Content = "Hide Windows' own banner for these apps (experimental; switching it off puts every app back)" },
                 ToolTip = "Uses the per-app banner switch in Windows' notification settings, so a message shows once. Windows can change how it works."
             };
-            chkBanners.Click += (s, e) => _settings.ToastHideBanners = chkBanners.IsChecked == true;
+            chkBanners.Checked += (s, e) => _settings.ToastHideBanners = true;
+            chkBanners.Unchecked += (s, e) => _settings.ToastHideBanners = false;
             pnlStatus.Children.Add(chkBanners);
         }
 

@@ -53,6 +53,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Another_account_moved_Roda_away_only_when_nothing_but_homes_and_machines_is_left()
+        {
+            string old = Temp("old"), here = Temp("here");
+            Directory.CreateDirectory(Path.Combine(old, "Home", "me"));
+            Directory.CreateDirectory(Path.Combine(old, "Machines", "Box"));
+            Assert.Equal(old, RodaFolder.MovedAwayFrom(old, here));
+            Assert.Equal(old + "gone", RodaFolder.MovedAwayFrom(old + "gone", here));   // all of it moved
+            Assert.Null(RodaFolder.MovedAwayFrom(old, old));
+            Assert.Null(RodaFolder.MovedAwayFrom(null, here));
+            string away = Enumerable.Range('D', 23).Select(c => (char)c + ":" + Path.DirectorySeparatorChar).First(d => !Directory.Exists(d));
+            Assert.Null(RodaFolder.MovedAwayFrom(away + "Roda", here));   // the drive is only unplugged
+            Directory.CreateDirectory(Path.Combine(old, "System"));
+            Assert.Null(RodaFolder.MovedAwayFrom(old, here));   // a Roda of its own stands there
+        }
+
+        [Fact]
         public void The_old_small_files_move_into_Home_one_by_one_and_one_in_use_stays()
         {
             string old = Temp("Local"), home = Temp("Home");
@@ -175,16 +191,20 @@ namespace Roda.Settings.Tests
         [Fact]
         public void A_cancelled_copy_leaves_the_old_folder_whole_and_no_half_copy()
         {
-            string from = Temp("from"), to = Path.Combine(Temp("dest"), "Roda");
-            File.WriteAllText(Path.Combine(from, "a.txt"), "a");
-            File.WriteAllText(Path.Combine(from, "b.txt"), "b");
+            string from = Temp("from"), dest = Temp("dest"), to = Path.Combine(dest, "Roda"), home = Path.Combine(from, "Home");
+            Directory.CreateDirectory(home);
+            File.WriteAllText(Path.Combine(home, "a.txt"), "a");
+            File.WriteAllText(Path.Combine(home, "b.txt"), "b");
+            RodaFolderAccess.SetShared(from);
+            RodaFolderAccess.SetShared(dest);   // as C:\ does, it leaves deleting what lies in it to that folder's own rules
             using var cancel = new CancellationTokenSource();
             var m = RodaFolderMove.Measure(from);
             Assert.Throws<OperationCanceledException>(() =>
                 RodaFolderMove.Move(from, to, m, new SyncProgress(_ => cancel.Cancel()), cancel.Token, copy: true));
-            Assert.Equal("a", File.ReadAllText(Path.Combine(from, "a.txt")));
-            Assert.Equal("b", File.ReadAllText(Path.Combine(from, "b.txt")));
+            Assert.Equal("a", File.ReadAllText(Path.Combine(home, "a.txt")));
+            Assert.Equal("b", File.ReadAllText(Path.Combine(home, "b.txt")));
             Assert.Empty(Directory.EnumerateFileSystemEntries(to));
+            Directory.Delete(to);   // stayed for good before, empty (found in the VM)
         }
 
         // ---- 2773 (step 4): the first put asks only while no folder is set ----

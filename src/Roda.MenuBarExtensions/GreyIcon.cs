@@ -1,5 +1,5 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
-// 13 Dec 2026, Erlend: "Can we add the option to greyscale the windows program taskbar icons? So they don't stand out
+// 13 Dec 2026, the owner: "Can we add the option to greyscale the windows program taskbar icons? So they don't stand out
 // as much with garish colours?"
 using System;
 using System.Globalization;

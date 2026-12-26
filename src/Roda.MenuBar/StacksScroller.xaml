@@ -21,6 +21,7 @@
                 CommandParameter="{Binding Path=Path}"
                 Content="2"
                 Name="OpenButton"
+                AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sStacks_OpenInNewWindow)}"
                 ToolTip="{Binding Path=(l10n:DisplayString.sStacks_OpenInNewWindow)}" />
     </Grid>
 </UserControl>

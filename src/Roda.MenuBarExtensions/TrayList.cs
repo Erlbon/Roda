@@ -4,14 +4,16 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Media;
 using ManagedShell.WindowsTray;
+using Roda.ActionCentre;
 using Roda.Common;
 using Roda.FeatureDesktops;
 
 namespace Roda.MenuBarExtensions
 {
     /// <summary>
-    /// The tray list (3707A, Erlend 17 Dec 2026: "We needed to show all icons at one place there, but as long as the icons
+    /// The tray list (3707A, the owner 17 Dec 2026: "We needed to show all icons at one place there, but as long as the icons
     /// are at ONE screen, they do not have to be at the main rail"): every program icon in one popup, each working as on
     /// the rail, with a tick to put it on the rail and a room it belongs to (3700A: that room's bar then shows it, and
     /// the main places do not). Windows' doubles of Roda's own items are left out.
@@ -36,24 +38,25 @@ namespace Roda.MenuBarExtensions
             head.SetResourceReference(Border.BackgroundProperty, "SearchTitleBackground");
             var body = new Border
             {
-                Child = new ScrollViewer { Content = items, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(4) }
+                Child = new ScrollViewer { Content = items, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(4), Focusable = false }
             };
             body.SetResourceReference(Border.BackgroundProperty, "SearchResultBackground1");
             var card = new Border { Width = 420, BorderThickness = new Thickness(1), Child = new StackPanel { Children = { head, body } } };
             card.SetResourceReference(Border.BorderBrushProperty, "SearchResultSubtext");
             _popup = new Popup { Placement = PlacementMode.Left, StaysOpen = false, Child = card };
+            MenuKeyboard.Follow(_popup);
         }
 
-        public void Open(FrameworkElement target)
+        public void Toggle(FrameworkElement target)
         {
             _popup.PlacementTarget = target;
-            _popup.IsOpen = true;
+            MenuKeyboard.Toggle(_popup);
         }
 
         /// <summary>The room the icon belongs to; null when it has none, or one that cannot be made (yet), whose bar would never show it.</summary>
         internal static string RoomOf(string key)
         {
-            string room = TrayRoomIcons.RoomOf(Settings.Instance.TrayRoomIcons, key);
+            string room = IconRooms.RoomOf(Settings.Instance.TrayRoomIcons, key, trayList: Placements.InPanel(Settings.Instance, BarObject.Tray));
             return FeatureDesktopHost.IsBuilt(room) ? room : null;
         }
 
@@ -90,8 +93,7 @@ namespace Roda.MenuBarExtensions
                 Margin = new Thickness(4, 2, 4, 2);
                 ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
                 ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                for (int c = 0; c < 4; c++) ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var name = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
                 name.SetBinding(TextBlock.TextProperty, new Binding(nameof(NotifyIcon.Title)));
                 name.SetResourceReference(TextBlock.ForegroundProperty, "SearchTitleText");
@@ -99,17 +101,31 @@ namespace Roda.MenuBarExtensions
                 _room.ToolTip = "The room whose bar shows this icon";
                 _room.Items.Add(new ComboBoxItem { Content = "Main tray", Tag = "" });
                 foreach (string kind in FeatureDesktopHost.AllKinds.Where(FeatureDesktopHost.IsBuilt)) _room.Items.Add(new ComboBoxItem { Content = FeatureKinds.DisplayName(kind), Tag = kind });
-                SetColumn(name, 1); SetColumn(_room, 2); SetColumn(_tick, 3);
-                Children.Add(_icon); Children.Add(name); Children.Add(_room); Children.Add(_tick);
+                Button up = StepButton("Move up", "M6,19 L24,7 L42,19", -1), down = StepButton("Move down", "M6,7 L24,19 L42,7", 1);
+                SetColumn(name, 1); SetColumn(up, 2); SetColumn(down, 3); SetColumn(_room, 4); SetColumn(_tick, 5);
+                Children.Add(_icon); Children.Add(name); Children.Add(up); Children.Add(down); Children.Add(_room); Children.Add(_tick);
 
                 DataContextChanged += (s, e) => Load();
-                _room.SelectionChanged += (s, e) => { if (!_loading) Save(); };
-                RoutedEventHandler tickChanged = (s, e) => { if (!_loading) Save(); };   // not Click: a screen reader's toggle raises none
+                _room.SelectionChanged += (s, e) => { if (!_loading) SaveRoom(); };
+                RoutedEventHandler tickChanged = (s, e) => { if (!_loading) SaveTick(); };   // not Click: a screen reader's toggle raises none
                 _tick.Checked += tickChanged;
                 _tick.Unchecked += tickChanged;
             }
 
             private NotifyIcon Icon => DataContext as NotifyIcon;
+
+            /// <summary>874: the button for the keyboard and for a drag that is not wanted, one place up or down in this list.</summary>
+            private Button StepButton(string name, string chevron, int by)
+            {
+                var line = new System.Windows.Shapes.Path { Data = Geometry.Parse(chevron), StrokeThickness = 3, StrokeStartLineCap = PenLineCap.Round,
+                                                            StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round, Stretch = Stretch.Uniform, Width = 12, Height = 8 };
+                line.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "RodaBarText");
+                var button = new Button { Content = line, Width = 22, Height = 22, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = name };
+                button.SetResourceReference(StyleProperty, "RodaIconButton");
+                System.Windows.Automation.AutomationProperties.SetName(button, Roda.Common.Localization.AutoTranslate.Text(name));
+                button.Click += (s, e) => { if (Icon != null) TrayOrder.Current?.Step(Icon, by); };
+                return button;
+            }
 
             private void Load()
             {
@@ -125,15 +141,20 @@ namespace Roda.MenuBarExtensions
                 _loading = false;
             }
 
-            private void Save()
+            private void SaveRoom()
             {
                 NotifyIcon icon = Icon;
                 if (icon == null) return;
-                string key = TrayRailIcons.KeyOf(icon.Path, icon.Title);
                 string room = (string)((ComboBoxItem)_room.SelectedItem)?.Tag ?? "";
-                Settings.Instance.TrayRoomIcons = TrayRoomIcons.With(Settings.Instance.TrayRoomIcons, key, room);
-                Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, key, _tick.IsChecked == true);
+                Settings.Instance.TrayRoomIcons = IconRooms.With(Settings.Instance.TrayRoomIcons, TrayRailIcons.KeyOf(icon.Path, icon.Title), room);
                 _tick.IsEnabled = room == "";
+            }
+
+            private void SaveTick()
+            {
+                NotifyIcon icon = Icon;
+                if (icon == null) return;
+                Settings.Instance.TrayRailOff = TrayRailIcons.With(Settings.Instance.TrayRailOff, TrayRailIcons.KeyOf(icon.Path, icon.Title), _tick.IsChecked == true);
             }
         }
     }

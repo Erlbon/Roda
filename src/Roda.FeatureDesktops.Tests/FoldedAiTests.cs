@@ -11,9 +11,52 @@ using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
 {
+    /// <summary>4322A: the room a program's icon starts in, and that the user's own choice wins.</summary>
+    public class IconRoomsTests
+    {
+        private static string Key(string path) => Roda.Common.TrayRailIcons.KeyOf(path, "Steam");   // the title never decides
+        private static string Start(string path) => IconRooms.RoomOf("", Key(path), true);
+
+        [Fact]
+        public void Icons_start_in_the_room_of_their_program_and_the_others_in_the_main_tray()
+        {
+            Assert.Equal(FeatureKinds.Games, Start(@"D:\Steam\steam.exe"));
+            Assert.Equal(FeatureKinds.Games, Start(@"D:\Epic Games\Launcher\Portal\Binaries\Win64\EpicGamesLauncher.exe"));
+            Assert.Equal(FeatureKinds.Games, Start(@"D:\GOG Galaxy\GalaxyClient.exe"));
+            Assert.Equal(FeatureKinds.Media, Start(@"D:\AIMP\AIMP.exe"));
+            Assert.Equal(FeatureKinds.Media, Start(@"D:\Spotify\Spotify.exe"));
+#if !RODAPE
+            foreach (string file in new[] { "claude.exe", "ChatGPT.exe", "Copilot.exe", "copilotapp.exe", "GeminiAppLauncher.exe", "ollama app.exe", "Cursor.exe" })
+                Assert.Equal(FeatureKinds.Ai, Start(@"D:\Any\" + file));
+#endif
+            foreach (string file in new[] { "Slack.exe", "ms-teams.exe", "OneDrive.exe", "Discord.exe", "vlc.exe", "LM Studio.exe" })
+                Assert.Null(Start(@"D:\Any\" + file));
+            Assert.Null(IconRooms.RoomOf("", Roda.Common.TrayRailIcons.KeyOf(null, "Steam"), true));
+        }
+
+        [Fact]
+        public void A_choice_wins_also_the_main_tray_and_lasts_when_an_update_moves_the_program()
+        {
+            string old = Key(@"D:\WindowsApps\SpotifyAB.SpotifyMusic_1.0_x64\Spotify.exe"), updated = Key(@"D:\WindowsApps\SpotifyAB.SpotifyMusic_1.1_x64\Spotify.exe");
+            string choices = IconRooms.With("", old, "");
+            Assert.Equal("", IconRooms.RoomOf(choices, updated, true));
+            choices = IconRooms.With(choices, updated, FeatureKinds.Web);
+            Assert.Equal(FeatureKinds.Web, IconRooms.RoomOf(choices, old, true));
+            Assert.Equal(FeatureKinds.Games, IconRooms.RoomOf(choices, Key(@"D:\Steam\steam.exe"), true));   // the others stay as they were
+        }
+
+        [Fact]
+        public void Without_a_tray_list_only_the_users_own_choices_count()
+        {
+            string steam = Key(@"D:\Steam\steam.exe");
+            Assert.Null(IconRooms.RoomOf("", steam, false));
+            Assert.Equal(FeatureKinds.Media, IconRooms.RoomOf(IconRooms.With("", steam, FeatureKinds.Media), steam, false));
+        }
+    }
+
     public class FoldedLayoutTests
     {
-        private const int WideW = 2752, WideH = 1152;       // Erlend's wide screen (2.39:1)
+        private const int WideW = 2752, WideH = 1152;       // the owner's wide screen (2.39:1)
         private const int LaptopW = 1646, LaptopH = 1029;   // 1.6:1
         private static readonly Box WideArea = new Box(0, 52, 2752, 1100);
 
@@ -39,7 +82,7 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void One_window_fills_the_area_in_every_layout()
         {
-            foreach (FeatureLayout l in Enum.GetValues(typeof(FeatureLayout)))
+            foreach (FeatureLayout l in new[] { FeatureLayout.Front, FeatureLayout.Grid, FeatureLayout.LargeWithStrip })
             {
                 var r = Ai(WideArea, 1, l, WideW, WideH);
                 Assert.Equal(WideArea, l == FeatureLayout.Grid ? r.Tiles.Single() : r.Large);

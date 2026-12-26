@@ -1,12 +1,14 @@
 // Roda addition (new file, 7 Dec 2026, 1969B, 2152B, 2155A, 2163A). Licensed under the Apache License 2.0.
 // The media desktop and Windows' media controls: the playing title on the bar of the screen whose player it is (and on
-// no other screen), one player sounding at a time on the media screen (2155A), and the media screen's players paused
-// when that screen is unplugged (1969B). Players elsewhere are left alone.
+// no other screen; 1927A: a player without a window counts for this screen), one player sounding at a time on the media
+// screen (2155A), and the media screen's players paused when that screen is unplugged (1969B). Players elsewhere are left
+// alone.
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using ManagedShell.Common.Logging;
+using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {
@@ -32,6 +34,7 @@ namespace Roda.FeatureDesktops
         {
             _media?.Dispose();
             _media = null;
+            FeatureScreens.MediaScreen = null;
             _wasPlaying.Clear();
             _mediaSeen = false;
         }
@@ -61,13 +64,13 @@ namespace Roda.FeatureDesktops
                 PlayerFacts started = !_mediaSeen ? null
                     : facts.FirstOrDefault(f => f.Playing && f.OnMediaScreen && !(_wasPlaying.TryGetValue(f.SourceAppId ?? "", out bool was) && was));
                 foreach (PlayerFacts p in OnePlayer.ToPause(started, facts))
-                    _media.Pause(p.SourceAppId);
+                    _media.Send(p.SourceAppId, MediaCommand.Pause);
                 if (started != null) PlayerToLarge(started.SourceAppId, media);
                 _mediaSeen = true;
                 _wasPlaying.Clear();
                 foreach (PlayerFacts f in facts) if (f.SourceAppId != null) _wasPlaying[f.SourceAppId] = f.Playing && f.OnMediaScreen;
 
-                ShowPlaying(sessions, paths);
+                ShowPlaying(sessions, media);
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: media: " + ex.Message); }
         }
@@ -94,16 +97,13 @@ namespace Roda.FeatureDesktops
             }
         }
 
-        /// <summary>Each media bar shows the player of its own screen: the one playing, else one paused.</summary>
-        private void ShowPlaying(IReadOnlyList<MediaSession> sessions, Dictionary<FeatureDesktop, List<string>> paths)
+        /// <summary>Each media bar shows the player of its own screen.</summary>
+        private void ShowPlaying(IReadOnlyList<MediaSession> sessions, List<FeatureDesktop> media)
         {
-            foreach (FeatureBar bar in _bars)
-            {
-                if (!paths.TryGetValue(bar.Desktop, out List<string> here)) continue;
-                MediaSession s = sessions.FirstOrDefault(x => x.Playing && BelongsTo(x, here))
-                                 ?? sessions.FirstOrDefault(x => x.Paused && BelongsTo(x, here));
-                bar.SetPlaying(s == null || string.IsNullOrEmpty(s.Title) ? null : s.Text, s != null && s.Playing);
-            }
+            List<FeatureBar> bars = _bars.Where(b => media.Contains(b.Desktop)).ToList();
+            FeatureScreens.MediaScreen = bars.FirstOrDefault()?.Screen.DeviceName;
+            List<NowPlaying> players = NowPlaying.Find(sessions);
+            foreach (FeatureBar bar in bars) bar.SetPlaying(players);
         }
 
         /// <summary>Called after the bars are rebuilt or the windows moved: the titles follow at once.</summary>
@@ -111,7 +111,7 @@ namespace Roda.FeatureDesktops
         {
             if (_media == null) return;
             List<FeatureDesktop> media = Present().Where(d => string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)).ToList();
-            ShowPlaying(_media.Snapshot, media.ToDictionary(d => d, PathsOn));
+            ShowPlaying(_media.Snapshot, media);
         }
 
         /// <summary>1969B: pauses the players of a feature desktop's programs (its screen was unplugged).</summary>
@@ -120,7 +120,7 @@ namespace Roda.FeatureDesktops
             if (_media == null) return;
             List<string> paths = windows.Select(w => Native.ProgramPath(w, out _)).Where(p => p != null).ToList();
             foreach (MediaSession s in _media.Snapshot.Where(s => s.Playing && BelongsTo(s, paths)))
-                _media.Pause(s.AppId);
+                _media.Send(s.AppId, MediaCommand.Pause);
         }
     }
 }

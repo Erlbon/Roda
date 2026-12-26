@@ -13,15 +13,19 @@ namespace Roda.Common
 
         public static readonly FontFamily Text = new FontFamily(Folder, "./#Jost, Segoe UI, Tahoma");
 
-        // Roda addition (11 Dec 2026, 2725). Erlend: "2725: Atkinson Hyperlegible Next" ("I think that is a sensible
+        // Roda addition (11 Dec 2026, 2725). The owner: "2725: Atkinson Hyperlegible Next" ("I think that is a sensible
         // approach"). Jost's round letters blur at small sizes (its I and l are the same plain stroke), so text at
-        // SmallMax and below uses Atkinson Hyperlegible Next, built so I, l and 1 and 0 and O can't be mixed up. The same
-        // as the themes' SmallFontFamily.
-        public const double SmallMax = 11;
+        // SmallSize uses Atkinson Hyperlegible Next, built so I, l and 1 and 0 and O can't be mixed up. The same as the
+        // themes' SmallFontFamily.
 
         public static readonly FontFamily Small = new FontFamily(Folder, "./#Atkinson Hyperlegible Next, Segoe UI, Tahoma");
 
-        // Roda addition (20 Dec 2026, 3904A). Erlend: "3904A": Atkinson Hyperlegible Mono for terminals and code, built into
+        // Roda addition (25 Dec 2026, 4337A). The owner: "Go with your recommendations on all twelve": every text takes one of
+        // these steps, and the themes' SmallFontSize to LargeTitleFontSize read them here. Outside them: the clocks' digits,
+        // the pocket calculator, and letters that are part of a drawing.
+        public const double SmallSize = 11, NoteSize = 12, MediumSize = 13, LargeSize = 15, MediumTitleSize = 20, LargeTitleSize = 33;
+
+        // Roda addition (20 Dec 2026, 3904A). The owner: "3904A": Atkinson Hyperlegible Mono for terminals and code, built into
         // Roda.Common. Cascadia Mono and Consolas stay behind it only for characters it lacks.
         public static readonly FontFamily Mono = new FontFamily(Folder, "./#Atkinson Hyperlegible Mono, Cascadia Mono, Consolas");
 

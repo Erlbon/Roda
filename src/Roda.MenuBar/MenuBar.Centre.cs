@@ -67,7 +67,9 @@ namespace Roda.MenuBar
             _settings.PropertyChanged += _headSettingsHandler;
             if (Screen.Primary)
             {
-                StatusColumn.HeadUsedWidth = () => MenuExtrasHost.ActualWidth;   // 2615A: how full the head is
+                // 2615A: how full the head is. 1927A: Now Playing counts as one icon, or its title would refuse every move while music plays
+                StatusColumn.HeadUsedWidth = () => MenuExtrasHost.ActualWidth - _loadedMenuExtras
+                    .Where(x => x.Key.ItemId == MenuBarItemOrder.NowPlaying).Sum(x => Math.Max(0, x.Value.ActualWidth - StatusColumn.ItemWidth));
                 StatusColumn.HeadRoom = () => headRoom(StatusColumn.IsPinned);
             }
             _barGrid.SizeChanged += (s, e) => queueRoomCheck();
@@ -93,6 +95,7 @@ namespace Roda.MenuBar
         protected override System.IntPtr WndProc(System.IntPtr hwnd, int msg, System.IntPtr wParam, System.IntPtr lParam, ref bool handled)
         {
             StatusColumn.BarMessage(hwnd, msg, lParam);   // 2788B: the rail goes back on top of the bar's end
+            if (msg == 0x0219 /* WM_DEVICECHANGE */ && Screen.Primary) DriveList.Shared.OnDeviceChange(wParam, lParam);   // 4319C
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
 
@@ -104,6 +107,7 @@ namespace Roda.MenuBar
         private void OnPanelStarted(object sender, System.EventArgs e) => Dispatcher.BeginInvoke(new System.Action(() =>
         {
             if (System.Windows.PresentationSource.FromVisual(this) == null) return;   // not shown yet: its own setup finds the panel
+            updateHead();   // the time comes from the new panel
             StopMenuBarExtensions();
             SetupMenuBarExtensions();
             queueRoomCheck();   // the new panel has not been told yet
@@ -119,7 +123,8 @@ namespace Roda.MenuBar
         /// whole panel's width is kept clear.</summary>
         private void updateHead()
         {
-            if (_head == null) return;
+            if (_head == null || _centreClosed) return;
+            showTime(MenuBarItemSwitches.PanelOn(_settings) && !StatusColumn.PanelIsOn(Screen.DeviceName) ? ActionCentreHost.Instance : null);
             double rail = railTakes(StatusColumn.IsOpen);
             // swapped sides: the rail is at the left edge and the bar's left half keeps clear of it instead
             _head.Margin = new Thickness(0, 0, StatusColumn.OnLeft ? 0 : rail, 0);
@@ -129,8 +134,32 @@ namespace Roda.MenuBar
 
         private double railTakes(bool open)
         {
-            bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.PanelEdgeIsFreeFor(Screen.DeviceName));
-            return belongs ? StatusColumn.BarEndTakes(open) : 0;
+            bool belongs = StatusColumn.BelongsOn(MenuBarItemSwitches.PanelOn(_settings), IsShortBar, IsFeatureBar, StatusColumn.PanelIsOn(Screen.DeviceName));
+            return belongs ? StatusColumn.BarEndTakes(open) : _time?.ActualWidth ?? 0;
+        }
+
+        private ClockPlate _time;
+        private ActionCentreHost _timeFrom;
+
+        /// <summary>4341A (25 Dec 2026): on a screen without the status panel the date and time stand at the end of the bar where
+        /// the panel's screen has them. <paramref name="from"/> is the panel they come from; null takes them away.</summary>
+        private void showTime(ActionCentreHost from)
+        {
+            if (from == _timeFrom) return;
+            if (_time != null)
+            {
+                _timeFrom.SecondPassed -= _time.Tick;
+                _barGrid.Children.Remove(_time);
+                _time = null;
+            }
+            _timeFrom = from;
+            if (from == null) return;
+            _time = from.TimeForOtherBar();
+            _time.HorizontalAlignment = StatusColumn.OnLeft ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+            _time.SizeChanged += (s, e) => updateHead();
+            from.SecondPassed += _time.Tick;
+            Grid.SetColumn(_time, StatusColumn.OnLeft ? 0 : 2);
+            _barGrid.Children.Add(_time);
         }
 
         /// <summary>The right side's room: its half of the bar, less what the status panel takes of it.</summary>
@@ -189,7 +218,16 @@ namespace Roda.MenuBar
                 StopMenuBarExtensions();
                 SetupMenuBarExtensions();
             }
+            // 1927A: a title gives way first: the items above are counted without it. After the rebuild, which makes the item anew
+            double lineWidth = MenuExtrasHost.Children.OfType<FrameworkElement>().Where(x => IdOf(x) == null).Sum(x => x.DesiredSize.Width);
+            foreach (IBarTitle title in _loadedMenuExtras.Values.Select(x => x.Content).OfType<IBarTitle>())
+                title.HasRoom = BarLayout.TitleFits(items, title.TitleWidth + lineWidth, headRoom(StatusColumn.IsOpen));
             if (Screen.Primary) panel.SetNoRoomOnBar(_noRoom.Select(id => (BarObject)Enum.Parse(typeof(BarObject), id)));
+
+            List<FrameworkElement> row = MenuExtrasHost.Children.OfType<FrameworkElement>().ToList();
+            bool[] lines = BarLayout.LinesShown(row.Select(x => (IdOf(x) == null, placed.GroupOfItem(IdOf(x)), x.Visibility == Visibility.Visible)).ToList());
+            for (int i = 0; i < row.Count; i++)
+                if (IdOf(row[i]) == null) row[i].Visibility = lines[i] ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void closeCentre()
@@ -197,6 +235,7 @@ namespace Roda.MenuBar
             _centreClosed = true;
             if (_headSettingsHandler != null) _settings.PropertyChanged -= _headSettingsHandler;
             _headSettingsHandler = null;
+            showTime(null);
             ActionCentreHost.Started -= OnPanelStarted;
             StatusColumn.Changed -= OnColumnChanged;
             Spokes.SpokeManager.Instance.Changed -= OnPartsChanged;
@@ -222,6 +261,8 @@ namespace Roda.MenuBar
             if (_machinesMenu != null) { BarIcons.MakeIconButton(_machinesMenu.Root, "Machines", IconSets.Machines, names); _leftButtons.Add(_machinesMenu.Root); }
             if (_taskMenu != null) { BarIcons.MakeIconButton(_taskMenu.Root, "Tasks", new LoadBars(), names); _leftButtons.Add(_taskMenu.Root); }
             if (_settingsMenu != null) { BarIcons.MakeIconButton(_settingsMenu.Root, "Settings", IconSets.Settings, names); _leftButtons.Add(_settingsMenu.Root); }
+            BarIcons.MakeIconButton(_stick.Root, "USB stick", IconSets.Stick, names);
+            _leftButtons.Add(_stick.Root);
             showUpdateMark();
         }
 

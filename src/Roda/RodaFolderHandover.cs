@@ -145,7 +145,7 @@ namespace Roda
         {
             string system = Path.Combine(folder, RodaFolder.SystemName);
             var start = new ProcessStartInfo(Path.Combine(system, "Roda.exe")) { UseShellExecute = false, WorkingDirectory = system };
-            start.ArgumentList.Add("/restart=true");   // no second run of the startup programs
+            start.ArgumentList.Add("/restart=true");
             if (movedFrom != null) start.ArgumentList.Add(MovedArg + movedFrom);
             Process.Start(start)?.Dispose();
         }
@@ -176,7 +176,7 @@ namespace Roda
                 _button.Content = T("Cancel");
                 _button.Click += (s, e) => { if (_working) _cancel.Cancel(); else if (_again != null) _ = _again(); else Close(); };
                 var panel = new StackPanel { Margin = new Thickness(18) };
-                panel.Children.Add(new TextBlock { Text = from + "  →  " + to, FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+                panel.Children.Add(new TextBlock { Text = from + "  →  " + to, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
                 panel.Children.Add(_bar);
                 panel.Children.Add(_status);
                 panel.Children.Add(_note);
@@ -301,6 +301,7 @@ namespace Roda
             private static string CloseFrom(string from)
             {
                 string system = Path.Combine(from, RodaFolder.SystemName);
+                McpHost.EndHelpers(from);   // a helper of the AI programs stays open for days: it does not end by itself
                 var waited = Stopwatch.StartNew();
                 while (waited.Elapsed < TimeSpan.FromSeconds(20))
                 {

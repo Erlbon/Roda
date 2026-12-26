@@ -34,13 +34,14 @@ namespace Roda.MenuBarExtensions
                 case BarObject.Volume: return new VolumePanelItem();
                 // Roda change (7 Dec 2026): no battery item on a PC without a battery (nothing behind the icon)
                 case BarObject.Battery: return BatteryItem.HasBattery() ? new BatteryItem() : null;
-                // 7 Dec 2026: the keyboard layout item moves too; Erlend: "Keyboard doesn't need to be on the top bar"
+                // 7 Dec 2026: the keyboard layout item moves too; the owner: "Keyboard doesn't need to be on the top bar"
                 case BarObject.Keyboard: return Settings.Instance.EnableMenuExtraKeyboardLayout ? new KeyboardLayoutMenu() : null;
 #if !RODAPE
                 // 2891B, 2892A (13 Dec 2026): Logitech mice and keyboards; hidden while no device answers
                 case BarObject.Bluetooth: return new BluetoothMenu();
                 case BarObject.Brightness: return new BrightnessMenu();
                 case BarObject.PowerPlan: return new PowerPlanMenu();   // 3830A (18 Dec 2026)
+                case BarObject.NowPlaying: return new NowPlayingMenu();   // 1927A; hidden while nothing plays on its screen
                 case BarObject.Mouse: return Settings.Instance.EnableMenuExtraMouse ? new MouseMenu() : null;
                 // 1643A, 2920A (13 Dec 2026): clipboard history button (rail by default, movable to menu bar)
                 case BarObject.Clipboard: return Settings.Instance.EnableClipboardHistory ? ClipboardButton() : null;
@@ -105,7 +106,7 @@ namespace Roda.MenuBarExtensions
         }
     }
 
-    /// <summary>Roda addition (5 Dec 2026): a movable object that sits in the menu bar because the user moved it there.</summary>
+    /// <summary>Roda addition (5 Dec 2026): a movable object that sits in the menu bar because the user moved it there or it starts there (1927A).</summary>
     internal sealed class PlacedMenuBarExtension : UserControlMenuBarExtension
     {
         private readonly Settings _settings;

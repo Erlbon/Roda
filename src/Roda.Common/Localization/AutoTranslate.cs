@@ -1,8 +1,9 @@
-// Roda addition (7 Dec 2026, Erlend: "please finish translation or set default language to english for testing. this
+// Roda addition (7 Dec 2026, the owner: "please finish translation or set default language to english for testing. this
 // half-norwegian version is driving me nuts"). Licensed under the Apache License 2.0, like the rest of this tree.
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -14,9 +15,10 @@ namespace Roda.Common.Localization
     /// its texts in English (in XAML and in code); when a Roda element is loaded, every plain text it shows (a
     /// TextBlock's text or runs, a button's or label's content, a menu item's or group's header, a tooltip, a window
     /// title) is looked up in texts.json by its English and replaced by the translation. A text set later by code is
-    /// caught too, while the element is loaded. Bound texts are never touched (they come from DisplayString or from
-    /// data, such as file and program names). Mark a panel <c>AutoTranslate.Keep="True"</c> to leave everything in it
-    /// as it is. Nothing happens when the language is English.</summary>
+    /// caught too, while the element is loaded. Bound texts and tooltips are never touched (they come from DisplayString
+    /// or from data, such as file and program names); a button's bound content and a menu line's bound header are, as the
+    /// text in them is not bound itself. Mark an element <c>AutoTranslate.Keep="True"</c> to leave everything in it as it
+    /// is, its tooltip and a menu opened on it included. Nothing happens when the language is English.</summary>
     public static class AutoTranslate
     {
         public static readonly DependencyProperty KeepProperty = DependencyProperty.RegisterAttached(
@@ -134,20 +136,27 @@ namespace Roda.Common.Localization
             }
             TranslateToolTip(fe);
             // 10 Dec 2026 (W2): the names a screen reader speaks are Roda's words too
-            TranslateName(fe, System.Windows.Automation.AutomationProperties.NameProperty);
-            TranslateName(fe, System.Windows.Automation.AutomationProperties.HelpTextProperty);
+            TranslateShown(fe, System.Windows.Automation.AutomationProperties.NameProperty);
+            TranslateShown(fe, System.Windows.Automation.AutomationProperties.HelpTextProperty);
         }
 
         private static void TranslateTextBlock(TextBlock tb)
         {
             if (BindingOperations.IsDataBound(tb, TextBlock.TextProperty)) return;
+            if (tb.TemplatedParent is ContentPresenter { TemplatedParent: ToolTip { PlacementTarget: FrameworkElement owner } } && ToolTipIsBound(owner)) return;
             if (tb.ReadLocalValue(TextBlock.TextProperty) is string)
             {
                 TranslateProperty(tb, TextBlock.TextProperty);
                 return;
             }
-            foreach (Inline inline in tb.Inlines) TranslateInline(inline);
+            List<Inline> runs = Runs(tb);
+            if (runs.Count == 0) TranslateShown(tb, TextBlock.TextProperty);   // plain text from its template or its style
+            foreach (Inline inline in runs) TranslateInline(inline);
         }
+
+        /// <summary>Not the Inlines property: asking for it makes WPF lay out every window of Roda's at once, for each text, and the
+        /// Settings menu took seconds to open.</summary>
+        private static List<Inline> Runs(DependencyObject text) => LogicalTreeHelper.GetChildren(text).OfType<Inline>().ToList();
 
         private static void TranslateInline(Inline inline)
         {
@@ -158,21 +167,24 @@ namespace Roda.Common.Localization
                     if (!ReferenceEquals(t, run.Text) && t != run.Text) run.Text = t;
                     break;
                 case Span span:
-                    foreach (Inline child in span.Inlines) TranslateInline(child);
+                    foreach (Inline child in Runs(span)) TranslateInline(child);
                     break;
             }
         }
 
+        internal static bool ToolTipIsBound(FrameworkElement fe) => BindingOperations.IsDataBound(fe, FrameworkElement.ToolTipProperty)
+            || fe.ToolTip is ToolTip tip && BindingOperations.IsDataBound(tip, ContentControl.ContentProperty);
+
         private static void TranslateToolTip(FrameworkElement fe)
         {
-            if (BindingOperations.IsDataBound(fe, FrameworkElement.ToolTipProperty)) return;
+            if (ToolTipIsBound(fe)) return;
             object tip = fe.ToolTip;
             if (tip is string s)
             {
                 string t = Text(s);
                 if (t != s) fe.ToolTip = t;
             }
-            else if (tip is ToolTip tt && tt.Content is string c && !BindingOperations.IsDataBound(tt, ContentControl.ContentProperty))
+            else if (tip is ToolTip tt && tt.Content is string c)
             {
                 string t = Text(c);
                 if (t != c) tt.Content = t;
@@ -187,9 +199,10 @@ namespace Roda.Common.Localization
             if (t != s) d.SetValue(p, t);
         }
 
-        /// <summary>A name is often set in a list's template or a style, where it is no local value. The texts above are read
-        /// as local values only: what a template hands on from its owner (a TemplateBinding) may be a name out of the user's data.</summary>
-        private static void TranslateName(FrameworkElement fe, DependencyProperty p)
+        /// <summary>A name, like a TextBlock's text, is often set in a template or a style, where it is no local value. A content, a
+        /// header and a title are read as local values only (<see cref="TranslateProperty"/>): what a template hands on from its
+        /// owner may be a name out of the user's data.</summary>
+        private static void TranslateShown(FrameworkElement fe, DependencyProperty p)
         {
             if (BindingOperations.IsDataBound(fe, p)) return;
             string s = (string)fe.GetValue(p), t = Text(s);

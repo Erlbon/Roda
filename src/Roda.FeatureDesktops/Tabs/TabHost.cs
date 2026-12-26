@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops.Tabs
 {
@@ -24,6 +25,7 @@ namespace Roda.FeatureDesktops.Tabs
             public string Name;
             public int ProcessId;
             public IntPtr Window;
+            public long Style;                        // the window's own, with its frame
             public Button Button;
             public ProcessPriorityClass? Priority;   // what the program ran at before it went to the background
             public FrameworkElement Content;          // a tab of Roda's own, with no program
@@ -88,6 +90,7 @@ namespace Roda.FeatureDesktops.Tabs
             Hook(owner);
             var tab = new Tab { Name = name, Content = content, Background = background };
             tab.Button = SegmentButton(name, () => Select(tab, focus: true));
+            AutoTranslate.SetKeep(tab.Button, true);
             tab.Closer = SegmentButton("\u2715", () => Remove(tab));
             tab.Closer.ToolTip = "Close";
             _strip.Children.Add(tab.Button);
@@ -139,7 +142,7 @@ namespace Roda.FeatureDesktops.Tabs
 
         /// <summary>Puts a running program in a new tab and shows it. Waits up to 30 seconds for the program's window.
         /// False when the program ended or never showed a window.</summary>
-        public async Task<bool> AddAsync(string name, int processId)
+        public async Task<bool> AddAsync(string name, int processId, bool focus = true)
         {
             Window owner = Window.GetWindow(this);
             if (owner == null) return false;
@@ -151,14 +154,15 @@ namespace Roda.FeatureDesktops.Tabs
             if (window == IntPtr.Zero || _tabs.Any(t => t.ProcessId == processId)) return false;
             Hook(owner);
 
-            TabNative.Own(window, new WindowInteropHelper(owner).Handle);
-            var tab = new Tab { Name = name, ProcessId = processId, Window = window };
+            long style = TabNative.Own(window, new WindowInteropHelper(owner).Handle);
+            var tab = new Tab { Name = name, ProcessId = processId, Window = window, Style = style };
             tab.Button = SegmentButton(name, () => Select(tab, focus: true));
+            AutoTranslate.SetKeep(tab.Button, true);
             _strip.Children.Add(tab.Button);
             _tabs.Add(tab);
             _strip.Visibility = Visibility.Visible;
             _keepMuted.Start();
-            Select(tab, focus: true);
+            Select(tab, focus);
             Watch(tab);
             return true;
         }
@@ -238,11 +242,24 @@ namespace Roda.FeatureDesktops.Tabs
             _guard = new FocusGuard(() => Showing && _active != null ? (_active.Window, _active.ProcessId) : (IntPtr.Zero, 0));
             owner.Closed += (s, e) =>
             {
-                foreach (Tab t in _tabs) (t.Content as IDisposable)?.Dispose();
+                foreach (Tab t in _tabs)
+                {
+                    if (t.Content != null) (t.Content as IDisposable)?.Dispose();
+                    else GiveBack(t);
+                }
                 _tabs.Clear();
                 _keepMuted.Stop();
                 _guard.Dispose();
             };
+        }
+
+        /// <summary>3981A: the host goes and the program runs on (Roda quits, or the room is given up): its window is an
+        /// ordinary one again, in sight, and it runs and sounds as before.</summary>
+        private void GiveBack(Tab tab)
+        {
+            SetPriority(tab, background: false);
+            MuteProgram?.Invoke(tab.ProcessId, false);
+            TabNative.GiveBack(tab.Window, tab.Style);
         }
 
         private bool Showing => _owner != null && IsVisible && _owner.WindowState != WindowState.Minimized && _area.ActualWidth > 0;
@@ -346,12 +363,27 @@ namespace Roda.FeatureDesktops.Tabs
         }
 
         /// <summary>The program's window is owned by the host (it stays above it and goes with it), without a title bar or
-        /// frame, so it looks part of the tab.</summary>
-        public static void Own(IntPtr window, IntPtr owner)
+        /// frame, so it looks part of the tab. Returns the style it had.</summary>
+        public static long Own(IntPtr window, IntPtr owner)
         {
             SetWindowLongPtr(window, GWLP_HWNDPARENT, owner);
-            long style = GetWindowLongPtr(window, GWL_STYLE).ToInt64() & ~(WS_CAPTION | WS_THICKFRAME);
-            SetWindowLongPtr(window, GWL_STYLE, new IntPtr(style));
+            long style = GetWindowLongPtr(window, GWL_STYLE).ToInt64();
+            SetWindowLongPtr(window, GWL_STYLE, new IntPtr(style & ~(WS_CAPTION | WS_THICKFRAME)));
+            return style;
+        }
+
+        /// <summary>The window has no owner, and has the frame of <paramref name="style"/> again; it shows where it was, clear of
+        /// the bars, so its title bar can be reached.</summary>
+        public static void GiveBack(IntPtr window, long style)
+        {
+            SetWindowLongPtr(window, GWLP_HWNDPARENT, IntPtr.Zero);
+            long now = GetWindowLongPtr(window, GWL_STYLE).ToInt64();
+            SetWindowLongPtr(window, GWL_STYLE, new IntPtr(now | style & (WS_CAPTION | WS_THICKFRAME)));
+            GetWindowRect(window, out RECT r);
+            System.Drawing.Rectangle place = System.Drawing.Rectangle.Intersect(System.Drawing.Rectangle.FromLTRB(r.L, r.T, r.R, r.B),
+                System.Windows.Forms.Screen.FromHandle(window).WorkingArea);
+            SetWindowPos(window, IntPtr.Zero, place.X, place.Y, place.Width, place.Height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            ShowWindow(window, SW_SHOWNA);
         }
 
         public static void Show(IntPtr window, Rect screen)
@@ -363,6 +395,6 @@ namespace Roda.FeatureDesktops.Tabs
 
         public static void Hide(IntPtr window) => ShowWindow(window, SW_HIDE);
 
-        public static void Focus(IntPtr window) => SetForegroundWindow(window);
+        public static void Focus(IntPtr window) => FocusGuard.Restore(window);   // Windows lets only the program that has the keyboard hand it on
     }
 }

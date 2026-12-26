@@ -13,21 +13,23 @@
     <!-- Font resources -->
     <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
          call FailFast (the Restart... / Shut down... confirm box crashed Roda). Segoe UI and Tahoma are in every WinPE. -->
-    <!-- Roda change (11 Dec 2026, 2720 2721): Roda's typeface is Jost, for text and titles alike (Erlend: "2720: Jost ·
+    <!-- Roda change (11 Dec 2026, 2720 2721): Roda's typeface is Jost, for text and titles alike (the owner: "2720: Jost ·
          2721: same as text"). Jost is drawn after Futura (1927), fits the art deco direction, is free to ship with
          Roda on any system (SIL Open Font License) and is built into Roda.Common. Segoe UI and Tahoma stay behind it
          only for characters Jost lacks. Was Calibri (and Corbel for dialogs), Microsoft's, licensed only with Windows. -->
     <FontFamily x:Key="DialogFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
     <FontFamily x:Key="GlobalFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Jost, Segoe UI, Tahoma</FontFamily>
     <!-- Roda addition (11 Dec 2026, 2725): text at 11 px and below is in Atkinson Hyperlegible Next, made for reading
-         small (Erlend: "2725: Atkinson Hyperlegible Next"). The same as RodaFonts.Small for text built in code. -->
+         small (the owner: "2725: Atkinson Hyperlegible Next"). The same as RodaFonts.Small for text built in code. -->
     <FontFamily x:Key="SmallFontFamily">pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next, Segoe UI, Tahoma</FontFamily>
 
-    <system:Double x:Key="LargeTitleFontSize">33</system:Double>
-    <system:Double x:Key="MediumTitleFontSize">20</system:Double>
-    <system:Double x:Key="LargeFontSize">14.5</system:Double>
-    <system:Double x:Key="MediumFontSize">13</system:Double>
-    <system:Double x:Key="SmallFontSize">10</system:Double>
+    <!-- the text sizes: the numbers are in RodaFonts (4337A) -->
+    <x:Static x:Key="LargeTitleFontSize" Member="common:RodaFonts.LargeTitleSize" />
+    <x:Static x:Key="MediumTitleFontSize" Member="common:RodaFonts.MediumTitleSize" />
+    <x:Static x:Key="LargeFontSize" Member="common:RodaFonts.LargeSize" />
+    <x:Static x:Key="MediumFontSize" Member="common:RodaFonts.MediumSize" />
+    <x:Static x:Key="NoteFontSize" Member="common:RodaFonts.NoteSize" />
+    <x:Static x:Key="SmallFontSize" Member="common:RodaFonts.SmallSize" />
 
     <!-- Roda change (6 Dec 2026, 1884A): this base layer is loaded under every theme and is Roda's own shape and the
          Dark theme's colours (Ianitor's slate palette and amber, its boxed rounded bar buttons, drawn icons; Calibri until 11 Dec 2026, now Jost).
@@ -40,11 +42,11 @@
     <SolidColorBrush Color="#FF1E2535" x:Key="SettingsTabHoverBackground" />
     <SolidColorBrush Color="#FF171C27" x:Key="SettingsTabSelectedBackground" />
     <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsTabSelectedMarker" />
-    <SolidColorBrush Color="#FF9AA4B5" x:Key="SettingsTabForeground" />
+    <SolidColorBrush Color="#FFABB5C5" x:Key="SettingsTabForeground" />
     <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsTabSelectedForeground" />
     <SolidColorBrush Color="#FF12171F" x:Key="SettingsTextBoxBackground" />
     <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsText" />
-    <SolidColorBrush Color="#FF9AA4B5" x:Key="SettingsMutedText" />
+    <SolidColorBrush Color="#FFABB5C5" x:Key="SettingsMutedText" />
     <SolidColorBrush Color="#FF6CC47E" x:Key="SettingsGood" />
     <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsWarning" />
     <SolidColorBrush Color="#30E8A33D" x:Key="SettingsWarningTint" />
@@ -56,6 +58,9 @@
     <SolidColorBrush Color="#FFE8A33D" x:Key="SettingsButtonHoverBorder" />
     <SolidColorBrush Color="#FF313B4F" x:Key="SettingsButtonPressedBackground" />
     <SolidColorBrush Color="#FFE6E9EF" x:Key="SettingsButtonForeground" />
+    <!-- 4334A: a line of a list under the pointer, and the chosen one (with the accent mark at its left) -->
+    <SolidColorBrush Color="#FF232B3B" x:Key="RodaListHover" />
+    <SolidColorBrush Color="#FF313B4F" x:Key="RodaListChosen" />
 
     <!-- Roda change (3 Dec 2026): RodaBar's palette, moved here from RodaBar.xaml so a theme can change it. These are the
          Ianitor colours it always had, so RodaBar looks the same in every theme that does not set them. -->
@@ -68,7 +73,7 @@
     <SolidColorBrush Color="#FFE8A33D" x:Key="RodaBarAmber" />
     <SolidColorBrush Color="#FFD8DDE6" x:Key="RodaBarText" />
     <SolidColorBrush Color="#FFFFFFFF" x:Key="RodaBarActiveText" />
-    <SolidColorBrush Color="#FF8A93A5" x:Key="RodaBarMuted" />
+    <SolidColorBrush Color="#FFABB5C5" x:Key="RodaBarMuted" />
     <SolidColorBrush Color="#FF12171F" x:Key="RodaBarDial" />   <!-- the Minimal clock's dial -->
     <SolidColorBrush Color="#FF4A1F22" x:Key="RodaBarHung" />
     <SolidColorBrush Color="#FF8A3A3F" x:Key="RodaBarHungLine" />
@@ -97,9 +102,9 @@
     <SolidColorBrush Color="#FFD04B4B" x:Key="RodaBarProgressBad" />
     <SolidColorBrush Color="#FF12171F" x:Key="RodaBarPanel" />
     <Color x:Key="RodaBarAccentColor">#FFE8A33D</Color>
-    <!-- The highlight: the menu bar's left-most mark and word, the Programs menu's headings; and the menu's grey text -->
+    <!-- The highlight: the menu bar's left-most mark and word; and the menu's grey text -->
     <SolidColorBrush Color="#FFE8A33D" x:Key="RodaAccent" />
-    <SolidColorBrush Color="#FF9AA4B5" x:Key="RodaMuted" />
+    <SolidColorBrush Color="#FFABB5C5" x:Key="RodaMuted" />
 
     <!-- RodaPE change (1 Dec 2026, 172A, 226A): the top-level menu-bar items (Programs, About, the keyboard item, the
          clock) are boxed buttons like the RodaBar's: a fill, a line frame, the highlight frame on hover and while the
@@ -146,12 +151,12 @@
     <SolidColorBrush Color="#FF313B4F" x:Key="MenuBorderBrush" />
     <SolidColorBrush Color="#FFE6E9EF" x:Key="ProgramsMenuCategoryForeground" />
     <SolidColorBrush Color="#FF313B4F" x:Key="MenuSeparator" />
-    <SolidColorBrush Color="#FF9AA4B5" x:Key="SysTrayExpanderColor" />
+    <SolidColorBrush Color="#FFABB5C5" x:Key="SysTrayExpanderColor" />
     <SolidColorBrush Color="#FF313B4F" x:Key="MenuBarBorder" />
     <SolidColorBrush Color="#FF26304A" x:Key="MenuHeaderHoverBackground" />
     <!-- Roda addition (11 Dec 2026, the depth principle in docs/design.md): the menu bar's flat buttons
          (FlatMenuButton) are raised, lit from above, under the pointer, and pushed in while their menu is
-         open. Erlend, 11 Dec 2026: "When hovering, they should have depth". Each theme sets its own pair. -->
+         open. The owner, 11 Dec 2026: "When hovering, they should have depth". Each theme sets its own pair. -->
     <LinearGradientBrush x:Key="MenuHeaderButtonRaised" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#FF36415C" Offset="0" />
         <GradientStop Color="#FF29334C" Offset="0.5" />
@@ -181,14 +186,14 @@
                       Opacity="0.6"
                       BlurRadius="0" />
     <Thickness x:Key="MenuBarBorderThickness" Bottom="1" />
-    <SolidColorBrush Color="#FF9AA4B5" x:Key="NoItemsForeground" />
+    <SolidColorBrush Color="#FFABB5C5" x:Key="NoItemsForeground" />
     <SolidColorBrush Color="#FF1E2535" x:Key="NotifyBalloonBackground" />
 
 
     <!-- Search resources -->
     <SolidColorBrush Color="#FFE6E9EF" x:Key="SearchTitleText" />
     <SolidColorBrush Color="#FFE6E9EF" x:Key="SearchResultText" />
-    <SolidColorBrush Color="#FF9AA4B5" x:Key="SearchResultSubtext" />
+    <SolidColorBrush Color="#FFABB5C5" x:Key="SearchResultSubtext" />
     <SolidColorBrush Color="#FF171C27" x:Key="SearchResultBackground0" />
     <SolidColorBrush Color="#FF1E2535" x:Key="SearchResultBackground1" />
     <SolidColorBrush Color="#FF3A3324" x:Key="SearchResultHover" />
@@ -580,28 +585,69 @@
                 Value="0" />
     </Style>
 
+    <!-- 4333A: the text that shows when the pointer rests on something looks like a small menu, in every window. Its margin is the
+         room for the shadow; the offset puts its left edge back where the thing begins. -->
+    <Style TargetType="{x:Type ToolTip}">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource MenuBackgroundGradient}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource MenuBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource MenuItemForeground}" />
+        <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource NoteFontSize}" />
+        <Setter Property="Padding" Value="10,6,10,5" />
+        <Setter Property="HorizontalOffset" Value="-8" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToolTip}">
+                    <deco:DecoBorder Margin="8,2,8,14" CornerRadius="4" SnapsToDevicePixels="True" Background="{TemplateBinding Background}"
+                                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                     Rule="{TemplateBinding BorderBrush}" RuleEdge="Top" Padding="{TemplateBinding Padding}"
+                                     Effect="{DynamicResource MenuShadow}">
+                        <ContentPresenter>
+                            <ContentPresenter.Resources>
+                                <Style TargetType="{x:Type TextBlock}">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                    <Setter Property="MaxWidth" Value="320" />
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </deco:DecoBorder>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Roda change (6 Dec 2026): lists and drop-down lists in the Settings* colours, so they follow the theme (they
          were Windows' white and light grey on the dark page). Keyed: Roda Settings' implicit styles are based on
          them, and any window of Roda's (the clock's Convert dates) can use them. -->
     <Style x:Key="SettingsListBoxItem" TargetType="{x:Type ListBoxItem}">
         <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Padding" Value="6,2" />
+        <Setter Property="Padding" Value="9,2,6,2" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter />
-                    </Border>
+                    <Grid>
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <Border x:Name="mark" Width="3" HorizontalAlignment="Left" Background="{DynamicResource RodaAccent}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="mark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SettingsButtonHoverBackground}" />
+                <Setter Property="Background" Value="{DynamicResource RodaListHover}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SettingsButtonPressedBackground}" />
+                <Setter Property="Background" Value="{DynamicResource RodaListChosen}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -611,9 +657,17 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ListViewItem}">
-                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-                        <GridViewRowPresenter />
-                    </Border>
+                    <Grid>
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <GridViewRowPresenter />
+                        </Border>
+                        <Border x:Name="mark" Width="3" HorizontalAlignment="Left" Background="{DynamicResource RodaAccent}" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="mark" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -624,6 +678,28 @@
         <Setter Property="BorderBrush" Value="{DynamicResource SettingsButtonBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource SettingsListBoxItem}" />
+        <!-- WPF's own, without its white background for a list that is disabled -->
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ListBox}">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            Padding="1" SnapsToDevicePixels="True">
+                        <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+                            <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                        </ScrollViewer>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsGrouping" Value="True" />
+                                <Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="False" />
+                            </MultiTrigger.Conditions>
+                            <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+                        </MultiTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style x:Key="SettingsListView" TargetType="{x:Type ListView}">
         <Setter Property="Background" Value="{DynamicResource SettingsTextBoxBackground}" />
@@ -666,6 +742,10 @@
     <Style TargetType="{x:Type Hyperlink}">
         <Setter Property="Foreground" Value="{DynamicResource SettingsLink}" />
     </Style>
+    <!-- WPF's own gives an Expander's heading the black of Windows' colours, whatever the window's text colour is. -->
+    <Style TargetType="{x:Type Expander}">
+        <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
+    </Style>
 
     <!-- Roda change (6 Dec 2026): a small window of Roda's own built in code (the clock's Convert dates) in the
          Settings colours: window.SetResourceReference(StyleProperty, "RodaDialogWindow"). The styles inside reach every
@@ -687,9 +767,6 @@
             <Style TargetType="{x:Type PasswordBox}" BasedOn="{StaticResource RodaPasswordBox}" />
             <Style TargetType="{x:Type ComboBox}" BasedOn="{StaticResource RodaComboBox}" />
             <Style TargetType="{x:Type ListBox}" BasedOn="{StaticResource SettingsListBox}" />
-            <Style TargetType="{x:Type Expander}">
-                <Setter Property="Foreground" Value="{DynamicResource SettingsText}" />
-            </Style>
             <Style TargetType="{x:Type ListView}" BasedOn="{StaticResource SettingsListView}" />
             <Style TargetType="{x:Type GridViewColumnHeader}" BasedOn="{StaticResource SettingsListHeader}" />
             <Style TargetType="{x:Type Button}" BasedOn="{StaticResource RodaButton}" />
@@ -1062,7 +1139,7 @@
                             <Setter Property="FontFamily"
                                     Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
                         </Trigger>
-                        <!-- 13 Dec 2026 (Erlend: "Yes, all menus"): a line is lit by IsHighlighted, which follows the keys and the
+                        <!-- 13 Dec 2026 (the owner: "Yes, all menus"): a line is lit by IsHighlighted, which follows the keys and the
                              mouse, whichever moved last, so only one line is lit; before, only the mouse lit a line -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
@@ -1400,6 +1477,8 @@
     </Style>
     <Style x:Key="RodaMenuItemRodaSearchMenuStyle"
            TargetType="{x:Type MenuItem}">
+        <Setter Property="Foreground"
+                Value="{DynamicResource ResourceKey=MenuHeaderForeground}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type MenuItem}">
@@ -1593,7 +1672,7 @@
                                     <Setter Property="Padding"
                                             Value="6,0,6,0" />
                                     <Setter Property="FontSize"
-                                            Value="12" />
+                                            Value="{DynamicResource NoteFontSize}" />
                                     <Setter Property="VerticalAlignment"
                                             Value="Center" />
                                     <Setter Property="Foreground"
@@ -1613,7 +1692,7 @@
                                        DockPanel.Dock="Right"
                                        Cursor="Hand"
                                        Text="&#x00D7;"
-                                       FontSize="15"
+                                       FontSize="{DynamicResource LargeFontSize}"
                                        ToolTip="Take off the menu" />
                             <TextBlock x:Name="editDown"
                                        Style="{StaticResource editPart}"
@@ -1645,7 +1724,7 @@
                                        Visibility="Collapsed"
                                        DockPanel.Dock="Left"
                                        Text="&#x25BE;"
-                                       FontSize="10"
+                                       FontSize="{DynamicResource SmallFontSize}"
                                        Width="12"
                                        VerticalAlignment="Center"
                                        Foreground="{DynamicResource ResourceKey=RodaMuted}" />
@@ -1653,20 +1732,20 @@
                                        DockPanel.Dock="Right"
                                        Text="{TemplateBinding common:MenuBoxes.Count}"
                                        Margin="12,0,0,0"
-                                       FontSize="11"
+                                       FontSize="{DynamicResource SmallFontSize}"
                                        VerticalAlignment="Center"
                                        Foreground="{DynamicResource ResourceKey=RodaMuted}" />
                             <TextBlock x:Name="glyph"
                                        DockPanel.Dock="Left"
                                        Text="{TemplateBinding common:MenuBoxes.Glyph}"
                                        FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                       FontSize="14"
+                                       FontSize="{DynamicResource LargeFontSize}"
                                        Width="22"
                                        VerticalAlignment="Center"
-                                       Foreground="{DynamicResource ResourceKey=RodaAccent}" />
+                                       Foreground="{DynamicResource ResourceKey=MenuItemForeground}" />
                             <TextBlock x:Name="title"
                                        Text="{TemplateBinding common:MenuBoxes.Title}"
-                                       FontSize="14"
+                                       FontSize="{DynamicResource LargeFontSize}"
                                        FontWeight="SemiBold"
                                        Foreground="{TemplateBinding common:MenuBoxes.HeadingBrush}" />
                         </DockPanel>
@@ -1693,7 +1772,7 @@
                                  Value="{x:Null}">
                             <Setter TargetName="title"
                                     Property="Foreground"
-                                    Value="{DynamicResource ResourceKey=RodaAccent}" />
+                                    Value="{DynamicResource ResourceKey=MenuItemForeground}" />
                         </Trigger>
                         <Trigger Property="common:MenuBoxes.Foldable"
                                  Value="True">
@@ -2847,7 +2926,7 @@
         <Setter Property="Foreground"
                 Value="#5fFFFFFF" />
         <Setter Property="FontSize"
-                Value="11.5" />
+                Value="{DynamicResource NoteFontSize}" />
         <Setter Property="Width"
                 Value="20" />
         <Setter Property="Height"
@@ -2900,7 +2979,7 @@
         <Setter Property="Foreground"
                 Value="#5fFFFFFF" />
         <Setter Property="FontSize"
-                Value="11.5" />
+                Value="{DynamicResource NoteFontSize}" />
         <Setter Property="Width"
                 Value="20" />
         <Setter Property="Height"
@@ -3266,7 +3345,7 @@
         <Setter Property="Foreground"
                 Value="{DynamicResource ResourceKey=SysTrayExpanderColor}" />
         <Setter Property="FontSize"
-                Value="11" />
+                Value="{DynamicResource SmallFontSize}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ToggleButton}">
@@ -3416,7 +3495,7 @@
         <Setter Property="FontFamily"
                 Value="Webdings" />
         <Setter Property="FontSize"
-                Value="12" />
+                Value="{DynamicResource NoteFontSize}" />
         <Setter Property="Foreground"
                 Value="{DynamicResource MenuHeaderForeground}" />
         <Setter Property="Opacity"

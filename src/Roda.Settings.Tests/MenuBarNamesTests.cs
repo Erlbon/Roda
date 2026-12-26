@@ -1,4 +1,4 @@
-// Roda addition (12 Dec 2026, card 2680A; Erlend: "The setting would have been A, but B is the default"). Guards for the
+// Roda addition (12 Dec 2026, card 2680A; the owner: "The setting would have been A, but B is the default"). Guards for the
 // setting that shows the names beside the menu bar's five fixed icons: it is off by default, it is in Settings, it
 // reaches all five buttons, and it applies at once.
 using System;

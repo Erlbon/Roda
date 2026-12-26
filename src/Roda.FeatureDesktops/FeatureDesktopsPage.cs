@@ -81,16 +81,20 @@ namespace Roda.FeatureDesktops
                 IReadOnlyList<FeatureDesktopHost.PageScreen> screens = _host.PageScreens();
                 if (_picked == null || !screens.Any(s => s.MonitorId == _picked))
                     _picked = (screens.FirstOrDefault(s => s.Desktop != null) ?? screens.FirstOrDefault(s => !s.IsMain) ?? screens.FirstOrDefault())?.MonitorId;
-                Draw(screens);
-                Details(screens.FirstOrDefault(s => s.MonitorId == _picked));
+                DrawScreens(_drawing, screens, _picked, id => { _picked = id; Fill(); });
+                Roda.Common.IconFrame.KeepKeyboard(_details, () => Details(screens.FirstOrDefault(s => s.MonitorId == _picked)));
             }
             finally { _filling = false; }
         }
 
-        /// <summary>The screens to scale, as they stand; the picked one outlined in blue, feature screens tinted.</summary>
-        private void Draw(IReadOnlyList<FeatureDesktopHost.PageScreen> screens)
+        /// <summary>The screens to scale, as they stand; the picked one outlined in blue, feature screens tinted. Each is a button: a click,
+        /// Enter or Space picks it, a screen reader reads and presses it, and drawn anew the keyboard stays on the screen it was on.</summary>
+        internal static void DrawScreens(Canvas drawing, IReadOnlyList<FeatureDesktopHost.PageScreen> screens, string pickedId, Action<string> pick) =>
+            Roda.Common.IconFrame.KeepKeyboard(drawing, () => Build(drawing, screens, pickedId, pick));
+
+        private static void Build(Canvas drawing, IReadOnlyList<FeatureDesktopHost.PageScreen> screens, string pickedId, Action<string> pick)
         {
-            _drawing.Children.Clear();
+            drawing.Children.Clear();
             if (screens.Count == 0) return;
             int left = screens.Min(s => s.Bounds.Left), top = screens.Min(s => s.Bounds.Top);
             int right = screens.Max(s => s.Bounds.Right), bottom = screens.Max(s => s.Bounds.Bottom);
@@ -104,19 +108,22 @@ namespace Roda.FeatureDesktops
 
             foreach (FeatureDesktopHost.PageScreen s in screens)
             {
-                bool picked = s.MonitorId == _picked;
+                bool isPicked = s.MonitorId == pickedId;
                 string what = s.Desktop != null
                     ? FeatureKinds.DisplayName(s.Desktop.Kind) + " · " + LayoutName(s.Desktop.Layout)
                     : s.IsMain ? "Main screen" : "Ordinary";
                 var text = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-                text.Children.Add(new TextBlock { Text = s.Number + " · " + s.Name, Foreground = Brushes.White, FontSize = 12, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-                text.Children.Add(new TextBlock { Text = what, Foreground = new SolidColorBrush(Color.FromRgb(0x9a, 0xa6, 0xc4)), FontSize = 11, FontFamily = Application.Current?.TryFindResource("SmallFontFamily") as FontFamily ?? SystemFonts.MessageFontFamily, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-                var box = new Border
+                string label = s.Number + " · " + s.Name;
+                text.Children.Add(new TextBlock { Text = label, Foreground = Brushes.White, FontSize = Roda.Common.RodaFonts.NoteSize, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+                var kind = new TextBlock { Text = what, Foreground = new SolidColorBrush(Color.FromRgb(0x9a, 0xa6, 0xc4)), FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Application.Current?.TryFindResource("SmallFontFamily") as FontFamily ?? SystemFonts.MessageFontFamily, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+                text.Children.Add(kind);
+                var box = new Roda.Common.DecoBorder
                 {
+                    Cut = false,   // drawn rounded, as before: the cut corners of the other boxes are a look to decide, not part of this
                     Width = Math.Max(20, s.Bounds.Width * scale - 3),
                     Height = Math.Max(14, s.Bounds.Height * scale - 3),
                     Background = s.Desktop != null ? feature : plain,
-                    BorderBrush = picked ? lit : line,
+                    BorderBrush = isPicked ? lit : line,
                     BorderThickness = new Thickness(2),
                     CornerRadius = new CornerRadius(3),
                     Child = text,
@@ -124,10 +131,13 @@ namespace Roda.FeatureDesktops
                     ToolTip = s.Name + ", " + s.Bounds.Width + "×" + s.Bounds.Height,
                 };
                 string id = s.MonitorId;
-                box.MouseLeftButtonUp += (o, e) => { _picked = id; Fill(); };
+                box.MouseLeftButtonUp += (o, e) => pick(id);
+                Roda.Common.IconFrame.MakeKeyboardButton(box, () => pick(id), label);
+                Roda.Common.Localization.AccessibleNames.Say(box, label, kind);   // the screen's own name first, then what it is now, in the language shown
+                if (isPicked) System.Windows.Automation.AutomationProperties.SetItemStatus(box, Roda.Common.Localization.AutoTranslate.Text("Selected"));
                 Canvas.SetLeft(box, offX + (s.Bounds.Left - left) * scale + 1);
                 Canvas.SetTop(box, offY + (s.Bounds.Top - top) * scale + 1);
-                _drawing.Children.Add(box);
+                drawing.Children.Add(box);
             }
         }
 
@@ -135,6 +145,7 @@ namespace Roda.FeatureDesktops
         {
             FeatureLayout.Grid => "Grid",
             FeatureLayout.LargeWithStrip => "One large with a strip",
+            FeatureLayout.ByHand => "By hand",
             _ => "The one in front fills it",
         };
 
@@ -162,7 +173,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(tickRow);
             string device = s.DeviceName, monitor = s.MonitorId;
             string kindNow = d?.Kind ?? (_kinds.TryGetValue(monitor, out string wanted) ? wanted : FeatureKinds.Media);
-            tick.Click += (o, e) =>
+            RoutedEventHandler tickChanged = (o, e) =>
             {
                 // 2166A: at once
                 if (tick.IsChecked == true) _host.Make(device, kindNow);
@@ -173,6 +184,8 @@ namespace Roda.FeatureDesktops
                 }
                 Fill();
             };
+            tick.Checked += tickChanged;   // not Click: a screen reader's toggle raises none
+            tick.Unchecked += tickChanged;
 
             ComboBox kind = Menu(d != null || s.WhyNot == null);
             // handled in code with 3as (13 Dec 2026): a kind not built yet is not listed (it was greyed, "(later)")
@@ -191,7 +204,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("Kind", kind));
 
             ComboBox layout = Menu(d != null);
-            foreach (FeatureLayout l in new[] { FeatureLayout.Front, FeatureLayout.Grid, FeatureLayout.LargeWithStrip })
+            foreach (FeatureLayout l in Enum.GetValues<FeatureLayout>())
                 layout.Items.Add(new ComboBoxItem { Content = LayoutName(l), Tag = l });
             layout.SelectedIndex = (int)(d?.Layout ?? FeatureKinds.DefaultLayout(kindNow));
             layout.SelectionChanged += (o, e) =>
@@ -202,7 +215,9 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("Layout", layout));
 
             var hide = new CheckBox { Content = new Label { Content = "Hide them here", Padding = new Thickness(2, 0, 0, 0) }, IsChecked = d?.HideBars == true, IsEnabled = d != null };
-            hide.Click += (o, e) => { if (d != null) _host.SetHideBars(d, hide.IsChecked == true); };
+            RoutedEventHandler hideChanged = (o, e) => { if (d != null) _host.SetHideBars(d, hide.IsChecked == true); };
+            hide.Checked += hideChanged;
+            hide.Unchecked += hideChanged;
             _details.Children.Add(Row("Roda's bars", hide));
 
 #if !RODAPE
@@ -218,23 +233,19 @@ namespace Roda.FeatureDesktops
             }
 #endif
             // the kind's list (2150B: a program that is not installed is greyed)
-            IReadOnlyList<KindProgram> list = KindPrograms.Media;
             string listKind = FeatureKinds.Media;
 #if !RODAPE
-            if (string.Equals(kindNow, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase))
-            {
-                list = AiPrograms.List();
-                listKind = FeatureKinds.Ai;
-            }
+            if (string.Equals(kindNow, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase)) listKind = FeatureKinds.Ai;
 #endif
             if (!string.Equals(kindNow, listKind, StringComparison.OrdinalIgnoreCase)) return;   // Games reads Steam; the others have no list
+            IReadOnlyList<KindProgram> list = new ProfilePrograms(listKind).List();
             IReadOnlyList<InstalledProgram> installed = ProgramFinder.Installed(list);
             var programs = new Expander
             {
                 Header = (listKind == FeatureKinds.Ai ? "The Code list (" : "The Media list (") + list.Count + " programs, " + installed.Count + " installed)",
                 IsExpanded = false,
             };
-            var names = new WrapPanel { MaxWidth = 470, Margin = new Thickness(4, 4, 0, 0) };
+            var names = new WrapPanel { MaxWidth = 415, Margin = new Thickness(4, 4, 0, 0) };
             foreach (KindProgram p in list)
             {
                 bool here = installed.Any(i => i.Program == p);
@@ -242,9 +253,16 @@ namespace Roda.FeatureDesktops
             }
             programs.Content = names;
             _details.Children.Add(Row("Programs", programs));
+            var folder = new Button { Content = "Open the profiles folder", Padding = new Thickness(10, 1, 10, 1), HorizontalAlignment = HorizontalAlignment.Left };
+            folder.Click += (s, e) =>
+            {
+                try { ManagedShell.Common.Helpers.ShellHelper.StartProcess(Roda.Ai.AiHub.ReadyUserProfilesFolder()); }
+                catch (Exception ex) { ManagedShell.Common.Logging.ShellLogger.Warning("Feature desktops: could not open the profiles folder: " + ex.Message); }
+            };
+            _details.Children.Add(Row("", folder));
             _details.Children.Add(new TextBlock
             {
-                Text = "Changing the list comes later. Machine and Hardware come in later builds.",
+                Text = "To add a program, put a profile file for it in your profiles folder. Machine and Hardware come in later builds.",
                 Opacity = 0.65,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = DrawingWidth,

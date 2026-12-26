@@ -1,4 +1,4 @@
-﻿// Roda addition (12 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree. Erlend: "We are
+﻿// Roda addition (12 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree. The owner: "We are
 // going to build a second set." The icons are named resources, each a DataTemplate; a set is a resource dictionary of
 // them. The thin set (Icons/Thin.xaml) lies underneath, so a set may draw some icons and leave the rest, and a set
 // that is missing or broken leaves Roda with its icons. The coloured set is built in beside the thin one, with a second
@@ -33,6 +33,7 @@ namespace Roda.Common
             GroupAll = "GroupAll", GroupHome = "GroupHome", GroupWork = "GroupWork", GroupPlay = "GroupPlay", GroupPeople = "GroupPeople",   // Garrio's strip
             GroupHeart = "GroupHeart", GroupStar = "GroupStar", GroupMusic = "GroupMusic", GroupMask = "GroupMask", GroupEdit = "GroupEdit",
             Attach = "Attach",   // the paperclip in SoMe's reply field (3940B)
+            Stick = "Stick",   // the bar, while a USB stick is in (4319C)
             RemoteWindow = "RemoteWindow", RemoteSignOut = "RemoteSignOut", RemoteDisconnect = "RemoteDisconnect";   // the bar, in a remote session
 
         public static string Key(string icon) => "Icon." + icon;

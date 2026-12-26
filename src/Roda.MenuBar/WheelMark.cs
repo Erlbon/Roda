@@ -7,7 +7,7 @@ using Roda.Common;
 
 namespace Roda.MenuBar
 {
-    /// <summary>The menu bar's wheel: eight spokes, rim and spokes in the icons' thin line (Erlend, 12 Dec 2026, "a":
+    /// <summary>The menu bar's wheel: eight spokes, rim and spokes in the icons' thin line (the owner, 12 Dec 2026, "a":
     /// all thin). Built on whole screen pixels at the scaling of the screen it is on, not shrunk from a larger
     /// drawing, so the rim's edges fall between pixels nowhere.</summary>
     public sealed class WheelMark : FrameworkElement

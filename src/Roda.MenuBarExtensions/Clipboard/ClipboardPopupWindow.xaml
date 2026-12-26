@@ -9,6 +9,7 @@
         Background="Transparent"
         Topmost="True"
         ShowInTaskbar="False"
+        ShowActivated="False"
         ResizeMode="NoResize"
         Width="380"
         SizeToContent="Height"
@@ -23,43 +24,9 @@
         </ResourceDictionary.MergedDictionaries>
         <Style x:Key="ClipRowButton" TargetType="{x:Type Button}" BasedOn="{StaticResource FlyoutButton}">
             <Setter Property="FontFamily" Value="{DynamicResource SmallFontFamily}" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{DynamicResource SmallFontSize}" />
             <Setter Property="Padding" Value="7,2" />
             <Setter Property="Margin" Value="4,0,0,0" />
-        </Style>
-
-        <Style x:Key="ClipListItemStyle" TargetType="{x:Type ListBoxItem}">
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                        <Border x:Name="RowBorder"
-                                Background="Transparent"
-                                BorderBrush="{DynamicResource RodaBarLine}"
-                                BorderThickness="0,0,0,1">
-                            <Grid>
-                                <Border x:Name="AccentBar"
-                                        Width="3"
-                                        HorizontalAlignment="Left"
-                                        Background="Transparent" />
-                                <ContentPresenter Margin="14,8,12,8" />
-                            </Grid>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource RodaBarRise}" />
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource RodaBarHover}" />
-                                <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource RodaBarAmber}" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
         </ResourceDictionary>
     </Window.Resources>
@@ -109,14 +76,14 @@
                         <TextBox x:Name="txtSearch"
                                  Style="{StaticResource RodaSearchBox}"
                                  Padding="8,5"
-                                 FontSize="13"
+                                 FontSize="{DynamicResource MediumFontSize}"
                                  AutomationProperties.Name="Search clipboard history"
                                  TextChanged="OnSearchTextChanged" />
                         <TextBlock x:Name="txtSearchPlaceholder"
                                    Text="Search history..."
                                    Margin="10,0,0,0"
                                    VerticalAlignment="Center"
-                                   FontSize="13"
+                                   FontSize="{DynamicResource MediumFontSize}"
                                    Foreground="{DynamicResource RodaBarMuted}"
                                    IsHitTestVisible="False" />
                     </Grid>
@@ -153,7 +120,7 @@
                         </StackPanel>
                         <TextBlock x:Name="txtCount"
                                    FontFamily="{DynamicResource SmallFontFamily}"
-                                   FontSize="11"
+                                   FontSize="{DynamicResource SmallFontSize}"
                                    Foreground="{DynamicResource RodaBarMuted}"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Center" />
@@ -176,7 +143,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock x:Name="txtUndoMessage"
-                               FontSize="12"
+                               FontSize="{DynamicResource NoteFontSize}"
                                Foreground="{DynamicResource RodaBarText}"
                                VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis" />
@@ -207,7 +174,7 @@
                              Margin="0,0,0,8">
                 <TextBlock x:Name="txtNotice"
                            FontFamily="{DynamicResource SmallFontFamily}"
-                           FontSize="11"
+                           FontSize="{DynamicResource SmallFontSize}"
                            Foreground="{DynamicResource RodaBarText}"
                            TextWrapping="Wrap" />
             </deco:DecoBorder>
@@ -219,7 +186,7 @@
                          BorderThickness="0"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          ScrollViewer.VerticalScrollBarVisibility="Auto"
-                         ItemContainerStyle="{StaticResource ClipListItemStyle}"
+                         ItemContainerStyle="{StaticResource FlyoutListItem}"
                          PreviewMouseLeftButtonUp="OnItemClick">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
@@ -251,7 +218,7 @@
 
                                     <TextBlock Grid.Column="1"
                                                Text="{Binding DisplayText}"
-                                               FontSize="13"
+                                               FontSize="{DynamicResource MediumFontSize}"
                                                Foreground="{DynamicResource RodaBarText}"
                                                TextWrapping="Wrap"
                                                TextTrimming="CharacterEllipsis"
@@ -268,7 +235,7 @@
                                     <TextBlock Grid.Column="0"
                                                Text="{Binding MetaLine}"
                                                FontFamily="{DynamicResource SmallFontFamily}"
-                                               FontSize="11"
+                                               FontSize="{DynamicResource SmallFontSize}"
                                                Foreground="{DynamicResource RodaBarMuted}"
                                                TextTrimming="CharacterEllipsis"
                                                VerticalAlignment="Center" />
@@ -304,7 +271,7 @@
                 <TextBlock x:Name="txtEmpty"
                            Visibility="Collapsed"
                            Text="No clipboard items yet."
-                           FontSize="13"
+                           FontSize="{DynamicResource MediumFontSize}"
                            Foreground="{DynamicResource RodaBarMuted}"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
@@ -315,7 +282,7 @@
                     <TextBlock Grid.Row="5"
                                Text="Enter pastes · Shift+Enter copies · Esc closes"
                                FontFamily="{DynamicResource SmallFontFamily}"
-                               FontSize="11"
+                               FontSize="{DynamicResource SmallFontSize}"
                                Foreground="{DynamicResource RodaBarMuted}"
                                Margin="0,6,0,0" />
                 </Grid>

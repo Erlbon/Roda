@@ -1,6 +1,6 @@
 // Roda addition (13 Dec 2026, roadmap 3aq, slice 2: 2933A, 2921A, 2572A). Licensed under the Apache License 2.0, like the
 // rest of this tree. Roda writes a client only where none exists: otherwise it runs a program with its own interface
-// (Erlend, 13 Dec 2026). The programs Roda knows how to start, which are on this PC, and which one a computer uses.
+// (the owner, 13 Dec 2026). The programs Roda knows how to start, which are on this PC, and which one a computer uses.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

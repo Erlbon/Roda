@@ -2,7 +2,7 @@
 # Roda addition (11 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
 #
 # Roda test game: a small Linux program with a window, an icon and sound, for testing Linux programs in Roda through
-# WSL (WSLg). Erlend: "We need a small Linux game or something graphical with sounds to test". A wheel turns; press
+# WSL (WSLg). The owner: "We need a small Linux game or something graphical with sounds to test". A wheel turns; press
 # Space (or click) when a spoke passes the amber notch at the top. A hit rings a chime and speeds the wheel up, a miss
 # costs one of three lives. "Sound test" plays a tone on the left, then the right, then both, and says on screen
 # whether the sound could be played. Only Python's standard library and Tk; sound through paplay (WSLg's PulseAudio)

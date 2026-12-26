@@ -8,6 +8,7 @@ namespace Roda.ActionCentre
     internal static class Native
     {
         private const int GWL_EXSTYLE = -20;
+        private const long WS_EX_TRANSPARENT = 0x00000020;
         private const long WS_EX_TOOLWINDOW = 0x00000080;
         private const long WS_EX_NOACTIVATE = 0x08000000;
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
@@ -40,6 +41,22 @@ namespace Roda.ActionCentre
             return hwnd;
         }
 
+        /// <summary>Makes the window one that is only looked at: every click goes to what is behind it, in any program.</summary>
+        public static IntPtr MakeClickThrough(Window w)
+        {
+            IntPtr hwnd = MakeNoActivate(w);
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TRANSPARENT));
+            return hwnd;
+        }
+
+        /// <summary>A tool window is not in Alt+Tab and shows on every desktop. This one can take the focus.</summary>
+        public static IntPtr MakeToolWindow(Window w)
+        {
+            IntPtr hwnd = new WindowInteropHelper(w).EnsureHandle();
+            SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() | WS_EX_TOOLWINDOW));
+            return hwnd;
+        }
+
         /// <summary>A click on the window never takes focus (no tool-window style: an app bar keeps its own).</summary>
         public static void AddNoActivate(IntPtr hwnd)
         {
@@ -61,16 +78,8 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")]
         private static extern bool SetForegroundWindow(IntPtr hWnd);
 
-        /// <summary>Gives a never-focused window the focus for a moment: a right-click menu only closes on a click
-        /// outside it when its window has the focus (as RodaBar does).</summary>
+        /// <summary>Makes a window the keyboard's, so a box on it can be typed in. A menu's or a pop-up's: MenuKeyboard.</summary>
         public static void TakeFocus(IntPtr hwnd) => SetForegroundWindow(hwnd);
-
-        [DllImport("user32.dll")]
-        private static extern IntPtr GetForegroundWindow();
-
-        /// <summary>The window that has the keyboard now (2551A): remembered before the panel takes the keyboard for
-        /// its task line, and given it back with <see cref="TakeFocus"/> on Esc.</summary>
-        public static IntPtr FocusedWindow() => GetForegroundWindow();
 
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int cmd);
@@ -79,14 +88,14 @@ namespace Roda.ActionCentre
         public static void HideWindow(IntPtr hwnd) => ShowWindow(hwnd, 0);   // SW_HIDE
 
         [DllImport("user32.dll")]
-        private static extern bool IsWindowVisible(IntPtr hWnd);
+        public static extern bool IsWindowVisible(IntPtr hWnd);
 
         private const long WS_EX_TOPMOST = 0x00000008;
         private const uint SWP_NOZORDER = 0x0004;
 
         /// <summary>Places a window in device pixels, topmost, without activating it. A window that is already shown and
         /// topmost keeps its place in the stack: every move of the rail, the panel or the clock used to lift it over the
-        /// screen grabber's picker, which is topmost too (Erlend, 21 Dec 2026).</summary>
+        /// screen grabber's picker, which is topmost too (the owner, 21 Dec 2026).</summary>
         public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
         {
             bool settled = IsWindowVisible(hwnd) && (GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) != 0;
@@ -99,10 +108,18 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")]
         private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool redraw);
 
-        /// <summary>Shows only the window's pixels from <paramref name="offset"/> across <paramref name="width"/>; the rest
-        /// neither draws nor takes clicks. The system owns the region once it is set.</summary>
-        public static void Clip(IntPtr hwnd, int offset, int width, int height) =>
-            SetWindowRgn(hwnd, CreateRectRgn(offset, 0, offset + width, height), true);
+        /// <summary>Places a panel that slides in over its screen's edge, with its left edge at <paramref name="x"/>. Only what lies
+        /// in <paramref name="open"/>, its place when open, draws and takes clicks: beyond the edge there can be another screen
+        /// (16 Dec 2026). The clip never lags the move: it narrows before the window moves and widens after.</summary>
+        public static void PlaceSliding(IntPtr hwnd, int x, System.Drawing.Rectangle open, bool opening)
+        {
+            (int offset, int width) = EdgeGeometry.VisibleSpan(x, open.Width, open.Left, open.Right);
+            if (!opening) Clip();
+            PlaceTopmost(hwnd, x, open.Top, open.Width, open.Height);
+            if (opening) Clip();
+
+            void Clip() => SetWindowRgn(hwnd, CreateRectRgn(offset, 0, offset + width, open.Height), true);   // the system owns the region
+        }
 
         private const uint SWP_NOSIZE = 0x0001;
         private const uint SWP_NOMOVE = 0x0002;
@@ -111,7 +128,7 @@ namespace Roda.ActionCentre
         private static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
 
         /// <summary>13 Dec 2026: puts the window just above the highest of <paramref name="bars"/> that is above it, and
-        /// leaves it where it is when none is. A menu or tooltip over it stays in front (Erlend: the rail's menus opened
+        /// leaves it where it is when none is. A menu or tooltip over it stays in front (the owner: the rail's menus opened
         /// "underneath" while it put itself on top of everything once a second).</summary>
         public static void RaiseAbove(IntPtr hwnd, System.Collections.Generic.IReadOnlyCollection<IntPtr> bars)
         {

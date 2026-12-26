@@ -1,6 +1,6 @@
 // Roda addition (11 Dec 2026, worklist W10): a diagnostic count of what wakes the UI thread, by source. Off unless the
 // environment variable RODA_WAKE_TRACE is 1. Every 20 seconds it writes the top sources, as times per second, to the log.
-// Erlend, 11 Dec 2026: "find out what wakes the UI thread".
+// The owner, 11 Dec 2026: "find out what wakes the UI thread".
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;

@@ -353,7 +353,7 @@ namespace Roda.MenuBar
                         return;
                     }
                 }
-                Process.Start(new ProcessStartInfo("explorer.exe", FileManagerChoice.QuotedPath(folder)) { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo("explorer.exe", FileManagerChoice.Arguments("explorer.exe", folder)) { UseShellExecute = true });
             }
             catch (Exception ex)
             {

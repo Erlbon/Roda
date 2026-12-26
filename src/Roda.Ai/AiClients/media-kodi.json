@@ -1,0 +1,8 @@
+{
+  "id": "media-kodi",
+  "name": "Kodi",
+  "kind": "media",
+  "windows": { "programs": [ "kodi.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

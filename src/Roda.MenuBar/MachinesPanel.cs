@@ -1,5 +1,5 @@
 // Roda addition (13 Dec 2026, roadmap 3aq, slice 1). Licensed under the Apache License 2.0, like the rest of this tree.
-// The Machines menu's content in the Programs menu's form (Erlend, 13 Dec 2026): a search box, Groups / A to Z, Tools,
+// The Machines menu's content in the Programs menu's form (the owner, 13 Dec 2026): a search box, Groups / A to Z, Tools,
 // Edit, Add, and columns of boxes: what runs here (Virtual machines, Containers) and where he can go (Other computers).
 // At the bottom, outside what scrolls, one bar for each service that someone uses on this PC (23 Dec 2026). What is shown is worked out in Roda.Machines (MachinesPanelModel); this draws it.
 // Built in code, not XAML: the lines are made from the model each time it changes. Desktop build only.
@@ -15,6 +15,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Machines;
 using static Roda.Machines.MachinesText;
 
@@ -40,7 +41,7 @@ namespace Roda.MenuBar
         private readonly Ellipse _toolsMark = new Ellipse { Width = 7, Height = 7, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
 
         private readonly ToggleButton _editToggle = new ToggleButton { Content = L("Edit"), Padding = new Thickness(13, 3, 13, 3), Margin = new Thickness(0, 0, 8, 0) };
-        private readonly TextBlock _editHint = new TextBlock { Text = L("Edit: click a line to change its name, tags and pin, or to take it off the list. A click no longer connects."), TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
+        private readonly TextBlock _editHint = new TextBlock { Text = L("Edit: click a line to change its name, tags and pin, or to take it off the list. A click no longer connects."), TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.NoteSize, Margin = new Thickness(12, 0, 10, 4), Visibility = Visibility.Collapsed };
 
         private bool _atoZ;
         private bool _editing;   // 2970B: Edit mode; ends when the panel opens again
@@ -60,6 +61,7 @@ namespace Roda.MenuBar
         {
             _close = close;
             _service = service;
+            AutoTranslate.SetKeep(this, true);   // Roda's own words come through L; the rest are the user's names
             ButtonLook.Use(this);
             MinWidth = 640;
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
@@ -75,7 +77,10 @@ namespace Roda.MenuBar
 
             // 2970B: the Edit toggle is made like the Programs menu's
             _editToggle.SetResourceReference(StyleProperty, "RodaToggle");
-            Press(_editToggle, ToggleEdit);
+            _editToggle.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // the mouse as Press does it; Space and a screen reader's toggle act through Checked below
+            _editToggle.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; ToggleEdit(); };
+            _editToggle.Checked += EditToggled;
+            _editToggle.Unchecked += EditToggled;
             AutomationProperties.SetName(_editToggle, L("Edit the panel"));
             DockPanel.SetDock(_editToggle, Dock.Right);
             top.Children.Add(_editToggle);
@@ -302,6 +307,11 @@ namespace Roda.MenuBar
         }
 
         // ---- Edit mode (2970B): a click on a line opens its editor under it, one line at a time ----
+
+        private void EditToggled(object sender, RoutedEventArgs e)
+        {
+            if ((_editToggle.IsChecked == true) != _editing) ToggleEdit();   // ShowEdit ticks it from _editing: that is no new toggle
+        }
 
         private void ToggleEdit()
         {
@@ -603,7 +613,7 @@ namespace Roda.MenuBar
 
         private UIElement Box(PanelBox box, bool dark)
         {
-            var heading = new TextBlock { Text = box.Heading, FontWeight = FontWeights.Bold, FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
+            var heading = new TextBlock { Text = box.Heading, FontWeight = FontWeights.Bold, FontSize = RodaFonts.LargeSize, VerticalAlignment = VerticalAlignment.Center };
             var count = new TextBlock { Margin = new Thickness(8, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             if (box.Count > 0) count.Text = box.Count.ToString();
             count.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
@@ -655,7 +665,7 @@ namespace Roda.MenuBar
             }
             frame.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaAccent");
+            heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
         }
 
         private static SolidColorBrush Brush(string hex) => new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
@@ -709,7 +719,7 @@ namespace Roda.MenuBar
 
         private static TextBlock Note(string text)
         {
-            var note = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
+            var note = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center };
             note.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             return note;
         }
@@ -728,7 +738,7 @@ namespace Roda.MenuBar
 
         private static UIElement Caption(string text)
         {
-            var caption = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small, Margin = new Thickness(4, 5, 4, 1) };
+            var caption = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, Margin = new Thickness(4, 5, 4, 1) };
             caption.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             return caption;
         }
@@ -738,7 +748,7 @@ namespace Roda.MenuBar
         {
             var word = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
             if (string.IsNullOrEmpty(live)) return word;
-            var under = new TextBlock { Text = live, FontSize = 11.5, FontFamily = RodaFonts.Small, TextTrimming = TextTrimming.CharacterEllipsis };
+            var under = new TextBlock { Text = live, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, TextTrimming = TextTrimming.CharacterEllipsis };
             under.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             stack.Children.Add(word);
@@ -812,7 +822,7 @@ namespace Roda.MenuBar
 
                 var more = new Button { Content = "…", FontWeight = FontWeights.Bold, Padding = new Thickness(7, 0, 5, 2), VerticalAlignment = VerticalAlignment.Center, ToolTip = L("More") };
                 more.SetResourceReference(StyleProperty, "RodaSegment");
-                AutomationProperties.SetName(more, m.DisplayName + ": " + L("More"));
+                AutomationProperties.SetName(more, AccessibleNames.Escape(m.DisplayName) + ": " + L("More"));
                 Press(more, () => ShowMachineMenu(m, more));
                 Put(grid, more, 5);
             }
@@ -864,7 +874,7 @@ namespace Roda.MenuBar
         {
             var b = new Button
             {
-                Content = new TextBlock { Text = text, FontSize = 11.5, FontFamily = RodaFonts.Small },
+                Content = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small },
                 Padding = new Thickness(6, 1, 6, 1), MinHeight = 0, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, ToolTip = tip,
             };
             b.SetResourceReference(StyleProperty, "RodaButton");
@@ -979,7 +989,7 @@ namespace Roda.MenuBar
 
         private FrameworkElement Chip(string text, Action click = null, bool tag = false)
         {
-            var label = new TextBlock { Text = text, FontSize = 10.5, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            var label = new TextBlock { Text = text, FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
             if (click != null)
             {
                 var b = new Button { Content = label, Padding = new Thickness(4, 0, 4, 1), MinHeight = 0, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };

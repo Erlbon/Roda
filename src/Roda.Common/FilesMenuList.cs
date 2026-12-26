@@ -2,7 +2,7 @@
 // The boxes of the Files menu, in order: a list of keys, saved in the settings. "recent" is the Recent box and "searches"
 // the kept searches (4256A); the Windows
 // folders have a key each (they follow the folder if Windows moves it); any other folder is its path. The menu bar draws
-// the boxes (FilesMenu.cs); this only keeps the list.
+// the boxes (FilesMenu.cs); this only keeps the list. "drives" is the Drives box (4319C, 25 Dec 2026).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,18 +14,20 @@ namespace Roda.Common
     {
         public const string Recent = "recent";
         public const string Searches = "searches";
-        /// <summary>Saved for a searches box that was taken off: a list saved before 4256A has none and is to get it.</summary>
-        private const string NoSearches = "-searches";
-        public static readonly string[] Standard = { Recent, Searches, "documents", "downloads", "desktop" };
+        public const string Drives = "drives";
+        /// <summary>The boxes that came later, each right after Recent. One that was taken off is saved as "-" and its key: a list from
+        /// before the box says nothing about it, and gets it.</summary>
+        private static readonly string[] Later = { Drives, Searches };
+        public static readonly string[] Standard = { Recent, Searches, Drives, "documents", "downloads", "desktop" };
         /// <summary>The Windows folders the menu offers as a click, after the standard ones that were taken off.</summary>
         public static readonly string[] Offered = { "music", "pictures", "videos", "home" };
 
         /// <summary>A box that is a folder, not a list of its own.</summary>
-        public static bool IsFolder(string key) => !new[] { Recent, Searches }.Contains(key, StringComparer.OrdinalIgnoreCase);
+        public static bool IsFolder(string key) => !new[] { Recent, Searches, Drives }.Contains(key, StringComparer.OrdinalIgnoreCase);
 
         public static bool IsKey(string key) => Standard.Concat(Offered).Contains(key, StringComparer.OrdinalIgnoreCase);
 
-        /// <summary>The saved list; nothing saved is the standard five. A key twice, or blank, is dropped.</summary>
+        /// <summary>The saved list; nothing saved is the standard boxes. A key twice, or blank, is dropped.</summary>
         public static List<string> Read(string[] saved)
         {
             if (saved == null) return Standard.ToList();
@@ -36,16 +38,17 @@ namespace Roda.Common
                 if (key.Length == 0 || list.Contains(key, StringComparer.OrdinalIgnoreCase)) continue;
                 list.Add(IsKey(key) ? key.ToLowerInvariant() : key);
             }
-            if (!list.Remove(NoSearches) && !list.Contains(Searches)) list.Insert(list.IndexOf(Recent) + 1, Searches);
+            foreach (string key in Later)
+                if (!list.Remove("-" + key) && !list.Contains(key)) list.Insert(list.IndexOf(Recent) + 1, key);
             return list;
         }
 
-        /// <summary>What to save: nothing when the list is the standard five, so a new Roda's changes to them reach the user.</summary>
+        /// <summary>What to save: nothing when the list is the standard one, so a new Roda's changes to them reach the user.</summary>
         public static string[] ToSave(IEnumerable<string> list)
         {
             string[] keys = list.ToArray();
             if (keys.SequenceEqual(Standard, StringComparer.OrdinalIgnoreCase)) return null;
-            return keys.Contains(Searches, StringComparer.OrdinalIgnoreCase) ? keys : keys.Append(NoSearches).ToArray();
+            return keys.Concat(Later.Except(keys, StringComparer.OrdinalIgnoreCase).Select(k => "-" + k)).ToArray();
         }
 
         public static List<string> Add(IEnumerable<string> list, string key)

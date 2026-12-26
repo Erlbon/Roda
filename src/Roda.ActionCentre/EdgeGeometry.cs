@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
-using System.Linq;
 
 namespace Roda.ActionCentre
 {
@@ -15,16 +13,6 @@ namespace Roda.ActionCentre
     /// </summary>
     public static class EdgeGeometry
     {
-        /// <summary>The screens that get a reserved strip on this side. The status panel (freeEdgeOnly): only a screen
-        /// whose edge on that side is free (1797A). The program panel: every screen (1798A, 1799A): a free edge gets the
-        /// strip like the status panel, and where the edge meets another screen the strip is what stops the pointer from
-        /// passing straight over.</summary>
-        public static List<Rectangle> ScreensWithStrip(PanelSide side, IReadOnlyList<Rectangle> screens, bool freeEdgeOnly)
-        {
-            if (!freeEdgeOnly) return screens.ToList();
-            return screens.Where(s => side == PanelSide.Right ? ScreenEdges.RightEdgeIsFree(s, screens) : ScreenEdges.LeftEdgeIsFree(s, screens)).ToList();
-        }
-
         /// <summary>The open panel's rectangle: against the strip's outer edge (the screen edge), between the menu bar
         /// and RodaBar (the work area's top and bottom).</summary>
         public static Rectangle PanelTarget(PanelSide side, Rectangle strip, Rectangle workArea, int widthPx)
@@ -43,7 +31,7 @@ namespace Roda.ActionCentre
 
         /// <summary>The part of a window that lies on one screen, as an (offset, width) pair in the window's own pixels.
         /// The panel's window is as wide as the open panel, so closed, most of it lies past the screen's edge: on the next
-        /// screen when there is one (Erlend's VM test, 16 Dec 2026).</summary>
+        /// screen when there is one (the owner's VM test, 16 Dec 2026).</summary>
         public static (int Offset, int Width) VisibleSpan(int left, int width, int screenLeft, int screenRight)
         {
             int from = Math.Max(0, screenLeft - left);
@@ -57,11 +45,9 @@ namespace Roda.ActionCentre
             p.X >= strip.Left && p.X < strip.Right && p.Y >= strip.Top && p.Y < strip.Bottom
             && p.Y >= workArea.Top && p.Y < workArea.Bottom;
 
-        /// <summary>Without strips (the preview rig): the outermost pixels of the primary screen open the panel.</summary>
-        public static bool AtScreenEdge(PanelSide side, Rectangle screen, Rectangle workArea, Point p, int px = 2)
-        {
-            bool x = side == PanelSide.Right ? p.X >= screen.Right - px : p.X < screen.Left + px;
-            return x && p.Y >= workArea.Top && p.Y < workArea.Bottom;
-        }
+        /// <summary>The outermost pixels of a screen or strip, where resting the pointer opens the panel. The screen beside it is
+        /// not its edge: the panel opened there and stayed open while the pointer worked on that screen.</summary>
+        public static bool AtScreenEdge(PanelSide side, Rectangle screen, Rectangle workArea, Point p, int px = 2) =>
+            InStrip(new Rectangle(side == PanelSide.Right ? screen.Right - px : screen.Left, screen.Top, px, screen.Height), workArea, p);
     }
 }

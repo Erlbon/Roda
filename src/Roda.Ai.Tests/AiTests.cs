@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Roda.Ai;
+using Roda.Common;
 using Xunit;
 
 namespace Roda.Ai.Tests
@@ -32,13 +33,22 @@ namespace Roda.Ai.Tests
     {
         private static string Shipped => Path.Combine(AppContext.BaseDirectory, ProfileStore.FolderName);
 
+        private static readonly string[] AiPrograms = { "agy", "chatgpt", "claude-app", "claude-code", "codex-cli", "copilot", "gemini", "gemini-cli", "lm-studio", "ollama" };
+
+        private static readonly string[] Tools =   // 4324A
+        {
+            "antigravity", "antigravity-ide", "clion", "cursor", "dataspell", "git-gui", "github-desktop", "goland", "intellij-idea", "mps",
+            "phpstorm", "pycharm", "rider", "rubymine", "rustrover", "visual-studio", "vs-code", "webstorm", "zed",
+        };
+
         [Fact]
-        public void AllNineShippedProfilesLoad()
+        public void EveryShippedProfileLoads()
         {
             var store = ProfileStore.Load(Shipped);
             Assert.Empty(store.Problems);
-            var ids = store.Profiles.Select(p => p.Id).OrderBy(i => i).ToArray();
-            Assert.Equal(new[] { "chatgpt", "claude-app", "claude-code", "codex-cli", "copilot", "gemini", "gemini-cli", "lm-studio", "ollama" }, ids);
+            var ids = store.Profiles.Where(p => p.Kind != "media").Select(p => p.Id).OrderBy(i => i).ToArray();
+            Assert.Equal(AiPrograms.Concat(Tools).OrderBy(i => i), ids);
+            Assert.Equal(24, store.Profiles.Count(p => p.Kind == "media"));   // 1988A: the Media list, compared in MediaProfileTests
         }
 
         [Fact]
@@ -49,12 +59,28 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
-        public void TerminalToolsTakePathsAndAppsTakePictures()
+        public void TerminalToolsTakePathsAiAppsTakePicturesAndProgrammingToolsNothing()
         {
             var store = ProfileStore.Load(Shipped);
             foreach (var p in store.Profiles)
-                Assert.Equal(p.Windows.Terminal ? SendTakes.Path : SendTakes.Picture, p.Takes);
+                Assert.Equal(p.Windows.Terminal ? SendTakes.Path : Tools.Contains(p.Id) || p.Kind == "media" ? SendTakes.None : SendTakes.Picture, p.Takes);
         }
+
+        [Theory] // 4324A
+        [InlineData(@"D:\Programs\Microsoft VS Code\Code.exe", "vs-code")]
+        [InlineData(@"C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\devenv.exe", "visual-studio")]
+        [InlineData(@"D:\GitHubDesktop\app-4.0.1\GitHubDesktop.exe", "github-desktop")]
+        [InlineData(@"C:\Program Files\JetBrains\Rider\bin\rider64.exe", "rider")]
+        [InlineData("C:/Program Files/Git/ucrt64/libexec/git-core/git-gui", "git-gui")]
+        [InlineData(@"C:\Program Files\VSCodium\VSCodium.exe", null)]
+        [InlineData(@"C:\code-oss\Code - OSS.exe", null)]
+        [InlineData(@"D:\Programs\Windsurf\Windsurf.exe", null)]
+        [InlineData(@"C:\Program Files\Git\ucrt64\bin\gitk", null)]
+        [InlineData(@"C:\Program Files\Git\ucrt64\bin\wish.exe", null)]
+        [InlineData(@"C:\Program Files\Git\git-bash.exe", null)]
+        [InlineData(@"C:\Program Files\JetBrains\DataGrip\bin\datagrip64.exe", null)]
+        public void AProgrammingToolIsKnownByItsOwnFileOnly(string program, string id) =>
+            Assert.Equal(id, ProfileStore.Load(Shipped).ForWindow(program, null)?.Id);
 
         [Fact]
         public void ClaudeAppIsRecognisedByProgramAndByPackage()
@@ -97,6 +123,32 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
+        public void ASiteAppIsToldFromItsAddress() // 1962A, 1975B
+        {
+            Assert.Equal("agimnkijcaahngcdmfeangaknmldooml", SiteApps.AppId("https://www.youtube.com/?feature=ytca"));
+            Assert.Equal("kjbdgfilnfhdoflbpgamdcdgpehopbep", SiteApps.AppId("https://calendar.google.com/calendar/r"));
+            string[] youtube = { "https://www.youtube.com/?feature=ytca" };
+            Assert.True(SiteApps.Matches("Chrome._crx_agimnkijcaahngcdmfeangaknmldooml.UserData.Default", youtube));
+            // Windows' 64 letters: the browser keeps the first and last ten letters of "_crx_<id>"
+            Assert.True(SiteApps.Matches("MSEdge._crx_agimnaknmldooml.UserData.Profile1", youtube));
+            Assert.True(SiteApps.Matches("www.youtube.com-54E21B02_pd8mbgmqs65xy!App", youtube));   // Edge 159: the site as a Windows package
+            Assert.False(SiteApps.Matches("music.youtube.com-54E21B02_pd8mbgmqs65xy!App", youtube));
+            Assert.False(SiteApps.Matches("Chrome", youtube));
+            Assert.False(SiteApps.Matches("Chrome._crx_kjbdgfilnfhdoflbpgamdcdgpehopbep.UserData.Default", youtube));
+            Assert.True(SiteApps.Matches("Roda.Web.www.youtube.com", youtube));
+            Assert.False(SiteApps.Matches("Roda.Web.example.com", youtube));
+        }
+
+        [Fact]
+        public void AnAiSiteAppBelongsToItsClient() // 1975B
+        {
+            ClientProfile claude = ProfileStore.Load(Shipped).Find("claude-app");
+            Assert.True(claude.Matches(null, "Chrome._crx_" + SiteApps.AppId("https://claude.ai/") + ".UserData.Default"));
+            Assert.True(claude.Matches(null, "Roda.Web.claude.ai"));
+            Assert.False(claude.Matches(null, "Chrome"));
+        }
+
+        [Fact]
         public void HookLinesSurviveGitBash()
         {
             // Git Bash turns "/ai-state" into a file path (C:/Program Files/Git/ai-state); "--ai-state" it leaves alone
@@ -122,7 +174,7 @@ namespace Roda.Ai.Tests
                 Assert.Equal("My ChatGPT", store.Find("chatgpt").Name);
                 Assert.Equal(SendTakes.Path, store.Find("chatgpt").Takes);
                 Assert.Single(store.Problems);
-                Assert.Equal(9, store.Profiles.Count);
+                Assert.Equal(ProfileStore.Load(Shipped).Profiles.Count, store.Profiles.Count);
             }
             finally { Directory.Delete(mine, true); }
         }
@@ -161,6 +213,15 @@ namespace Roda.Ai.Tests
             Assert.Equal("abc-123", m.Session);
             Assert.Equal(@"C:\Code\Roda", m.Cwd);
             Assert.Equal(AiState.Done, m.State);
+        }
+
+        [Fact]
+        public void DashReadsAgysConversation()
+        {
+            string hook = "{\"conversationId\":\"0b1c-9\",\"cwd\":\"D:\\\\work\",\"hookEventName\":\"Stop\"}";
+            var m = AiStateMessage.FromArgs(new[] { "-", "done", "client=agy" }, () => hook);
+            Assert.Equal("0b1c-9", m.Session);
+            Assert.Equal(@"D:\work", m.Cwd);
         }
 
         [Fact]

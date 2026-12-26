@@ -14,7 +14,7 @@ namespace Roda.Clock
 
     /// <summary>The look of the big clock's round face (9 Dec 2026): Plain follows the theme; Classic and Commander keep
     /// their own colours (2557A). The names are shown as they are, in every language: they are the faces' styles
-    /// ("_keep" in texts.json). Classic was "Dress" until 10 Dec 2026 (Erlend: "dress" is a Norwegian word, for a
+    /// ("_keep" in texts.json). Classic was "Dress" until 10 Dec 2026 (the owner: "dress" is a Norwegian word, for a
     /// suit), and a saved "Dress" still reads as Classic.</summary>
     public enum BigClockFace
     {
@@ -41,7 +41,7 @@ namespace Roda.Clock
     {
         private static readonly CultureInfo En = CultureInfo.InvariantCulture;
 
-        /// <summary>The culture of the clock's day and month names: Roda's own language, not Windows' (Erlend, 14 Dec
+        /// <summary>The culture of the clock's day and month names: Roda's own language, not Windows' (the owner, 14 Dec
         /// 2026), set once when the shell starts.</summary>
         public static CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
 
@@ -49,7 +49,7 @@ namespace Roda.Clock
         public static BigClockLook ParseLook(string saved)
             => Enum.TryParse(saved, true, out BigClockLook look) && Enum.IsDefined(typeof(BigClockLook), look) ? look : BigClockLook.FaceAndDigits;
 
-        /// <summary>The saved face (2554A-2557A): anything unknown is Minimal, the start value (Erlend, 13 Dec 2026).</summary>
+        /// <summary>The saved face (2554A-2557A): anything unknown is Minimal, the start value (the owner, 13 Dec 2026).</summary>
         public static BigClockFace ParseFace(string saved)
             => string.Equals(saved, "Dress", StringComparison.OrdinalIgnoreCase) ? BigClockFace.Classic   // saved before 10 Dec 2026
              : Enum.TryParse(saved, true, out BigClockFace face) && Enum.IsDefined(typeof(BigClockFace), face) ? face : BigClockFace.Minimal;
@@ -73,7 +73,7 @@ namespace Roda.Clock
         }
 
         /// <summary>The Classic face's dials and the Plain face's (9 Dec 2026): the first is the start value. Plain was
-        /// "Theme" (it followed the theme, 2557A) or "Dark"; it is now Light or Dark in every theme (Erlend, 9 Dec
+        /// "Theme" (it followed the theme, 2557A) or "Dark"; it is now Light or Dark in every theme (the owner, 9 Dec
         /// 2026: "follow the theme is not important here"), and a saved "Theme" reads as Light.</summary>
         public static readonly string[] ClassicDials = { "Silver", "Dark" };
         public static readonly string[] PlainDials = { "Light", "Dark" };
@@ -95,7 +95,7 @@ namespace Roda.Clock
         public static StatusBlockView ParseView(string saved)
             => Enum.TryParse(saved, true, out StatusBlockView view) && Enum.IsDefined(typeof(StatusBlockView), view) ? view : StatusBlockView.Month;
 
-        /// <summary>The block's top line while it is open (15 Dec 2026, Erlend: the date is already in the page below):
+        /// <summary>The block's top line while it is open (15 Dec 2026, the owner: the date is already in the page below):
         /// the name of the page the four tabs are on.</summary>
         public static string HeadPage(StatusBlockView view) => view.ToString();
 
@@ -130,11 +130,11 @@ namespace Roda.Clock
         {
             double minutes = now.TimeOfDay.TotalMinutes;
             double hour = dial24 ? minutes / 1440.0 * 360.0 : minutes % 720.0 / 720.0 * 360.0;
-            // sweep (Erlend, 9 Dec 2026: the watch faces are precision watches): the second hand glides, it does not step
+            // sweep (the owner, 9 Dec 2026: the watch faces are precision watches): the second hand glides, it does not step
             return (hour, minutes % 60.0 * 6.0, sweep ? now.TimeOfDay.TotalSeconds % 60.0 * 6.0 : now.Second * 6.0);
         }
 
-        /// <summary>The block folded to one line (Erlend, 10 Dec 2026: "the output I would normally get in a taskbar",
+        /// <summary>The block folded to one line (the owner, 10 Dec 2026: "the output I would normally get in a taskbar",
         /// "You are clearly not using the same settings as the clock"): the menu bar clock's own text, from its own
         /// format (Settings' TimeFormat, W for the week included), so it reads as the clock on the bar does. Nothing is
         /// added beside it. The culture is Windows' own unless one is given (the tests).</summary>

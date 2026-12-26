@@ -14,4 +14,8 @@
     <PackageReference Include="System.Management" Version="11.0.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Roda.Places\Roda.Places.csproj" />
+  </ItemGroup>
+
 </Project>

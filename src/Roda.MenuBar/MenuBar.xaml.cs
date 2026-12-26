@@ -15,9 +15,7 @@ using Roda.Infrastructure.ObjectModel;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Common.Logging;
-using ManagedShell.Interop;
 using ManagedShell.Common.Enums;
-using NativeMethods = ManagedShell.Interop.NativeMethods;
 using System.Windows.Threading;
 using ManagedShell.ShellFolders;
 using Microsoft.Extensions.Hosting;
@@ -45,31 +43,30 @@ namespace Roda.MenuBar
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _fullScreenAppsChanged; // card 427
 
         #region Switching menus on the bar
-        // Roda change (12 Dec 2026, Erlend: "the program menu is super slippery"): while a menu is open, WPF opens the
+        // Roda change (12 Dec 2026, the owner: "the program menu is super slippery"): while a menu is open, WPF opens the
         // menu of every other button the pointer crosses on the bar; on the way from Programs to its right-hand columns
         // that was Places, so Programs vanished. Another button's menu now opens only once the pointer rests on it.
         private const int MenuSwitchDelayMs = 250;
+        private const int MenuSwitchClickMs = 500;
         private static readonly DispatcherTimer _menuSwitchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(MenuSwitchDelayMs) };
         private static MenuItem _menuSwitchPending;
         private static MenuItem _menuSwitchLetThrough;
+        private static MenuItem _menuSwitched;   // whose menu the rest opened last, and when
+        private static long _menuSwitchedAt;
 
         static MenuBar()
         {
             _menuSwitchTimer.Tick += MenuSwitchTimer_Tick;
             EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseEnterEvent, new MouseEventHandler(BarItem_MouseEnter));
             EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.MouseLeaveEvent, new MouseEventHandler(BarItem_MouseLeave));
+            EventManager.RegisterClassHandler(typeof(MenuItem), Mouse.PreviewMouseDownEvent, new MouseButtonEventHandler(BarItem_PreviewMouseDown));
             EventManager.RegisterClassHandler(typeof(MenuItem), MenuItem.SubmenuOpenedEvent, new RoutedEventHandler(BarMenu_Opened));
         }
 
         /// <summary>Runs before WPF's own handling: a bar button entered while another button's menu is open waits.</summary>
         private static void BarItem_MouseEnter(object sender, MouseEventArgs e)
         {
-            if (!(sender is MenuItem item) || ReferenceEquals(item, _menuSwitchLetThrough)) return;
-            if (!(ItemsControl.ItemsControlFromItemContainer(item) is Menu menu) || !(GetWindow(menu) is MenuBar)) return;
-            bool otherOpen = false;
-            for (int i = 0; i < menu.Items.Count && !otherOpen; i++)
-                otherOpen = menu.ItemContainerGenerator.ContainerFromIndex(i) is MenuItem other && !ReferenceEquals(other, item) && other.IsSubmenuOpen;
-            if (!otherOpen) return;
+            if (!(sender is MenuItem item) || ReferenceEquals(item, _menuSwitchLetThrough) || !IsOtherMenuOpen(item)) return;
             e.Handled = true;
             _menuSwitchPending = item;
             _menuSwitchTimer.Stop();
@@ -83,6 +80,28 @@ namespace Roda.MenuBar
             _menuSwitchTimer.Stop();
         }
 
+        /// <summary>A click on another button opens its menu (3153A). WPF opens it as the button takes the focus, and closes it again
+        /// with the same press; the click that comes just after the rest has opened it would close it too.</summary>
+        private static void BarItem_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            var item = (MenuItem)sender;
+            if (!new Rect(item.RenderSize).Contains(e.GetPosition(item))) return;   // on a line of its menu
+            bool justOpened = item.IsSubmenuOpen && ReferenceEquals(item, _menuSwitched) && Environment.TickCount64 - _menuSwitchedAt < MenuSwitchClickMs;
+            _menuSwitched = null;
+            if (!justOpened && !IsOtherMenuOpen(item)) return;
+            _menuSwitchPending = null;
+            _menuSwitchTimer.Stop();
+            if (e.ChangedButton != MouseButton.Left || item.Role != MenuItemRole.TopLevelHeader) return;
+            e.Handled = true;
+            if (justOpened) return;   // its search box has the keyboard
+            item.Focus();
+            item.IsSubmenuOpen = true;
+        }
+
+        private static bool IsOtherMenuOpen(MenuItem item) =>
+            ItemsControl.ItemsControlFromItemContainer(item) is Menu menu && GetWindow(menu) is MenuBar
+            && Enumerable.Range(0, menu.Items.Count).Any(i => menu.ItemContainerGenerator.ContainerFromIndex(i) is MenuItem other && other != item && other.IsSubmenuOpen);
+
         /// <summary>The pointer has rested on the button: WPF gets the mouse-enter it was kept from, and switches.</summary>
         private static void MenuSwitchTimer_Tick(object sender, EventArgs e)
         {
@@ -90,6 +109,8 @@ namespace Roda.MenuBar
             MenuItem item = _menuSwitchPending;
             _menuSwitchPending = null;
             if (item == null || !item.IsMouseOver) return;
+            _menuSwitched = item;
+            _menuSwitchedAt = Environment.TickCount64;
             _menuSwitchLetThrough = item;
             try { item.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent }); }
             finally { _menuSwitchLetThrough = null; }
@@ -126,6 +147,7 @@ namespace Roda.MenuBar
             Roda.ActionCentre.SurfaceGlass.Follow(this, SetBlur);   // 1878B (6 Dec 2026): blur follows the theme service
 
 #if !RODAPE
+            _tasks = shellManager.Tasks;
             // Roda change (5 Dec 2026, 1765): an object dragged out of the action centre can be dropped on the bar
             Roda.ActionCentre.BarObjectUi.AcceptDrops(this, Roda.ActionCentre.BarPlace.MenuBar);
 #endif
@@ -137,6 +159,7 @@ namespace Roda.MenuBar
             // Roda addition (11 Dec 2026, 2740A): the Phone room, next to it
             try { PhoneRoomService.Start(settings); }
             catch (Exception ex) { ShellLogger.Warning($"MenuBar: the Phone room did not start: {ex.Message}"); }
+            Roda.ActionCentre.SendPlaces.Read = SendPlaceList.ReadAsync;   // 4258A: the drop slot's names
 #endif
 
             // RodaPE change (1 Dec 2026): log when the bar hides or shows, to tell a hidden bar (full-screen detection)
@@ -200,12 +223,14 @@ namespace Roda.MenuBar
             setupMachinesMenu();
             setupTaskMenu();
             setupSettingsMenu();
+            setupStickButton();   // Roda addition (25 Dec 2026, 4319C)
             setupDesktopMenu();   // Roda addition (7 Dec 2026, 1824B, 2195A): in the middle since 10 Dec (2610C)
             setupFrontProgramMenu();   // Roda addition (10 Dec 2026, 1925A): right of the middle since 10 Dec (2612B)
             setupPowerTools();   // Roda addition (22 Dec 2026, 3986A)
 #if !RODAPE
             iconifyLeftSide();   // Roda addition (10 Dec 2026, 2616A)
             orderLeftSide();
+            FolderStrip.Start();   // Roda addition (25 Dec 2026, 4254A): folders beside other programs' Open and Save boxes
 #endif
         }
 
@@ -213,8 +238,24 @@ namespace Roda.MenuBar
         private MachinesMenu _machinesMenu;
         private TaskMenu _taskMenu;
         private SettingsMenu _settingsMenu;
+        private StickButton _stick;
         private HotKey _settingsMenuHotKey;
 #endif
+
+        /// <summary>4319C: after the menus on the left; there only while a stick is in. Not on a feature desktop's short bar.</summary>
+        private void setupStickButton()
+        {
+#if !RODAPE
+            if (_stick == null)
+            {
+                _stick = new StickButton(DriveList.Shared, root => _commandService.InvokeCommand("OpenLocationInWindow", ("Path", root)));
+                _stick.Root.IsVisibleChanged += (s, e) => queueRoomCheck();
+                ((Menu)RodaMenu.Parent).Items.Add(_stick.Root);
+                DriveList.Shared.Read();
+            }
+            _stick.Wanted = !IsFeatureBar;
+#endif
+        }
 
         // Roda addition (7 Dec 2026, 2040A): the word menu "Settings" right after Machines (or after Places, the About
         // menu here, while Machines is not on the bar), before the stacks. Its tick is EnableSettingsMenu; its key
@@ -249,7 +290,7 @@ namespace Roda.MenuBar
         private void OpenSettingsMenu()
         {
             if (_settingsMenu == null || !_settings.EnableSettingsMenu) return;
-            NativeMethods.SetForegroundWindow(Handle);
+            MenuKeyboard.Take(_settingsMenu.Root);
             UnAutoHideBeforeAction(() => _settingsMenu.Root.IsSubmenuOpen = true);
         }
 
@@ -306,7 +347,7 @@ namespace Roda.MenuBar
                     var menu = _machinesMenu;
                     Roda.Machines.MachinesHost.Control = action => menu.Control(action, () =>
                     {
-                        NativeMethods.SetForegroundWindow(Handle);
+                        MenuKeyboard.Take(menu.Root);
                         UnAutoHideBeforeAction(() => menu.Root.IsSubmenuOpen = true);
                     });
                 }
@@ -431,7 +472,7 @@ namespace Roda.MenuBar
 
         private void SetupMenuBarExtensions()
         {
-            // Roda change (6 Dec 2026, 1901C, 1905C): in the saved order; a short bar has the clock only
+            // Roda change (6 Dec 2026, 1901C, 1905C): in the saved order; a short bar has the clock only (1927A: and Now Playing)
             // 3952A: a thin double line between two groups
             Placements placed = Placements.Parse(_settings.ActionCentrePlacements);
             string lastGroup = null;
@@ -448,6 +489,9 @@ namespace Roda.MenuBar
                         if (group != null) lastGroup = group;
                         MenuExtrasHost.Children.Add(menuExtra);
                         _loadedMenuExtras.Add(userControlMenuBarExtension, menuExtra);
+#if !RODAPE
+                        if (menuExtra.Content is IBarTitle title) title.TitleChanged += queueRoomCheck;
+#endif
                     }
                 }
                 catch (Exception ex)
@@ -497,7 +541,7 @@ namespace Roda.MenuBar
             RodaMenu.Items.Clear();
             MenuBoxes.SetOn(RodaMenu, true);
 #if !RODAPE
-            MenuBoxes.SetColumns(RodaMenu, 2);   // the boxes fill two columns under the card, as the Files menu (3022B as changed)
+            MenuBoxes.SetColumns(RodaMenu, 2);   // 2 columns (Roda | Tools) under header card + horizontal power bar at foot
             AddRodaCard();
 #endif
 
@@ -552,45 +596,34 @@ namespace Roda.MenuBar
                     MenuItem menuItem = RodaMenuLine(identifier, command.Label);
                     menuItem.Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
                     menuItem.Click += (_sender, _e) => _commandService.InvokeCommand(command.Identifier);
-                    // Roda addition (16 Dec 2026, 3242A): grey with the reason beside the label (the Spoke rule)
-                    MenuItem getItem = null;
-                    if (command is IRodaCommandGreyed) getItem = RodaMenuLine(identifier, "");
+                    // Hide uninstalled Spokes from the everyday Roda menu instead of showing a disabled row + duplicate "Get ..." row.
                     Action applyGrey = () =>
                     {
                         string why = (command as IRodaCommandGreyed)?.GreyedReason;
                         menuItem.IsEnabled = why == null;
-                        menuItem.Header = why == null ? command.Label : command.Label + "  (" + why + ")";
-                        if (getItem == null) return;
-                        // 3251A: "Get Spoke-Garrio..." under the greyed line, only where parts can be added (not in RodaPE)
-                        string getId = why == null ? null : ((IRodaCommandGreyed)command).GetPartId;
-                        var part = getId == null || Roda.MenuBar.Spokes.SpokeManager.ReadOnly ? null : Roda.MenuBar.Spokes.SpokeManager.Instance.Find(getId);
-                        getItem.Visibility = part != null ? Visibility.Visible : Visibility.Collapsed;
-                        getItem.Tag = getId;
-                        if (part != null) getItem.Header = string.Format(Roda.Common.Localization.DisplayString.Translate("Get {0}..."), part.ShownName);
+                        menuItem.Header = command.Label;
+                        menuItem.Visibility = why == null && command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
                     };
-                    if (getItem != null) getItem.Click += (_sender, _e) => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(getItem.Tag as string);
                     applyGrey();
                     if (command is INotifyPropertyChanged notifyPropertyChangedCommand)
                     {
                         PropertyChangedEventHandler changeHandler = (_sender, _e) =>
                         {
-                            if (_e.PropertyName == "Label" || _e.PropertyName == "GreyedReason")
+                            if (_e.PropertyName == "Label" || _e.PropertyName == "GreyedReason" || _e.PropertyName == "IsAvailable")
                             {
                                 applyGrey();
-                            }
-                            if (_e.PropertyName == "IsAvailable")
-                            {
-                                menuItem.Visibility = command.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
                             }
                         };
                         notifyPropertyChangedCommand.PropertyChanged += changeHandler;
                         _commandPropertyChangedHandlers.Add(notifyPropertyChangedCommand, changeHandler);
                     }
                     RodaMenu.Items.Add(menuItem);
-                    if (getItem != null) RodaMenu.Items.Add(getItem);
                 }
             }
 
+#if !RODAPE
+            AddPowerBar();
+#endif
             isRodaMenuInitialized = true;
         }
 
@@ -649,6 +682,7 @@ namespace Roda.MenuBar
         protected override void OnSourceInitialized(object sender, EventArgs e)
         {
             base.OnSourceInitialized(sender, e);
+            MenuKeyboard.Follow(this);
             
             SetupMenuBarExtensions();
 
@@ -673,7 +707,7 @@ namespace Roda.MenuBar
         {
             if (ProgramsMenu.IsSubmenuOpen || !_settings.EnableProgramsMenu) { return; }
 
-            NativeMethods.SetForegroundWindow(Handle);
+            MenuKeyboard.Take(ProgramsMenu);
             UnAutoHideBeforeAction(() => ProgramsMenu.IsSubmenuOpen = true);
         }
 
@@ -686,6 +720,7 @@ namespace Roda.MenuBar
             else
             {
                 ProgramsMenu.IsSubmenuOpen = false;
+                MenuKeyboard.GiveBack();
             }
         }
 
@@ -724,12 +759,7 @@ namespace Roda.MenuBar
         public override bool UpdatePosition()
         {
             var changed = base.UpdatePosition();
-
-            if (changed)
-            {
-                setShadowPosition();
-            }
-
+            setShadowPosition();   // also when the bar has its place already: a new scale may have moved it there
             return changed;
         }
 
@@ -776,6 +806,7 @@ namespace Roda.MenuBar
 #if !RODAPE
             if (Screen.Primary) Roda.Machines.MachinesHost.Control = null;
             _taskMenu?.Detach();
+            _stick?.Detach();   // 4319C
             // Roda addition (7 Dec 2026, 2040A): this bar's Settings menu lets go of the settings, its key and the channel
             if (_settingsMenu != null)
             {
@@ -791,6 +822,7 @@ namespace Roda.MenuBar
             closeDesktopMenu();   // Roda addition (7 Dec 2026, 2195A): the desktop item and its keys
             closeFrontProgramMenu();   // 1925A
             closeCentre();   // 2613A
+            FolderStrip.Stop();   // 4254A
 #endif
         }
 
@@ -819,12 +851,13 @@ namespace Roda.MenuBar
         {
             if (!RodaMenu.IsSubmenuOpen)
             {
-                NativeMethods.SetForegroundWindow(Handle);
+                MenuKeyboard.Take(RodaMenu);
                 UnAutoHideBeforeAction(() => RodaMenu.IsSubmenuOpen = true);
             }
             else
             {
                 RodaMenu.IsSubmenuOpen = false;
+                MenuKeyboard.GiveBack();
             }
         }
 
@@ -929,6 +962,11 @@ namespace Roda.MenuBar
                     case nameof(_settings.EnableFrontProgramMenu):    // Roda addition (10 Dec 2026, 1925A)
                         setupFrontProgramMenu();
                         break;
+#if !RODAPE
+                    case nameof(_settings.EnableFolderStrip):         // Roda addition (25 Dec 2026, 4313A)
+                        FolderStrip.FollowSetting();
+                        break;
+#endif
                 }
             }
         }

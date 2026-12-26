@@ -8,6 +8,7 @@
 // (3038B) Windows' region, for the channels the scanner may suggest.
 
 using Roda.Common;
+using Roda.Common.Localization;
 using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
@@ -45,6 +46,9 @@ namespace Roda.MenuBarExtensions
         public bool Working => Gateway != null && !NoAddress;
         public bool PublicDnsSet => NetworkLogic.IsPublicDnsSet(Dns);
 
+        /// <summary>The address as a row shows it, or that there is none.</summary>
+        public string AddressText => (Address ?? AutoTranslate.Text("no address")) + (SelfAssigned ? AutoTranslate.Text(" (the router did not answer)") : "");
+
         public string DetailsLine()
         {
             List<string> p = new List<string>();
@@ -60,10 +64,10 @@ namespace Roda.MenuBarExtensions
     public sealed class WiredLink : LinkInfo
     {
         public string Label { get; set; }
-        public string Line => Label + ": " + (Address ?? "no address") + (SelfAssigned ? " (the router did not answer)" : "") + "  (" + Description + ")";
+        public string Line => Label + ": " + AddressText + "  (" + Description + ")";
     }
 
-    /// <summary>One Wi-Fi network in the list.</summary>
+    /// <summary>One Wi-Fi network in the list. The list shows its words bound, where AutoTranslate does not reach.</summary>
     public sealed class WifiNetwork
     {
         public string Ssid { get; set; }
@@ -79,17 +83,19 @@ namespace Roda.MenuBarExtensions
         public bool CanJoin => NetworkLogic.CanJoin(Kind);
         public bool CanForget => HasProfile || OnStick;
         public string Name => (Connected ? "✓ " : "") + Ssid;
+        public string Status => Connected ? AutoTranslate.Text("Selected") : "";   // the tick, for a screen reader
         public string Details
         {
             get
             {
                 string band = NetworkLogic.BandText(Bands);
-                return NetworkLogic.KindText(Kind) + (band.Length > 0 ? "  ·  " + band : "") + "  ·  " + Signal + "%";
+                return AutoTranslate.Text(NetworkLogic.KindText(Kind)) + (band.Length > 0 ? "  ·  " + band : "") + "  ·  " + Signal + "%";
             }
         }
-        public string Note => CanJoin ? (OnStick ? "saved on this stick" : HasProfile && !Connected ? "saved" : "") : NetworkLogic.CannotJoinReason(Kind);
+        public string Note => AutoTranslate.Text(CanJoin ? (OnStick ? "saved on this stick" : HasProfile && !Connected ? "saved" : "") : NetworkLogic.CannotJoinReason(Kind));
         public bool HasNote => !string.IsNullOrEmpty(Note);
         public double RowOpacity => CanJoin ? 1.0 : 0.6;
+        public override string ToString() => string.Join(", ", new[] { Ssid, Note, Details }.Where(s => !string.IsNullOrEmpty(s)));   // what a screen reader calls its row
     }
 
     /// <summary>The Wi-Fi side at one moment.</summary>
@@ -112,7 +118,7 @@ namespace Roda.MenuBarExtensions
         /// the adapter still says it is connected.</summary>
         public bool LocationBlocked { get; set; }
         /// <summary>The network's name to show; Windows withholds it while location is off.</summary>
-        public string Name => LocationBlocked && string.IsNullOrEmpty(Ssid) ? "name hidden by Windows" : Ssid;
+        public string Name => LocationBlocked && string.IsNullOrEmpty(Ssid) ? AutoTranslate.Text("name hidden by Windows") : Ssid;
     }
 
     /// <summary>The internet check, step by step (1181C, 1192A).</summary>
@@ -181,7 +187,7 @@ namespace Roda.MenuBarExtensions
                     NetworkLogic.AdapterFlags f = null;
                     if (Guid.TryParse(ni.Id, out Guid id)) flags.TryGetValue(id, out f);
                     if (f != null && f.Filter) continue;   // a hidden filter layer: not even its addresses are read
-                    WiredLink w = new WiredLink { Label = NetworkLogic.WiredLabel(ni.Description) };
+                    WiredLink w = new WiredLink { Label = AutoTranslate.Text(NetworkLogic.WiredLabel(ni.Description)) };
                     Fill(ni, w);
                     if (!NetworkLogic.ShowAsWired(ni.Description, w.Address, w.Gateway, f)) continue;
                     links.Add(w);
@@ -274,24 +280,12 @@ namespace Roda.MenuBarExtensions
         private static bool IsSafeConnectionName(string name) =>
             !string.IsNullOrWhiteSpace(name) && !name.Any(c => char.IsControl(c));
 
-        // PowerShell ends a single-quoted string at ' and at the typographic quotes U+2018, U+2019, U+201A and U+201B too
-        internal static string PsLiteral(string s)
-        {
-            var sb = new System.Text.StringBuilder("'");
-            foreach (char c in s ?? "")
-            {
-                sb.Append(c);
-                if (c == '\'' || (c >= '‘' && c <= '‛')) sb.Append(c);
-            }
-            return sb.Append('\'').ToString();
-        }
-
         /// <summary>Runs a PowerShell script elevated (one UAC prompt) via -EncodedCommand, avoiding cmd.exe shell parsing.</summary>
         private static bool RunElevatedPowerShell(string script, out string message)
         {
             try
             {
-                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(AdministratorScript.OnlyWindowsCommands + script));
                 string ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
                 using (Process p = Process.Start(new ProcessStartInfo(ps,
                     "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
@@ -325,8 +319,8 @@ namespace Roda.MenuBarExtensions
             if (!IsAdmin())
             {
                 if (!IsSafeConnectionName(link.ConnectionName)) return "Could not renew the address: invalid adapter name.";
-                string nameLit = PsLiteral(link.ConnectionName);
-                string script = $"$n = {nameLit}; & \"$env:SystemRoot\\System32\\ipconfig.exe\" /release $n; & \"$env:SystemRoot\\System32\\ipconfig.exe\" /renew $n; exit $LASTEXITCODE";
+                string nameLit = AdministratorScript.PsLiteral(link.ConnectionName);
+                string script = $"$n = {nameLit}; & \"$([Environment]::SystemDirectory)\\ipconfig.exe\" /release $n; & \"$([Environment]::SystemDirectory)\\ipconfig.exe\" /renew $n; exit $LASTEXITCODE";
                 return RunElevatedPowerShell(script, out string m)
                     ? "Address renewed for " + link.ConnectionName + "."
                     : "Could not renew the address: " + m;
@@ -389,10 +383,10 @@ namespace Roda.MenuBarExtensions
                              : link.ConnectionName + " uses the router's DNS again.";
             if (!IsAdmin())
             {
-                string nameArg = PsLiteral("name=" + name);
+                string nameArg = AdministratorScript.PsLiteral("name=" + name);
                 string script = on
-                    ? $"$a = {nameArg}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 set dnsservers $a source=static address={NetworkLogic.PublicDns[0]} register=none validate=no; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 add dnsservers $a address={NetworkLogic.PublicDns[1]} index=2 validate=no; exit $LASTEXITCODE"
-                    : $"$a = {nameArg}; & \"$env:SystemRoot\\System32\\netsh.exe\" interface ipv4 set dnsservers $a source=dhcp; exit $LASTEXITCODE";
+                    ? $"$a = {nameArg}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 set dnsservers $a source=static address={NetworkLogic.PublicDns[0]} register=none validate=no; if ($LASTEXITCODE -ne 0) {{ exit $LASTEXITCODE }}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 add dnsservers $a address={NetworkLogic.PublicDns[1]} index=2 validate=no; exit $LASTEXITCODE"
+                    : $"$a = {nameArg}; & \"$([Environment]::SystemDirectory)\\netsh.exe\" interface ipv4 set dnsservers $a source=dhcp; exit $LASTEXITCODE";
                 return RunElevatedPowerShell(script, out string m) ? done : "Could not change the DNS servers: " + m;
             }
             string netsh = Path.Combine(Environment.SystemDirectory, "netsh.exe");

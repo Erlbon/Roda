@@ -6,17 +6,20 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
     public partial class AppBarPanel
     {
-        private string _room = PanelRooms.Programs;
+        private string _room = PanelRooms.Linux;
         private IAndroidRoom _android;
         private bool _drawerDirty = true;
         private AndroidTile _infoFor;   // the App info page is shown for this app; null = the grid
@@ -34,11 +37,15 @@ namespace Roda.ActionCentre
             EventHandler onPhoneCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachPhone));
             AndroidRooms.CurrentChanged += onAndroidCurrentChanged;
             PhoneRooms.CurrentChanged += onPhoneCurrentChanged;
+            EventHandler onLinuxCurrentChanged = (s, e) => Dispatcher.BeginInvoke(new Action(AttachLinux));
+            LinuxRooms.CurrentChanged += onLinuxCurrentChanged;
             Closed += (s, e) =>
             {
                 _slideTimer.Stop();
                 AndroidRooms.CurrentChanged -= onAndroidCurrentChanged;
                 PhoneRooms.CurrentChanged -= onPhoneCurrentChanged;
+                LinuxRooms.CurrentChanged -= onLinuxCurrentChanged;
+                if (_linux != null) { _linux.Changed -= OnLinuxChanged; _linux = null; }
                 if (_android != null)
                 {
                     _android.LeaveDocks();
@@ -60,10 +67,12 @@ namespace Roda.ActionCentre
             };
             SwapPhone();
             SetupStore();
+            AttachLinux();
             AttachAndroid();
             SearchBox.TextChanged += (s, e) =>
             {
                 SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (_room == PanelRooms.Linux) { _linuxDirty = true; RebuildLinux(); return; }
                 if (_android?.Store != null) { _storeTyped.Stop(); _storeTyped.Start(); return; }
                 _drawerDirty = true;
                 RebuildDrawer();
@@ -79,8 +88,14 @@ namespace Roda.ActionCentre
             {
                 if (e.Key == Key.Escape)
                 {
-                    if (SearchBox.Text.Length == 0 && _android?.Store != null) CloseStore();
+                    if (SearchBox.Text.Length == 0 && _room == PanelRooms.Android && _android?.Store != null) CloseStore();
                     SearchBox.Text = "";
+                    e.Handled = true;
+                }
+                else if (e.Key == Key.Enter && _room == PanelRooms.Linux)
+                {
+                    LinuxProgram first = LinuxDrawer.Filter(_linux?.Programs, SearchBox.Text).FirstOrDefault();
+                    if (first != null) OpenLinux(first);
                     e.Handled = true;
                 }
                 else if (e.Key == Key.Enter && _android?.Store != null) { SearchTyped(); e.Handled = true; }
@@ -115,7 +130,7 @@ namespace Roda.ActionCentre
             RoomTitle.Visibility = tabs.Count > 0 ? Visibility.Collapsed : Visibility.Visible;
             foreach (string room in tabs)
             {
-                var text = new TextBlock { Text = room, FontSize = 13, Margin = new Thickness(0, 0, 0, 4) };
+                var text = new TextBlock { Text = room, FontSize = Roda.Common.RodaFonts.MediumSize, Margin = new Thickness(0, 0, 0, 4) };
                 var line = new Rectangle { Height = 2, RadiusX = 1, RadiusY = 1, HorizontalAlignment = HorizontalAlignment.Stretch };
                 var stack = new StackPanel();
                 stack.Children.Add(text);
@@ -132,6 +147,7 @@ namespace Roda.ActionCentre
             foreach (Button b in Tabs.Children.OfType<Button>())
             {
                 bool on = (string)b.Tag == _room;
+                System.Windows.Automation.AutomationProperties.SetItemStatus(b, on ? Text("Selected") : "");
                 var stack = (StackPanel)b.Content;
                 ((TextBlock)stack.Children[0]).SetResourceReference(TextBlock.ForegroundProperty, on ? "RodaBarText" : "RodaBarMuted");
                 ((TextBlock)stack.Children[0]).FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
@@ -146,18 +162,26 @@ namespace Roda.ActionCentre
         {
             room = PanelRooms.Pick(room, _android != null, _phone != null);
             bool wasPhone = _room == PanelRooms.Phone;
+            if (room != _room) SearchBox.Text = "";   // a search belongs to the room it was typed in
             _room = room;
             if (remember) _options.Room = room;
             bool android = room == PanelRooms.Android, phone = room == PanelRooms.Phone;
-            ProgramsView.Visibility = android || phone ? Visibility.Collapsed : Visibility.Visible;
+            LinuxView.Visibility = android || phone ? Visibility.Collapsed : Visibility.Visible;
             AndroidView.Visibility = android ? Visibility.Visible : Visibility.Collapsed;
             PhoneView.Visibility = phone ? Visibility.Visible : Visibility.Collapsed;
             if (phone != wasPhone || phone) OnPhoneRoomShown(phone);
             UpdateDock();
-            UpdateDesktopsRow();
             MarkTabs();
+            if (!phone) MoveSearchTo(android ? AndroidSearchSlot : LinuxSearchSlot);
+            if (!android && !phone)
+            {
+                SearchHint.Text = "Search Linux programs";
+                _linuxDirty = true;
+                RebuildLinux();
+            }
             if (android)
             {
+                SearchHint.Text = "Search apps";
                 _drawerDirty = true;
                 RebuildDrawer();
                 DrawStore();
@@ -169,6 +193,7 @@ namespace Roda.ActionCentre
         private void OnOpenedRooms()
         {
             if (_room == PanelRooms.Android) { _android?.Refresh(); DrawStore(); }
+            if (_room == PanelRooms.Linux) { _linux?.Refresh(); RebuildLinux(); }
             if (_room == PanelRooms.Phone) OnPhoneRoomShown(true);
         }
 
@@ -229,7 +254,9 @@ namespace Roda.ActionCentre
             SearchPill.Visibility = If(drawer || (store?.Stage == StoreStage.Ready && !page));
             GetAppsButton.Visibility = If(store == null);
             StoreByItself.Visibility = If(store?.Stage is StoreStage.NoList or StoreStage.Ready);
+            _showingByItself = true;
             StoreByItself.IsChecked = _android?.UpdatesByItself;
+            _showingByItself = false;
         }
 
         private FrameworkElement IconFor(AndroidTile app, double size) => IconFor(app.Icon, AndroidDrawer.Letter(app), size);
@@ -267,20 +294,52 @@ namespace Roda.ActionCentre
                 dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
                 iconBox.Children.Add(dot);
             }
-            stack.Children.Add(iconBox);
-            var name = new TextBlock
-            {
-                Text = app.Name, FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
-                MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
-            };
-            name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            stack.Children.Add(name);
-
-            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = app, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
-                                 HorizontalContentAlignment = HorizontalAlignment.Center, ToolTip = app.Name + (app.IsRunning ? " (running)" : "") };
+            Button b = TileButton(iconBox, app.Name, app.IsRunning ? string.Format(Text("{0} (running)"), app.Name) : app.Name, app.IsRunning ? Text("Running") : "", app);
             b.Click += (s, e) => OpenApp(app);
             b.MouseRightButtonUp += (s, e) => { e.Handled = true; ShowMenu(b, TileMenu(app)); };
             return b;
+        }
+
+        /// <summary>A tile of a grid, as Android draws its drawer (2662A): the icon, the name in small text beneath.</summary>
+        /// <param name="lines">How many lines the name may take: Windows' program names begin alike ("Windows PowerShell ISE").</param>
+        private Button TileButton(FrameworkElement iconBox, string text, string tip, string status, object tag, int lines = 1)
+        {
+            var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            stack.Children.Add(iconBox);
+            var name = new TextBlock
+            {
+                Text = text, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            if (lines > 1)
+            {
+                name.TextWrapping = TextWrapping.Wrap;
+                name.FontSize = WordFits(name);
+                name.LineHeight = Math.Ceiling(Roda.Common.RodaFonts.SmallSize * 1.25);
+                name.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+                name.MaxHeight = name.LineHeight * lines;
+            }
+            AutoTranslate.SetKeep(name, true);
+            name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            stack.Children.Add(name);
+
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = tag, Padding = new Thickness(lines > 1 ? 0 : 2, 6, lines > 1 ? 0 : 2, 6), Margin = new Thickness(0, 0, 0, 4),
+                                 HorizontalContentAlignment = HorizontalAlignment.Center };
+            b.SetBinding(ToolTipProperty, new Binding { Source = tip });
+            Roda.Common.Localization.AccessibleNames.Say(b, text);   // not the letter drawn while there is no icon
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b, status);
+            return b;
+        }
+
+        /// <summary>The name's text size, a little smaller when its longest word ("PowerShell") would else be split between two lines.</summary>
+        private static double WordFits(TextBlock name)
+        {
+            const double Room = AndroidDrawer.CellDip - 8;   // the scroll bar takes some of each cell
+            string longest = name.Text.Split(' ').OrderByDescending(w => w.Length).First();
+            if (longest.Length < 9) return name.FontSize;
+            var word = new TextBlock { Text = longest, FontSize = name.FontSize, FontFamily = name.FontFamily };
+            word.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return Math.Max(name.FontSize - 1.5, Math.Min(name.FontSize, name.FontSize * Room / word.DesiredSize.Width));
         }
 
         private void OpenApp(AndroidTile app)
@@ -355,7 +414,7 @@ namespace Roda.ActionCentre
                 _androidDockHooked = true;
                 AndroidView.SizeChanged += (s, e) => { if (_androidDock.Drawn && Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 1) { _drawerDirty = true; RebuildDrawer(); UpdateDock(); } };
             }
-            DockedBody.Child = _androidDock.Draw(Muted("Showing the app...", 12), PlaceAndroidDocked);
+            DockedBody.Child = _androidDock.Draw(Muted("Showing the app...", Roda.Common.RodaFonts.NoteSize), PlaceAndroidDocked);
             Dispatcher.BeginInvoke(new Action(PlaceAndroidDocked), DispatcherPriority.Loaded);   // once the spot has its size
         }
 
@@ -419,8 +478,6 @@ namespace Roda.ActionCentre
             {
                 Item(app.IsRunning ? "Bring forward" : "Open", true, () => OpenApp(app)),
                 Item("App info", true, () => ShowInfo(app)),
-                new Separator(),
-                Item("Pin to the program panel", true, () => _android.Pin(app)),
             };
             if (_android.CanSetSize) items.Add(SizeMenu(app));
             if (_android.CanDock)
@@ -472,10 +529,10 @@ namespace Roda.ActionCentre
             RebuildDrawer();
         }
 
-        private TextBlock Muted(string text, double size = 12) =>
+        private TextBlock Muted(string text, double size = Roda.Common.RodaFonts.NoteSize) =>
             Styled(new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap }, "RodaBarMuted");
 
-        private TextBlock Plain(string text, double size = 13) =>
+        private TextBlock Plain(string text, double size = Roda.Common.RodaFonts.MediumSize) =>
             Styled(new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap }, "RodaBarText");
 
         private static TextBlock Styled(TextBlock t, string key)
@@ -487,8 +544,8 @@ namespace Roda.ActionCentre
         private Button InfoLine(string text, string detail, bool enabled, Action action)
         {
             var stack = new StackPanel();
-            stack.Children.Add(Plain(text, 13));
-            if (!string.IsNullOrEmpty(detail)) stack.Children.Add(Muted(detail, 11.5));
+            stack.Children.Add(Plain(text, Roda.Common.RodaFonts.MediumSize));
+            if (!string.IsNullOrEmpty(detail)) stack.Children.Add(Muted(detail, Roda.Common.RodaFonts.NoteSize));
             var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Padding = new Thickness(8, 6, 8, 6), Margin = new Thickness(0, 0, 0, 1), IsEnabled = enabled };
             b.Click += (s, e) => AndroidDo(text, action);
             return b;
@@ -504,8 +561,8 @@ namespace Roda.ActionCentre
         private FrameworkElement InfoFact(string text, string value)
         {
             var stack = new StackPanel { Margin = new Thickness(9, 6, 9, 6) };
-            stack.Children.Add(Plain(text, 13));
-            stack.Children.Add(Muted(value, 11.5));
+            stack.Children.Add(Plain(text, Roda.Common.RodaFonts.MediumSize));
+            stack.Children.Add(Muted(value, Roda.Common.RodaFonts.NoteSize));
             return stack;
         }
 
@@ -520,7 +577,7 @@ namespace Roda.ActionCentre
 
         private Border Heading(string text)
         {
-            var t = Styled(new TextBlock { Text = text, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 12, 8, 4) }, "RodaBarAmber");
+            var t = Styled(new TextBlock { Text = text, FontSize = Roda.Common.RodaFonts.NoteSize, FontWeight = FontWeights.SemiBold, Margin = new Thickness(8, 12, 8, 4) }, "RodaBarAmber");
             return new Border { Child = t };
         }
 
@@ -534,13 +591,14 @@ namespace Roda.ActionCentre
             FrameworkElement icon = IconFor(app, 64);
             icon.HorizontalAlignment = HorizontalAlignment.Center;
             head.Children.Add(icon);
-            var name = Plain(app.Name, 16);
+            var name = Plain(app.Name, Roda.Common.RodaFonts.LargeSize);
+            AutoTranslate.SetKeep(name, true);
             name.FontWeight = FontWeights.SemiBold;
             name.TextAlignment = TextAlignment.Center;
             name.Margin = new Thickness(0, 8, 0, 0);
             head.Children.Add(name);
             if (!string.IsNullOrEmpty(app.Version)) { var v = Muted($"Version {app.Version}"); v.TextAlignment = TextAlignment.Center; head.Children.Add(v); }
-            var pkg = Muted(app.Package, 11); pkg.TextAlignment = TextAlignment.Center;
+            var pkg = Muted(app.Package, Roda.Common.RodaFonts.SmallSize); pkg.TextAlignment = TextAlignment.Center;
             head.Children.Add(pkg);
             InfoPage.Children.Add(head);
 
@@ -565,14 +623,18 @@ namespace Roda.ActionCentre
             InfoPage.Children.Add(Heading("Window size"));
             foreach (AndroidTileSize size in new[] { AndroidTileSize.Phone, AndroidTileSize.LargePhone, AndroidTileSize.Tablet })
             {
-                string mark = app.Size == size ? "●  " : "○  ";
-                string detail = !_android.CanSetSize ? "Needs a newer Aesop Fenestra" : app.Size == size ? "Used at the next start" : null;
-                InfoPage.Children.Add(InfoLine(mark + AndroidDrawer.SizeName(size), detail, _android.CanSetSize, () => _android.SetSize(app, size)));
+                bool inUse = app.Size == size;
+                string words = AndroidDrawer.SizeName(size);
+                string detail = !_android.CanSetSize ? "Needs a newer Aesop Fenestra" : inUse ? "Used at the next start" : "";
+                Button line = InfoLine((inUse ? "●  " : "○  ") + Text(words), detail, _android.CanSetSize, () => _android.SetSize(app, size));
+                AutomationProperties.SetName(line, words);   // not the sign drawn before them
+                AutomationProperties.SetHelpText(line, detail);
+                AutomationProperties.SetItemStatus(line, inUse ? Text("Selected") : "");
+                InfoPage.Children.Add(line);
             }
 
             InfoPage.Children.Add(Heading("More"));
             InfoPage.Children.Add(InfoLine("Open its files", "The app's folder in Explorer", true, () => _android.OpenFiles(app)));
-            InfoPage.Children.Add(InfoLine("Pin to the program panel", null, true, () => _android.Pin(app)));
         }
 
         /// <summary>Three equal buttons in a row.</summary>
@@ -608,15 +670,14 @@ namespace Roda.ActionCentre
 
         // ---- Dropped APKs go to the Android room (2652B) ----
 
-        /// <summary>Hands dropped APKs to the Android room; returns the files left (to pin).</summary>
-        private string[] TakeApks(string[] files)
+        /// <summary>Hands dropped APKs to the Android room.</summary>
+        private void TakeApks(string[] files)
         {
-            if (_android == null) return files;
+            if (_android == null) return;
             List<string> apks = AndroidDrawer.Apks(files);
-            if (apks.Count == 0) return files;
+            if (apks.Count == 0) return;
             ShowRoom(PanelRooms.Android);
             _android.AddFiles(apks);
-            return files.Except(apks).ToArray();
         }
     }
 }

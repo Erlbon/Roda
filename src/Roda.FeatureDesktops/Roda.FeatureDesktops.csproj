@@ -9,8 +9,6 @@
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
     <Nullable>disable</Nullable>
-    <!-- MediaSessions.cs calls Windows' media controls through raw COM interfaces (no 25 MB Windows SDK library) -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,13 +26,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Roda addition (7 Dec 2026, 2202A): a feature screen's programs are shown on every virtual desktop -->
-    <ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
+    <InternalsVisibleTo Include="Roda.FeatureDesktops.Tests" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(RodaPE)'!='true'">
+  <ItemGroup>
+    <!-- Roda addition (7 Dec 2026, 2202A): a feature screen's programs are shown on every virtual desktop -->
+    <ProjectReference Include="..\Roda.VirtualDesktops\Roda.VirtualDesktops.csproj" />
+    <!-- 4324A: another process's command line, to tell Git GUI from other Tcl programs -->
+    <ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Roda addition (7 Dec 2026, 2295A): the AI kind (folded in from Roda.AiDesktop) reads the client profiles and
-         the AI sessions, and its menu sends to AI through the screen grabber. Not in RodaPE. -->
+         the AI sessions, and its menu sends to AI through the screen grabber. 1988A: the Media list is client profiles
+         too, so the reader is in RodaPE as well (the AI kind itself is not). -->
     <ProjectReference Include="..\Roda.Ai\Roda.Ai.csproj" />
   </ItemGroup>
 

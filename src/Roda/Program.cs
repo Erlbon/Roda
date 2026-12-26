@@ -61,6 +61,19 @@ namespace Roda
         [STAThread]
         public static int Main(string[] args)
         {
+#if !RODAPE
+            // 3226A: "/startup-admin ..." (started with the administrator prompt by the Startup list) does one job and starts
+            // nothing. Before the crash notes: they go in the user's folder, where an administrator step writes nothing
+            if (StartupAdminLauncher.TryRunFromCommandLine(args, out int startupAdminExit))
+            {
+                return startupAdminExit;
+            }
+            // 1982C: "--mcp" (started by a user's AI program) is an MCP server on standard input and output; starts nothing else
+            if (McpHost.TryRunFromCommandLine(args, out int mcpExit))
+            {
+                return mcpExit;
+            }
+#endif
             // RodaPE change (2 Dec 2026, card 423): crash-note hooks first, so a crash while the host is built leaves a note
             RodaApplication.HookCrashNotes();
             StartupTimer.Start(); // RodaPE change (2 Dec 2026, card 407): start-time line in the log
@@ -79,11 +92,6 @@ namespace Roda
             }
 
 #if !RODAPE
-            // 3226A: "/startup-admin <job file>" (started with the administrator prompt by the Startup list) does one job and starts nothing
-            if (StartupAdminLauncher.TryRunFromCommandLine(args, out int startupAdminExit))
-            {
-                return startupAdminExit;
-            }
             // 1977A: "/ai-state <session> <state>" reports an AI session's state to the running Roda and starts nothing
             if (AiStateChannel.TryRunFromCommandLine(args, out int aiStateExit))
             {
@@ -103,6 +111,11 @@ namespace Roda
             if (W11ppiPanelSwitch.TryRunFromCommandLine(args, out int panelExit))
             {
                 return panelExit;
+            }
+            // 1859A: "/shells-back ..." (the uninstaller) puts Explorer back for other accounts that chose Roda, and starts nothing
+            if (OtherUsersShellCommand.TryRunFromCommandLine(args, out int shellsBackExit))
+            {
+                return shellsBackExit;
             }
             // 11 Dec 2026: "/cursors-back" (the uninstaller) puts one's own mouse cursors back and starts nothing
             if (RodaCursorService.TryRunFromCommandLine(args))
@@ -137,16 +150,17 @@ namespace Roda
                 if (!SignInStart.WaitForExplorer()) return 1;
                 StartupTimer.Start();   // the start-time line counts from here, not from the wait
             }
-            if (Watchdog.BeforeShellStart(args))
-            {
-                return 1;   // 1: an intentional end, so Windows does not start its own shell as well
-            }
-            // 9 Dec 2026 (Erlend: "Both, B and A"): a Roda started beside Explorer by anything but Explorer (an AI thread's
+            // 9 Dec 2026 (the owner: "Both, B and A"): a Roda started beside Explorer by anything but Explorer (an AI thread's
             // shell, a terminal) has Explorer start it again, so it does not die with its starter and leave Explorer's
-            // taskbar on auto-hide. Before the single-instance check, so the new copy can take the mutex.
+            // taskbar on auto-hide. Before the single-instance check, so the new copy can take the mutex, and before the
+            // watchdog: one started here ended with this copy, and the new one had seen it and started none.
             if (ShellRelaunch.TryRelaunchViaShell(args))
             {
                 return 1;
+            }
+            if (Watchdog.BeforeShellStart(args))
+            {
+                return 1;   // 1: an intentional end, so Windows does not start its own shell as well
             }
 #endif
 
@@ -169,14 +183,21 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
 #if !RODAPE
-            Roda.Common.Loading.StartScreen.Show();   // 11 Dec 2026: the wheel on the screen until Roda is ready
+            bool asShell = !args.Any(a => a.TrimStart('/', '-').StartsWith("noshell=true", StringComparison.OrdinalIgnoreCase))
+                && !WindowsAppsHost.ExplorerIsComing && !WindowsAppsHost.AnotherShell();   // in this order
+            // 11 Dec 2026: the wheel on the screen until Roda is ready; 4323A: as the shell on the theme's colour, over every screen
+            Roda.Common.Loading.StartScreen.Show(asShell && !SafeMode.On
+                ? ThemeModes.AsShellStarts(Settings.Instance, WindowsMode.SystemIsLight(), DateTime.Now) : null);
             TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
             Roda.ActionCentre.NightLightService.PutBackAfterCrash();   // 4273A: and the screens' normal colours, if a Roda ended warm
             // 19 Dec 2026: as the shell, Windows' own host for Settings and other Windows apps goes up before anything of
             // Roda's takes the shell window. Safe mode runs without it (and ends one an earlier Roda left).
-            if (SafeMode.On) WindowsAppsHost.Stop();
-            else if (!args.Any(a => a.TrimStart('/', '-').StartsWith("noshell=true", StringComparison.OrdinalIgnoreCase))
-                && !WindowsAppsHost.ExplorerIsComing && !WindowsAppsHost.AnotherShell())   // in this order
+            if (SafeMode.On)
+            {
+                WindowsAppsHost.Stop();
+                windowsAppsProblem = WindowsAppsHost.StopProblem;
+            }
+            else if (asShell)
             {
                 HoldRodasKeys();
                 windowsAppsProblem = WindowsAppsHost.Start();
@@ -224,6 +245,8 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, OpenChangeBoardCommand>();   // Roda addition (16 Dec 2026, 3194A)
                     services.AddSingleton<IRodaCommand, OpenStartupListCommand>();   // Roda addition (16 Dec 2026, 3220A)
                     services.AddSingleton<IRodaCommand, OpenPrintersCommand>();      // Roda addition (24 Dec 2026, 4277A)
+                    services.AddSingleton<IRodaCommand, OpenFirewallCommand>();      // Roda addition (25 Dec 2026, 4275B)
+                    services.AddSingleton<IRodaCommand, OpenQuarantineCommand>();    // Roda addition (25 Dec 2026, 4278A)
                     services.AddSingleton<IRodaCommand, OpenSomeRoomCommand>();      // Roda addition (16 Dec 2026, 3240A)
                     services.AddSingleton<IRodaCommand, FindDuplicatesCommand>();    // Roda addition (16 Dec 2026, 3293B)
                     services.AddSingleton<IRodaCommand, OpenQuaeroCommand>();        // Roda addition (16 Dec 2026, 3322A)
@@ -250,6 +273,9 @@ namespace Roda
                     // an update is ready (3024A, desktop build).
                     // "About Cairo" crashed the shell under WinPE, and both are Cairo-branded / online-updater items.
                     services.AddSingleton<IRodaCommand, ExitRodaCommand>();
+#if !RODAPE
+                    services.AddSingleton<IRodaCommand, StartExplorerCommand>();   // 1859A
+#endif
                     services.AddSingleton<IRodaCommand, HibernateCommand>();
                     services.AddSingleton<IRodaCommand, LockCommand>();
                     services.AddSingleton<IRodaCommand, SwitchLightDarkCommand>();   // Roda addition (6 Dec 2026, 1887C)
@@ -328,7 +354,7 @@ namespace Roda
             // 2318A (7 Dec 2026): the setup an earlier "Update now" downloaded is deleted (logged)
             Roda.Updates.RodaUpdater.CleanUp();
             // 2776A 2777A: Windows' entries follow this copy of Roda, and after a move the paths in Roda's own files do
-            RodaFolderHandover.AtStart(RodaFolderHandover.MovedFrom(args), app.Dispatch);
+            RodaFolderHandover.AtStart(RodaFolderHandover.MovedFrom(args) ?? RodaPaths.MovedAwayFrom, app.Dispatch);
             // 1995D 2039A (7 Dec 2026): the wheel wallpaper tells what it changes in Windows' wallpaper
             Roda.DynamicDesktop.Wallpaper.WheelWallpaperService.PostAlert = (key, title, message, actionText, act) =>
                 PostActionCentreAlert("Wallpaper", key, title, message, red: false, actionText, act);
@@ -337,6 +363,7 @@ namespace Roda
             Roda.Programs.ProgramsText.Translate = Roda.Common.Localization.AutoTranslate.Text;
             Roda.Programs.ProgramsService.PostAlert = (key, title, message, actionText, act) =>
                 PostActionCentreAlert("Programs", key, title, message, red: false, actionText, act);
+            Roda.Programs.ProgramsService.InstalledPrograms = _host.Services.GetRequiredService<IAppGrabber>().GetInstalledApps;
             Roda.Programs.ProgramsService.DismissAlert = key => Roda.ActionCentre.ActionCentreHost.Instance?.Center.DismissKey(key);
             Roda.ActionCentre.ActionCentreHost.InstallRecommendedProgram = async wingetId =>
             {
@@ -355,11 +382,15 @@ namespace Roda
             if (!SafeMode.On)
             {
             if (AfterError(args))Roda.ActionCentre.ActionCentreHost.Started += PostRestartedAfterError;
+            if (LogonShell.WasNotKept(Microsoft.Win32.Registry.CurrentUser)) Roda.ActionCentre.ActionCentreHost.Started += PostHowToGetRodaBack;
             // 1804A, 1806B: the control channel, open while "Developer tools" is ticked. 2815A: it starts off unless "Keep on" is ticked
             if (!Settings.Instance.KeepDeveloperChannelOn) Settings.Instance.EnableDeveloperTools = false;
             ControlServer.Attach(_host.Services.GetRequiredService<RodaApplication>(), Settings.Instance);
             // 1977A: AI sessions' states, from their clients' hooks (a pipe of its own, not the control channel)
             AiStateChannel.Listen(app.Dispatch);
+            // 1982C: Roda's read-only MCP server for the user's AI programs, open only while ticked on the AI page
+            McpHost.Attach(Settings.Instance, _host.Services);
+            app.Dispatch(WaitingJobs.Start);   // 4262A
             // 1979A-1981C: Send to AI (the window used last, the camera menu's submenu, Shift+Print Screen)
             app.Dispatch(() => SendToAi.Start(Settings.Instance));
             // 2145A: the AI feature desktop's menu opens the AI page of Roda's settings (the AI desktop is one kind of
@@ -370,6 +401,9 @@ namespace Roda
             Roda.FeatureDesktops.FeatureDesktopHost.EnsureRodaFolder = owner => Roda.MenuBar.RodaFolderQuestion.EnsureChosen(owner);
             // 3709A: a game in a background tab of the Games room is muted
             Roda.FeatureDesktops.FeatureDesktopHost.MuteProgram = (pid, mute) => { Roda.MenuBarExtensions.ProgramMute.Set(pid, mute); };
+#if !RODAPE
+            JobStarter.Attach(_host.Services.GetRequiredService<ICommandService>());   // 4259A: "Do" in Centre Search
+#endif
             // ares is a part of its own on the Spokes page, fetched on the person's yes (16 Dec 2026)
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
             Roda.Common.Aliquid.AliquidPrograms.Folder = () => spokes.PlaceOf(spokes.Find("aliquid")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
@@ -446,6 +480,25 @@ namespace Roda
                 Urgency = Roda.ActionCentre.AlertUrgency.Urgent,
                 ActionText = "Show what happened",
                 Act = () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder),
+            });
+        }
+
+        /// <summary>1860C: Explorer came back because Roda was not kept. The alert comes with every start until it is closed.</summary>
+        private static void PostHowToGetRodaBack(object sender, EventArgs e)
+        {
+            Roda.ActionCentre.ActionCentreHost.Started -= PostHowToGetRodaBack;
+            const string key = "GetRodaBack";
+            var center = ((Roda.ActionCentre.ActionCentreHost)sender).Center;
+            center.Ended += (alert, _) => { if (alert.Key == key) LogonShell.ForgetNotKept(Microsoft.Win32.Registry.CurrentUser); };
+            center.Post(new Roda.ActionCentre.Alert
+            {
+                Key = key,
+                Source = "Roda",
+                Title = "Explorer is your desktop again",
+                Message = "Roda is no longer your desktop. To get it back, pick Roda as your desktop under Starting Roda.",
+                Colour = Roda.ActionCentre.AlertColour.Blue,
+                ActionText = "Open the settings",
+                Act = () => Services.GetRequiredService<ISettingsUIService>().Show("starting"),
             });
         }
 

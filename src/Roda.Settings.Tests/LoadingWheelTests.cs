@@ -1,9 +1,15 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Roda.Common.Loading;
 using Roda.Common.Logging;
 using Xunit;
@@ -78,6 +84,15 @@ namespace Roda.Settings.Tests
         });
 
         [Fact]
+        public void The_cover_has_the_colours_of_the_themes_file()
+        {
+            string roda = BarLookTests.SrcPath("Roda");
+            Assert.Equal((Color.FromRgb(0xF5, 0xF6, 0xFA), Color.FromRgb(0x1D, 0x23, 0x30)), StartCover.Colours("Light", "no such folder", roda));
+            Assert.Equal(StartCover.Colours("Default", roda), StartCover.Colours("Dark", roda));   // Dark's are the base layer's, which has no file of its own beside Roda
+            Assert.Equal(StartCover.Colours("Dark", roda), StartCover.Colours("no such theme", roda));
+        }
+
+        [Fact]
         public void Progress_only_grows_and_reaches_one_with_the_last_lap()
         {
             int last = StartProgress.IndexOf(StartProgress.LastLap);
@@ -123,5 +138,181 @@ namespace Roda.Settings.Tests
             Assert.True(thread.Join(10000), "still there after Roda was ready");
             Assert.Null(StartScreen.Failed);
         }
+
+        // 4323A. On a desktop of its own, which is never the one shown: the windows are real and nobody sees them.
+        [Fact]
+        public void As_the_shell_it_covers_every_screen_until_something_asks() => OnHiddenDesktop(desktop =>
+        {
+            StartupMarks.Start();
+            var start = StartHere(desktop, 20000, out var thread);
+            IntPtr cover = CoverWithin(10000);
+            Assert.NotEqual(IntPtr.Zero, cover);
+            Assert.True(GetWindowRect(cover, out RECT at));
+            Assert.Equal((GetSystemMetrics(76), GetSystemMetrics(77), GetSystemMetrics(78), GetSystemMetrics(79)), (at.Left, at.Top, at.Right - at.Left, at.Bottom - at.Top));
+
+            IntPtr bar = Window("Static", WS_EX_TOOLWINDOW | WS_EX_TOPMOST);   // as Roda's bars
+            Thread.Sleep(1000);
+            Assert.True(thread.IsAlive, start()?.ToString() ?? "ended for a bar");
+            var fromTheTop = new List<IntPtr>();
+            EnumWindows((window, _) => { fromTheTop.Add(window); return true; }, IntPtr.Zero);
+            Assert.Equal(new[] { WheelOf(cover), cover, bar }, fromTheTop.Where(w => w == cover || w == bar || w == WheelOf(cover)));
+            var keyboard = new GUITHREADINFO { Size = Marshal.SizeOf<GUITHREADINFO>() };
+            Assert.True(GetGUIThreadInfo(GetWindowThreadProcessId(cover, IntPtr.Zero), ref keyboard));
+            Assert.Equal((IntPtr.Zero, IntPtr.Zero), (keyboard.Active, keyboard.Focus));
+
+            var question = new Window { Width = 300, Height = 100, WindowStyle = WindowStyle.None, ShowInTaskbar = false };
+            question.Show();
+            Assert.True(thread.Join(3000), "still there over a question");
+            Assert.Null(start());
+            question.Close();
+            DestroyWindow(bar);
+        });
+
+        [Fact]
+        public void As_the_shell_it_goes_at_once_for_an_alert() => OnHiddenDesktop(desktop =>
+        {
+            StartupMarks.Start();
+            var start = StartHere(desktop, 20000, out var thread);
+            Assert.NotEqual(IntPtr.Zero, CoverWithin(10000));
+            StartScreen.EndFor("ToastWindow");
+            Assert.True(thread.Join(3000), "still there over an alert");
+            Assert.Null(start());
+        });
+
+        // the start screen's other window; its class has a name of WPF's own making
+        private static IntPtr WheelOf(IntPtr cover)
+        {
+            IntPtr wheel = FindWindowW(null, "Roda start");
+            return wheel != cover ? wheel : FindWindowExW(IntPtr.Zero, cover, null, "Roda start");
+        }
+
+        [Fact]
+        public void As_the_shell_it_goes_in_time_when_Roda_hangs_and_covers_no_window_that_was_there() => OnHiddenDesktop(desktop =>
+        {
+            StartupMarks.Start();
+            StartHere(desktop, 1500, out var hung);
+            Assert.NotEqual(IntPtr.Zero, CoverWithin(10000));
+            Assert.True(hung.Join(5000), "still there after its time");
+
+            IntPtr program = Window("Static", WS_EX_APPWINDOW);
+            var start = StartHere(desktop, 1500, out var again);
+            Assert.Equal(IntPtr.Zero, CoverWithin(1000));
+            Assert.True(again.Join(10000));
+            Assert.Null(start());
+            DestroyWindow(program);
+        });
+
+        [Fact]
+        public void As_the_shell_its_colour_goes_in_time_when_its_own_thread_hangs() => OnHiddenDesktop(desktop =>
+        {
+            Assert.InRange(StartScreen.LongestMs, 1, 20000);
+            StartupMarks.Start();
+            StartHere(desktop, 4000, out var thread);
+            IntPtr cover = CoverWithin(2000);
+            Assert.NotEqual(IntPtr.Zero, cover);
+            using var hangs = new ManualResetEvent(false);
+            using var goOn = new ManualResetEvent(false);
+            Dispatcher its;
+            while ((its = Dispatcher.FromThread(thread)) == null) Thread.Sleep(10);
+            its.BeginInvoke(() => { hangs.Set(); goOn.WaitOne(); });
+            Assert.True(hangs.WaitOne(2000));
+            Assert.Equal(255, Alpha(cover));
+            Thread.Sleep(4500);
+            byte after = Alpha(cover);
+            goOn.Set();
+            Assert.Equal(0, after);
+            Assert.True(thread.Join(5000));
+        });
+
+        private static byte Alpha(IntPtr window)
+        {
+            Assert.True(GetLayeredWindowAttributes(window, out _, out byte alpha, out _));
+            return alpha;
+        }
+
+        private static Func<Exception> StartHere(IntPtr desktop, int longestMs, out Thread thread)
+        {
+            Exception failed = null;
+            thread = StartOn(desktop, () =>
+            {
+                try { StartScreen.Run(0, 0, 200, true, "Light", longestMs); }
+                catch (Exception ex) { failed = ex; }
+            });
+            return () => failed;
+        }
+
+        private static IntPtr CoverWithin(int ms)
+        {
+            IntPtr cover = IntPtr.Zero;
+            for (var clock = Stopwatch.StartNew(); cover == IntPtr.Zero && clock.ElapsedMilliseconds < ms; Thread.Sleep(10))
+                cover = FindWindowW("Roda start cover", null);
+            return cover;
+        }
+
+        private static IntPtr Window(string kind, uint exStyle)
+        {
+            IntPtr window = CreateWindowExW(exStyle, kind, null, WS_POPUP | WS_VISIBLE, 0, 0, 300, 100, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            Assert.NotEqual(IntPtr.Zero, window);
+            return window;
+        }
+
+        // one for each test and each run, so that what a failed one leaves behind, or a run at the same time shows, is not in the next one's way
+        internal static void OnHiddenDesktop(Action<IntPtr> act, [CallerMemberName] string name = null)
+        {
+            IntPtr desktop = CreateDesktopW(name + " " + Environment.ProcessId, IntPtr.Zero, IntPtr.Zero, 0, GENERIC_ALL, IntPtr.Zero);
+            Assert.NotEqual(IntPtr.Zero, desktop);
+            Exception failed = null;
+            Thread thread = StartOn(desktop, () =>
+            {
+                try { act(desktop); }
+                catch (Exception ex) { failed = ex; }
+            });
+            Assert.True(thread.Join(60000), "hung");
+            if (failed != null) throw new Exception(failed.Message, failed);
+        }
+
+        private static Thread StartOn(IntPtr desktop, Action act)
+        {
+            const int ERROR_BUSY = 170;
+            while (true)
+            {
+                int refused = 0;
+                var tried = new ManualResetEvent(false);
+                var thread = new Thread(() =>
+                {
+                    if (!SetThreadDesktop(desktop)) refused = Marshal.GetLastWin32Error();
+                    tried.Set();
+                    if (refused == 0) act();
+                    // COM keeps a window on one such thread of the process, and a thread with a window cannot change its desktop.
+                    // While this one lives (Join answers the window's messages, Sleep would not) the next one is not given it
+                    else Thread.CurrentThread.Join(60000);
+                }) { IsBackground = true };
+                thread.SetApartmentState(ApartmentState.STA);
+                thread.Start();
+                tried.WaitOne();
+                if (refused == 0) return thread;
+                Assert.Equal(ERROR_BUSY, refused);
+            }
+        }
+
+        [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GUITHREADINFO { public int Size, Flags; public IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret; public RECT CaretAt; }
+
+        private const uint GENERIC_ALL = 0x10000000, WS_POPUP = 0x80000000, WS_VISIBLE = 0x10000000, WS_EX_TOPMOST = 8, WS_EX_TOOLWINDOW = 0x80, WS_EX_APPWINDOW = 0x40000;
+        private delegate bool EnumWindowsProc(IntPtr window, IntPtr data);
+        [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr data);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string kind, string title);
+        [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(IntPtr window, out int key, out byte alpha, out int flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CreateDesktopW(string name, IntPtr device, IntPtr mode, int flags, uint access, IntPtr security);
+        [DllImport("user32.dll", SetLastError = true)] private static extern bool SetThreadDesktop(IntPtr desktop);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowW(string kind, string title);
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out RECT rect);
+        [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] private static extern int GetWindowThreadProcessId(IntPtr window, IntPtr process);
+        [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(int thread, ref GUITHREADINFO info);
+        [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr window);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateWindowExW(uint exStyle, string kind, string title, uint style, int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr module, IntPtr data);
     }
 }

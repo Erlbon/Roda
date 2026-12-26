@@ -1,6 +1,6 @@
 # Roda test game (a Linux program for testing WSL in Roda)
 
-Erlend, 11 Dec 2026: "We need a small Linux game or something graphical with sounds to test". A small game of our
+The owner, 11 Dec 2026: "We need a small Linux game or something graphical with sounds to test". A small game of our
 own, so it tests exactly what Roda needs from a Linux program run through WSL: an entry in the Programs menu, a window
 with its own name and icon on the window bar, and sound.
 

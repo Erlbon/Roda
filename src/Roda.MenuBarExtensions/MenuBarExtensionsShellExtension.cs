@@ -35,7 +35,7 @@ namespace Roda.MenuBarExtensions
         }
 
 #if !RODAPE
-        private static string ScreenDesktopPath => System.IO.Path.Combine(RodaPaths.DataFolder, "screen-desktops.json");
+        public static string ScreenDesktopPath => System.IO.Path.Combine(RodaPaths.DataFolder, "screen-desktops.json");
 #endif
 
         public void Start()
@@ -55,6 +55,9 @@ namespace Roda.MenuBarExtensions
 #else
             if (SafeMode.On) return;
 #endif
+
+            // 874: the program icons in the order the person gave them; dead icons taken off
+            if (_settings.EnableSysTray) _rodaApplication.Dispatch(() => TrayOrder.Start(_shellManager.NotificationArea, _settings));
 
             // RodaPE change (2 Dec 2026, card 418): Volume and Search are desktop-build only (the PE has no audio
             // service and no Windows Search; its settings turned them off already).
@@ -89,6 +92,7 @@ namespace Roda.MenuBarExtensions
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Bluetooth),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Brightness),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.PowerPlan),   // 3830A (18 Dec 2026)
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.NowPlaying),   // 1927A (25 Dec 2026)
                                 // Roda change (10 Dec 2026, 2553A): the status panel's three buttons move too
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.LightDark),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Timers),
@@ -237,8 +241,9 @@ namespace Roda.MenuBarExtensions
         }
 
         // Roda change (6 Dec 2026, 1798A-1800A, 1816A-1821A): app bar start/stop, following the "App bar" tick.
-        private AppBarProgramsAdapter _appBarPrograms;
+        private LinuxRoomService _linuxRoom;
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _appBarFullScreenChanged;
+        private HotKey _appBarHotKey;
 
         private void AppBarSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
@@ -251,12 +256,14 @@ namespace Roda.MenuBarExtensions
             bool running = Roda.ActionCentre.AppBarHost.Instance != null;
             if (_settings.EnableAppBar && !running)
             {
-                _appBarPrograms = new AppBarProgramsAdapter(_appGrabber);
-                var host = Roda.ActionCentre.AppBarHost.Start(new AppBarSettingsAdapter(_settings), _appBarPrograms, _shellManager);
+                _linuxRoom = new LinuxRoomService(_appGrabber);
+                Roda.ActionCentre.LinuxRooms.Current = _linuxRoom;
+                var host = Roda.ActionCentre.AppBarHost.Start(new AppBarSettingsAdapter(_settings), _shellManager);
                 var apps = _shellManager.FullScreenHelper.FullScreenApps;
                 _appBarFullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(FullscreenWindows()));
                 apps.CollectionChanged += _appBarFullScreenChanged;
                 host.SetFullscreen(FullscreenWindows());
+                _appBarHotKey = HotKeyManager.RegisterHotKey(new[] { "Ctrl", "Alt", "P" }, _ => _rodaApplication.Dispatch(() => Roda.ActionCentre.AppBarHost.Instance?.TogglePanel()), Roda.Common.Localization.DisplayString.Translate("Open the program panel"));
             }
             else if (!_settings.EnableAppBar && running)
             {
@@ -271,9 +278,15 @@ namespace Roda.MenuBarExtensions
                 _shellManager.FullScreenHelper.FullScreenApps.CollectionChanged -= _appBarFullScreenChanged;
                 _appBarFullScreenChanged = null;
             }
+            if (_appBarHotKey != null)
+            {
+                HotKeyManager.UnregisterHotKey(_appBarHotKey);
+                _appBarHotKey = null;
+            }
             Roda.ActionCentre.AppBarHost.Stop();
-            _appBarPrograms?.Detach();
-            _appBarPrograms = null;
+            Roda.ActionCentre.LinuxRooms.Current = null;
+            _linuxRoom?.Detach();
+            _linuxRoom = null;
         }
 
         // Roda addition (7 Dec 2026, 1937C, 1960C, 1964B): feature desktops, a whole screen given to one task.

@@ -1,4 +1,4 @@
-// Roda addition (11 Dec 2026, 1629B; Erlend: "Also add volume control. Vol 0 mutes, Vol 100 is full"). Licensed under
+// Roda addition (11 Dec 2026, 1629B; the owner: "Also add volume control. Vol 0 mutes, Vol 100 is full"). Licensed under
 // the Apache License 2.0, like the rest of this tree. The default speaker's volume for the search fields' "vol 40"
 // command: opened, set and let go each time, so it needs no volume popup and follows a change of speaker. The menu
 // bar's volume item hears the change through Windows' own notice, as it hears Windows' own slider.

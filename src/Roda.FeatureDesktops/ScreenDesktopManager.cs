@@ -222,7 +222,7 @@ namespace Roda.FeatureDesktops
             IntPtr foreground = GetForegroundWindow();
             bool lostFront = false;
             var leaving = Candidates().Where(h => ScreenOf(h)?.Key == spot.Key && !UserPinned(h)).ToList();
-            var noted = leaving.Select(h => new HiddenWindow { Window = h.ToInt64(), Process = ProcessOf(h), Desktop = from }).ToList();
+            var noted = leaving.Select(h => new HiddenWindow { Window = h.ToInt64(), Process = ProcessOf(h), Desktop = from, Up = !IsIconic(h) }).ToList();
             _set.Hidden.RemoveAll(w => leaving.Contains(new IntPtr(w.Window)));
             _set.Hidden.AddRange(noted);
             Save();   // 1308: written down before anything is hidden
@@ -237,9 +237,8 @@ namespace Roda.FeatureDesktops
             var entering = _set.Hidden.Where(w => w.Desktop == now).ToList();
             foreach (HiddenWindow w in entering)
             {
-                if (!Alive(w)) { _set.Hidden.Remove(w); continue; }
-                MoveTo(new IntPtr(w.Window), spot);
-                Unhide(w);
+                if (Alive(w)) BringOut(w, spot);
+                else _set.Hidden.Remove(w);
             }
             Save();
 
@@ -259,10 +258,15 @@ namespace Roda.FeatureDesktops
             if (to != null) Show(to.Id);
         }
 
-        public void New(string device)
+        public void New(string device, bool show = true)
         {
             string key = Own(device);
-            if (key != null) Show(_set.Add(key).Id);   // 2351A
+            if (key == null) return;
+            ScreenDesktop made = _set.Add(key);
+            if (show) { Show(made.Id); return; }   // 2351A
+            Save();
+            _desktops.Refresh();
+            Roda.VirtualDesktops.ScreenDesktops.RaiseChanged();
         }
 
         public void Rename(Guid id, string name)
@@ -287,7 +291,7 @@ namespace Roda.FeatureDesktops
             _set.Close(closing);
             foreach (HiddenWindow w in entering)
             {
-                if (Alive(w)) { MoveTo(new IntPtr(w.Window), spot); Unhide(w); }
+                if (Alive(w)) BringOut(w, spot);
                 else _set.Hidden.Remove(w);
             }
             Save();
@@ -306,7 +310,7 @@ namespace Roda.FeatureDesktops
             MoveTo(hwnd, spot);
             if (!_set.IsShown(d))
             {
-                var w = new HiddenWindow { Window = hwnd.ToInt64(), Process = ProcessOf(hwnd), Desktop = id };
+                var w = new HiddenWindow { Window = hwnd.ToInt64(), Process = ProcessOf(hwnd), Desktop = id, Up = !IsIconic(hwnd) };
                 _set.Hidden.Add(w);
                 Save();
                 if (!SetHidden(w, true)) _set.Hidden.Remove(w);
@@ -461,6 +465,14 @@ namespace Roda.FeatureDesktops
             w.Plain = true;
             ShowWindow(h, hide ? 0 : 8);   // SW_HIDE, SW_SHOWNA
             return true;
+        }
+
+        private void BringOut(HiddenWindow w, ScreenSpot to)
+        {
+            var h = new IntPtr(w.Window);
+            MoveTo(h, to);
+            Unhide(w);
+            if (w.Up && IsIconic(h)) ShowWindow(h, 9);   // SW_RESTORE: Windows minimised it when its screen went away
         }
 
         private void Unhide(HiddenWindow w)

@@ -1,4 +1,19 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Roda.Common;
+using Roda.Common.Localization;
+using Roda.FeatureDesktops.Games;
 using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
@@ -96,6 +111,225 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal("$env:SNOWFLAKE_DEFAULT_CONNECTION_NAME = 'prod'", DataTools.TerminalCommand(DataKinds.Snowflake, "https://acme-prod.snowflakecomputing.com", null, "[prod]\naccount = 'acme-prod'\n"));
             Assert.Equal("", DataTools.TerminalCommand(DataKinds.Snowflake, "https://acme-prod.snowflakecomputing.com", null, "[\"p'rod\"]\naccount = 'acme-prod'\n"));
             Assert.Equal("", DataTools.TerminalCommand(DataKinds.Snowflake, "https://x.snowflakecomputing.com", null, null));
+        }
+
+        // 25 Dec 2026: the tabs were only drawn, so a screen reader found no buttons there and the keyboard went past them
+        [Fact]
+        public void The_tabs_and_pencils_are_buttons_that_keep_the_persons_own_names_and_say_which_one_is_chosen() => OnSta(() =>
+        {
+            ResourceDictionary theme = new Application().Resources;
+            foreach (string style in new[] { "RodaButton", "RodaTextBox", "RodaPasswordBox", "RodaComboBox", "RodaCheckBox", "RodaRadioButton", "SettingsListBox", "SettingsListView", "SettingsListHeader" })
+                theme[style] = new Style();
+            AutoTranslate.LanguageShown = "nb_NO";
+            AutoTranslate.Install();
+
+            // three names that are words of Roda's too, and a tab without a name
+            var settings = new DataEnvironment { Name = "Settings", Places = { new DataPlace { Name = "Nightly" }, new DataPlace { Name = "Jobs" } } };
+            var work = new DataTab { Name = "Programs", Environments = { settings } };
+            var window = new DataRoomWindow(new FeatureDesktop { DataTabs = { work, new DataTab { Kind = DataKinds.Other } } }, () => { });
+            var content = (DockPanel)window.Content;   // laid out here, never shown
+            string Said(int row)
+            {
+                content.Measure(new Size(800, 600));
+                content.Arrange(new Rect(0, 0, 800, 600));
+                content.UpdateLayout();
+                return string.Join(" | ", Buttons(content.Children[row]).Select(b => (b.GetName() + " " + b.GetItemStatus()).Trim()));
+            }
+
+            Assert.Equal("Programs Valgt | Annet | Legg til en fane", Said(0));
+            Assert.Equal("Settings Valgt | Endre Settings | Legg til et miljø", Said(1));
+            Assert.Equal("Konsoll | Nightly | Jobs | + sted | Verktøy", Said(2));
+            Assert.Equal(new[] { "Programs", "Annet", "+" }, Words(content.Children[0]));
+            Assert.Equal(new[] { "Settings", "✎", "+ lenke" }, Words(content.Children[1]));
+
+            // a place taken away with the keys: the keyboard was lost with the strip that was drawn before
+            using (InAHiddenWindow(window))
+            {
+                Button nightly = ((StackPanel)content.Children[2]).Children.OfType<Button>().Single(b => b.Content is TextBlock { Text: "Nightly" });
+                nightly.Focus();
+                ((MenuItem)nightly.ContextMenu.Items[1]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.Equal("Jobs", ((Keyboard.FocusedElement as Button)?.Content as TextBlock)?.Text);
+            }
+
+            ((IInvokeProvider)Buttons(content.Children[0]).ElementAt(1).GetPattern(PatternInterface.Invoke)).Invoke();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            Assert.Equal("Programs | Annet Valgt | Legg til en fane", Said(0));
+            Assert.Equal("Legg til et miljø", Said(1));
+        });
+
+        // 25 Dec 2026: the screens drawn on the Feature desktops page could be picked with the mouse only
+        [Fact]
+        public void A_screen_on_the_page_is_a_button_that_the_keyboard_and_a_screen_reader_pick_and_the_keyboard_stays_on() => OnSta(() =>
+        {
+            AutoTranslate.LanguageShown = "en_US";
+            var screens = new List<FeatureDesktopHost.PageScreen>
+            {
+                new FeatureDesktopHost.PageScreen { MonitorId = "A", Name = "Left", Number = 1, IsMain = true, Bounds = new System.Drawing.Rectangle(0, 0, 1920, 1080) },
+                new FeatureDesktopHost.PageScreen { MonitorId = "B", Name = "Right", Number = 2, Bounds = new System.Drawing.Rectangle(1920, 0, 1920, 1080) },
+            };
+            string picked = "A";
+            var drawing = new Canvas { Width = 470, Height = 170 };
+            void Draw() => FeatureDesktopsPage.DrawScreens(drawing, screens, picked, id => { picked = id; Draw(); });
+            Draw();
+            using HwndSource hidden = InAHiddenWindow(drawing);
+            List<Roda.Common.DecoBorder> Boxes() => drawing.Children.OfType<Roda.Common.DecoBorder>().ToList();
+            string Said(UIElement box)
+            {
+                AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(box);
+                return (peer.GetName() + " " + peer.GetItemStatus()).Trim();
+            }
+            void Press(UIElement on, Key key) => on.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(on), 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+
+            Assert.Equal(new[] { "1 · Left, Main screen Selected", "2 · Right, Ordinary" }, Boxes().Select(b => Said(b)));
+
+            // the keys: the keyboard is on the second screen and Space picks it; the screens are drawn anew, and the keyboard must be on it still
+            Roda.Common.DecoBorder second = Boxes()[1];
+            second.Focus();
+            Press(second, Key.Space);
+            Assert.Equal("B", picked);
+            Assert.NotSame(second, Boxes()[1]);
+            Assert.True(Boxes()[1].IsKeyboardFocused, "the keyboard was lost with the screens that were drawn before");
+            Assert.Equal(new[] { "1 · Left, Main screen", "2 · Right, Ordinary Selected" }, Boxes().Select(b => Said(b)));
+
+            // a screen reader's press, and a click
+            ((IInvokeProvider)UIElementAutomationPeer.CreatePeerForElement(Boxes()[0]).GetPattern(PatternInterface.Invoke)).Invoke();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
+            Assert.Equal("A", picked);
+            Boxes()[1].RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+            Assert.Equal("B", picked);
+        });
+
+        // 25 Dec 2026: the volume wedge beside the music player's buttons took the mouse only
+        [Fact]
+        public void The_volume_wedge_is_a_slider_that_the_keys_a_screen_reader_and_the_mouse_move() => OnSta(() =>
+        {
+            AutoTranslate.LanguageShown = "en_US";
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());   // the view reads the game's sounds and comes back here
+            (int Percent, bool Muted) speaker = (40, false);
+            var asked = new List<int>();
+            var (current, set) = (SpeakerVolume.Current, SpeakerVolume.Set);
+            try
+            {
+                SpeakerVolume.Current = () => speaker;
+                SpeakerVolume.Set = percent => { asked.Add(percent); speaker = (percent, percent == 0); };   // 0 mutes, as the real one does
+                var source = new GameMusicSource
+                {
+                    Player = new GameMusic((game, id, file) => file, (game, sound) => false),
+                    Sounds = game => Array.Empty<GameSound>(),
+                    MissingPart = () => null,
+                };
+                var view = new GameMusicView(source, new GameEntry("monkey", null, "Monkey Island", 1, null));
+                using HwndSource hidden = InAHiddenWindow(view);
+                view.ShowPlaying();
+                FrameworkElement wedge = All(view).OfType<FrameworkElement>().Single(e => "Volume".Equals(e.ToolTip));
+
+                Assert.True(wedge.Focusable, "the keyboard cannot reach the volume wedge");
+                AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(wedge);
+                var range = (IRangeValueProvider)peer.GetPattern(PatternInterface.RangeValue);
+                Assert.Equal((AutomationControlType.Slider, "Volume", 40.0), (peer.GetAutomationControlType(), peer.GetName(), range.Value));
+                Assert.Empty(asked);   // showing the speaker's level asks nothing of it
+
+                // the volume menu's keys: 2 a step, 10 a page, Home mutes, End is full
+                foreach (Key key in new[] { Key.Right, Key.PageUp, Key.Left, Key.PageDown, Key.Home, Key.Right, Key.End })
+                    wedge.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(wedge), 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+                Assert.Equal(new[] { 42, 52, 50, 40, 0, 2, 100 }, asked);
+                range.SetValue(30);
+                Assert.Equal(30, asked[^1]);
+
+                // the speaker moved by something else is shown and not asked for again; muted shows none of it
+                int before = asked.Count;
+                speaker = (70, false);
+                view.ShowPlaying();
+                Assert.Equal((70.0, before), (range.Value, asked.Count));
+                speaker = (70, true);
+                view.ShowPlaying();
+                Assert.Equal((0.0, before), (range.Value, asked.Count));
+
+                // the mouse still takes hold of the wedge and lets go; a press comes first on its way down, then on its way up
+                var press = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent };
+                wedge.RaiseEvent(press);
+                press.RoutedEvent = Mouse.MouseDownEvent;
+                wedge.RaiseEvent(press);
+                Assert.True(wedge.IsMouseCaptured, "the press did not reach the wedge");
+                wedge.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseUpEvent });
+                Assert.False(wedge.IsMouseCaptured, "the release did not reach the wedge");
+            }
+            finally { (SpeakerVolume.Current, SpeakerVolume.Set) = (current, set); }
+        });
+
+        [Fact]
+        public void The_boxes_of_the_dialog_are_named_by_the_words_before_them() => OnSta(() =>
+        {
+            AutoTranslate.LanguageShown = "en_US";
+            var dialog = new DataEntryDialog("Add", "Test", "https://acme.example/", true, DataKinds.Snowflake);
+            var grid = (Grid)((StackPanel)dialog.Content).Children[0];
+            using HwndSource hidden = InAHiddenWindow(dialog);
+            Assert.Equal(new[] { "Name", "Name", "Kind", "Kind", "Address", "Address", "Open in", "Open in" },   // the words, then their box
+                grid.Children.Cast<UIElement>().Select(part => UIElementAutomationPeer.CreatePeerForElement(part).GetName()));
+        });
+
+        // "{0} is playing" is one of Roda's texts: the name must not be taken for it
+        [Fact]
+        public void The_title_over_a_new_place_is_translated_around_the_persons_own_name() => OnSta(() =>
+        {
+            AutoTranslate.LanguageShown = "nb_NO";
+            AutoTranslate.Install();
+            DataEntryDialog dialog = DataRoomWindow.AddPlaceDialog(new DataEnvironment { Name = "Nobody is playing" });
+            dialog.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));   // as when it is shown
+            Assert.Equal("Legg til et sted i Nobody is playing", dialog.Title);
+        });
+
+        /// <summary>What the window holds, in a window that is never shown: it can have the keyboard and is read as on the screen.</summary>
+        private static HwndSource InAHiddenWindow(Window window)
+        {
+            var content = (Visual)window.Content;
+            window.Content = null;
+            return InAHiddenWindow(content);
+        }
+
+        /// <summary>The window is message-only and WS_EX_NOACTIVATE: it does not take the keyboard from the program in front.</summary>
+        private static HwndSource InAHiddenWindow(Visual content)
+        {
+            var window = new HwndSource(new HwndSourceParameters("test", 800, 600) { ParentWindow = (IntPtr)(-3), WindowStyle = 0, ExtendedWindowStyle = 0x08000000 }) { RootVisual = content };
+            SetFocus(window.Handle);
+            return window;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SetFocus(IntPtr window);
+
+        private static void OnSta(Action test)
+        {
+            Exception failed = null;
+            var thread = new Thread(() =>
+            {
+                try { test(); }
+                catch (Exception ex) { failed = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the test hung");
+            Assert.Null(failed);
+        }
+
+        /// <summary>Everything drawn under a part.</summary>
+        private static IEnumerable<DependencyObject> All(DependencyObject under) => Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(under))
+            .Select(i => VisualTreeHelper.GetChild(under, i)).SelectMany(child => All(child).Prepend(child));
+
+        /// <summary>The words that are drawn.</summary>
+        private static IEnumerable<string> Words(DependencyObject under) => under is TextBlock text ? new[] { text.Text }
+            : Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(under)).SelectMany(i => Words(VisualTreeHelper.GetChild(under, i)));
+
+        /// <summary>What a screen reader finds as a button and the keyboard stops at.</summary>
+        private static IEnumerable<AutomationPeer> Buttons(DependencyObject under)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(under); i++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(under, i);
+                if (child is UIElement { Focusable: true } e && UIElementAutomationPeer.CreatePeerForElement(e) is AutomationPeer peer
+                    && peer.GetAutomationControlType() == AutomationControlType.Button) yield return peer;
+                foreach (AutomationPeer inside in Buttons(child)) yield return inside;
+            }
         }
     }
 }

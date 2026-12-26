@@ -7,7 +7,7 @@ using ManagedShell.WindowsTray;
 namespace Roda.MenuBarExtensions
 {
     /// <summary>
-    /// The program icons that belong to one room, in that room's bar (3700A, answer A, Erlend 17 Dec 2026). Every icon
+    /// The program icons that belong to one room, in that room's bar (3700A, answer A, the owner 17 Dec 2026). Every icon
     /// is made, each hides itself unless it belongs to this room (SystemTrayIcon.Room), so an icon given a room in the
     /// tray list appears here at once and leaves the other places.
     /// </summary>

@@ -15,6 +15,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using ManagedShell.AppBar;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops
 {
@@ -32,6 +33,9 @@ namespace Roda.FeatureDesktops
         /// <summary>A right-click on the wallpaper, at a point in screen pixels: the host opens the desktop's menu.</summary>
         public event Action<FeatureWallpaper, Point> MenuWanted;
 
+        /// <summary>A click on one of the room's programs.</summary>
+        public event Action<FeatureWallpaper, InstalledProgram> ProgramWanted;
+
         public FeatureWallpaper(AppBarScreen screen, FeatureDesktop desktop, IReadOnlyList<InstalledProgram> players)
         {
             _screen = screen;
@@ -42,7 +46,7 @@ namespace Roda.FeatureDesktops
             ShowInTaskbar = false;
             ShowActivated = false;
             Focusable = false;
-            Content = Build(players);
+            Fill(players);
             SourceInitialized += OnSourceInitialized;
             DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(Place));   // a screen of another scale: the size again in pixels
             MouseRightButtonUp += (s, e) =>
@@ -52,6 +56,9 @@ namespace Roda.FeatureDesktops
                 e.Handled = true;
             };
         }
+
+        /// <summary>The poster with these programs on it: at the start, and again when the kind's list changes (1988A).</summary>
+        public void Fill(IReadOnlyList<InstalledProgram> players) => Content = Build(players);
 
         private UIElement Build(IReadOnlyList<InstalledProgram> players)
         {
@@ -67,20 +74,25 @@ namespace Roda.FeatureDesktops
             {
                 // the pages cover the field once they are open; until the first one is added it says how
                 if (Desktop.Pages.Count == 0)
-                    line.Children.Add(new TextBlock { Text = "No pages yet. Add one from the Web page menu on the bar, or right-click here.", Foreground = text, Opacity = 0.85, FontSize = 15, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
+                    line.Children.Add(new TextBlock { Text = "No pages yet. Add one from the Web page menu on the bar, or right-click here.", Foreground = text, Opacity = 0.85, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
             }
             else if (players.Count == 0 && HasList(Desktop.Kind))
-                line.Children.Add(new TextBlock { Text = "No program from the " + FeatureKinds.DisplayName(Desktop.Kind) + " list is installed on this PC.", Foreground = text, Opacity = 0.85, FontSize = 15, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
+                line.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("No program from the {0} list is installed on this PC."), DisplayString.Translate(FeatureKinds.DisplayName(Desktop.Kind))), Foreground = text, Opacity = 0.85, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
             foreach (InstalledProgram p in players)
             {
+                string name = DisplayString.Translate(p.Program.Name);   // out of Roda's own lists ("Media Player")
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 ImageSource icon = ProgramFinder.Icon(p, 32);
                 if (icon != null) row.Children.Add(new Image { Source = icon, Width = 24, Height = 24, Margin = new Thickness(0, 0, 7, 0) });
-                row.Children.Add(new TextBlock { Text = p.Program.Name, FontSize = 15, Foreground = text, VerticalAlignment = VerticalAlignment.Center });
-                var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(-10, 0, 22, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = "Start " + p.Program.Name };
+                var label = new TextBlock { Text = name, FontSize = Roda.Common.RodaFonts.LargeSize, Foreground = text, VerticalAlignment = VerticalAlignment.Center };
+                row.Children.Add(label);
+                var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(-10, 0, 22, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = string.Format(DisplayString.Translate("Start {0}"), name) };
                 b.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
+                b.MouseEnter += (s, e) => label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");   // the plate has the theme's colour, the poster does not
+                b.MouseLeave += (s, e) => label.Foreground = text;
+                AccessibleNames.Say(b, name);
                 InstalledProgram captured = p;
-                b.Click += (s, e) => ProgramFinder.Start(captured);
+                b.Click += (s, e) => ProgramWanted?.Invoke(this, captured);
                 line.Children.Add(b);
             }
             under.Children.Add(line);

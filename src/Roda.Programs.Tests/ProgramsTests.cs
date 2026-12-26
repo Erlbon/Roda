@@ -163,6 +163,28 @@ namespace Roda.Programs.Tests
         }
 
         [Fact]
+        public void AProgramsIconComesFromWindowsListElseFromTheStartMenu()
+        {
+            var entries = new[]
+            {
+                new UninstallEntry { KeyName = "Mozilla Firefox", DisplayName = "Mozilla Firefox (x64 nb-NO)", DisplayIcon = @"C:\Programs\Firefox\firefox.exe,0" },
+                new UninstallEntry { KeyName = "7-Zip", DisplayName = "7-Zip 26.06 (x64)", DisplayIcon = @"C:\Programs\7-Zip\7zFM.exe" },
+                new UninstallEntry { KeyName = "{3BB9EA8C}", DisplayName = "Google Chrome" },
+                new UninstallEntry { KeyName = "Driver", DisplayName = "Some Driver 5.95", DisplayIcon = @"C:\Programs\Installer\NVI2.dll,0" },
+            };
+            var chrome = new ApplicationInfo { Name = "Google Chrome", Path = @"C:\Start Menu\Google Chrome.lnk", Target = @"C:\Programs\Chrome\chrome.exe" };
+            var claude = new ApplicationInfo { Name = "Claude", Path = "appx:Claude_pzs8sxrjxfjjc!Claude", Target = "Claude_pzs8sxrjxfjjc!Claude" };
+            var programs = new[] { claude, chrome };
+            (string, ApplicationInfo) IconOf(Package p, string localId) => UpdateRows.IconOf(p with { LocalId = localId }, UpdateRows.CleanName(p.Name), entries, programs);
+
+            Assert.Equal((@"C:\Programs\Firefox\firefox.exe", null), IconOf(Update("Mozilla.Firefox", "Firefox", "1", "2"), @"ARP\Machine\X64\Mozilla Firefox"));
+            Assert.Equal((@"C:\Programs\7-Zip\7zFM.exe", null), IconOf(ChocoUpdate("7zip", "7-Zip"), @"Chocolatey\7zip"));
+            Assert.Equal((null, chrome), IconOf(Update("Google.Chrome", "Chrome", "1", "2"), @"ARP\Machine\X64\{3BB9EA8C}"));
+            Assert.Equal((null, claude), IconOf(Update("Anthropic.Claude", "Claude Desktop", "1", "2"), @"MSIX\Claude_1_x64__pzs8sxrjxfjjc"));
+            Assert.Equal((null, null), IconOf(Update("Some.Driver", "Some Driver", "1", "2"), @"ARP\Machine\X64\Driver"));
+        }
+
+        [Fact]
         public void RecommendedListGroupsInTheMenusOrder()
         {
             IReadOnlyList<RecommendedGroup> groups = RecommendedList.Group(RecommendedList.Read());

@@ -1,4 +1,4 @@
-// Roda addition (11 Dec 2026, 1629B; Erlend: "Screen brightness can also go here. And airplane mode"). Licensed under
+// Roda addition (11 Dec 2026, 1629B; the owner: "Screen brightness can also go here. And airplane mode"). Licensed under
 // the Apache License 2.0, like the rest of this tree. The typed commands of the search fields that change a setting of
 // the PC: "vol 40", "bri 60", "airplane on". Free of WPF and of Windows so they can be tested.
 
@@ -38,7 +38,7 @@ namespace Roda.Common
         /// 0 is the darkest the screen allows, not off.</summary>
         public static int? Brightness(string text) => Level(text, "bri", "brightness", "lys", "lysstyrke");
 
-        /// <summary>A Wi-Fi or Bluetooth command (Erlend, 11 Dec 2026: "Add Wi-Fi and Bluetooth on/off too"), or null
+        /// <summary>A Wi-Fi or Bluetooth command (the owner, 11 Dec 2026: "Add Wi-Fi and Bluetooth on/off too"), or null
         /// when the text is not one: "wifi on", "wi-fi off", "wlan on", "bluetooth off", "bt on" ("på" and "av" too).
         /// Always with on or off, so a bare "bluetooth" stays a search (for Windows' Bluetooth page, say).</summary>
         public static (PcRadio Radio, bool On)? Radio(string text)
@@ -58,7 +58,7 @@ namespace Roda.Common
             }
         }
 
-        /// <summary>A dark mode command (Erlend, 11 Dec 2026: "Add dark mode on/off too"), as a switch for dark: "dark
+        /// <summary>A dark mode command (the owner, 11 Dec 2026: "Add dark mode on/off too"), as a switch for dark: "dark
         /// mode" alone switches it; "dark mode on", "dark on", "dark mode off", "dark off" turn it that way; "light mode"
         /// (with "on", or alone) means dark off, "light mode off" dark on. Norwegian: "mørk modus", "mørkt", "lys
         /// modus", with "på" and "av". A bare "dark" stays a search.</summary>

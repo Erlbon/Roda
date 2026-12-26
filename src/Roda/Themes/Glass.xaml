@@ -2,8 +2,9 @@
 <!--
   Glass (Roda, 6 Dec 2026, 1885A). A dark theme made for being seen through: Dossier's dark glass layer (its glass
   viewer; tokens from dossier/gui/theme.py: layer #14171F, card #1C212C, gold #D4A94F) with lighter lines (#4A5468)
-  and brighter text (#F4F6FA). Button fills are white over the layer, so they still read when the desktop shows
-  through. Starts at the Strong see-through step (1891B); the see-through setting (1879B) sets how much shows.
+  and brighter text (#F4F6FA). Starts at the Strong see-through step (1891B); the see-through setting (1879B) sets how much
+  shows. The boxed buttons are solid, and menus and open panels keep at least 77 percent of the layer (4338A), so the
+  text reads over a light window.
   Loaded on top of the base layer (Default.xaml, Roda's shape); every key Light.xaml sets is set here too.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/netfx/2009/xaml/presentation"
@@ -14,7 +15,7 @@
     <sys:Boolean x:Key="EnableInvertSystemNotifyIcons">False</sys:Boolean>
 
     <!-- The menu bar's boxed buttons -->
-    <SolidColorBrush Color="#26FFFFFF" x:Key="MenuHeaderButtonBackground" />
+    <SolidColorBrush Color="#FF2B3240" x:Key="MenuHeaderButtonBackground" />
     <SolidColorBrush Color="#FF4A5468" x:Key="MenuHeaderButtonBorder" />
     <SolidColorBrush Color="#FFD4A94F" x:Key="MenuHeaderButtonHoverBorder" />
     <SolidColorBrush Color="#FFD4A94F" x:Key="MenuHeaderButtonOpenBorder" />
@@ -23,8 +24,8 @@
     <SolidColorBrush Color="#FF14171F" x:Key="MenuBarWindowStyleBackground" />
     <SolidColorBrush Color="#FF14171F" x:Key="MenuBarBackground" />
     <SolidColorBrush Color="#FF4A5468" x:Key="MenuBarBorder" />
-    <SolidColorBrush Color="#F014171F" x:Key="MenuBackgroundGradient" />
-    <SolidColorBrush Color="#40FFFFFF" x:Key="MenuItemHoverGradient" />
+    <SolidColorBrush Color="#FF14171F" x:Key="MenuBackgroundGradient" />
+    <SolidColorBrush Color="#FF424B5E" x:Key="MenuItemHoverGradient" />
     <SolidColorBrush Color="#4DFFFFFF" x:Key="MenuHeaderPressedGradient" />
     <SolidColorBrush Color="#33FFFFFF" x:Key="MenuHeaderHoverBackground" />
     <LinearGradientBrush x:Key="MenuHeaderButtonRaised" StartPoint="0,0" EndPoint="0,1">
@@ -57,7 +58,7 @@
     <SolidColorBrush Color="#FFB8C0D0" x:Key="SearchResultSubtext" />
     <SolidColorBrush Color="#FF1C212C" x:Key="SearchResultBackground0" />
     <SolidColorBrush Color="#FF232937" x:Key="SearchResultBackground1" />
-    <SolidColorBrush Color="#40FFFFFF" x:Key="SearchResultHover" />
+    <SolidColorBrush Color="#FF424B5E" x:Key="SearchResultHover" />
     <SolidColorBrush Color="#FFD4A94F" x:Key="SearchViewAllResultsBackground" />
     <SolidColorBrush Color="#FFE0BC6A" x:Key="SearchViewAllResultsHoverBackground" />
     <SolidColorBrush Color="#FFB88F3A" x:Key="SearchViewAllResultsPressedBackground" />
@@ -109,11 +110,13 @@
     <SolidColorBrush Color="#FFD4A94F" x:Key="SettingsButtonHoverBorder" />
     <SolidColorBrush Color="#FF3A4254" x:Key="SettingsButtonPressedBackground" />
     <SolidColorBrush Color="#FFF4F6FA" x:Key="SettingsButtonForeground" />
+    <SolidColorBrush Color="#FF262D3B" x:Key="RodaListHover" />
+    <SolidColorBrush Color="#FF3A4254" x:Key="RodaListChosen" />
 
     <!-- RodaBar, the action centre and the app bar -->
     <SolidColorBrush Color="#FF14171F" x:Key="RodaBarBack" />
     <SolidColorBrush Color="#FF4A5468" x:Key="RodaBarLine" />
-    <SolidColorBrush Color="#26FFFFFF" x:Key="RodaBarRise" />
+    <SolidColorBrush Color="#FF2B3240" x:Key="RodaBarRise" />
     <SolidColorBrush Color="#4DD4A94F" x:Key="RodaBarActive" />
     <SolidColorBrush Color="#FFD4A94F" x:Key="RodaBarAmber" />
     <SolidColorBrush Color="#FFD4A94F" x:Key="RodaIconHoverMark" />

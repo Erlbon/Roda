@@ -4,7 +4,7 @@ namespace Roda.ActionCentre
 
     /// <summary>
     /// Roda addition (9 Dec 2026, status panel over fullscreen): a pinned panel gets out of the way of a full-screen
-    /// program on its screen and comes back when that program leaves the front. Erlend, 9 Dec 2026: "The pinned
+    /// program on its screen and comes back when that program leaves the front. The owner, 9 Dec 2026: "The pinned
     /// sidebar panel is overlapping even mstsc in fullscreen. That is not good". Before this only an unpinned panel
     /// was closed for a full-screen program; the pinned one stayed on top of it.
     /// Pure logic: the host feeds it whenever the full-screen programs change (ManagedShell's FullScreenHelper).

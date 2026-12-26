@@ -17,7 +17,8 @@
                       StrokeThickness="1.5" deco:IconLine.Thin="True" Width="23" Height="20" Stretch="Uniform" SnapsToDevicePixels="True"
                       VerticalAlignment="Center" />
             </MenuItem.Header>
-            <MenuItem Header="Crop an area"
+            <MenuItem x:Name="CropItem"
+                      Header="Crop an area"
                       InputGestureText="Print Screen"
                       Click="Crop_Click"
                       Style="{StaticResource {x:Type MenuItem}}" />

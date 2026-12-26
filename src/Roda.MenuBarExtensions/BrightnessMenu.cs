@@ -31,7 +31,7 @@ namespace Roda.MenuBarExtensions
         public BrightnessMenu()
         {
             var glyph = new Path { Data = Geometry.Parse("M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2.5v2.5 M12 19v2.5 M2.5 12H5 M19 12h2.5 M5.3 5.3l1.8 1.8 M16.9 16.9l1.8 1.8 M5.3 18.7l1.8-1.8 M16.9 7.1l1.8-1.8"), StrokeThickness = 1.6, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Width = 24, Height = 24, Stretch = Stretch.None };
-            glyph.SetResourceReference(Shape.StrokeProperty, "MenuItemForeground");
+            glyph.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
             _item.Header = new Border { Child = new Viewbox { Width = 22, Height = 22, Child = glyph }, Padding = new Thickness(8, 0, 8, 0) };
             _item.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "RodaMenuItemContainerStyle");
             _item.Items.Add(_flyout);

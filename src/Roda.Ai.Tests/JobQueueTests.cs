@@ -188,6 +188,29 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
+        public void OnlyJobsThatNeedAllowWaitAndAnAnswerTellsEveryPlaceThatShowsThem()   // 4262A
+        {
+            Put("queue", "20261212-180200-late", Claude("20261212-180200-late", false));
+            Put("queue", "20261212-180000-early", Claude("20261212-180000-early", false));
+            Put("queue", "20261212-180100-ok", Claude("20261212-180100-ok", true));
+            Put("queue", "20261212-180100-s", Script("20261212-180100-s"));
+            int told = 0;
+            Action count = () => told++;
+            JobQueue.Changed += count;
+            try
+            {
+                Assert.Equal(new[] { "early", "late" }, JobQueue.Waiting(_root).Select(j => j.Name));
+                Assert.True(JobQueue.Allow(_root, "20261212-180000-early", Now));
+                Assert.True(JobQueue.Cancel(_root, "20261212-180200-late", Now));
+                Assert.False(JobQueue.Cancel(_root, "20261212-180200-late", Now));
+            }
+            finally { JobQueue.Changed -= count; }
+            Assert.Equal(2, told);
+            Assert.Empty(JobQueue.Waiting(_root));
+            Assert.Empty(JobQueue.Waiting(Path.Combine(_root, "none")));
+        }
+
+        [Fact]
         public void AllowRefusesAScriptJobAMissingJobAndAnUnsafeId()
         {
             Put("queue", "20261212-180100-s", Script("20261212-180100-s"));
@@ -270,6 +293,37 @@ namespace Roda.Ai.Tests
             JobEntry e = Assert.Single(JobQueue.Read(_root, Now).Queued);
             Assert.Equal("review", e.Name);
             Assert.Equal(new[] { "Claude Code, haiku", "Starts after 20:00", "Limit: 5-hour at most 80%", "Limit: week at most 90%" }, e.Parts);
+        }
+
+        [Fact]
+        public void TheWebBoxIsWrittenAndShownAndAJobThatMeetsACheckWaitsForTheUser()
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => j.AllowWeb = true), Now);
+            var raw = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+            Assert.True((bool)raw["allowWeb"]);
+            Assert.Contains("May read public web pages", Assert.Single(JobQueue.Read(_root, Now).Queued).Parts);
+            Assert.DoesNotContain("allowWeb", File.ReadAllText(Path.Combine(_root, "queue", JobQueue.Enqueue(_root, Form(), Now) + ".json")));
+
+            Put("running", "20261212-184900-nightly", Script("20261212-184900-nightly").Replace("\"action\"",
+                "\"startedAt\": \"2026-12-12 18:49:05\", \"waitingFor\": { \"reason\": \"check\", \"site\": \"loc.gov\", \"url\": \"https://www.loc.gov/\" }, \"action\""));
+            JobEntry e = Assert.Single(JobQueue.Read(_root, Now).Running);
+            Assert.Equal("loc.gov", e.WaitingForSite);
+            Assert.Equal(new[] { "Waiting for you: finish the check at loc.gov", "Script", "Started 18:49" }, e.Parts);
+        }
+
+        [Theory]
+        [InlineData("claude-code", "0f8fad5b-d9cb-469f-a165-70867728950e", true)]
+        [InlineData("claude-code", "--not-an-id", false)]
+        [InlineData("agy", "0f8fad5b-d9cb-469f-a165-70867728950e", false)]
+        public void AFinishedClaudeCodeJobCanBeContinuedInTheFolderItRanIn(string agent, string session, bool can)
+        {
+            string json = $$"""
+                { "id": "20261212-184900-review", "agent": "{{agent}}", "state": "done", "endedAt": "2026-12-12 18:52:00",
+                  "action": { "command": "claude", "args": ["-p"], "workdir": null }, "result": { "sessionId": "{{session}}", "folder": "C:\\work" } }
+                """;
+            JobEntry e = JobQueue.Parse(json, inQueue: false, inRunning: false, _root);
+            Assert.Equal(can ? session : null, e.SessionId);
+            Assert.Equal(can ? "C:\\work" : null, e.SessionFolder);
         }
 
         [Fact]

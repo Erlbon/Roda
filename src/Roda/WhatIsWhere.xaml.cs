@@ -175,7 +175,7 @@ namespace Roda
 
         /// <summary>Roda's screen, drawn in the theme's colours: the menu bar at the top, the program panel's borderline at the
         /// left edge, the window bar at the bottom, the status panel's rail at the right with the time above it, the desktop and one window. The desktop's navigation bar is left out on purpose
-        /// (Erlend, 6 Dec 2026: he wants it out of Roda).</summary>
+        /// (the owner, 6 Dec 2026: he wants it out of Roda).</summary>
         private void DrawScreen()
         {
             Brush back = B("RodaBarBack", "#FF12171F");
@@ -183,7 +183,7 @@ namespace Roda
             Brush rise = B("RodaBarRise", "#FF1E2535");
             Brush active = B("RodaBarActive", "#FF2A3448");
             Brush text = B("RodaBarText", "#FFD8DDE6");
-            Brush muted = B("RodaBarMuted", "#FF8A93A5");
+            Brush muted = B("RodaBarMuted", "#FFABB5C5");
             Brush accent = B("RodaBarAmber", "#FFE8A33D");
 
             // the desktop

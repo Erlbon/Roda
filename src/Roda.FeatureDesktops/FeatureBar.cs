@@ -1,11 +1,11 @@
-// Roda addition (new file, 7 Dec 2026, 2152B and Erlend's ruling of 7 Dec: "a secondary top bar", "one drop-down menu
+// Roda addition (new file, 7 Dec 2026, 2152B and the owner's ruling of 7 Dec: "a secondary top bar", "one drop-down menu
 // per feature desktop"). Licensed under the Apache License 2.0.
-// The feature desktop's own bar: 30 px (22 until 11 Dec 2026, Erlend: "Hard to click") under the menu bar on the feature desktop's screen, a shade darker. Left: the
+// The feature desktop's own bar: 30 px (22 until 11 Dec 2026, the owner: "Hard to click") under the menu bar on the feature desktop's screen, a shade darker. Left: the
 // desktop's menu ("Media ▾"), what is playing, and each running program with its icon and name (the one in front lit);
 // the AI kind shows one icon per session and AI window instead (2149A). Right: one layout button showing the layout in
 // use, which opens the list of the three with their pictures (the AI desktop's 2148B, for every kind: 2299A; the
 // "Hide Roda's bars here" tick moved into the desktop's menu, and the bar is 22 px, as on card 2142). First drawn as in
-// second-bar.html (the roda-media-desktop scratch folder, outside the repo), which Erlend approved on 7 Dec ("build it like the drawing").
+// second-bar.html (the roda-media-desktop scratch folder, outside the repo), which the owner approved on 7 Dec ("build it like the drawing").
 
 using System;
 using System.Collections.Generic;
@@ -15,6 +15,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using ManagedShell.AppBar;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops
 {
@@ -22,6 +23,8 @@ namespace Roda.FeatureDesktops
     public sealed class BarProgram
     {
         public IntPtr Window { get; set; }
+
+        /// <summary>Shown as it is: a word of Roda's own ("Store") is translated by the one who gives it.</summary>
         public string Name { get; set; }
         public ImageSource Icon { get; set; }
         public bool Front { get; set; }
@@ -94,7 +97,11 @@ namespace Roda.FeatureDesktops
         /// <summary>3700A: the program icons that belong to this room (set by the host; none when nothing makes them).</summary>
         public FrameworkElement RoomTray { set => _roomTray.Content = value; }
 
-        private readonly TextBlock _playing = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+        private readonly TextBlock _playingTitle = new TextBlock { MaxWidth = 320, TextTrimming = TextTrimming.CharacterEllipsis, Opacity = 0.7 };
+        private readonly Button _playing = new Button { Height = 26, Padding = new Thickness(6, 0, 6, 0), Margin = new Thickness(0, 0, 4, 0), Focusable = false, Visibility = Visibility.Collapsed };
+        private readonly Popup _player = new Popup { Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true };
+        private readonly Roda.Common.NowPlayingFlyout _playerFlyout = new Roda.Common.NowPlayingFlyout();
+        private string _playingApp;
         private readonly TextBlock _note = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
         private readonly StackPanel _programs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         private readonly Button _layoutButton;
@@ -108,11 +115,20 @@ namespace Roda.FeatureDesktops
         /// <summary>A program on the bar was clicked: bring it to the large place.</summary>
         public event Action<FeatureBar, IntPtr> ProgramPicked;
 
+        /// <summary>1927A: a button of the player's flyout was pressed: the player's app id and what it is to do.</summary>
+        public event Action<string, Roda.Common.MediaCommand> PlayerPressed { add => _playerFlyout.Pressed += value; remove => _playerFlyout.Pressed -= value; }
+
         /// <summary>The room's name was clicked: show its launcher page (rooms that have one).</summary>
         public event Action<FeatureBar> LauncherPicked;
 
         /// <summary>A window on the bar is to be closed: its X, a middle click, or Close on its right-click menu.</summary>
         public event Action<FeatureBar, IntPtr> ClosePicked;
+
+        /// <summary>4311A: "Draw its place again" on a program's right-click menu, with the program's name.</summary>
+        public event Action<FeatureBar, IntPtr, string> DrawAgainPicked;
+
+        /// <summary>Whether that line shows for a window, asked each time the menu opens.</summary>
+        public Func<IntPtr, bool> CanDrawAgain { get; set; }
 
         /// <summary>Called when the desktop's menu opens, to fill it.</summary>
         public event Action<FeatureBar, ContextMenu> MenuOpening;
@@ -133,6 +149,13 @@ namespace Roda.FeatureDesktops
             ShowActivated = false;
             ProcessScreenChanges = false;   // the host rebuilds the bars when the screens change
             Title = "Roda " + FeatureKinds.DisplayName(desktop.Kind) + " bar";
+            SourceInitialized += (s, e) =>
+            {
+                Roda.Common.MenuKeyboard.Follow(this);
+                // ManagedShell gives it the main screen's scale as it last heard it: the old one while that scale changes
+                DpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+                UpdatePosition();
+            };
 
             // a shade darker than the menu bar: the bar's own colour with a dark veil, and the thin double line under it (2881A)
             var back = new Border { BorderThickness = new Thickness(0, 0, 0, 1) };
@@ -210,19 +233,29 @@ namespace Roda.FeatureDesktops
                 _webButtons.Children.Add(b);
             }
             left.Children.Add(_webButtons);
-            _playing.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-            _playing.Opacity = 0.7;
+            _playingTitle.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            StyleFlat(_playing);
+            _playing.Content = _playingTitle;
+            Roda.Common.Localization.AutoTranslate.SetKeep(_playing, true);
+            _playing.Click += (s, e) => Roda.Common.MenuKeyboard.Toggle(_player);
             left.Children.Add(_playing);
+            var box = new Roda.Common.DecoBorder { Width = 300, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(0, 0, 6, 6), RuleEdge = Dock.Top, Child = _playerFlyout };
+            box.SetResourceReference(Border.BackgroundProperty, "RodaBarPanel");
+            box.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            box.SetResourceReference(Roda.Common.DecoBorder.RuleProperty, "RodaBarLine");
+            _player.Child = box;
+            _player.PlacementTarget = _playing;
+            Roda.Common.MenuKeyboard.Follow(_player);
+            left.Children.Add(_player);   // in the tree, so the bar's colours reach it
             left.Children.Add(_programs);
             _note.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             _note.Opacity = 0.7;
             left.Children.Add(_note);
             dock.Children.Add(left);
 
-            FontSize = 12;
+            FontSize = Roda.Common.RodaFonts.NoteSize;
             Content = back;
             ShowLayout(desktop.Layout, desktop.HideBars);
-            SetPlaying(null, false);
         }
 
         internal static Brush Frozen(Color c)
@@ -245,14 +278,21 @@ namespace Roda.FeatureDesktops
         {
             var menu = new ContextMenu { PlacementTarget = _menuButton, Placement = PlacementMode.Bottom };
             MenuOpening?.Invoke(this, menu);
-            if (menu.Items.Count > 0) { menu.IsOpen = true; _openMenu = menu; }
+            Open(menu);
         }
 
         private void OpenLayoutMenu()
         {
             var menu = new ContextMenu { PlacementTarget = _layoutButton, Placement = PlacementMode.Bottom };
             LayoutMenuOpening?.Invoke(this, menu);
-            if (menu.Items.Count > 0) { menu.IsOpen = true; _openMenu = menu; }
+            Open(menu);
+        }
+
+        private void Open(ContextMenu menu)
+        {
+            if (menu.Items.Count == 0) return;
+            Roda.Common.MenuKeyboard.Open(menu);
+            _openMenu = menu;
         }
 
         /// <summary>Opens the desktop's menu or the layout list as a click would ("close" closes it), for the control
@@ -292,6 +332,7 @@ namespace Roda.FeatureDesktops
                     Box(0, 0, W / 2 - 1, H / 2 - 1); Box(W / 2 + 1, 0, W / 2 - 1, H / 2 - 1);
                     Box(0, H / 2 + 1, W / 2 - 1, H / 2 - 1); Box(W / 2 + 1, H / 2 + 1, W / 2 - 1, H / 2 - 1);
                     break;
+                case FeatureLayout.ByHand: Box(0, 0, W * 0.6, H * 0.6); Box(W * 0.35, H * 0.4, W * 0.65, H * 0.6); break;
                 default:
                     Box(0, 0, W * 0.7, H);
                     Box(W * 0.75, 0, W * 0.25, H / 2 - 1); Box(W * 0.75, H / 2 + 1, W * 0.25, H / 2 - 1);
@@ -300,11 +341,18 @@ namespace Roda.FeatureDesktops
             return c;
         }
 
-        /// <summary>What is playing (1989A), from Windows' media controls; null hides it.</summary>
-        public void SetPlaying(string title, bool playing)
+        /// <summary>What is playing on this bar's screen (1989A), from Windows' media controls; a click opens the player's
+        /// buttons (1927A). Hidden while nothing is.</summary>
+        public void SetPlaying(IEnumerable<Roda.Common.NowPlaying> players)
         {
-            _playing.Text = string.IsNullOrEmpty(title) ? "" : (playing ? "▶ " : "⏸ ") + title;
-            _playing.Visibility = string.IsNullOrEmpty(title) ? Visibility.Collapsed : Visibility.Visible;
+            Roda.Common.NowPlaying now = Roda.Common.NowPlaying.On(players, Screen.DeviceName, _playingApp, stay: _player.IsOpen);
+            _playing.Visibility = now == null ? Visibility.Collapsed : Visibility.Visible;
+            if (now == null) { _player.IsOpen = false; return; }
+            _playingApp = now.Media.AppId;
+            string sign = now.Media.Playing ? "▶" : "⏸";
+            _playingTitle.Text = Roda.Common.Settings.Instance.NowPlayingTitleOnHover ? sign : sign + " " + now.Text;
+            _playing.ToolTip = now.Text;
+            _playerFlyout.Show(now);
         }
 
         /// <summary>The Code room's quota strip (2751A, <see cref="QuotaStrip"/>); null hides it.</summary>
@@ -332,6 +380,8 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Set by the host: queues the job the Jobs list's New job form describes; returns an error or null.</summary>
         public Func<Roda.Ai.NewJob, string> JobCreate { get => _jobs.JobCreate; set => _jobs.JobCreate = value; }
+        public Func<Roda.Ai.JobEntry, string> JobContinue { get => _jobs.JobContinue; set => _jobs.JobContinue = value; }
+        public Func<bool> CanContinueJob { get => _jobs.CanContinue; set => _jobs.CanContinue = value; }
 
         /// <summary>Set by the host: Run again for a lost or failed job (2984C).</summary>
         public Action<string> JobRerun { get => _jobs.JobRerun; set => _jobs.JobRerun = value; }
@@ -369,13 +419,16 @@ namespace Roda.FeatureDesktops
                 {
                     var row = new StackPanel { Orientation = Orientation.Horizontal };
                     if (p.Icon != null) row.Children.Add(new Image { Source = p.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 5, 0) });
-                    row.Children.Add(new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis });
+                    var name = new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis };
+                    AutoTranslate.SetKeep(name, true);
+                    row.Children.Add(name);
                     content = row;
                 }
                 var b = new Button { Content = content, Height = TabHeight, Padding = p.Picture != null ? new Thickness(5, 0, 5, 0) : new Thickness(8, 0, 8, 0), Focusable = false, ToolTip = HoverBox(p) };
                 ToolTipService.SetShowDuration(b, int.MaxValue);
+                Roda.Common.Localization.AccessibleNames.Say(b, p.Name);
                 StyleFlat(b);
-                // the tab: the program, and its X (Erlend, 11 Dec 2026: "a way to close windows from the 2nd top bar")
+                // the tab: the program, and its X (the owner, 11 Dec 2026: "a way to close windows from the 2nd top bar")
                 var parts = new StackPanel { Orientation = Orientation.Horizontal };
                 var tab = new Border { Child = parts, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center, BorderThickness = new Thickness(0, 0, 0, 2), BorderBrush = Brushes.Transparent, Background = Brushes.Transparent };
                 parts.Children.Add(b);
@@ -384,7 +437,7 @@ namespace Roda.FeatureDesktops
                 IntPtr hwnd = p.Window;
                 Action click = p.Click;
                 b.Click += (s, e) => { if (click != null) click(); else ProgramPicked?.Invoke(this, hwnd); };
-                if (hwnd != IntPtr.Zero) AddClose(tab, parts, hwnd, p.Picture == null);
+                if (hwnd != IntPtr.Zero) AddClose(tab, parts, hwnd, p.Name, p.Picture == null);
                 _programs.Children.Add(tab);
             }
         }
@@ -394,7 +447,7 @@ namespace Roda.FeatureDesktops
         /// <summary>The ways to close a window from its tab. The X is as high as the tab. The
         /// Code desktop's small marks get no X (one window may hold several sessions, and a slip would end them all):
         /// there it is the right-click menu or a middle click.</summary>
-        private void AddClose(Border tab, StackPanel parts, IntPtr hwnd, bool x)
+        private void AddClose(Border tab, StackPanel parts, IntPtr hwnd, string name, bool x)
         {
             if (x)
             {
@@ -406,7 +459,10 @@ namespace Roda.FeatureDesktops
             }
             var item = new MenuItem { Header = "Close window" };
             item.Click += (s, e) => ClosePicked?.Invoke(this, hwnd);
-            tab.ContextMenu = new ContextMenu { Items = { item } };
+            var draw = new MenuItem { Header = "Draw its place again" };
+            draw.Click += (s, e) => DrawAgainPicked?.Invoke(this, hwnd, name);
+            tab.ContextMenu = new ContextMenu { Items = { draw, item } };
+            tab.ContextMenuOpening += (s, e) => draw.Visibility = CanDrawAgain(hwnd) ? Visibility.Visible : Visibility.Collapsed;
             tab.MouseUp += (s, e) =>
             {
                 if (e.ChangedButton != System.Windows.Input.MouseButton.Middle) return;
@@ -420,6 +476,7 @@ namespace Roda.FeatureDesktops
         private ToolTip HoverBox(BarProgram p)
         {
             var name = new TextBlock { Text = p.Name, FontWeight = FontWeights.SemiBold };
+            AutoTranslate.SetKeep(name, true);
             var figures = new TextBlock();
             var state = new TextBlock { Opacity = 0.75 };
             var tip = new ToolTip { Content = new StackPanel { Children = { name, figures, state } } };
@@ -444,6 +501,15 @@ namespace Roda.FeatureDesktops
         {
             AllowClose = true;
             Close();
+        }
+
+        protected override void OnFullScreenLeave() => Roda.Common.AppBars.RaiseQuietly(this, Handle);
+
+        protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            Roda.Common.AppBars.RegisterWithNewExplorer(this, _appBarManager, msg);
+            Roda.Common.AppBars.InsistOnTopmost(msg, lParam);
+            return base.WndProc(hwnd, msg, wParam, lParam, ref handled);
         }
 
         // the host rebuilds the bars on screen changes; a DPI change only needs the bar's own size redone

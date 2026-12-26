@@ -4,7 +4,7 @@ using ManagedShell.Common.Helpers;
 namespace Roda.Common
 {
     /// <summary>
-    /// Roda change (3 Dec 2026, Erlend: "the win key does not do anything in Roda"; 861A): what Roda takes on as the shell.
+    /// Roda change (3 Dec 2026, the owner: "the win key does not do anything in Roda"; 861A): what Roda takes on as the shell.
     /// In RodaPE, Windows PE has a shell window of its own before Roda starts, so Cairo's "running as shell" test
     /// (no shell window yet) says no (VM log 3 Dec: "Running as shell: False") and every Win shortcut stayed off.
     /// Roda is the only desktop there, so the PE build owns the Win shortcuts without switching on all of shell mode.

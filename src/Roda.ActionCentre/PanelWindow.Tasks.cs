@@ -20,8 +20,8 @@ namespace Roda.ActionCentre
     // hint line offers Undo until the next change or until the panel closes.
     //
     // The panel never takes the keyboard on its own (Native.MakeNoActivate), so a click in a text box here does not
-    // make it the keyboard's window. BeginTyping does that with Native.TakeFocus, after noting which window had the
-    // keyboard; EndTyping hands it back.
+    // make it the keyboard's window. BeginTyping does that with MenuKeyboard, as the rail's flyouts do; EndTyping hands
+    // the keyboard back to the window that had it.
     public partial class PanelWindow
     {
         private DockPanel _tasksView;
@@ -32,7 +32,6 @@ namespace Roda.ActionCentre
         private ClockTask _taskEditing;    // the task whose text is being edited
         private TextBox _taskEditBox;
         private bool _typing, _rebuildingTasks;
-        private IntPtr _typingReturn;
 
         private static TaskStore Store => ClockHub.Tasks;
 
@@ -43,13 +42,13 @@ namespace Roda.ActionCentre
         {
             _tasksView = new DockPanel { LastChildFill = true, Visibility = Visibility.Collapsed };
 
-            _taskHint = new TextBlock { FontSize = 11, FontFamily = Roda.Common.RodaFonts.Small, Margin = new Thickness(2, 4, 0, 0), Visibility = Visibility.Collapsed, TextTrimming = TextTrimming.CharacterEllipsis };
+            _taskHint = new TextBlock { FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, Margin = new Thickness(2, 4, 0, 0), Visibility = Visibility.Collapsed, TextTrimming = TextTrimming.CharacterEllipsis };
             _taskHint.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             DockPanel.SetDock(_taskHint, Dock.Bottom);
             _tasksView.Children.Add(_taskHint);
 
             var line = new Grid { Height = 28, Margin = new Thickness(0, 6, 0, 0) };
-            _taskBox = Box(null, double.NaN);
+            _taskBox = Box("Add a task", null, double.NaN);
             _taskBox.Margin = new Thickness(0);
             _taskBox.Padding = new Thickness(6, 0, 6, 0);
             WireTyping(_taskBox);
@@ -57,7 +56,7 @@ namespace Roda.ActionCentre
             line.Children.Add(_taskBox);
             var hint = new StackPanel { Orientation = Orientation.Horizontal, IsHitTestVisible = false, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             hint.Children.Add(Icon("IconPlus", 14, "RodaBarMuted"));
-            hint.Children.Add(Label("Add a task", 13, "RodaBarMuted", new Thickness(8, 0, 0, 0)));
+            hint.Children.Add(Label("Add a task", Roda.Common.RodaFonts.MediumSize, "RodaBarMuted", new Thickness(8, 0, 0, 0)));
             _taskBoxHint = hint;
             line.Children.Add(hint);
             DockPanel.SetDock(line, Dock.Bottom);
@@ -107,7 +106,7 @@ namespace Roda.ActionCentre
                 var tasks = Store.List.Ordered(today);
                 foreach (ClockTask task in tasks) _taskRows.Children.Add(TaskRow(task, today));
                 if (tasks.Count == 0)
-                    _taskRows.Children.Add(Label(Store.IsOpen ? "No tasks yet." : "The task list has no file.", 13, "RodaBarMuted", new Thickness(2, 6, 0, 0)));
+                    _taskRows.Children.Add(Label(Store.IsOpen ? "No tasks yet." : "The task list has no file.", Roda.Common.RodaFonts.MediumSize, "RodaBarMuted", new Thickness(2, 6, 0, 0)));
 
                 if (editHadKeys && _taskEditBox != null) Keyboard.Focus(_taskEditBox);
             }
@@ -125,11 +124,11 @@ namespace Roda.ActionCentre
 
             // the ring: empty for an open task, filled with a tick for a done one; a click flips it
             var disc = new Border { Width = 15, Height = 15, CornerRadius = new CornerRadius(7.5), BorderThickness = new Thickness(1.5), Background = Brushes.Transparent };
-            disc.SetResourceReference(Border.BorderBrushProperty, "RodaBarMuted");
+            disc.SetResourceReference(Border.BorderBrushProperty, "RodaIconMuted");
             if (task.Done)
             {
-                disc.SetResourceReference(Border.BackgroundProperty, "RodaBarMuted");
-                disc.Child = Icon("IconTick", 11, "RodaBarBack");
+                disc.SetResourceReference(Border.BackgroundProperty, "RodaIconMuted");
+                disc.Child = Icon("IconTick", 11, TryFindResource("RodaIconPlate") != null ? "RodaIconPlate" : "RodaBarBack");
             }
             var ring = new Button { Content = disc, Width = 22, Height = 22, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
             ring.SetResourceReference(StyleProperty, "RodaIconButton");
@@ -138,12 +137,12 @@ namespace Roda.ActionCentre
             DockPanel.SetDock(ring, Dock.Left);
             row.Children.Add(ring);
 
-            // the remove sign at the row's end (Erlend, 10 Dec 2026: "an option to remove tasks"): shown while the
+            // the remove sign at the row's end (the owner, 10 Dec 2026: "an option to remove tasks"): shown while the
             // pointer is on the row, so the list stays quiet; the hint line under the list offers Undo
             var remove = new Button
             {
                 Width = 22, Height = 22, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Hidden,
-                ToolTip = "Remove the task", Content = Icon("IconTrash", 14, "RodaBarMuted")
+                ToolTip = "Remove the task", Content = Icon("IconTrash", 14, "RodaIconMuted")
             };
             remove.SetResourceReference(StyleProperty, "RodaIconButton");
             AutomationProperties.SetName(remove, Roda.Common.Localization.AutoTranslate.Text("Remove the task"));
@@ -161,7 +160,7 @@ namespace Roda.ActionCentre
             if (due.Length > 0)
             {
                 bool amber = state == TaskDue.Late || state == TaskDue.Today;
-                TextBlock label = Label(due, 11, amber ? "RodaBarAmber" : "RodaBarMuted", new Thickness(8, 0, 0, 0));
+                TextBlock label = Label(due, Roda.Common.RodaFonts.SmallSize, amber ? "RodaBarAmber" : "RodaBarMuted", new Thickness(8, 0, 0, 0));
                 DockPanel.SetDock(label, Dock.Right);
                 row.Children.Add(label);
             }
@@ -172,7 +171,7 @@ namespace Roda.ActionCentre
                 return row;
             }
 
-            var text = new TextBlock { FontSize = 13, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Cursor = Cursors.IBeam, Background = Brushes.Transparent };
+            var text = new TextBlock { FontSize = Roda.Common.RodaFonts.MediumSize, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Cursor = Cursors.IBeam, Background = Brushes.Transparent };
             // bound, not set: the task's own words are never looked up in the language tables
             text.SetBinding(TextBlock.TextProperty, new Binding { Source = task.Text, Mode = BindingMode.OneTime });
             if (task.Done)
@@ -231,13 +230,8 @@ namespace Roda.ActionCentre
         /// <summary>Gives a box in the panel the keyboard, remembering the window that had it.</summary>
         private void BeginTyping(TextBox box)
         {
-            if (!_typing)
-            {
-                IntPtr had = Native.FocusedWindow();
-                _typingReturn = had == _hwnd ? IntPtr.Zero : had;
-                _typing = true;
-            }
-            Native.TakeFocus(_hwnd);
+            _typing = true;
+            Roda.Common.MenuKeyboard.Take(this);
             if (!box.IsKeyboardFocused)
             {
                 box.Focus();
@@ -252,13 +246,11 @@ namespace Roda.ActionCentre
         {
             if (!_typing) return;
             _typing = false;
-            IntPtr back = _typingReturn;
-            _typingReturn = IntPtr.Zero;
             bool wasEditing = _taskEditing != null;
             _taskEditing = null;
             _taskEditBox = null;
             Keyboard.ClearFocus();
-            if (giveBack && back != IntPtr.Zero) Native.TakeFocus(back);
+            if (giveBack) Roda.Common.MenuKeyboard.GiveBack();
             if (wasEditing) RefreshTasks();
             else UpdateTaskHint();
         }
@@ -284,7 +276,7 @@ namespace Roda.ActionCentre
         private void BeginEdit(ClockTask task)
         {
             _taskEditing = task;
-            _taskEditBox = Box(null, double.NaN);
+            _taskEditBox = Box("Edit the task", null, double.NaN);
             _taskEditBox.Height = 22;
             _taskEditBox.Margin = new Thickness(0);
             _taskEditBox.Text = ClockTasks.EditText(task);

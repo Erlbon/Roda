@@ -122,23 +122,12 @@ namespace Roda.InfoStamp
 
         // ---- administrator rights (3965A) ----
 
-        /// <summary>The PowerShell the prompts and retries use: PowerShell 7 when it is installed, else the one Windows has (3967A).</summary>
+        /// <summary>The PowerShell the prompts and retries use: PowerShell 7 when it is installed, else the one Windows has (3967A).
+        /// Looked for in Program Files only: it is started with administrator rights, and a folder in PATH can be one the user can write to.</summary>
         public static string PowerShellPath()
         {
-            foreach (string dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator))
-            {
-                if (string.IsNullOrWhiteSpace(dir)) continue;
-                try
-                {
-                    string pwsh = Path.Combine(dir.Trim().Trim('"'), "pwsh.exe");
-                    if (File.Exists(pwsh)) return pwsh;
-                }
-                catch (ArgumentException)
-                {
-                    // a malformed entry in PATH
-                }
-            }
-            return Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+            string pwsh = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "PowerShell", "7", "pwsh.exe");
+            return File.Exists(pwsh) ? pwsh : Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
         }
 
         /// <summary>The script that ends the given tasks, deepest first, each only if its start time still matches.</summary>
@@ -157,7 +146,7 @@ namespace Roda.InfoStamp
         /// <summary>Ends the tasks through one administrator question. False when the user declined it.</summary>
         public static bool EndAsAdministrator(IEnumerable<RunningTask> tasks)
         {
-            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(EndScript(tasks)));
+            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(Roda.Common.AdministratorScript.OnlyWindowsCommands + EndScript(tasks)));
             return StartAsAdministrator(PowerShellPath(), "-NoProfile -WindowStyle Hidden -EncodedCommand " + encoded, true);
         }
 

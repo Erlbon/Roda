@@ -1,4 +1,11 @@
+using System;
 using System.Linq;
+using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using Roda.Clock;
 using Xunit;
 
 namespace Roda.ActionCentre.Tests
@@ -6,11 +13,23 @@ namespace Roda.ActionCentre.Tests
     public class PlacementsTests
     {
         [Fact]
-        public void FreshInstall_everyObjectInThePanel_andSavesEmptyText()
+        public void FreshInstall_everyObjectButNowPlayingInThePanel_andSavesEmptyText()
         {
             var p = new Placements();
-            foreach (BarObject o in Placements.All) Assert.True(p.IsInPanel(o));
+            Assert.Equal(new[] { BarObject.NowPlaying }, p.In(BarPlace.MenuBar));   // 1927A
             Assert.Equal("", p.ToString());
+        }
+
+        [Fact]
+        public void NowPlaying_startsOnTheMenuBar_withAnOlderFileToo_andStaysInThePanelOnceMovedThere()   // 1927A
+        {
+            var p = Placements.Parse("WiFi=MenuBar");
+            Assert.True(p.IsInMenuBar(BarObject.NowPlaying));
+            p.Move(BarObject.NowPlaying, BarPlace.Panel);
+            p = Placements.Parse(p.ToString());
+            Assert.True(p.IsInPanel(BarObject.NowPlaying));
+            p.Move(BarObject.NowPlaying, BarPlace.MenuBar);
+            Assert.Equal("WiFi=MenuBar", p.ToString());
         }
 
         [Fact]
@@ -49,8 +68,7 @@ namespace Roda.ActionCentre.Tests
         [InlineData("WiFi=Moon;Foo=MenuBar;=;;WiFi")]
         public void BadText_givesDefaults(string text)
         {
-            var p = Placements.Parse(text);
-            foreach (BarObject o in Placements.All) Assert.True(p.IsInPanel(o));
+            Assert.Equal(new Placements().In(BarPlace.Panel), Placements.Parse(text).In(BarPlace.Panel));
         }
 
         // ---- 2553A (10 Dec 2026): the panel's three buttons move like the icons ----
@@ -61,7 +79,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(new[]
             {
                 BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
-                BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers,
+                BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers, BarObject.NowPlaying,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, Placements.All);
@@ -164,7 +182,7 @@ namespace Roda.ActionCentre.Tests
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, p.In(BarPlace.Panel));
-            Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark }, p.In(BarPlace.MenuBar));
+            Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark, BarObject.NowPlaying }, p.In(BarPlace.MenuBar));
         }
 
         [Fact]
@@ -195,7 +213,7 @@ namespace Roda.ActionCentre.Tests
             Assert.False(p.IsInMenuBar(BarObject.Volume));
             // nor numbers as objects (2553A: "7" would have been Timers), nor a place given as a number ("1" = MenuBar)
             var q = Placements.Parse("7=MenuBar;Dnd=1");
-            foreach (BarObject o in Placements.All) Assert.True(q.IsInPanel(o));
+            Assert.Equal(new Placements().In(BarPlace.Panel), q.In(BarPlace.Panel));
         }
 
         [Fact]
@@ -233,7 +251,7 @@ namespace Roda.ActionCentre.Tests
             // unknown name keeps only the real names, and every object is still there once
             Assert.Equal("Volume=MenuBar", Placements.Parse("Volume=MenuBar").ToString());
             var p = Placements.Parse("Order=Dnd,Dnd,7,Nothing,Camera");
-            var order = p.In(BarPlace.Panel).ToList();
+            var order = p.In(BarPlace.Panel).Concat(p.In(BarPlace.MenuBar)).ToList();
             Assert.True(order.IndexOf(BarObject.Camera) >= 0 && order.IndexOf(BarObject.Dnd) > order.IndexOf(BarObject.Camera));   // each in its own group
             Assert.Equal(BarObject.Camera, order.First(o => Placements.GroupOf(o) == RailGroup.Windows));
             Assert.Equal(Placements.All.Length, order.Distinct().Count());
@@ -299,6 +317,47 @@ namespace Roda.ActionCentre.Tests
             Assert.Null(p.AddGroup("hardware"));   // Roda's own name
             Assert.Null(p.AddGroup("  ;= "));      // nothing left
             Assert.Equal("Wife", p.CleanName("W;if=e"));
+        }
+
+        [Fact]
+        public void TheTimersMark_isHollowOnlyWhileNothingRuns_andTheButtonSaysTheSame()   // 2179A
+        {
+            Exception error = null;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    var now = new DateTime(2026, 12, 25, 12, 0, 0);
+                    var timers = new ClockTimers(() => now);
+                    var dot = new Ellipse { Resources = { ["RodaBarAmber"] = Brushes.Orange } };
+                    var button = new Button();
+                    void Check(Visibility shown, bool filled, string says)
+                    {
+                        BarButtonItem.ShowTimersMark(timers, button, dot);
+                        Assert.Equal(shown, dot.Visibility);
+                        Assert.Equal(filled, dot.Fill == Brushes.Orange);
+                        Assert.Contains(says, (string)button.ToolTip);
+                    }
+                    ClockCountdown tea = timers.StartCountdown(TimeSpan.FromMinutes(5), "Tea");
+                    timers.StartStopwatch();
+                    Check(Visibility.Visible, true, "running");
+                    timers.Pause(tea);   // the stopwatch still runs
+                    Check(Visibility.Visible, true, "running");
+                    now = now.AddMinutes(1);
+                    timers.PauseStopwatch();
+                    Check(Visibility.Visible, false, "paused");
+                    timers.Resume(tea);
+                    Check(Visibility.Visible, true, "running");
+                    timers.Cancel(tea);
+                    timers.ResetStopwatch();
+                    Check(Visibility.Collapsed, true, "Timers, stopwatch and alarms");
+                }
+                catch (Exception ex) { error = ex; }
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.Null(error);
         }
     }
 }

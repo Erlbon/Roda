@@ -21,7 +21,8 @@ namespace Roda
                 IsChecked = _settings.EnableClipboardHistory,
                 Content = new Label { Content = "Keep clipboard history (text, images, and copied files)" }
             };
-            chkEnable.Click += (s, e) => _settings.EnableClipboardHistory = chkEnable.IsChecked == true;
+            chkEnable.Checked += (s, e) => _settings.EnableClipboardHistory = true;   // not Click: a screen reader's toggle raises none
+            chkEnable.Unchecked += (s, e) => _settings.EnableClipboardHistory = false;
             pnlClipboard.Children.Add(chkEnable);
 
             var chkPointer = new CheckBox
@@ -29,7 +30,8 @@ namespace Roda
                 IsChecked = _settings.ClipboardPopupAtPointer,
                 Content = new Label { Content = "Open the pop-up near the pointer when using the shortcut" }
             };
-            chkPointer.Click += (s, e) => _settings.ClipboardPopupAtPointer = chkPointer.IsChecked == true;
+            chkPointer.Checked += (s, e) => _settings.ClipboardPopupAtPointer = true;
+            chkPointer.Unchecked += (s, e) => _settings.ClipboardPopupAtPointer = false;
             pnlClipboard.Children.Add(chkPointer);
 
             // Max items row
@@ -80,7 +82,8 @@ namespace Roda
                 IsChecked = _settings.ClipboardHonorPrivacyFlags,
                 Content = new Label { Content = "Honour Windows privacy flags (skip private clipboard entries)" }
             };
-            chkPrivacy.Click += (s, e) => _settings.ClipboardHonorPrivacyFlags = chkPrivacy.IsChecked == true;
+            chkPrivacy.Checked += (s, e) => _settings.ClipboardHonorPrivacyFlags = true;
+            chkPrivacy.Unchecked += (s, e) => _settings.ClipboardHonorPrivacyFlags = false;
             pnlClipboard.Children.Add(chkPrivacy);
 
             // Excluded apps row

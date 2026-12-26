@@ -26,7 +26,7 @@ namespace Roda.Common.Garrio
         /// <summary>How long a started engine may take to open its pipe.</summary>
         public TimeSpan StartTimeout { get; init; } = TimeSpan.FromSeconds(20);
 
-        /// <summary>Roda's own pipes are named Name.SessionId; this one follows (the name is not decided by Erlend yet,
+        /// <summary>Roda's own pipes are named Name.SessionId; this one follows (the name is not decided by the owner yet,
         /// so it is this one constant).</summary>
         public static string DefaultPipeName => "Garrio." + Process.GetCurrentProcess().SessionId;
 

@@ -30,6 +30,15 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void AGameFoundAtStartTakesTheKeyboardOnlyFromNobodyRodaOrItself()
+        {
+            Assert.True(FocusGuard.MayTakeForeground(0, Roda, Game));
+            Assert.True(FocusGuard.MayTakeForeground(Roda, Roda, Game));
+            Assert.True(FocusGuard.MayTakeForeground(Game, Roda, Game));
+            Assert.False(FocusGuard.MayTakeForeground(Other, Roda, Game));
+        }
+
+        [Fact]
         public void NothingIsGuardedWhileNoTabIsShowingOrAfterTooManyUndos()
         {
             Assert.False(FocusGuard.ShouldRestore(false, Other, Roda, Game, Idle, false));

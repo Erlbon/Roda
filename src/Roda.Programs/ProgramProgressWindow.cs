@@ -8,12 +8,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common.Loading;
+using Roda.Common.Localization;
 using static Roda.Programs.ProgramsText;
 
 namespace Roda.Programs
 {
     /// <summary>
-    /// The progress of a batch of installs or updates (Erlend, 14 Dec 2026: "an update window with a progress indicator,
+    /// The progress of a batch of installs or updates (the owner, 14 Dec 2026: "an update window with a progress indicator,
     /// where we can pause or stop the process"): a bar, the program being worked on, a line per program with its outcome,
     /// and Pause and Stop. Both act between programs: the one running is never cut off. The window stays until the batch
     /// is done; closing it before then is refused with a pointer to Stop.
@@ -55,8 +56,9 @@ namespace Roda.Programs
             for (int i = 0; i < batch.Operations.Count; i++)
             {
                 var line = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
-                _states[i] = new TextBlock { Text = L("Waiting"), Opacity = 0.7, TextWrapping = TextWrapping.Wrap, FontSize = 11.5 };
+                _states[i] = new TextBlock { Text = L("Waiting"), Opacity = 0.7, TextWrapping = TextWrapping.Wrap, FontSize = Roda.Common.RodaFonts.NoteSize };
                 var name = new TextBlock { Text = batch.Operations[i].Name, FontWeight = FontWeights.SemiBold, Width = 200, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = batch.Operations[i].Source + "/" + batch.Operations[i].Id };
+                AutoTranslate.SetKeep(name, true);
                 line.Children.Add(name);
                 line.Children.Add(_states[i]);
                 list.Children.Add(line);

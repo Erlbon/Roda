@@ -53,6 +53,7 @@
                                 MouseLeftButtonUp="TextBlock_MouseLeftButtonUp" />
                     <Button Style="{DynamicResource NotifyIconBalloonInlineCloseButton}"
                             ToolTip="{Binding Path=(l10n:DisplayString.sInterface_Dismiss)}"
+                            AutomationProperties.Name="{Binding Path=(l10n:DisplayString.sInterface_Dismiss)}"
                             Click="Button_Click">r</Button>
                 </StackPanel>
             </Border>

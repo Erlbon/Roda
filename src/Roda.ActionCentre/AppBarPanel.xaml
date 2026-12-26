@@ -5,7 +5,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True" ShowActivated="False"
-        Width="260" Height="600" Background="{DynamicResource RodaSurfaceBack}"
+        Width="260" Height="600" Background="{DynamicResource RodaPanelBack}"
         FontFamily="{DynamicResource GlobalFontFamily}" AllowDrop="True" Title="Roda program panel">
     <Window.Resources>
         <ResourceDictionary>
@@ -23,7 +23,7 @@
             <!-- the docked Android app's line (4243A): Stop is a square -->
             <Geometry x:Key="IconAppStop">M6 6h12v12H6z</Geometry>
 
-            <!-- A program line, or a window title line under it (1816A): full width, left-aligned, a segment that stretches. -->
+            <!-- A line, tile or tab of the panel: full width, left-aligned, a segment that stretches. -->
             <Style x:Key="LineButton" TargetType="Button" BasedOn="{StaticResource RodaSegment}">
                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             </Style>
@@ -36,7 +36,6 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- The strip at the top, as in the action centre: the title and the pin. -->
@@ -45,15 +44,25 @@
                     <ContentControl x:Name="PinIcon" Width="22" Height="22" Focusable="False" ContentTemplate="{DynamicResource Icon.PinOut}"/>
                 </Button>
                 <!-- 2662A (10 Dec 2026): a tab per room, Android-style (the name, a line under the one shown); with
-                     only Programs there is no tab row, just the title -->
+                     only Linux there is no tab row, just the title -->
                 <StackPanel x:Name="Tabs" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed"/>
-                <TextBlock x:Name="RoomTitle" Text="Programs" Foreground="{DynamicResource RodaBarMuted}" FontSize="12" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                <TextBlock x:Name="RoomTitle" Text="Linux" Foreground="{DynamicResource RodaBarMuted}" FontSize="{DynamicResource NoteFontSize}" VerticalAlignment="Center" Margin="4,0,0,0"/>
             </DockPanel>
 
-            <Border x:Name="ProgramsView" Grid.Row="1" Margin="12,0,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Margin="-6,0,-6,0">
-                    <StackPanel x:Name="Lines" Margin="0,6,0,0"/>
-                </ScrollViewer>
+            <!-- The Linux room (26 Dec 2026): the Linux programs WSLg put in the Start menu, as tiles, with the search bar (the Android
+                 room's, moved here while this room is shown). AppBarPanel.Linux.cs fills it: the tiles, or the offer to set WSL up,
+                 or a line and a button for the terminal. -->
+            <Border x:Name="LinuxView" Grid.Row="1" Margin="12,0,12,8" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border x:Name="LinuxSearchSlot" Grid.Row="0" Margin="0,4,0,0"/>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <StackPanel x:Name="LinuxList"/>
+                    </ScrollViewer>
+                </Grid>
             </Border>
 
             <!-- The Android room (2662A, ROADMAP 3ad): Android's app drawer. A search bar, the apps as icons with the
@@ -69,7 +78,8 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel x:Name="StoreBack" Grid.Row="0" Margin="-6,0,-6,0"/>
-                <deco:DecoBorder x:Name="SearchPill" Grid.Row="1" Height="34" CornerRadius="4" Margin="0,4,0,10"
+                <Border x:Name="AndroidSearchSlot" Grid.Row="1">
+                <deco:DecoBorder x:Name="SearchPill" Height="34" CornerRadius="4" Margin="0,4,0,10"
                         Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1">
                     <Grid Margin="12,0,12,0">
                         <Grid.ColumnDefinitions>
@@ -81,14 +91,15 @@
                             <Ellipse Width="10" Height="10" StrokeThickness="1.6" Stroke="{DynamicResource RodaBarMuted}"/>
                             <Line X1="8.6" Y1="8.6" X2="13" Y2="13" StrokeThickness="1.8" Stroke="{DynamicResource RodaBarMuted}" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                         </Canvas>
-                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="Search apps" FontSize="13" VerticalAlignment="Center"
+                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="Search apps" FontSize="{DynamicResource MediumFontSize}" VerticalAlignment="Center"
                                    Foreground="{DynamicResource RodaBarMuted}" IsHitTestVisible="False"/>
-                        <TextBox x:Name="SearchBox" Grid.Column="1" FontSize="13" VerticalAlignment="Center"
+                        <TextBox x:Name="SearchBox" Grid.Column="1" FontSize="{DynamicResource MediumFontSize}" VerticalAlignment="Center"
                                  Style="{StaticResource RodaSearchBox}" AutomationProperties.Name="Search apps"/>
                     </Grid>
                 </deco:DecoBorder>
+                </Border>
 
-                <TextBlock x:Name="AndroidProblem" Grid.Row="2" TextWrapping="Wrap" FontSize="12" Margin="2,0,2,8"
+                <TextBlock x:Name="AndroidProblem" Grid.Row="2" TextWrapping="Wrap" FontSize="{DynamicResource NoteFontSize}" Margin="2,0,2,8"
                            Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
                 <StackPanel x:Name="StoreStatus" Grid.Row="2" Visibility="Collapsed"/>
 
@@ -96,7 +107,7 @@
                     <StackPanel>
                         <!-- four columns in the 260 DIP panel, as Android's drawer on a phone -->
                         <UniformGrid x:Name="Drawer" Columns="4" VerticalAlignment="Top"/>
-                        <TextBlock x:Name="DrawerEmpty" TextWrapping="Wrap" FontSize="13" Margin="2,8,2,8"
+                        <TextBlock x:Name="DrawerEmpty" TextWrapping="Wrap" FontSize="{DynamicResource MediumFontSize}" Margin="2,8,2,8"
                                    Foreground="{DynamicResource RodaBarMuted}" Visibility="Collapsed"/>
                         <StackPanel x:Name="DrawerToStore"/>
                     </StackPanel>
@@ -124,19 +135,20 @@
                 <Border x:Name="AndroidFoot" Grid.Row="4" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0" Margin="0,6,0,0">
                     <StackPanel Margin="-6,6,-6,0">
                         <!-- 4230A: one plain line above "Add app...", no menu -->
-                        <Button x:Name="GetAppsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="GetApps_Click">
+                        <Button x:Name="GetAppsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="GetApps_Click"
+                                AutomationProperties.Name="Get apps from F-Droid" AutomationProperties.HelpText="{Binding Text, ElementName=GetAppsDetail}">
                             <StackPanel>
-                                <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Get apps from F-Droid"/>
-                                <TextBlock x:Name="GetAppsDetail" FontSize="11.5" Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                <TextBlock FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarMuted}" Text="Get apps from F-Droid"/>
+                                <TextBlock x:Name="GetAppsDetail" FontSize="{DynamicResource NoteFontSize}" Foreground="{DynamicResource RodaBarMuted}" TextWrapping="Wrap" Visibility="Collapsed"/>
                             </StackPanel>
                         </Button>
                         <!-- 4233A: in its place while "Get apps" is open -->
-                        <CheckBox x:Name="StoreByItself" Style="{DynamicResource RodaCheckBox}" Margin="8,6,8,6" VerticalContentAlignment="Center" Visibility="Collapsed" Click="StoreByItself_Click"
+                        <CheckBox x:Name="StoreByItself" Style="{DynamicResource RodaCheckBox}" Margin="8,6,8,6" VerticalContentAlignment="Center" Visibility="Collapsed" Checked="StoreByItself_Changed" Unchecked="StoreByItself_Changed"
                                   ToolTip="Once a day Roda looks for newer versions of the apps you have from F-Droid, and updates them. An app that is open is left alone until you close it.">
-                            <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Update the apps by itself" TextWrapping="Wrap"/>
+                            <TextBlock FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarMuted}" Text="Update the apps by itself" TextWrapping="Wrap"/>
                         </CheckBox>
                         <Button x:Name="AddApkButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="AddApk_Click">
-                            <TextBlock FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Add app..."/>
+                            <TextBlock FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarMuted}" Text="Add app..."/>
                         </Button>
                     </StackPanel>
                 </Border>
@@ -161,14 +173,6 @@
                 </Border>
             </Grid>
 
-            <!-- 1845B (7 Dec 2026): "Show all desktops" at the bottom, while Windows has more than one desktop -->
-            <Border Grid.Row="2" Margin="12,0,12,10" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="0,1,0,0"
-                    x:Name="DesktopsRow" Visibility="Collapsed">
-                <Button x:Name="AllDesktopsButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Margin="-6,6,-6,0"
-                        Click="AllDesktops_Click">
-                    <TextBlock x:Name="AllDesktopsText" FontSize="13" Foreground="{DynamicResource RodaBarMuted}" Text="Show all desktops"/>
-                </Button>
-            </Border>
         </Grid>
     </deco:DecoBorder>
 </Window>

@@ -23,11 +23,11 @@ namespace Roda.ActionCentre
     // text on the dial. The 24-hour dial (2554A, 2555A) has 24 at the top (midnight up).
     //
     // How they are drawn (third try, 9 Dec 2026). Stacked gradient rings looked like "1996-era graphics" and flat zones
-    // were no better (Erlend). So the parts that do not move (case, bezel, dial, the shadow under the watch) are a
+    // were no better (the owner). So the parts that do not move (case, bezel, dial, the shadow under the watch) are a
     // picture worked out once, point by point, by WatchPaint: every point of the metal is shaded by the way its
     // surface faces a light at the top left, with the grain of brushed steel or the rays of a sunburst dial. Nothing
     // in it is white. The parts that carry meaning or move (numerals, marks, hands, the date) are shapes on top.
-    // Models: Erlend's two pictures of 9 Dec 2026, a brushed-steel commander's watch with a minute bezel and a gold
+    // Models: the owner's two pictures of 9 Dec 2026, a brushed-steel commander's watch with a minute bezel and a gold
     // dress watch with a silver sunburst dial.
     public enum WatchKind { Classic, Commander, ClassicDark, Skeleton }
 
@@ -45,7 +45,7 @@ namespace Roda.ActionCentre
             _h24 = h24;
             Width = Height = Box;
             LayoutTransform = new ScaleTransform(size / Box, size / Box);
-            UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (Erlend, 9 Dec 2026: "is this wobbly?")
+            UseLayoutRounding = false;   // rounding to whole pixels bent the round rim (the owner, 9 Dec 2026: "is this wobbly?")
             SnapsToDevicePixels = false;
             if (kind == WatchKind.Skeleton)
             {
@@ -487,7 +487,7 @@ namespace Roda.ActionCentre
             sun = Math.Min(0.91, sun);
             if (dark)
             {
-                // "Dress, dark", now Classic, dark (Erlend, 9 Dec 2026): the same sunburst on an anthracite dial
+                // "Dress, dark", now Classic, dark (the owner, 9 Dec 2026): the same sunburst on an anthracite dial
                 double coal = 0.045 + (sun - 0.60) * 0.42;
                 return new Dab(coal, coal * 1.02, coal * 1.08);
             }

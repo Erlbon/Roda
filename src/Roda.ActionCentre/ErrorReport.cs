@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// 12 Dec 2026 (Erlend: "If it is not system threatening, showing the message in the panel is enough"): what Roda
+    /// 12 Dec 2026 (the owner: "If it is not system threatening, showing the message in the panel is enough"): what Roda
     /// does with an error nothing caught. An error in one part (the screen grabber's picker closing twice) is logged,
     /// told in the panel as an alert with a "Show what happened" button (2812A), and Roda carries on. Only an error that threatens
     /// Roda itself, or a run of errors that does not stop, still gets the "Restart Roda?" box.
@@ -96,7 +96,7 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>
-        /// The alert for the panel (2812A, Erlend, 12 Dec 2026): one plain sentence and one button, "Show what
+        /// The alert for the panel (2812A, the owner, 12 Dec 2026): one plain sentence and one button, "Show what
         /// happened"; the technical text is only behind the button. One key per part: the same part's next error
         /// replaces its last one instead of piling up, and another part's error does not hide it.
         /// </summary>

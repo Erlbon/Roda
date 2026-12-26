@@ -65,7 +65,7 @@ namespace Roda.InfoStamp
         public const string GroupSecurity = "Security";
 
         /// <summary>
-        /// The groups, in the stamp's order (2335A). Erlend, 7 Dec 2026: no "W11PPI" heading; W11PPI's rows go where one
+        /// The groups, in the stamp's order (2335A). The owner, 7 Dec 2026: no "W11PPI" heading; W11PPI's rows go where one
         /// looks for them: the access check in Reach under Remote Desktop, unexpected restarts in This PC, disk errors in
         /// Storage, the install passwords and the updates in Security.
         /// </summary>
@@ -430,6 +430,15 @@ namespace Roda.InfoStamp
             }
             // kept in the stamp's order, so the file reads the same way each time
             return string.Join(",", Kinds.Select(k => k.Key).Where(hidden.Contains));
+        }
+
+        /// <summary>Whether a group's own tick, just toggled to <paramref name="tickNow"/>, ticks its rows on. WPF turns a half tick into "off", so the tick alone cannot tell: a toggle on a half-ticked group (some rows on) ticks all of them on.</summary>
+        public static bool GroupShownAfterToggle(string setting, IEnumerable<string> kinds, bool? tickNow)
+        {
+            List<string> hidden = HiddenKinds(setting);
+            List<string> all = kinds.ToList();
+            int on = all.Count(k => !hidden.Contains(k));
+            return (on > 0 && on < all.Count) || tickNow == true;
         }
 
         /// <summary>The kinds of a group, as the settings page ticks them together.</summary>

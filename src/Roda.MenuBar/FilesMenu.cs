@@ -1,11 +1,12 @@
-// Roda addition (new file, 13 Dec 2026, 3000A as Erlend changed it, and 3003A). Licensed under the Apache License 2.0,
+// Roda addition (new file, 13 Dec 2026, 3000A as the owner changed it, and 3003A). Licensed under the Apache License 2.0,
 // like the rest of this tree.
 // 18 Dec 2026 (3840A-3845A): the boxes are a list in the settings (FilesMenuList); the Edit button on the top line moves,
 // takes off and adds them. The text below is the standard ones.
 // 25 Dec 2026 (4256A): the searches kept in Find files are a box too, which stands while there are any.
+// 25 Dec 2026 (4319C): Drives is a box too: each drive and partition with a letter, how full it is, and Take out for a stick.
 // The Files menu (the Places menu before 3003A): a line on top to find any file, with This PC beside it; under it, in
 // boxes side by side, Recent (the newest files of all your folders) and Downloads, Documents and Desktop, each with its
-// subfolders and their size and its newest files. Music, Pictures and Videos get no box (Erlend: "generally not used
+// subfolders and their size and its newest files. Music, Pictures and Videos get no box (the owner: "generally not used
 // much, if at all"); their files still come up in Recent. Home, Program Files and the Recycle Bin are gone (the bin
 // cannot take a drop in a menu). Nothing waits: the folders' tops are read with a time limit (as 2833 B5), the sizes
 // and Recent by a walk in the background, and the menu shows them as soon as they are in.
@@ -67,6 +68,8 @@ namespace Roda.MenuBar
         private bool _carrying;   // a box is being carried: the press coming up over a heading's ▲ ▼ × is the drop, not a click
         private readonly Dictionary<UIElement, string> _boxOf = new Dictionary<UIElement, string>();   // editing: a line or heading, and its box's key (null: the end of the list)
         private Separator _addHeading;
+        private Separator _drivesHeading;   // null: the Drives box is not in the menu
+        private readonly List<MenuItem> _driveLines = new List<MenuItem>();
         private static readonly Dictionary<string, ImageSource> TypeIcons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
 
         public FilesMenu(MenuItem root, ICommandService commands, IRodaApplication app)
@@ -77,6 +80,7 @@ namespace Roda.MenuBar
             MenuBoxes.SetOn(_root, true);
             MenuBoxes.SetColumns(_root, 2);
             MenuBoxes.SetMaxColumns(_root, 2);   // 16 Dec 2026: the boxes list everything now, so a long one scrolls instead of making a third column
+            _root.SubmenuClosed += (s, e) => { if (e.OriginalSource == _root) DriveList.Shared.Changed -= DrivesChanged; };
         }
 
         private static List<string> Keys() => FilesMenuList.Read(Settings.Instance.FilesMenuFolders);
@@ -138,6 +142,9 @@ namespace Roda.MenuBar
             _editing = _keepEditing;
             if (!_keepEditing) _notice = null;
             _keepEditing = false;
+            DriveList.Shared.Changed -= DrivesChanged;   // Opened may come twice before the menu closes
+            DriveList.Shared.Changed += DrivesChanged;
+            DriveList.Shared.Read();
             if (_search != null) _search.Text = "";   // starts empty each time, as the Programs and Settings menus' search
             Walk();
 #if !RODAPE
@@ -224,7 +231,7 @@ namespace Roda.MenuBar
         /// <summary>A file's icon by its type, as Windows' lists draw it. Asked without opening the file, so a slow or
         /// online-only file never holds the menu, and on the UI thread: on other threads Windows' icon calls failed now
         /// and then (seen in the Roda-Test VM, 13 Dec 2026). Null where Windows has none.</summary>
-        private static ImageSource IconOf(string path)
+        internal static ImageSource IconOf(string path)
         {
             string type = System.IO.Path.GetExtension(path);
             if (TypeIcons.TryGetValue(type, out ImageSource known)) return known;
@@ -269,6 +276,7 @@ namespace Roda.MenuBar
             if (_root.IsKeyboardFocusWithin) _root.Focus();
             _root.Items.Clear();
             _boxOf.Clear();
+            _drivesHeading = null;
             _root.Items.Add(TopLine(typed));
             if (_editing) _root.Items.Add(EditHint());
 
@@ -278,6 +286,7 @@ namespace Roda.MenuBar
             {
                 if (IsRecent(key)) RecentBox();
                 else if (key == FilesMenuList.Searches) SearchesBox();
+                else if (key == FilesMenuList.Drives) DrivesBox();
                 else if (shown.Add(PathOf(key) ?? "")) FolderBox(key, waiting);
             }
             if (_editing) AddBox(keys);
@@ -297,11 +306,98 @@ namespace Roda.MenuBar
 
         private void RecentBox()
         {
-            bool any = _recent?.Count > 0;
-            if (!any && !_editing) return;
             _root.Items.Add(_editing ? EditHeading(FilesMenuList.Recent, "Recent", null) : Heading("Recent"));
             DateTime now = DateTime.Now;
             foreach (FileLine file in _recent ?? new List<FileLine>()) _root.Items.Add(Droppable(FileItem(file, now), FilesMenuList.Recent));
+#if !RODAPE
+            if (_editing) return;
+            DecoBorder button = TopButton("Where was I", () => WhereWasIWindow.ShowOne(_commands));   // 4255A
+            button.HorizontalAlignment = HorizontalAlignment.Left;
+            var line = new MenuItem { Header = button, StaysOpenOnClick = true, Focusable = false };
+            line.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            _root.Items.Add(line);
+#endif
+        }
+
+        // ---- the Drives box (4319C) ----
+
+        private void DrivesBox()
+        {
+            _drivesHeading = _editing ? EditHeading(FilesMenuList.Drives, "Drives", null) : Heading("Drives");
+            _root.Items.Add(_drivesHeading);
+            _driveLines.Clear();
+            AddDriveLines();
+        }
+
+        private void AddDriveLines()
+        {
+            IReadOnlyList<DriveLine> drives = DriveList.Shared.Drives;
+            int at = _root.Items.IndexOf(_drivesHeading) + 1;
+            foreach (DriveLine drive in drives)
+            {
+                MenuItem line = Droppable(DriveItem(drive, drives.Any(d => d.IsStick)), FilesMenuList.Drives);
+                _driveLines.Add(line);
+                _root.Items.Insert(at++, line);
+            }
+        }
+
+        /// <summary>A drive came, went or answered while the menu is open: only this box is drawn again, so what is typed or marked elsewhere stays.</summary>
+        private void DrivesChanged()
+        {
+            if (_drivesHeading == null || _editing) return;
+            if (_driveLines.Any(l => l.IsKeyboardFocusWithin)) _root.Focus();   // as in Fill
+            foreach (MenuItem line in _driveLines) _root.Items.Remove(line);
+            _driveLines.Clear();
+            AddDriveLines();
+        }
+
+        /// <summary>Name, letter, how full, what is free, and Take out. <paramref name="sticks"/>: a stick is in, and every line keeps Take out's place.</summary>
+        internal MenuItem DriveItem(DriveLine drive, bool sticks)
+        {
+            var header = new DockPanel { LastChildFill = true };
+            void Right(FrameworkElement part)
+            {
+                DockPanel.SetDock(part, Dock.Right);
+                header.Children.Add(part);
+            }
+            if (sticks)
+            {
+                var place = new Border { Width = 76 };
+                if (drive.IsStick && !_editing) place.Child = TakeOutButton(drive);
+                Right(place);
+            }
+            var says = new TextBlock { Text = drive.Says, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0), FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center };
+            AutoTranslate.SetKeep(says, true);
+            says.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            if (drive.State == DriveAnswer.Ready) says.Width = 74;
+            Right(says);
+            if (drive.State == DriveAnswer.Ready && drive.Size > 0)
+            {
+                var full = new ProgressBar { Width = 56, Height = 8, Maximum = drive.Size, Value = drive.Size - drive.Free, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                full.SetResourceReference(FrameworkElement.StyleProperty, "RodaProgressBar");
+                Right(full);
+            }
+            var letter = new TextBlock { Text = drive.Letter, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            letter.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
+            var name = new TextBlock { Text = drive.Name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 130, VerticalAlignment = VerticalAlignment.Center };
+            AutoTranslate.SetKeep(name, true);
+            header.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { name, letter } });
+
+            var item = new MenuItem { Header = header, IsEnabled = drive.State is DriveAnswer.Ready or DriveAnswer.Unreadable };
+            item.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
+            System.Windows.Automation.AutomationProperties.SetName(item, $"{drive.Name} {drive.Letter}, {drive.Says}");
+            if (!_editing) item.Click += (s, e) => DriveOpen.Run(drive, Open);
+            return item;
+        }
+
+        private DecoBorder TakeOutButton(DriveLine drive)
+        {
+            DecoBorder button = TopButton("Take out", () => StickButton.Run(drive));
+            button.Height = 22;
+            button.Padding = new Thickness(8, 0, 8, 0);
+            button.HorizontalAlignment = HorizontalAlignment.Right;
+            System.Windows.Automation.AutomationProperties.SetName(button, string.Format(AutoTranslate.Text("Take out {0}"), drive.Name));
+            return button;
         }
 
         private void SearchesBox()
@@ -440,7 +536,11 @@ namespace Roda.MenuBar
         {
             MenuItem item = Item(file.Name, UpdateRules.SizeText(file.Length), FilesScan.WhenText(file.Changed, now), IconOf(file.Path), file.Path);
             if (_editing) return item;   // a line opens nothing while the boxes are edited
-            item.Click += (s, e) => _commands.InvokeCommand("OpenLocationInWindow", ("Path", file.Path));
+            item.Click += (s, e) =>
+            {
+                Settings.Instance.FilesMenuLastFolder = System.IO.Path.GetDirectoryName(file.Path);   // 4254A
+                _commands.InvokeCommand("OpenLocationInWindow", ("Path", file.Path));
+            };
             item.PreviewMouseRightButtonUp += (s, e) =>
             {
                 e.Handled = true;
@@ -456,7 +556,7 @@ namespace Roda.MenuBar
         {
             var text = new TextBlock
             {
-                Text = "Editing: drag a box by its heading, or use ▲ ▼. × takes a box off the menu. Press Done when you are finished.", TextWrapping = TextWrapping.Wrap, FontSize = 12, MaxWidth = 440,
+                Text = "Editing: drag a box by its heading, or use ▲ ▼. × takes a box off the menu. Press Done when you are finished.", TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.NoteSize, MaxWidth = 440,
             };
             text.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
             var line = new MenuItem { Header = text, StaysOpenOnClick = true, Focusable = false, IsHitTestVisible = false };
@@ -621,7 +721,7 @@ namespace Roda.MenuBar
         }));
 
         /// <summary>The last box: the folders Windows has and the menu does not (and the standard ones taken off) as a click each,
-        /// Choose... for any other, and a way back to the standard four.</summary>
+        /// Choose... for any other, and a way back to the standard boxes.</summary>
         private void AddBox(List<string> keys)
         {
             _addHeading = Heading("Add a folder");
@@ -652,6 +752,7 @@ namespace Roda.MenuBar
                 else _notice = why;
             }
             _keepEditing = true;
+            MenuKeyboard.Take(_root);
             _root.IsSubmenuOpen = true;
         }
 
@@ -665,7 +766,7 @@ namespace Roda.MenuBar
                 var r = new TextBlock
                 {
                     Text = value ?? "", Width = width, TextAlignment = TextAlignment.Right, Margin = new Thickness(10, 0, 0, 0),
-                    FontSize = 11, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center,
+                    FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, VerticalAlignment = VerticalAlignment.Center,
                 };
                 r.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 DockPanel.SetDock(r, Dock.Right);
@@ -700,8 +801,11 @@ namespace Roda.MenuBar
             return note;
         }
 
-        private void Open(string path) =>
+        private void Open(string path)
+        {
+            Settings.Instance.FilesMenuLastFolder = path;   // 4254A
             _commands.InvokeCommand("OpenLocationInWindow", ("Path", path));
+        }
 
         // ---- the line on top: find a file, This PC (and Android storage, 2655A) ----
 

@@ -20,7 +20,7 @@ namespace Roda.ActionCentre
         public bool Any => Manual || Automatic;
     }
 
-    /// <summary>The do-not-disturb rules, as Erlend decided them (1763, 1767, 1768, 1772-1774).</summary>
+    /// <summary>The do-not-disturb rules, as the owner decided them (1763, 1767, 1768, 1772-1774).</summary>
     public static class DndPolicy
     {
         /// <summary>Held alerts wait in the list, marked held; Show and ShowAndToast are listed as normal.</summary>

@@ -2,7 +2,7 @@
 // The screen grabber's keys and its one fanum.exe (Spoke-Fanum, FanumClient), shared by the camera item on every menu bar
 // (920A): Print Screen = crop, Alt+Print Screen = the window in front, Ctrl+Print Screen = the whole screen the mouse
 // is on, Ctrl+Shift+Print Screen = all screens (2217A), Win+Shift+S = crop (2216A). Both builds (RodaPE since 4 Dec
-// 2026, Erlend: "Publish it to the RodaPE build too"); the "Screen grabber" tick in Settings turns the keys on and off
+// 2026, the owner: "Publish it to the RodaPE build too"); the "Screen grabber" tick in Settings turns the keys on and off
 // at once.
 //
 // Answered 7 Dec 2026: with Windows' own setting "Use the Print screen key to open screen capture" on (Windows 11's
@@ -115,7 +115,7 @@ namespace Roda.MenuBarExtensions
             }
         }
 
-        internal static void Grab(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Clipboard);
+        public static void Grab(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Clipboard);
 
         private static void Grab(GrabKind kind, bool fromMenu, GrabTo to) =>
             Part.Guard(() => Fanum?.Grab(kind, fromMenu, to, ReadOptions(), TextLanguage))();
@@ -141,7 +141,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>A reader installed in Windows while Roda runs shows the next time the menu opens.</summary>
         internal static void RefreshReaders() => _fanum?.AskReaders();
 
-        internal static void GrabAndReadText(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Text);
+        public static void GrabAndReadText(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Text);
 
         /// <summary>"Read as": the chosen reader's tag, or "" for Windows' own choice.</summary>
         internal static string TextLanguage
@@ -200,7 +200,7 @@ namespace Roda.MenuBarExtensions
             SaveFolder = SaveFolder()
         };
 
-        // 1533A (Erlend, 4 Dec 2026): WinPE has no Save As box, so RodaPE saves every grab at once to
+        // 1533A (the owner, 4 Dec 2026): WinPE has no Save As box, so RodaPE saves every grab at once to
         // <stick>\Screen grabs (the PE's RAM disk is gone at restart); with no stick found, to X:\Screen grabs, and the
         // bubble names the file either way. The desktop build keeps the Save As box (923).
         private static string SaveFolder()

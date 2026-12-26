@@ -8,6 +8,8 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 
 namespace Roda.Machines
@@ -90,6 +92,49 @@ namespace Roda.Machines
             return string.IsNullOrWhiteSpace(error) ? MachinesText.L("{0} ended with code {1}.", Path.GetFileName(program), code) : error.Trim();
         }
 
+        /// <summary>Runs a program hidden, by its full path: whether it ended well, and all it wrote, its errors last. No output when it
+        /// did not start or did not end in time (Timeout.Infinite waits as long as it takes). A cancel ends the program.</summary>
+        public static async Task<(bool ok, string output)> RunAsync(string program, IEnumerable<string> args, int timeoutMs, CancellationToken cancel)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo(program)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = Encoding.UTF8,
+                    StandardErrorEncoding = Encoding.UTF8,
+                    WorkingDirectory = Path.GetDirectoryName(program),
+                };
+                foreach (string a in args) psi.ArgumentList.Add(a);
+                using var p = Process.Start(psi);
+                if (p == null) return (false, null);
+                var output = p.StandardOutput.ReadToEndAsync(cancel);
+                var error = p.StandardError.ReadToEndAsync(cancel);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+                timeout.CancelAfter(timeoutMs);
+                try { await p.WaitForExitAsync(timeout.Token).ConfigureAwait(false); }
+                catch (OperationCanceledException)
+                {
+                    try { p.Kill(true); } catch (InvalidOperationException) { }
+                    cancel.ThrowIfCancellationRequested();
+                    return (false, null);
+                }
+                string text = await output.ConfigureAwait(false) + await error.ConfigureAwait(false);
+                return (p.ExitCode == 0, text);
+            }
+            catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is IOException || e is InvalidOperationException)
+            {
+                return (false, null);
+            }
+        }
+
+        /// <summary>A program's own words for why it failed: the last line it wrote.</summary>
+        public static string LastLine(string output) =>
+            (output ?? "").Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.Length > 0) ?? MachinesText.L("it did not say why");
+
         private static string CaptureCore(ProcessStartInfo psi, Encoding encoding, int timeoutMs)
         {
             var (code, output, _) = RunCore(psi, encoding, timeoutMs);
@@ -132,9 +177,8 @@ namespace Roda.Machines
         public static List<string> RunningNames() =>
             Terminal.Capture(WslPath, "--list --running --quiet", Encoding.Unicode) is string text ? WslParse.Names(text) : null;
 
-        /// <summary>The distributions, from the registry (no process starts, nothing wakes up), with their state from
-        /// "wsl --list --running --quiet". Reading only.</summary>
-        public static List<Machine> ReadMachines()
+        /// <summary>The distributions, from the registry: no process starts, nothing wakes up.</summary>
+        public static List<Machine> Distributions()
         {
             var list = new List<Machine>();
             try
@@ -161,17 +205,28 @@ namespace Roda.Machines
             {
                 return list;
             }
+            return list.OrderBy(m => m.InternalName, StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
 
+        /// <summary>The distributions with their state from "wsl --list --running --quiet". Reading only.</summary>
+        public static List<Machine> ReadMachines()
+        {
+            List<Machine> list = Distributions();
             if (list.Count > 0 && File.Exists(WslPath))
             {
                 // wsl.exe writes UTF-16 unless WSL_UTF8 is set
                 var running = WslParse.Names(Terminal.Capture(WslPath, "--list --running --quiet", Encoding.Unicode));
                 foreach (var m in list)
                 {
-                    if (running.Contains(m.InternalName, StringComparer.OrdinalIgnoreCase)) m.State = MachineState.Running;
+                    if (!running.Contains(m.InternalName, StringComparer.OrdinalIgnoreCase)) continue;
+                    m.State = MachineState.Running;
+                    // like the containers' reading, a command in a distribution that was running a moment ago; WSL 1 has no machine of its own
+                    if (m.WslVersion == 2 && !m.Hidden
+                        && WslParse.RunningFor(Terminal.Capture(WslPath, new[] { "-d", m.InternalName, "-e", "cat", "/proc/uptime", "/proc/1/stat" }, Encoding.UTF8, 4000)) is TimeSpan ran)
+                        m.Started = DateTime.Now - ran;
                 }
             }
-            return list.OrderBy(m => m.InternalName, StringComparer.CurrentCultureIgnoreCase).ToList();
+            return list;
         }
 
         /// <summary>WSL's Connect: Windows Terminal with the distribution, in its home folder. Starts it if stopped.</summary>

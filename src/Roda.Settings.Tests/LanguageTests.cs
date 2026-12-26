@@ -1,4 +1,4 @@
-// Roda addition (7 Dec 2026). Erlend: "please finish translation or set default language to english for testing. this
+// Roda addition (7 Dec 2026). The owner: "please finish translation or set default language to english for testing. this
 // half-norwegian version is driving me nuts". These tests fail when a text Roda shows has no Norwegian, so the mix of
 // English and Norwegian cannot creep back in.
 //
@@ -192,7 +192,7 @@ namespace Roda.Settings.Tests
             Assert.Equal("Close", TextsFile.Translate("en_GB", "Close"));
         }
 
-        private static string SourceFolder()
+        internal static string SourceFolder()
         {
             for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
                 if (File.Exists(Path.Combine(d.FullName, "Roda.sln"))) return d.FullName;
@@ -249,7 +249,7 @@ namespace Roda.Settings.Tests
                         continue;
                     }
                     if (st.StartsWith("//") || st.StartsWith("[") || st.StartsWith("using ")) continue;
-                    if (NonUiLine.IsMatch(line)) continue;
+                    if (NonUiLine.IsMatch(line) && !line.Contains("AutoTranslate.Text(")) continue;
                     line = WithoutTrailingComment(line);
                     foreach (Match m in CsLiteral.Matches(line))
                     {

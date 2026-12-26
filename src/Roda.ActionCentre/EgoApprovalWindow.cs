@@ -1,6 +1,8 @@
 // Roda addition (20 Dec 2026, cards 3858A and 3862A). Licensed under the Apache License 2.0.
 // Small Roda window shown when a program asks Spoke-Ego for a secret for the first time:
 // four plain-language buttons (Always allow, Allow once, Use Windows Hello, Deny).
+// 25 Dec 2026 (4262A): the question also stands under "Waiting for you" in the status panel, with Allow (once), Deny and
+// Open. The window is not modal, or the panel could not be clicked; an answer in either place ends both.
 using System;
 using System.Windows;
 using System.Windows.Controls;
@@ -21,9 +23,10 @@ namespace Roda.ActionCentre
 
     public sealed class EgoApprovalWindow : Window
     {
-        public EgoApprovalChoice Result { get; private set; } = EgoApprovalChoice.Deny;
+        private EgoApprovalChoice _result = EgoApprovalChoice.Deny;
 
-        public static EgoApprovalChoice ShowPrompt(Window owner, string callerId, string secretId, string secretLabel, string reason)
+        /// <summary>Asks, and hands over the answer once: Deny when the window was closed or nobody answered.</summary>
+        public static void Ask(Window owner, string callerId, string secretId, string secretLabel, string reason, Action<EgoApprovalChoice> answered)
         {
             var win = new EgoApprovalWindow(callerId, secretId, secretLabel, reason);
             if (owner != null && owner.IsVisible)
@@ -36,9 +39,31 @@ namespace Roda.ActionCentre
                 win.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             }
 
-            win.ShowDialog();
-            return win.Result;
+            AlertCenter center = ActionCentreHost.Instance?.Center;
+            Alert alert = null;
+            win.Closed += (s, e) =>
+            {
+                if (alert != null) center.Dismiss(alert.Id);
+                answered(win._result);
+            };
+            win.Show();
+            alert = center?.Post(win.AsAlert(callerId, secretId, secretLabel));
         }
+
+        /// <summary>The label is written by the program that asks, so the ID Ego checks stands beside it.</summary>
+        private Alert AsAlert(string callerId, string secretId, string secretLabel) => new Alert
+        {
+            Source = "Spoke-Ego",
+            Title = EgoUiModel.FriendlyProgramName(callerId),
+            Message = string.IsNullOrWhiteSpace(secretLabel) ? $"asks Ego for {secretId}" : $"asks Ego for {secretLabel} ({secretId})",
+            Colour = AlertColour.Yellow,
+            NeverToast = true,   // the window itself is on the screen
+            WaitingSince = DateTime.Now,
+            AllowHelp = "Allow once. Open has the other answers.",
+            Act = () => Choose(EgoApprovalChoice.AllowOnce),
+            SecondAct = () => Choose(EgoApprovalChoice.Deny),
+            Open = () => Activate(),
+        };
 
         private EgoApprovalWindow(string callerId, string secretId, string secretLabel, string reason)
         {
@@ -83,14 +108,14 @@ namespace Roda.ActionCentre
 
             // Title bar + thin double line (2723)
             var titleRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-            var pcNote = new TextBlock { Text = "This PC only", FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+            var pcNote = new TextBlock { Text = "This PC only", FontSize = RodaFonts.SmallSize, VerticalAlignment = VerticalAlignment.Center };
             pcNote.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             DockPanel.SetDock(pcNote, Dock.Right);
             titleRow.Children.Add(pcNote);
             titleRow.Children.Add(new TextBlock
             {
                 Text = "Spoke-Ego \u00B7 Permission request",
-                FontSize = 14,
+                FontSize = RodaFonts.LargeSize,
                 FontWeight = FontWeights.SemiBold
             });
             stack.Children.Add(titleRow);
@@ -112,7 +137,7 @@ namespace Roda.ActionCentre
                 TextWrapping = TextWrapping.Wrap
             });
             // The label is written by the program that saved the key; the ID is what Ego checks
-            var idText = new TextBlock { Text = secretId, FontSize = 11, TextWrapping = TextWrapping.Wrap };
+            var idText = new TextBlock { Text = secretId, FontSize = RodaFonts.SmallSize, TextWrapping = TextWrapping.Wrap };
             idText.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             detailInner.Children.Add(idText);
             if (!string.IsNullOrWhiteSpace(reason))
@@ -120,7 +145,7 @@ namespace Roda.ActionCentre
                 var reasonText = new TextBlock
                 {
                     Text = $"Reason: {reason}",
-                    FontSize = 11,
+                    FontSize = RodaFonts.SmallSize,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 2, 0, 0)
                 };
@@ -175,7 +200,7 @@ namespace Roda.ActionCentre
 
         private void Choose(EgoApprovalChoice choice)
         {
-            Result = choice;
+            _result = choice;
             Close();
         }
 

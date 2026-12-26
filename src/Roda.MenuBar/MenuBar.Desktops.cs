@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
-using ManagedShell.Interop;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Roda.Common;
@@ -18,6 +17,7 @@ namespace Roda.MenuBar
     {
 #if !RODAPE
         private DesktopMenu _desktopMenu;
+        private readonly ManagedShell.WindowsTasks.Tasks _tasks;
         private readonly List<HotKey> _desktopHotKeys = new List<HotKey>();
 #endif
 
@@ -29,7 +29,7 @@ namespace Roda.MenuBar
             if (_desktopMenu == null)
             {
                 _frontProgramMenu = new FrontProgramMenu(Screen.DeviceName);
-                _desktopMenu = new DesktopMenu(_commandService, Screen.DeviceName, _frontProgramMenu);
+                _desktopMenu = new DesktopMenu(_commandService, Screen.DeviceName, _frontProgramMenu, _tasks);
                 Roda.Common.FlatMenuButton.Apply(_desktopMenu.Root);   // 2590A
                 // 15 Dec 2026: left of the desktop button, remote sessions only
                 foreach (var button in new RemoteSessionButtons().Items)
@@ -50,10 +50,13 @@ namespace Roda.MenuBar
         }
 
 #if !RODAPE
+        /// <summary>4321A: the overview of windows and desktops, on that screen or, with null, where the pointer is.</summary>
+        public static void ToggleOverview(string device) => DesktopOverview.Toggle(device);
+
         private void OpenDesktopMenu()
         {
             if (_desktopMenu == null || _desktopMenu.Root.Visibility != Visibility.Visible) return;
-            NativeMethods.SetForegroundWindow(Handle);
+            MenuKeyboard.Take(_desktopMenu.Root);
             UnAutoHideBeforeAction(() => _desktopMenu.Root.IsSubmenuOpen = true);
         }
 
@@ -123,7 +126,11 @@ namespace Roda.MenuBar
         private void ToggleDesktopMenu()
         {
             if (_desktopMenu == null) return;
-            if (_desktopMenu.Root.IsSubmenuOpen) _desktopMenu.Root.IsSubmenuOpen = false;
+            if (_desktopMenu.Root.IsSubmenuOpen)
+            {
+                _desktopMenu.Root.IsSubmenuOpen = false;
+                MenuKeyboard.GiveBack();
+            }
             else OpenDesktopMenu();
         }
 

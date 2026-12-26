@@ -23,7 +23,15 @@
 //         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
 //         "opens": true,                   optional: "check" is a program with a window of its own that starts without
 //                                          options; its row then has an Open button (24 Dec 2026)
+//         "asksFolder": "Choose the ...",  optional, with "opens": the program works in the folder it starts from, so Open
+//                                          asks for one first, with this title
+//         "jobs": [ { "text": "...", "words": "...", "command": "..." } ],   optional (4259A): what it can be started
+//                                          straight into, for "Do" in Centre Search: the job, more words that find it, and
+//                                          the Roda command that starts it; without "command" the "check" program starts,
+//                                          with "arguments" when there are some
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
+//         "dataStays": "%LOCALAPPDATA%\\purple",   optional, instead of "data": a data folder that is not the part's own
+//                                          alone (Garrio's is libpurple's): Remove says where it is and never takes it
 //         "needs": "scrcpy",               optional: the id of a part it cannot work without; its Add adds that first (3664A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
 //         "minRoda": "0.4.770", "maxRoda": "0.9.0",    optional: which Roda versions it fits (2623B)
@@ -70,7 +78,14 @@ namespace Roda.Common.Spokes
         public string Check { get; init; }
         /// <summary>True when Check is a program that the person can open by itself: its row has an Open button.</summary>
         public bool Opens { get; init; }
+        /// <summary>The title of the question for a folder that Open asks first, for a program that works in the folder it
+        /// starts from; null when Open starts the program in its own folder.</summary>
+        public string AsksFolder { get; init; }
+        /// <summary>4259A: what the part can be started straight into; never null.</summary>
+        public IReadOnlyList<PartJob> Jobs { get; init; } = Array.Empty<PartJob>();
         public string Data { get; init; }
+        /// <summary>A data folder Remove only names: other programs may use it too, so there is no tick to take it.</summary>
+        public string DataStays { get; init; }
         /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
         public string Needs { get; init; }
         public string Licence { get; init; }
@@ -179,6 +194,18 @@ namespace Roda.Common.Spokes
             }
         }
 
+        private static List<PartJob> ReadJobs(JsonElement p)
+        {
+            var jobs = new List<PartJob>();
+            if (!p.TryGetProperty("jobs", out var list) || list.ValueKind != JsonValueKind.Array) return jobs;
+            foreach (var j in list.EnumerateArray())
+            {
+                if (j.ValueKind != JsonValueKind.Object || Str(j, "text") == null) continue;
+                jobs.Add(new PartJob { Text = Str(j, "text"), Words = Str(j, "words"), Command = Str(j, "command"), Arguments = Str(j, "arguments") });
+            }
+            return jobs;
+        }
+
         private static PartEntry ReadEntry(JsonElement p)
         {
             if (p.ValueKind != JsonValueKind.Object) return null;
@@ -206,7 +233,10 @@ namespace Roda.Common.Spokes
                 Folder = Str(p, "folder"),
                 Check = Str(p, "check"),
                 Opens = p.TryGetProperty("opens", out var opens) && opens.ValueKind == JsonValueKind.True,
+                AsksFolder = Str(p, "asksFolder"),
+                Jobs = ReadJobs(p),
                 Data = Str(p, "data"),
+                DataStays = Str(p, "dataStays") is { } stays ? Environment.ExpandEnvironmentVariables(stays) : null,
                 Needs = Str(p, "needs"),
                 Licence = Str(p, "licence"),
                 NeededBy = Str(p, "neededBy"),

@@ -31,6 +31,7 @@ namespace Roda.MenuBar
             _root.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "RodaMenuItemContainerStyle");
             _panel = new TaskPanel(() => { Close(); ShellHelper.StartTaskManager(); }, () => { Close(); TaskWindow.ShowFor(); });
             var host = new MenuItem { StaysOpenOnClick = true, Header = _panel };
+            System.Windows.Automation.AutomationProperties.SetName(host, "Tasks");
             MenuBoxes.SetPlain(host, true);
             _root.Items.Add(host);
 

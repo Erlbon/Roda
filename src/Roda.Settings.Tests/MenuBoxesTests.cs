@@ -4,10 +4,14 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Roda.Common;
 using Xunit;
 
@@ -156,19 +160,14 @@ namespace Roda.Settings.Tests
             menu.Items.Add(above);
             menu.Items.Add(heading);
             menu.Items.Add(new MenuItem { Header = "a line under it" });
-            var window = new Window
-            {
-                Left = -32000, Top = -32000, Width = 300, Height = 300, WindowStyle = WindowStyle.None,
-                ShowActivated = false, ShowInTaskbar = false, Content = menu,
-            };
-            window.Resources.MergedDictionaries.Add(IconFrameTests.Theme("Default.xaml"));
-            window.Show();
+            menu.Resources.MergedDictionaries.Add(IconFrameTests.Theme("Default.xaml"));
+            HwndSource window = IconFrameTests.KeyWindow(menu);
             try
             {
-                window.UpdateLayout();
+                menu.UpdateLayout();
                 above.Focus();
                 Assert.True(above.IsHighlighted);
-                above.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                above.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, window, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                 Assert.True(heading.IsKeyboardFocused, "Down reached the heading");
                 Assert.False(above.IsHighlighted);
 
@@ -176,7 +175,7 @@ namespace Roda.Settings.Tests
                 var keys = new byte[256];
                 keys[0x11] = keys[0xA2] = 0x80;   // Ctrl and left Ctrl down, for this thread only
                 SetKeyboardState(keys);
-                var ctrlDown = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window), 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                var ctrlDown = new KeyEventArgs(Keyboard.PrimaryDevice, window, 0, Key.Down) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
                 heading.RaiseEvent(ctrlDown);
                 SetKeyboardState(new byte[256]);
                 Assert.False(ctrlDown.Handled);
@@ -190,7 +189,45 @@ namespace Roda.Settings.Tests
                 var hit = VisualTreeHelper.HitTest(heading, remove.TranslatePoint(middle, heading))?.VisualHit;
                 Assert.Equal("editRemove", (hit as FrameworkElement)?.Name);
             }
-            finally { window.Close(); }
+            finally { window.Dispose(); }
+        });
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
+        /// <summary>A bar has the keyboard while one of its menus is open. Closed by Alt+F4, it would be gone until Roda starts again.</summary>
+        [Fact]
+        public void Alt_F4_closes_no_bar() => OnSta(() =>
+        {
+            var bar = new Window();   // never shown
+            IntPtr own = new WindowInteropHelper(bar).EnsureHandle();
+            bool closed = false;
+            bar.Closed += (s, e) => closed = true;
+            MenuKeyboard.Follow(bar);
+            SendMessage(own, 0x112 /* WM_SYSCOMMAND */, (IntPtr)0xF060 /* SC_CLOSE */, IntPtr.Zero);
+            Assert.False(closed);
+            bar.Close();
+        });
+
+        [Fact]
+        public void A_line_with_a_tick_does_its_work_once_each_time_the_tick_changes() => OnSta(() =>
+        {
+            int works = 0;
+            var line = new MenuItem { IsCheckable = true, IsChecked = true };
+            line.OnTick(() => works++);
+            AutomationPeer reader = UIElementAutomationPeer.CreatePeerForElement(line);
+            static void Settle() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+
+            ((IToggleProvider)reader.GetPattern(PatternInterface.Toggle)).Toggle();   // a screen reader's own: no Click
+            Assert.Equal(0, works);   // a click's work waits until the menu has closed, so this does too
+            Settle();
+            Assert.Equal(1, works);
+            Assert.False(line.IsChecked);
+
+            ((IInvokeProvider)reader.GetPattern(PatternInterface.Invoke)).Invoke();   // the way of a click and Enter
+            Settle();
+            Assert.Equal(2, works);
+            Assert.True(line.IsChecked);
         });
 }
 }

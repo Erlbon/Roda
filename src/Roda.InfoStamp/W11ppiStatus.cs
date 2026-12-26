@@ -18,7 +18,7 @@ namespace Roda.InfoStamp
         /// <summary>
         /// W11PPI's access guard, which every 15 minutes checks (and where set to, repairs) what remote access needs:
         /// Remote Desktop, its firewall rules, the accounts, Tailscale. Shown in Reach under Remote Desktop as
-        /// "Access check: checked 7 min ago, all in order" (Erlend, 7 Dec 2026: "Access guard" said nothing).
+        /// "Access check: checked 7 min ago, all in order" (the owner, 7 Dec 2026: "Access guard" said nothing).
         /// Yellow when the last check is old or something is off and only reported; red when a repair failed.
         /// </summary>
         public static StampRow AccessGuard(string json, DateTime now)

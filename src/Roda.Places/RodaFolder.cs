@@ -1,5 +1,5 @@
 // Roda addition (12 Dec 2026, 2770A step 1). Licensed under the Apache License 2.0, like the rest of this tree.
-// Every place Roda keeps something, asked here and nowhere else (Erlend, 12 Dec 2026: one Roda folder for all content,
+// Every place Roda keeps something, asked here and nowhere else (the owner, 12 Dec 2026: one Roda folder for all content,
 // anywhere the user chooses, "less Windows-like, and more portable"; ROADMAP section 3al).
 //
 //   Root           the Roda folder: C:\Roda (the system drive's root) by default; large files and parts (2642B)
@@ -103,6 +103,16 @@ namespace Roda.Places
             if (here == null || string.Equals(here, Chosen, StringComparison.OrdinalIgnoreCase)) return false;
             Choose(here);
             return true;
+        }
+
+        /// <summary>The Roda folder this account's note names (<paramref name="noted"/>), when another account has moved Roda from there
+        /// to <paramref name="here"/>: nothing is left, or, after a move to another drive, only accounts' own homes and machines. Else null.</summary>
+        public static string? MovedAwayFrom(string? noted, string here)
+        {
+            if (noted == null || string.Equals(noted, here, StringComparison.OrdinalIgnoreCase) || !Directory.Exists(Path.GetPathRoot(noted))) return null;
+            bool more = Directory.Exists(noted) && Directory.EnumerateFileSystemEntries(noted)
+                .Any(e => !Path.GetFileName(e).Equals(HomeName, StringComparison.OrdinalIgnoreCase) && !Path.GetFileName(e).Equals("Machines", StringComparison.OrdinalIgnoreCase));
+            return more ? null : noted;
         }
 
         /// <summary>The Roda folder: Roda itself, the accounts' homes, machines, QEMU, drivers, Android, parts.</summary>

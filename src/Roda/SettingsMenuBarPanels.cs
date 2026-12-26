@@ -89,10 +89,12 @@ namespace Roda
         private void buildRodaMenuList()
         {
             pnlRodaMenu.Children.Clear();
-            pnlRodaMenu.Children.Add(new TextBlock { Text = "Your own entries, at the top of the Roda menu:", Margin = new Thickness(5, 0, 5, 2) });
+            var entriesLabel = new TextBlock { Text = "Your own entries, at the top of the Roda menu:", Margin = new Thickness(5, 0, 5, 2) };
+            pnlRodaMenu.Children.Add(entriesLabel);
 
             var grid = new StackPanel { Orientation = Orientation.Horizontal };
             _rodaMenuEntries = new ListBox { Width = 300, Height = 110, Margin = new Thickness(5, 0, 5, 0) };
+            System.Windows.Automation.AutomationProperties.SetLabeledBy(_rodaMenuEntries, entriesLabel);
             grid.Children.Add(_rodaMenuEntries);
             var buttons = new StackPanel { Orientation = Orientation.Vertical };
             buttons.Children.Add(SmallButton("Add program...", addProgramEntry));
@@ -124,12 +126,14 @@ namespace Roda
                 var tick = new CheckBox { Content = new Label { Content = name }, MinWidth = 170, Margin = new Thickness(0, 1, 6, 1) };
                 tick.IsChecked = !_settings.RodaMenuHidden.Contains(id);
                 string captured = id;
-                tick.Click += (s, e) =>
+                RoutedEventHandler changed = (s, e) =>
                 {
                     var hidden = _settings.RodaMenuHidden.Where(h => h != captured).ToList();
                     if (tick.IsChecked != true) hidden.Add(captured);
                     _settings.RodaMenuHidden = hidden.ToArray();
                 };
+                tick.Checked += changed;   // not Click: a screen reader's toggle raises none
+                tick.Unchecked += changed;
                 ticks.Children.Add(tick);
             }
             pnlRodaMenu.Children.Add(ticks);
@@ -291,7 +295,8 @@ namespace Roda
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
-            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            tick.Checked += (s, e) => setOn(true);
+            tick.Unchecked += (s, e) => setOn(false);
             row.Children.Add(tick);
 
             string[] mods = getMods() ?? new string[0];
@@ -303,7 +308,8 @@ namespace Roda
                 foreach (string m in KeyModifiers) box.Items.Add(m);
                 box.SelectedItem = mods.Length > i ? mods[i] : (i > 0 ? "None" : null);
                 box.IsEnabled = tick.IsChecked == true;
-                tick.Click += (s, e) => box.IsEnabled = tick.IsChecked == true;
+                tick.Checked += (s, e) => box.IsEnabled = true;
+                tick.Unchecked += (s, e) => box.IsEnabled = false;
                 boxes.Add(box);
                 row.Children.Add(box);
             }
@@ -326,7 +332,8 @@ namespace Roda
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
-            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            tick.Checked += (s, e) => setOn(true);
+            tick.Unchecked += (s, e) => setOn(false);
             row.Children.Add(tick);
 
             string[] keys = getKeys() ?? new string[0];
@@ -336,7 +343,8 @@ namespace Roda
                 foreach (string item in items) box.Items.Add(item);
                 box.SelectedItem = keys.Length > index ? keys[index] : null;
                 box.IsEnabled = tick.IsChecked == true;
-                tick.Click += (s, e) => box.IsEnabled = tick.IsChecked == true;
+                tick.Checked += (s, e) => box.IsEnabled = true;
+                tick.Unchecked += (s, e) => box.IsEnabled = false;
                 row.Children.Add(box);
                 return box;
             }
@@ -361,7 +369,8 @@ namespace Roda
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = tip };
             var tick = new CheckBox { IsChecked = getOn(), Content = new Label { Content = label }, MinWidth = 160, VerticalAlignment = VerticalAlignment.Center };
-            tick.Click += (s, e) => setOn(tick.IsChecked == true);
+            tick.Checked += (s, e) => setOn(true);
+            tick.Unchecked += (s, e) => setOn(false);
             row.Children.Add(tick);
             row.Children.Add(new TextBlock { Text = keys, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) });
             var taken = new TextBlock { Text = "taken", Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
@@ -379,8 +388,15 @@ namespace Roda
                 mark.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                 mark.Inlines.Clear();
                 mark.Inlines.Add(new Run("taken"));
-                mark.ToolTip = "Windows or another program already uses this key.";
+                mark.ToolTip = AutoTranslate.Text("Windows or another program already uses this key.");
                 // handled in code with 3as (13 Dec 2026): Roda finds the nearest free key and offers it as one click
+                string[] likely = taken && get != null ? HotKeyStatus.LikelyHolders(get()) : Array.Empty<string>();   // 1629B
+                if (likely.Length > 0)
+                {
+                    string names = string.Join(", ", likely);
+                    mark.Inlines.Add(new Run(" · " + string.Format(AutoTranslate.Text("maybe {0}"), names)));
+                    mark.ToolTip += " " + string.Format(AutoTranslate.Text("{0} is running and uses this key by default. If it holds the key, change its shortcut in that program's settings."), names);
+                }
                 string[] free = taken && get != null ? HotKeyManager.NearestFree(get()) : null;
                 if (free == null) continue;
                 var use = new Hyperlink(new Run(string.Format(AutoTranslate.Text("use {0}"), string.Join("+", free.Where(k => k != "None")))));

@@ -30,6 +30,16 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "Ubuntu", "docker-desktop" }, names);
         }
 
+        [Fact]
+        public void WslRunningForIsTheMachinesUptimeLessTheStartOfTheDistributionsInit()
+        {
+            // read from a running distribution: uptime 152873.50 s, init started 500 ticks (5 s) after the machine
+            string text = "152873.50 2432908.41\n1 (init(docker-des) S 0 0 0 0 -1 4194560 173 139 0 5 9 33 0 2 20 0 2 0 500 3256320 565 1844 2917184\n";
+            Assert.Equal(TimeSpan.FromSeconds(152868.5), WslParse.RunningFor(text));
+            Assert.Null(WslParse.RunningFor("There is no distribution with the supplied name."));
+            Assert.Null(WslParse.RunningFor(""));
+        }
+
         [Theory]
         [InlineData("docker-desktop", true)]
         [InlineData("Docker-Desktop-Data", true)]
@@ -663,10 +673,10 @@ namespace Roda.Machines.Tests
         [Fact]
         public void ImportDropsThisPcsOwnDomainFromTheUserNameButNotAnotherDomain()
         {
-            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain(Environment.UserDomainName + @"\Erlend"));
-            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain(Environment.MachineName + @"\Erlend"));
-            Assert.Equal(@"OTHER\Erlend", RemoteImport.WithoutOwnDomain(@"OTHER\Erlend"));
-            Assert.Equal("Erlend", RemoteImport.WithoutOwnDomain("Erlend"));
+            Assert.Equal("Owner", RemoteImport.WithoutOwnDomain(Environment.UserDomainName + @"\Owner"));
+            Assert.Equal("Owner", RemoteImport.WithoutOwnDomain(Environment.MachineName + @"\Owner"));
+            Assert.Equal(@"OTHER\Owner", RemoteImport.WithoutOwnDomain(@"OTHER\Owner"));
+            Assert.Equal("Owner", RemoteImport.WithoutOwnDomain("Owner"));
         }
 
         [Fact]
@@ -694,6 +704,38 @@ namespace Roda.Machines.Tests
             Assert.Null(Tailscale.ParsePeers(@"{""BackendState"":""NeedsLogin"",""Peer"":{}}"));
             Assert.Null(Tailscale.ParsePeers("not json"));
             Assert.Null(Tailscale.ParsePeers(null));
+        }
+
+        // 4258A: files go only to one's own machines, whatever the others are called
+        [Fact]
+        public void OnlyMachinesOfTheSameOwnerAreMine()
+        {
+            var peers = Tailscale.ParsePeers(@"{""BackendState"":""Running"",""Self"":{""UserID"":7001},""Peer"":{
+                ""a"":{""HostName"":""laptop"",""DNSName"":""laptop.example.ts.net."",""UserID"":7001,""Online"":true,""TaildropTarget"":1,""TailscaleIPs"":[""100.64.0.5""]},
+                ""b"":{""HostName"":""laptop"",""DNSName"":""laptop-1.other.ts.net."",""UserID"":7002,""Online"":true,""TaildropTarget"":1,""TailscaleIPs"":[""100.64.0.6""]},
+                ""c"":{""HostName"":""server"",""UserID"":7001,""Tags"":[""tag:shared""],""Online"":true,""TailscaleIPs"":[""100.64.0.7""]},
+                ""d"":{""HostName"":""unknown"",""Online"":true,""TailscaleIPs"":[""100.64.0.8""]},
+                ""e"":{""HostName"":""tv"",""UserID"":7001,""Online"":true,""TaildropTarget"":7,""TailscaleIPs"":[""100.64.0.9""]}}}");
+            Assert.Equal(new[] { "100.64.0.5", "100.64.0.9" }, peers.Where(p => p.Mine).Select(p => p.Addresses[0]));
+            Assert.Equal(new[] { true, false }, peers.Where(p => p.Mine).Select(p => p.TakesFiles));
+            Assert.DoesNotContain(Tailscale.ParsePeers(TailnetJson), p => p.Mine);   // no owner given: not taken for one's own
+        }
+
+        [Theory]
+        [InlineData("100.64.0.5", "100.64.0.5:")]
+        [InlineData("fd7a::5", "[fd7a::5]:")]
+        public async Task AFileGoesToTailscaleAsOneArgumentAndAFailureIsToldInItsWords(string address, string target)
+        {
+            const string path = @"D:\Papers\-Kari's blåbær, 100% ""sure"".txt";
+            var peer = new TailscalePeer { HostName = "laptop", Addresses = { address } };
+            string[] sent = null;
+            var answer = (true, "");
+            Task<(string name, string error)> Send() => Tailscale.SendFileAsync(peer, path, default, (args, timeout, cancel) => { sent = args.ToArray(); return Task.FromResult(answer); });
+
+            Assert.Null((await Send()).error);
+            Assert.Equal(new[] { "file", "cp", path, target }, sent);
+            answer = (false, "# warning: laptop is not replying; trying anyway\ncan't send to laptop: peer is offline\n");
+            Assert.Equal((null, "can't send to laptop: peer is offline"), await Send());
         }
 
         [Theory]
@@ -741,7 +783,7 @@ namespace Roda.Machines.Tests
             Assert.Equal("TailRemote", line.Marks.Single());
         }
 
-        // Erlend, 23 Dec 2026: "where do we show the remote connections we are connected to?"
+        // The owner, 23 Dec 2026: "where do we show the remote connections we are connected to?"
         [Fact]
         public void OtherComputersAreGroupedByConnectedReachableAndSavedAndTheOfflineOnesAreFolded()
         {

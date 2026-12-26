@@ -22,7 +22,7 @@ namespace Roda.Commands
         {
             if (EnvironmentHelper.IsAppRunningAsShell)
             {
-                return _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "desktop"));
+                return _commandService.InvokeCommand("OpenRodaSettings", ("TabIdentifier", "wallpaper"));
             }
 
             return ShellHelper.StartProcess("Rundll32.exe", "shell32.dll,Control_RunDLL desk.cpl,,2");

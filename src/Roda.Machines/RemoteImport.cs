@@ -76,7 +76,7 @@ namespace Roda.Machines
         }
 
         /// <summary>Windows' Remote Desktop Connection remembers the user as "DOMAIN\name" with this PC's own domain or name in
-        /// front (16 Dec 2026, Erlend: "KNOWIT is the domain"), which made a second entry for the same login. That prefix goes;
+        /// front (16 Dec 2026, the owner: "KNOWIT is the domain"), which made a second entry for the same login. That prefix goes;
         /// another domain's prefix is part of the login and stays.</summary>
         public static string WithoutOwnDomain(string user)
         {

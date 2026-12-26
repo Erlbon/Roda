@@ -42,14 +42,15 @@ namespace Roda.MenuBar
             ShowName(item, showName);
         }
 
-        /// <summary>The Roda menu's button: the wheel in the menu bar's text colour (MenuItemForeground), like the words. Roda change
-        /// (10 Dec 2026, 2593A, replacing 2593B): it was in the highlight colour; Erlend, "I thought the roda icon was
+        /// <summary>The Roda menu's button: the wheel in the colour of the bar's other icons (RodaIconInk: the bar's text colour, or
+        /// black enamel on a theme's brass plate, 4339A), like the name beside it. Roda change
+        /// (10 Dec 2026, 2593A, replacing 2593B): it was in the highlight colour; the owner, "I thought the roda icon was
         /// going to turn white?", then "Yes, white". Orange is kept for the things that matter. 11 Dec 2026: the
         /// loading screen's wheel with eight spokes, as large as the icons beside it.</summary>
         public static void MakeWheelButton(MenuItem item, string name, bool showName = false)
         {
             if (item == null) return;
-            var mark = new WheelMark("MenuItemForeground") { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };   // the bar's text colour (2593A)
+            var mark = new WheelMark("RodaIconInk") { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var dot = UpdateDot();
             Made.AddOrUpdate(item, new Parts { Icon = new Grid { Children = { mark, dot } }, Name = name, Dot = dot });
             StyleButton(item, name);
@@ -64,7 +65,7 @@ namespace Roda.MenuBar
                 Width = 7, Height = 7, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, -3, -4, 0), IsHitTestVisible = false, Visibility = Visibility.Collapsed,
             };
-            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaAccent");
+            dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "RodaIconAmber");
             return dot;
         }
 
@@ -92,7 +93,7 @@ namespace Roda.MenuBar
             }
 
             var label = new TextBlock { Text = parts.Name, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
-            label.SetResourceReference(TextBlock.ForegroundProperty, "MenuItemForeground");   // the bar's text colour, like the old words
+            label.SetResourceReference(TextBlock.ForegroundProperty, "RodaIconInk");
             parts.Row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             parts.Row.Children.Add(parts.Icon);
             parts.Row.Children.Add(label);
@@ -106,7 +107,7 @@ namespace Roda.MenuBar
             item.ToolTip = name;
             AutomationProperties.SetName(item, name);
             item.Width = BarLayout.IconButtonWidth;
-            item.MinWidth = BarLayout.IconButtonWidth;   // a minimum: flat needs room (Erlend, 11 Dec 2026)
+            item.MinWidth = BarLayout.IconButtonWidth;   // a minimum: flat needs room (the owner, 11 Dec 2026)
             item.Height = ButtonHeight;
             item.Padding = new Thickness(0);
             item.Effect = null;   // 16 Dec 2026: the words' engraved shadow (MenuHeaderShadow) thickened the icon's thin line; the rail's icons have none

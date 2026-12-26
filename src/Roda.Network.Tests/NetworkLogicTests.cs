@@ -1,15 +1,21 @@
 // Roda addition (new file). Licensed under the Apache License 2.0.
+using Roda.Clock;
+using Roda.Common;
 using Roda.MenuBarExtensions;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml;
 using Xunit;
@@ -627,13 +633,13 @@ namespace Roda.Network.Tests
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern System.IntPtr SetFocus(System.IntPtr window);
 
-        private const int Enter = 0x0D, Escape = 0x1B, Space = 0x20;
+        private const int Tab = 0x09, Enter = 0x0D, Escape = 0x1B, Space = 0x20, Up = 0x26, Down = 0x28;
 
         private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
 
-        /// <summary>The menu in a window of its own, with the keyboard. The flyout is the menu item's header here: its popup would show on the
+        /// <summary>The menu (or any control) in a window of its own, with the keyboard. The flyout is the menu item's header here: its popup would show on the
         /// screen. The window is message-only and WS_EX_NOACTIVATE: it neither takes the keyboard from the program in front nor loses it to one.</summary>
-        private static HwndSource HiddenWindow(Menu menu)
+        private static HwndSource HiddenWindow(UIElement menu)
         {
             Roda.Common.IconFrame.InstallKeys();
             var window = new HwndSource(new HwndSourceParameters("keys", 420, 400) { ParentWindow = (System.IntPtr)(-3), WindowStyle = 0, ExtendedWindowStyle = 0x08000000 })
@@ -711,14 +717,72 @@ namespace Roda.Network.Tests
                 Mouse.Capture(menu, CaptureMode.SubTree);
                 Assert.Equal((button, true), (button, menu.IsKeyboardFocusWithin));
             }
+
+            // from the menu's line, where the keyboard is when the flyout opens, an arrow key goes to its first or last row
+            System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Roda.Common.MenuKeyboard).TypeHandle);
+            foreach ((int key, int row) in new[] { (Down, 0), (Up, 2) })
+            {
+                ((MenuItem)menu.Items[0]).Focus();
+                Press(window, key);
+                Assert.True(rows.Children[row].IsKeyboardFocused, "row " + row);
+            }
             Press(window, Escape);
             Assert.False(menu.IsKeyboardFocusWithin, "Esc did not close the menu");
         });
 
-        /// <summary>A flyout shows the radio's state each time it opens, and that must never work the radio. A person's flip does, also with a
-        /// screen reader, whose toggle raises no Click.</summary>
+        /// <summary>A page that a tick builds anew, as the feature desktops' page and Some's groups do, leaves the keyboard on the tick with the old
+        /// controls. It must go to the new tick, so Space works again, and a redraw must take it from nowhere else.</summary>
         [Fact]
-        public void Showing_a_radios_state_never_works_it_and_a_screen_readers_toggle_does() => RailTrayTests.OnSta(() =>
+        public void A_page_built_anew_by_a_tick_keeps_the_keyboard_in_its_place_and_takes_it_from_nothing_else() => RailTrayTests.OnSta(() =>
+        {
+            bool on = false;
+            var page = new StackPanel();
+            var elsewhere = new Button();
+            void Draw()
+            {
+                page.Children.Clear();
+                var tick = new CheckBox { IsChecked = on };
+                RoutedEventHandler changed = (s, e) => { on = tick.IsChecked == true; Roda.Common.IconFrame.KeepKeyboard(page, Draw); };
+                tick.Checked += changed;
+                tick.Unchecked += changed;
+                page.Children.Add(new TextBlock());
+                page.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { tick } });
+                page.Children.Add(new Button());
+            }
+            Draw();
+            using HwndSource window = HiddenWindow(new StackPanel { Children = { page, elsewhere } });
+            var first = RailTrayTests.Find<CheckBox>(page);
+            first.Focus();
+            foreach (bool expected in new[] { true, false, true })
+            {
+                Press(window, Space);
+                var now = RailTrayTests.Find<CheckBox>(page);
+                Assert.Equal((expected, true), (now.IsChecked == true, now.IsKeyboardFocused));
+            }
+            Assert.NotSame(first, RailTrayTests.Find<CheckBox>(page));
+
+            elsewhere.Focus();
+            Roda.Common.IconFrame.KeepKeyboard(page, Draw);
+            Assert.True(elsewhere.IsKeyboardFocused, "a redraw took the keyboard from a control outside the page");
+
+            page.Children[2].Focus();
+            Roda.Common.IconFrame.KeepKeyboard(page, () => { page.Children.Clear(); page.Children.Add(new TextBlock()); });   // the place is gone: no crash
+            Assert.Single(page.Children);
+        });
+
+        /// <summary>The arrow keys start where a menu first takes the keyboard. That was the title line's cross, and they stopped there.</summary>
+        [Fact]
+        public void A_menu_first_takes_the_keyboard_under_its_title_line() => RailTrayTests.OnSta(() =>
+        {
+            var sleep = new MenuItem { Header = "Sleep" };
+            var menu = new Menu { Items = { Roda.Common.FlyoutTitleStrip.AsMenuItem("M0,0 L8,8", "Power"), sleep } };
+            using HwndSource window = HiddenWindow(menu);
+            menu.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+            Assert.True(sleep.IsKeyboardFocused, $"the keyboard went to {Keyboard.FocusedElement}");
+        });
+
+        /// <summary>The styles the network menu takes from the theme as it is made.</summary>
+        private static void MakeMenuStyles()
         {
             ResourceDictionary theme = (System.Windows.Application.Current ?? new System.Windows.Application()).Resources;
             theme["RodaMenuBarMainContainerStyle"] = new Style(typeof(Menu));
@@ -726,6 +790,14 @@ namespace Roda.Network.Tests
             theme["RodaCheckBox"] = new Style(typeof(CheckBox));
             theme["RodaPasswordBox"] = new Style(typeof(PasswordBox));
             theme["RodaTextBox"] = new Style(typeof(TextBox));
+        }
+
+        /// <summary>A flyout shows the radio's state each time it opens, and that must never work the radio. A person's flip does, also with a
+        /// screen reader, whose toggle raises no Click.</summary>
+        [Fact]
+        public void Showing_a_radios_state_never_works_it_and_a_screen_readers_toggle_does() => RailTrayTests.OnSta(() =>
+        {
+            MakeMenuStyles();
             var worked = new List<string>();   // counted here: this PC's radios are left alone
             var bluetooth = new BluetoothFlyout { SetRadio = on => { worked.Add("Bluetooth " + on); return new TaskCompletionSource<bool>().Task; } };
             var network = new NetworkMenu { SetAirplane = on => { worked.Add("airplane mode " + on); return true; } };
@@ -743,6 +815,169 @@ namespace Roda.Network.Tests
             Assert.Equal(new[] { "Bluetooth True", "airplane mode True", "airplane mode False" }, worked);
         });
 
+        /// <summary>The Settings menu's search line and pins, in a menu of the test's own: its popup would show on the screen. No pin is pressed.</summary>
+        [Fact]
+        public void Tab_reaches_the_Settings_menus_pins_and_its_choices_say_which_one_is_on() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var settings = new Roda.Common.Settings { SettingsMenuPins = new[] { "display", "fonts" }, SettingsMenuColumns = 2, SettingsMenuExpertView = true };
+            var made = new Roda.MenuBar.SettingsMenu(settings);
+            typeof(Roda.MenuBar.SettingsMenu).GetMethod("Build", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(made, new object[] { false });   // as when it opens
+            var menu = new Menu();
+            foreach (MenuItem line in made.Root.Items.OfType<MenuItem>().Take(2).ToList())
+            {
+                made.Root.Items.Remove(line);
+                menu.Items.Add(line);
+            }
+            using HwndSource window = HiddenWindow(menu);
+
+            RailTrayTests.Find<TextBox>(menu).Focus();
+            string Next()
+            {
+                Press(window, Tab);
+                var at = (UIElement)Keyboard.FocusedElement;
+                return UIElementAutomationPeer.CreatePeerForElement(at)?.GetAutomationControlType() + " " + AutomationProperties.GetName(at);
+            }
+            Assert.Equal(new[] { "Button Display", "Button Fonts" }, new[] { Next(), Next() });
+
+            static IEnumerable<DependencyObject> Under(DependencyObject at) =>
+                Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(at)).Select(i => VisualTreeHelper.GetChild(at, i)).SelectMany(c => Under(c).Prepend(c));
+            Assert.Equal(new[] { "Columns: 2", "Expert view" }, Under(menu).Where(e => AutomationProperties.GetItemStatus(e) == "Selected").Select(AutomationProperties.GetName));
+        });
+
+        private static string Said(AutomationPeer part) => (part.GetName() + " " + part.GetItemStatus()).Trim();
+
+        /// <summary>Only a dot, a colour or a sign in the text told which speaker, step or network is the one in use.</summary>
+        [Fact]
+        public void The_speaker_the_power_step_and_the_network_in_use_say_so_and_keep_their_own_names() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "nb_NO";
+            Roda.Common.Localization.AutoTranslate.Install();
+            try
+            {
+                static void LayOut(UIElement part)
+                {
+                    part.Measure(new Size(400, 400));
+                    part.Arrange(new Rect(0, 0, 400, 400));
+                    part.UpdateLayout();
+                    Pump();
+                }
+
+                // "Speakers" is a word of Roda's too
+                var speakers = new StackPanel { Children = { VolumeFlyout.SpeakerRow("Speakers", true, false, () => { }), VolumeFlyout.SpeakerRow("Headset", false, true, () => { }) } };
+                LayOut(speakers);
+                Assert.Equal("Speakers", RailTrayTests.Find<Grid>(speakers.Children[0]).Children.OfType<TextBlock>().Last().Text);
+                Assert.Equal(new[] { "Speakers Valgt", "Headset" }, speakers.Children.Cast<UIElement>().Select(row => Said(UIElementAutomationPeer.CreatePeerForElement(row))));
+
+                // the first two are lit, the second is the one in use
+                Grid steps = StepBars.Build(new[] { "5 min", "10 min", "20 min" }, new[] { "", "", "" }, 2, 1, 10, 4, i => { });
+                LayOut(steps);
+                Assert.Equal(new[] { "5 min", "10 min Valgt", "20 min" }, steps.Children.Cast<Grid>().Select(column => Said(UIElementAutomationPeer.CreatePeerForElement(column.Children[0]))));
+
+                MakeMenuStyles();
+                ListView networks = new NetworkMenu().lstNetworks;
+                ((Panel)networks.Parent).Children.Remove(networks);   // its menu's popup would show on the screen
+                networks.ItemsSource = new[] { new WifiNetwork { Ssid = "Home", Kind = WifiKind.Open, Signal = 80, Connected = true }, new WifiNetwork { Ssid = "Office", Kind = WifiKind.Open, Signal = 40 } };
+                using var window = new HwndSource(new HwndSourceParameters("networks", 400, 400) { ParentWindow = (System.IntPtr)(-3), WindowStyle = 0 }) { RootVisual = networks };
+                Pump();
+                List<AutomationPeer> rows = UIElementAutomationPeer.CreatePeerForElement(networks).GetChildren();
+                Assert.Equal(new[] { ("Home", "Valgt"), ("Office", "") }, rows.Select(row => (row.GetName().Split(',')[0], row.GetItemStatus())));
+            }
+            finally { Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US"; }
+        });
+
+        private const BindingFlags Inside = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        /// <summary>"In use" stands beside a plan's name and was not read; which plan and which filter is chosen was only a colour, and the
+        /// keyboard went past the filters. The plans are made up, and none is pressed.</summary>
+        [Fact]
+        public void The_power_plans_say_which_is_in_use_and_which_is_chosen_and_the_filters_take_the_keyboard() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var office = new Roda.Common.PowerPlan { Id = System.Guid.NewGuid(), Name = "Office" };
+            var night = new Roda.Common.PowerPlan { Id = System.Guid.NewGuid(), Name = "Night" };
+            var plans = new List<Roda.Common.PowerPlan> { office, night };
+            static string[] Buttons(Panel panel) => panel.Children.OfType<Roda.Common.DecoBorder>().Select(b => Said(UIElementAutomationPeer.CreatePeerForElement(b))).ToArray();
+
+            var flyout = new PowerPlanFlyout();
+            typeof(PowerPlanFlyout).GetMethod("Fill", Inside).Invoke(flyout, new object[] { new Roda.Common.PowerChoice(plans, night.Id, null) });
+            Assert.Equal(new[] { "Office", "Night In use" }, Buttons((Panel)typeof(PowerPlanFlyout).GetField("_body", Inside).GetValue(flyout)));
+
+            var editor = (Window)System.Activator.CreateInstance(typeof(PowerPlanEditor), true);   // never shown, so it reads no plans
+            T Part<T>(string name) => (T)typeof(PowerPlanEditor).GetField(name, Inside).GetValue(editor);
+            void Give(string name, object value) => typeof(PowerPlanEditor).GetField(name, Inside).SetValue(editor, value);
+            void ShowPlans() => typeof(PowerPlanEditor).GetMethod("ShowPlans", Inside).Invoke(editor, null);
+            Give("_plans", plans);
+            Give("_active", night.Id);
+            Give("_selected", office.Id);
+            ShowPlans();
+            Assert.Equal(new[] { "Office Selected", "Night In use" }, Buttons(Part<Panel>("_plansList")));
+            Give("_selected", night.Id);
+            ShowPlans();
+            Assert.Equal(new[] { "Office", "Night Selected, In use" }, Buttons(Part<Panel>("_plansList")));
+
+            var shown = new Roda.Common.PowerSetting { Name = "Shown", GroupName = "One", Units = "Seconds", Ac = 1 };
+            var hidden = new Roda.Common.PowerSetting { Name = "Not shown", GroupName = "One", Ac = 1, Hidden = true };
+            Give("_settings", new List<Roda.Common.PowerSetting> { shown, hidden });
+            Part<CheckBox>("_all").IsChecked = true;
+            var view = (Panel)Part<ContentControl>("_view").Content;
+            var bar = (Panel)view.Children[0];
+            var filters = (Panel)bar.Children[1];
+            Part<ContentControl>("_view").Content = null;
+            using HwndSource window = HiddenWindow(new Menu());   // for its keyboard
+            ((ContentControl)window.RootVisual).Content = view;
+            Pump();
+            Assert.Equal(new[] { "Visible Selected", "All", "Hidden", "Modified" }, Buttons(filters));
+            bar.Children[0].Focus();
+            for (int i = 0; i < 3; i++) Press(window, Tab);
+            Press(window, Enter);
+            Assert.Equal(new[] { "Visible", "All", "Hidden Selected", "Modified" }, Buttons(filters));
+            Assert.True(filters.Children[2].IsKeyboardFocused, $"the keyboard went to {Keyboard.FocusedElement}");
+            Assert.Contains(Part<Panel>("_table").Children.OfType<Grid>(), row => row.Children.OfType<TextBlock>().Any(t => t.Text == "Not shown"));
+
+            var table = Part<Panel>("_table");
+            filters.Children[0].Focus();
+            Press(window, Enter);
+            for (int i = 0; i < 4; i++) Press(window, Tab);
+            Assert.Equal(new[] { "One (1) Folded" }, Buttons(table));
+            Press(window, Enter);
+            Assert.Equal(new[] { "One (1) Unfolded" }, Buttons(table));
+            Assert.True(table.Children[0].IsKeyboardFocused, $"the keyboard went to {Keyboard.FocusedElement}");
+            Press(window, Tab);
+            Assert.Equal("Shown, Plugged in, Seconds", AutomationProperties.GetName((DependencyObject)Keyboard.FocusedElement));
+            editor.Close();
+        });
+
+        [Fact]
+        public void The_Tasks_window_says_which_group_it_shows() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var window = (Window)System.Activator.CreateInstance(typeof(Roda.MenuBar.TaskWindow), true);   // never shown, so it reads no tasks
+            var tiles = (Panel)typeof(Roda.MenuBar.TaskWindow).GetField("_tiles", Inside).GetValue(window);
+            var row = (Panel)((ScrollViewer)tiles.Children[1]).Content;
+            Button[] groups = row.Children.OfType<Button>().Prepend((Button)tiles.Children[0]).Take(4).ToArray();
+            string Chosen() => string.Join(", ", groups.Select(g => Said(UIElementAutomationPeer.CreatePeerForElement(g))));
+
+            typeof(Roda.MenuBar.TaskWindow).GetMethod("Redraw", Inside).Invoke(window, null);
+            Assert.Equal("Everything Selected, Your programs, Roda, Windows", Chosen());
+            groups[2].RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            Assert.Equal("Everything, Your programs, Roda Selected, Windows", Chosen());
+            window.Close();
+        });
+
+        [Fact]
+        public void The_clock_menus_face_lines_are_in_the_chosen_language()
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "nb_NO";
+            try
+            {
+                ClockCalendar hebrew = ClockCalendars.Get("Hebrew");
+                Assert.Equal("Rund urskive: av", MenuBarExtensions.Clock.FaceLine(ClockFace.Round, ClockPlace.Off, hebrew));
+                Assert.Equal("Dato i en annen kalender: i boksen (Hebraisk)", MenuBarExtensions.Clock.FaceLine(ClockFace.Calendar, ClockPlace.Box, hebrew));
+            }
+            finally { Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US"; }
+        }
+
         [Fact]
         public void Ssid_text()
         {
@@ -754,11 +989,32 @@ namespace Roda.Network.Tests
         [Fact]
         public void A_connection_name_cannot_end_the_elevated_PowerShell_string_early()
         {
-            Assert.Equal("'Home'", NetworkService.PsLiteral("Home"));
-            Assert.Equal("'Erlend''s'", NetworkService.PsLiteral("Erlend's"));
-            Assert.Equal("'Erlend’’s LAN'", NetworkService.PsLiteral("Erlend’s LAN"));
-            Assert.Equal("'‘‘x‚‚‛‛'", NetworkService.PsLiteral("‘x‚‛"));
+            Assert.Equal("'Home'", AdministratorScript.PsLiteral("Home"));
+            Assert.Equal("'Owner''s'", AdministratorScript.PsLiteral("Owner's"));
+            Assert.Equal("'Owner’’s LAN'", AdministratorScript.PsLiteral("Owner’s LAN"));
+            Assert.Equal("'‘‘x‚‚‛‛'", AdministratorScript.PsLiteral("‘x‚‛"));
         }
+
+        /// <summary>The bar under a sound (RodaSeekBar) is a slider, so a click, the arrow keys and a screen reader move it. It is drawn as the
+        /// progress bar was: filled from the left in proportion to the place, inside its frame.</summary>
+        [Fact]
+        public void The_seek_bar_is_filled_in_proportion_to_its_place() => RailTrayTests.OnSta(() =>
+        {
+            _ = System.Windows.Application.Current ?? new System.Windows.Application();   // for the pack address below
+            var bar = new Slider { Width = 200, Height = 8, Maximum = 1 };
+            bar.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new System.Uri("pack://application:,,,/Roda.Common;component/Buttons.xaml") });
+            foreach (string brush in new[] { "RodaBarRise", "RodaBarLine", "RodaAccent", "RodaBarAmber" }) bar.Resources[brush] = System.Windows.Media.Brushes.Gray;
+            bar.Style = (Style)bar.FindResource("RodaSeekBar");
+            foreach (double place in new[] { 0, 0.25, 1 })
+            {
+                bar.Value = place;
+                bar.Measure(new Size(200, 8));
+                bar.Arrange(new Rect(0, 0, 200, 8));
+                bar.UpdateLayout();
+                var fill = ((Track)bar.Template.FindName("PART_Track", bar)).DecreaseRepeatButton;
+                Assert.Equal(198 * place, fill.ActualWidth, 1);   // the 200 wide bar less its 1 px frame on each side
+            }
+        });
 
         /// <summary>A flyout sits in a menu, and a menu closes on a click that nothing in it takes: beside a slider, on its name.</summary>
         [Fact]
@@ -773,6 +1029,32 @@ namespace Roda.Network.Tests
             RailTrayTests.Find<System.Windows.Controls.Slider>(flyout).RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(
                 System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = System.Windows.Input.Mouse.MouseUpEvent });
             Assert.False(reached);
+        });
+
+        /// <summary>The parts left and right of a slider's block are buttons to a screen reader, and "Slower" and "Faster" are right for the mouse only.</summary>
+        [Fact]
+        public void The_brightness_sliders_say_what_each_side_does() => RailTrayTests.OnSta(() =>
+        {
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            var flyout = new BrightnessFlyout();
+            object Part(string name) => typeof(BrightnessFlyout).GetField(name, Inside).GetValue(flyout);
+            var screen = (UIElement)typeof(BrightnessFlyout).GetMethod("Row", Inside).Invoke(flyout, new object[] { "Screen 1", 70, new List<string> { "none" } });
+            ((Panel)Part("_rows")).Children.Add(screen);
+            flyout.Measure(new Size(380, 900));
+            flyout.Arrange(new Rect(0, 0, 380, 900));
+
+            static string Sides(Slider slider)
+            {
+                slider.ApplyTemplate();   // the night light's own are folded away while it is off
+                Pump();
+                return string.Join(" / ", UIElementAutomationPeer.CreatePeerForElement(slider).GetChildren()
+                    .Where(part => part.GetAutomationControlType() == AutomationControlType.Button).Select(part => part.GetName()));
+            }
+            Assert.Equal("Darker / Brighter", Sides(RailTrayTests.Find<Slider>(screen)));
+            Assert.Equal("Cooler / Warmer", Sides((Slider)Part("_warmth")));
+            Assert.Equal("Brighter / Darker", Sides((Slider)Part("_dim")));
+            Assert.Equal("Earlier / Later", Sides((Slider)Part("_from")));
+            Assert.Equal("Earlier / Later", Sides((Slider)Part("_to")));
         });
     }
 }

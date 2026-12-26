@@ -12,7 +12,7 @@ namespace Roda.ActionCentre
         public const double ChromeDip = 29;
 
         /// <summary>
-        /// The panel's width while a window is docked (14 Dec 2026, Erlend: "I asked for the phone screen to be
+        /// The panel's width while a window is docked (14 Dec 2026, the owner: "I asked for the phone screen to be
         /// widened"; 4240A, 24 Dec: the same for an Android app): just wide enough for the window as tall as its spot, at
         /// its shape, so the height decides and no black bars are left at the sides. Never narrower than
         /// <paramref name="narrow"/>, nor wider than <paramref name="max"/> (a tablet's wide screen would take the desktop).

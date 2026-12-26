@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Roda.ActionCentre.Tests
 {
-    // Erlend, 9 Dec 2026: "The pinned sidebar panel is overlapping even mstsc in fullscreen. That is not good"
+    // The owner, 9 Dec 2026: "The pinned sidebar panel is overlapping even mstsc in fullscreen. That is not good"
     public class FullscreenYieldTests
     {
         [Fact]

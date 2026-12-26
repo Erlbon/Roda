@@ -55,7 +55,9 @@ namespace Roda.Infrastructure.ObjectModel
             HandleSettingChange(e.PropertyName);
         }
 
-        private void WindowManager_TaskbarCreated(object sender, EventArgs e)
+        private void WindowManager_TaskbarCreated(object sender, EventArgs e) => MakeWindowsAgain();
+
+        protected void MakeWindowsAgain()
         {
             if (!EnableService) return;
             HandleEnableServiceChanged(false);
@@ -124,7 +126,8 @@ namespace Roda.Infrastructure.ObjectModel
             }
             else if (Windows.Count > 0)
             {
-                Windows[0].Screen = AppBarScreen.FromPrimaryScreen();
+                // Windows can for a moment have a screen and no main one, when all of them go away together
+                Windows[0].Screen = _windowManager.ScreenState.Find(s => s.Primary) ?? _windowManager.ScreenState[0];
                 Windows[0].UpdatePosition();
             }
         }

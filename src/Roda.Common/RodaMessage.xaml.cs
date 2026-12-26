@@ -131,8 +131,8 @@ namespace Roda.Common
                 ResultCallback = resultCallback
             };
 
-            msgDialog.Show();
-            if (toFront) msgDialog.Activate();
+            if (toFront) msgDialog.ShowInFront();
+            else msgDialog.Show();
         }
 
         /// <summary>
@@ -201,7 +201,7 @@ namespace Roda.Common
             msgDialog.OkButton.Content = OkButtonText;
             msgDialog.CancelButton.Content = CancelButtonText;
 
-            msgDialog.Show();
+            msgDialog.ShowInFront();
         }
 
         /// <summary>Roda addition (13 Dec 2026): two answers and Cancel; the first answers true, the second false,
@@ -218,7 +218,7 @@ namespace Roda.Common
             msgDialog.NoButton.Content = secondText;
             msgDialog.CancelButton.Content = Localization.DisplayString.sInterface_Cancel;
 
-            msgDialog.Show();
+            msgDialog.ShowInFront();
         }
 
         /// <summary>
@@ -241,7 +241,7 @@ namespace Roda.Common
                 msgDialog.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             }
 
-            msgDialog.Show();
+            msgDialog.ShowInFront();
             return msgDialog;
         }
 
@@ -249,10 +249,13 @@ namespace Roda.Common
         /// Roda addition (24 Dec 2026): ShowOkCancel as a question to await. True for the OK button; false for Cancel and
         /// for a question that was closed without an answer (Alt+F4, or its owner closed).
         /// </summary>
-        public static Task<bool> AskAsync(Window owner, string message, string title, RodaMessageImage image, string okButtonText)
+        /// <param name="cancelIsDefault">Enter presses Cancel: for what cannot be undone.</param>
+        public static Task<bool> AskAsync(Window owner, string message, string title, RodaMessageImage image, string okButtonText, bool cancelIsDefault = false)
         {
             var answer = new TaskCompletionSource<bool>();
             RodaMessage dialog = ShowOkCancel(owner, message, title, image, okButtonText, null, result => answer.TrySetResult(result == true));
+            dialog.OkButton.IsDefault = !cancelIsDefault;
+            dialog.CancelButton.IsDefault = cancelIsDefault;
             // a button closes the dialog before it answers, so "closed" waits its turn behind the button
             dialog.Closed += (s, e) => dialog.Dispatcher.BeginInvoke(new Action(() => answer.TrySetResult(false)));
             return answer.Task;
@@ -293,7 +296,7 @@ namespace Roda.Common
             msgDialog.ContentPanel.Children.Add(control);
             control.Focus();
 
-            msgDialog.Show();
+            msgDialog.ShowInFront();
         }
 
         /// <summary>
@@ -346,9 +349,17 @@ namespace Roda.Common
             msgDialog.ContentPanel.Children.Add(control);
             control.Focus();
 
-            msgDialog.Show();
+            msgDialog.ShowInFront();
         }
         #endregion
+
+        /// <summary>For a question the user's own click asked for: it takes the keyboard, also after the menu that opened it
+        /// gave the keyboard back to a program (3153A).</summary>
+        private void ShowInFront()
+        {
+            Show();
+            Activate();
+        }
 
         private void OkButton_Click(object sender, RoutedEventArgs e)
         {

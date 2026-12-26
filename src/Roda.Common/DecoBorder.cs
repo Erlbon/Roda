@@ -11,7 +11,7 @@ using System.Windows.Media;
 namespace Roda.Common
 {
     /// <summary>
-    /// Roda's box: a Border whose corners are cut at 45° instead of rounded (2722, Erlend, 11 Dec 2026: "2722: cut ·
+    /// Roda's box: a Border whose corners are cut at 45° instead of rounded (2722, the owner, 11 Dec 2026: "2722: cut ·
     /// 2723: double lines"). Each corner's CornerRadius is read as the length of its cut, so a box keeps the corner
     /// values its theme gives it, and a menu hanging from the bar keeps its square top corners. A corner of 0 stays
     /// square; with every corner 0, or Cut off, it draws exactly as a Border.

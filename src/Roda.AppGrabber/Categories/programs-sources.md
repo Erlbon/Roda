@@ -120,6 +120,6 @@ The edit mode's "often removed" tag. Not part of the category table above.
 - Taken: the 82 package names Win11Debloat removes by default (`"SelectedByDefault": true` and `"RemovalMethod":
   "Appx"`; one entry names two packages). Left out: the ones it only offers ("optional" and "unsafe", such as Paint,
   Calculator, Terminal and the Store) and its WinGet ids, since Roda matches offline by package name.
-- Roda's own lines: Skype and Skype for Business, as retired programs (Erlend's decision 2388A names Skype).
+- Roda's own lines: Skype and Skype for Business, as retired programs (the owner's decision 2388A names Skype).
 - Matching (Roda's rule): a Store app when its package name contains the id, case ignored; a desktop program when its
   menu name is the id.

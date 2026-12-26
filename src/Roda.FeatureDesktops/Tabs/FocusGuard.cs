@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 namespace Roda.FeatureDesktops.Tabs
 {
     /// <summary>
-    /// Other programs may not take the focus from the active tab (Erlend, 17 Dec 2026: "The other programs are then
+    /// Other programs may not take the focus from the active tab (the owner, 17 Dec 2026: "The other programs are then
     /// prohibited from stealing the focus from the active tab"). While a tab's program is showing, a change of the
     /// foreground window to a program that is neither Roda nor that tab's program, with no key or mouse input in the
     /// last two seconds, is undone: the tab's window gets the focus back. A change the person caused (a click, Alt+Tab,
@@ -19,6 +19,11 @@ namespace Roda.FeatureDesktops.Tabs
         // a program that takes the focus back every time gets MaxUndos answers in UndoWindow, then is left to it: no loop
         private const int MaxUndos = 5;
         private static readonly TimeSpan UndoWindow = TimeSpan.FromSeconds(3);
+
+        /// <summary>A game's window put in a tab by itself (Roda started while it ran) may take the keyboard when nobody,
+        /// Roda or the game has it, never from another program the person is using.</summary>
+        public static bool MayTakeForeground(int frontProcess, int rodaProcess, int gameProcess) =>
+            frontProcess == 0 || frontProcess == rodaProcess || frontProcess == gameProcess;
 
         /// <summary>The rule, apart from Windows: true when the focus should be given back to the active tab.</summary>
         public static bool ShouldRestore(bool tabShowing, int newProcess, int rodaProcess, int activeProcess,
@@ -81,7 +86,7 @@ namespace Roda.FeatureDesktops.Tabs
 
         /// <summary>Windows only lets the program that has the focus hand it on, so this process joins the input of the
         /// window that took it for a moment.</summary>
-        private static void Restore(IntPtr window)
+        internal static void Restore(IntPtr window)
         {
             uint taker = GetWindowThreadProcessId(GetForegroundWindow(), out _);
             uint me = GetCurrentThreadId();

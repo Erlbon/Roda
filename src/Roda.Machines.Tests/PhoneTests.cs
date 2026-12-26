@@ -1,7 +1,9 @@
 // Roda addition (11 Dec 2026, Milestone A, steps A1 and A2): reading what adb and scrcpy print, QR pairing, and scrcpy's
 // command line. Nothing here runs adb or scrcpy.
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Roda.Machines;
 using Xunit;
 
@@ -303,6 +305,39 @@ namespace Roda.Machines.Tests
             for (int i = 0; i < n; i++) { Assert.False(m[0, i]); Assert.False(m[i, 0]); Assert.False(m[n - 1, i]); Assert.False(m[i, n - 1]); }
             // the finder patterns' dark rings start just inside the border, at three corners
             Assert.True(m[4, 4]); Assert.True(m[4, n - 5]); Assert.True(m[n - 5, 4]);
+        }
+
+        // 4258A: "adb push" deletes a file that has the name already, so nothing is pushed before the phone has called a name free
+        [Theory]
+        [InlineData(@"D:\Papers\Letter.pdf", 0, "Letter.pdf", "'/sdcard/Download/Letter.pdf'")]
+        [InlineData(@"D:\Papers\Letter.pdf", 2, "Letter (3).pdf", "'/sdcard/Download/Letter (3).pdf'")]
+        [InlineData(@"D:\Papers\-Kari's blåbær; $(x) & y.txt", 0, "-Kari's blåbær; $(x) & y.txt", @"'/sdcard/Download/-Kari'\''s blåbær; $(x) & y.txt'")]
+        public async Task SendToDownloads_NeverWritesOverAFileThere(string path, int taken, string name, string quoted)
+        {
+            var runs = new List<string[]>();
+            var adb = new Adb("adb.exe", (args, timeout, cancel) =>
+            {
+                runs.Add(args.ToArray());
+                return Task.FromResult((true, args.Contains("push") ? path + ": 1 file pushed, 0 skipped.\n" : taken-- > 0 ? "taken\r\n" : "free\r\n"));
+            });
+            Assert.Equal((name, null), await adb.SendToDownloadsAsync("PHONE1", path));
+            Assert.Equal(new[] { "-s", "PHONE1", "shell", "[ -e " + quoted + " ] && echo taken || echo free" }, runs[^2]);
+            Assert.Equal(new[] { "-s", "PHONE1", "push", path, "/sdcard/Download/" + name }, runs[^1]);
+        }
+
+        [Fact]
+        public async Task SendToDownloads_SaysWhyAndSendsNothingToAPhoneThatDoesNotAnswer()
+        {
+            int runs = 0;
+            var gone = new Adb("adb.exe", (args, timeout, cancel) => { runs++; return Task.FromResult((false, "adb.exe: device 'PHONE1' not found\r\n")); });
+            Assert.Equal((null, "adb.exe: device 'PHONE1' not found"), await gone.SendToDownloadsAsync("PHONE1", @"D:\Papers\Letter.pdf"));
+            Assert.Equal(1, runs);
+
+            var full = new Adb("adb.exe", (args, timeout, cancel) => Task.FromResult(args.Contains("push") ? (false, "adb: error: No space left on device\n") : (true, "free\n")));
+            Assert.Equal((null, "adb: error: No space left on device"), await full.SendToDownloadsAsync("PHONE1", @"D:\Papers\Letter.pdf"));
+
+            var emptyFolder = new Adb("adb.exe", (args, timeout, cancel) => Task.FromResult((true, args.Contains("push") ? @"D:\Papers\: 0 files pushed, 0 skipped." : "free")));
+            Assert.Null((await emptyFolder.SendToDownloadsAsync("PHONE1", @"D:\Papers")).name);
         }
     }
 }

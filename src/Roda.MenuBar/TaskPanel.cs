@@ -13,6 +13,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using System.Threading.Tasks;
 using Roda.Common;
+using Roda.Common.Loading;
 using Roda.Common.Localization;
 using Roda.InfoStamp;
 
@@ -79,6 +80,9 @@ namespace Roda.MenuBar
         {
             _sampler = new TaskSampler();
             _hasRates = false;
+            ShowLoading(_byCpu);
+            ShowLoading(_byMemory);
+            ShowLoading(_byDisk);
             Refresh();
             _timer.Start();
         }
@@ -128,6 +132,13 @@ namespace Roda.MenuBar
             value.Text = history.Length == 0 ? "" : Percent(history[history.Length - 1]);
         }
 
+        private static void ShowLoading(StackPanel list)
+        {
+            list.Children.Clear();
+            var wheel = new RodaWheel { Width = 18, Height = 18, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 4, 0, 4) };
+            list.Children.Add(wheel);
+        }
+
         private static void Fill(StackPanel list, IEnumerable<(string Name, string Value)> rows)
         {
             list.Children.Clear();
@@ -137,6 +148,7 @@ namespace Roda.MenuBar
                 grid.ColumnDefinitions.Add(new ColumnDefinition());
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var n = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis };
+                AutoTranslate.SetKeep(n, true);
                 var v = new TextBlock { Text = value, Margin = new Thickness(10, 0, 0, 0) };
                 v.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
                 Grid.SetColumn(v, 1);

@@ -226,7 +226,7 @@ namespace Roda.Common
             set => Set(ref _backgroundImageStyle, value);
         }
 
-        // Roda change (5 Dec 2026, 1649A, Erlend): CairoBackgroundVideoPath removed with the video wallpaper (an old
+        // Roda change (5 Dec 2026, 1649A, the owner): CairoBackgroundVideoPath removed with the video wallpaper (an old
         // settings file that still has it loads: unknown keys are skipped)
 
         // RodaPE change (2 Dec 2026, card 442): whether the desktop and the folder stacks load folders on a background
@@ -248,7 +248,13 @@ namespace Roda.Common
             set => Set(ref _enableTaskbar, value);
         }
 
+        /// <summary>933: window bar mode 3 hides the bar only while the window in front reaches under it (mode 2 hides it always).</summary>
+        public const int WindowBarHidesWhenNeeded = 3;
+
         private int _taskbarMode;
+        // 867: not the old name in the file. The window bar did not follow the choice until then, so an old file can hold a 2
+        // that nobody saw work, and the bar would begin to hide after an update.
+        [JsonPropertyName("WindowBarMode")]
         public int TaskbarMode
         {
             get => _taskbarMode;
@@ -256,7 +262,7 @@ namespace Roda.Common
             {
                 if (_taskbarMode != value)
                 {
-                    if (value == 2 && EnableMenuBarAutoHide && TaskbarEdge == MenuBarEdge)
+                    if (value >= 2 && EnableMenuBarAutoHide && TaskbarEdge == MenuBarEdge)
                     {
                         // We cannot have multiple auto-hide bars on the same screen edge
                         EnableMenuBarAutoHide = false;
@@ -281,7 +287,7 @@ namespace Roda.Common
                         return;
                     }
 
-                    if (EnableMenuBarAutoHide && TaskbarMode == 2 && value == MenuBarEdge)
+                    if (EnableMenuBarAutoHide && TaskbarMode >= 2 && value == MenuBarEdge)
                     {
                         // We cannot have multiple auto-hide bars on the same screen edge
                         EnableMenuBarAutoHide = false;
@@ -329,7 +335,7 @@ namespace Roda.Common
             set => Set(ref _showRodaBarButtonNames, value);
         }
 
-        // Roda addition (12 Dec 2026, 2680A; Erlend: "The setting would have been A, but B is the default"): the names beside
+        // Roda addition (12 Dec 2026, 2680A; the owner: "The setting would have been A, but B is the default"): the names beside
         // the icons on the menu bar's five fixed buttons (Roda menu, Programs, Places, Machines, Settings). Off: icons only,
         // the names in the tooltips, as 2616A. Settings > Menu bar > Appearance.
         private bool _showMenuBarButtonNames = false;
@@ -339,7 +345,7 @@ namespace Roda.Common
             set => Set(ref _showMenuBarButtonNames, value);
         }
 
-        // Roda addition (8 Dec 2026, Erlend: "Switch off by default (it's not doing anything right now, need to build a task
+        // Roda addition (8 Dec 2026, the owner: "Switch off by default (it's not doing anything right now, need to build a task
         // switcher for Roda later)"): the Switch button on RodaBar. Off by default; Settings > Taskbar turns it on.
         private bool _showRodaBarSwitch = false;
         public bool ShowRodaBarSwitch
@@ -348,7 +354,7 @@ namespace Roda.Common
             set => Set(ref _showRodaBarSwitch, value);
         }
 
-        // Roda addition (16 Dec 2026, Erlend: show the bar without buttons around the programs): off draws each window
+        // Roda addition (16 Dec 2026, the owner: show the bar without buttons around the programs): off draws each window
         // entry flat, no box at rest; hover and the active window still get their box. Settings > Taskbar.
         private bool _rodaBarFlatEntries = false;
         public bool RodaBarFlatEntries
@@ -509,7 +515,7 @@ namespace Roda.Common
             set => Set(ref _sysTrayAlwaysExpanded, value);
         }
 
-        // 13 Dec 2026 (Erlend): the programs' tray icons in grey, so their colours do not stand out; off at first
+        // 13 Dec 2026 (the owner): the programs' tray icons in grey, so their colours do not stand out; off at first
         private bool _greyTrayIcons;
         public bool GreyTrayIcons
         {
@@ -554,7 +560,7 @@ namespace Roda.Common
             set => Set(ref _enableMenuBarBlur, value);
         }
 
-        // Roda change (7 Dec 2026, Erlend: "short bar on the other screens by default"): on for a new install, so the
+        // Roda change (7 Dec 2026, the owner: "short bar on the other screens by default"): on for a new install, so the
         // other screens get the short bar (MenuBarScreenModes.ModeFor); a saved setting is kept.
         private bool _enableMenuBarMultiMon = true;
         public bool EnableMenuBarMultiMon
@@ -572,7 +578,7 @@ namespace Roda.Common
         }
 
 
-        // 21 Dec 2026: Erlend asked for a tick to turn the daily look off; on for a new install
+        // 21 Dec 2026: the owner asked for a tick to turn the daily look off; on for a new install
         private bool _autoCheckUpdates = true;
         public bool AutoCheckUpdates
         {
@@ -654,7 +660,8 @@ namespace Roda.Common
 
         // 3707A: the program icons the person took off the status panel's rail, see TrayRailIcons. Empty = none taken
         // off: every icon shows on the rail (it was "chosen for the rail" in 0.4.1375, which emptied the rail on update).
-        // 3700A (17 Dec 2026): the program icons that belong to one room only, see TrayRoomIcons. Empty = none.
+        // 3700A (17 Dec 2026): the program icons a room, or the main tray, was chosen for, see TrayRoomIcons.
+        // The others are where Roda starts them (4322A, IconRooms).
         private string _trayRoomIcons = "";
         public string TrayRoomIcons
         {
@@ -667,6 +674,14 @@ namespace Roda.Common
         {
             get => _trayRailOff;
             set => Set(ref _trayRailOff, value ?? "");
+        }
+
+        // 874: the order the person gave the program icons by dragging them, see TrayIconOrder. Empty = the order they arrive in.
+        private string _trayIconOrder = "";
+        public string TrayIconOrder
+        {
+            get => _trayIconOrder;
+            set => Set(ref _trayIconOrder, value ?? "");
         }
 
         private bool _actionCentreFullAlert;
@@ -794,7 +809,7 @@ namespace Roda.Common
         }
 
         // 922C: 0 = save and copy, 1 = save only, 2 = copy only. "Save" is always a Save As box (923).
-        // Roda change (7 Dec 2026, Erlend: "default behaviour should really be to put the screengrab into the
+        // Roda change (7 Dec 2026, the owner: "default behaviour should really be to put the screengrab into the
         // clipboard"): copy only is the default in the desktop build; RodaPE keeps save and copy (2220B: there saving
         // asks nothing and goes to the stick, which outlives the restart).
 #if RODAPE
@@ -833,8 +848,8 @@ namespace Roda.Common
             set => Set(ref _screenGrabIncludePointer, value);
         }
 
-        // Roda addition (9 Dec 2026): "Send to AI" in the camera menu, shown or not (Erlend: with copy to the clipboard,
-        // that does the same job). Off by default (Erlend: "tick off send to ai by default"); Shift+Print Screen has its
+        // Roda addition (9 Dec 2026): "Send to AI" in the camera menu, shown or not (the owner: with copy to the clipboard,
+        // that does the same job). Off by default (the owner: "tick off send to ai by default"); Shift+Print Screen has its
         // own tick in the Keys list (1906A).
         private bool _screenGrabShowSendToAi;
         public bool ScreenGrabShowSendToAi
@@ -876,7 +891,7 @@ namespace Roda.Common
             {
                 if (_enableMenuBarAutoHide != value)
                 {
-                    if (value && TaskbarEdge == MenuBarEdge && TaskbarMode == 2)
+                    if (value && TaskbarEdge == MenuBarEdge && TaskbarMode >= 2)
                     {
                         // We cannot have multiple auto-hide bars on the same screen edge
                         TaskbarEdge = MenuBarEdge == AppBarEdge.Top ? AppBarEdge.Bottom : AppBarEdge.Top;
@@ -901,7 +916,7 @@ namespace Roda.Common
                         return;
                     }
 
-                    if (EnableMenuBarAutoHide && TaskbarEdge == value && TaskbarMode == 2)
+                    if (EnableMenuBarAutoHide && TaskbarEdge == value && TaskbarMode >= 2)
                     {
                         // We cannot have multiple auto-hide bars on the same screen edge
                         EnableMenuBarAutoHide = false;

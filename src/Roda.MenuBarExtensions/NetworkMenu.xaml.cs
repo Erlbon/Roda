@@ -2,6 +2,7 @@
 // Code for the menu-bar network item. The Windows calls are in NetworkService and DriverFinder, the rules in NetworkLogic.
 
 using Roda.Common;
+using Roda.Common.Localization;
 using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
@@ -39,11 +40,9 @@ namespace Roda.MenuBarExtensions
         {
             InitializeComponent();
             Roda.Common.PanelColumn.Follow(NetworkMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
-#if RODAPE
-            airplaneSwitch.Click += airplaneSwitch_Changed;
-#else
             airplaneSwitch.Checked += airplaneSwitch_Changed;
             airplaneSwitch.Unchecked += airplaneSwitch_Changed;
+#if !RODAPE
             airplaneSwitch.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
 #endif
         }
@@ -184,7 +183,7 @@ namespace Roda.MenuBarExtensions
                 wifiIcon.Visibility = Visibility.Collapsed;
                 string wiredTip = $"{w.Label}: {w.Address}";
                 if (_wifi.Connected) wiredTip += $"\nWi-Fi: {_wifi.Name}";
-                NetworkMenuItem.ToolTip = wiredTip + "\nClick for networks.";
+                NetworkMenuItem.ToolTip = wiredTip + AutoTranslate.Text("\nClick for networks.");
                 return;
             }
 
@@ -199,13 +198,13 @@ namespace Roda.MenuBarExtensions
                 crossLine.Visibility = Visibility.Collapsed;
                 string wifiTip = _wifi.LocationBlocked ? $"Wi-Fi: {_wifi.Name}" : $"Wi-Fi: {_wifi.Ssid} ({_wifi.Signal}%)";
                 if (_wifi.Link?.Address != null) wifiTip += "\n" + _wifi.Link.Address;
-                NetworkMenuItem.ToolTip = wifiTip + "\nClick for networks.";
+                NetworkMenuItem.ToolTip = wifiTip + AutoTranslate.Text("\nClick for networks.");
             }
             else
             {
                 arc1.Opacity = arc2.Opacity = arc3.Opacity = Unlit;
                 crossLine.Visibility = _wifi.Busy ? Visibility.Collapsed : Visibility.Visible;
-                NetworkMenuItem.ToolTip = _wifi.Busy ? "Wi-Fi: connecting..." : "Not connected.\nClick for networks.";
+                NetworkMenuItem.ToolTip = AutoTranslate.Text(_wifi.Busy ? "Wi-Fi: connecting..." : "Not connected.\nClick for networks.");
             }
         }
 
@@ -224,7 +223,7 @@ namespace Roda.MenuBarExtensions
         private static string Join(params string[] parts)
         {
             List<string> keep = new List<string>();
-            foreach (string p in parts) if (!string.IsNullOrEmpty(p)) keep.Add(p);
+            foreach (string p in parts) if (!string.IsNullOrEmpty(p)) keep.Add(AutoTranslate.Text(p));   // the line as a whole is in no language table
             return string.Join("  \u00B7  ", keep);
         }
 
@@ -234,7 +233,7 @@ namespace Roda.MenuBarExtensions
             WiredLink ww = WorkingWired;
             if (ww != null)
             {
-                titleText.Text = $"{ww.Label}: connected";
+                titleText.Text = AutoTranslate.Text($"{ww.Label}: connected");
                 detailText.Text = Join(ww.Address, $"gateway {ww.Gateway}", InternetText());
             }
             else if (_wifi.Connected)
@@ -247,12 +246,12 @@ namespace Roda.MenuBarExtensions
             else if (_wired.Count > 0)
             {
                 WiredLink f = _wired[0];
-                titleText.Text = $"{f.Label}: no address";
+                titleText.Text = AutoTranslate.Text($"{f.Label}: no address");
                 detailText.Text = Join(f.Address ?? "none", "the router did not answer", InternetText());
             }
             else
             {
-                titleText.Text = _wifi.Busy ? "Wi-Fi: connecting..." : "Not connected";
+                titleText.Text = AutoTranslate.Text(_wifi.Busy ? "Wi-Fi: connecting..." : "Not connected");
                 detailText.Text = Join("No wired link and no Wi-Fi network", InternetText());
             }
 
@@ -314,7 +313,7 @@ namespace Roda.MenuBarExtensions
             // the connected Wi-Fi's own row (1190A)
             if (ok && _wifi.Connected && _wifi.Link != null)
             {
-                wifiLinkText.Text = _wifi.Name + ": " + (_wifi.Link.Address ?? "no address") + (_wifi.Link.SelfAssigned ? " (the router did not answer)" : "");
+                wifiLinkText.Text = _wifi.Name + ": " + _wifi.Link.AddressText;
                 btnRenewWifi.Style = (Style)FindResource(_wifi.Link.NoAddress ? "FlyoutButtonHot" : "FlyoutButton");
                 wifiLinkRow.Visibility = Visibility.Visible;
             }
@@ -347,7 +346,7 @@ namespace Roda.MenuBarExtensions
 
             if (message != null)
             {
-                wifiMessage.Text = message;
+                wifiMessage.Text = AutoTranslate.Text(message);
                 wifiMessage.Visibility = Visibility.Visible;
                 wifiActions.Visibility = btnRadioOn.Visibility == Visibility.Visible || btnFindDriver.Visibility == Visibility.Visible
                                          || btnLocation.Visibility == Visibility.Visible
@@ -366,13 +365,13 @@ namespace Roda.MenuBarExtensions
             {
                 // header-only refresh: the list stays as it is; a message from an earlier state (Wi-Fi off) goes
                 if (lstNetworks.Items.Count > 0) wifiMessage.Visibility = Visibility.Collapsed;
-                else { wifiMessage.Text = "Looking for networks..."; wifiMessage.Visibility = Visibility.Visible; }
+                else { wifiMessage.Text = AutoTranslate.Text("Looking for networks..."); wifiMessage.Visibility = Visibility.Visible; }
                 return;
             }
             lstNetworks.ItemsSource = nets;
             if (nets.Count == 0)
             {
-                wifiMessage.Text = "No Wi-Fi networks found yet. Rescan looks again.";
+                wifiMessage.Text = AutoTranslate.Text("No Wi-Fi networks found yet. Rescan looks again.");
                 wifiMessage.Visibility = Visibility.Visible;
             }
             else wifiMessage.Visibility = Visibility.Collapsed;
@@ -388,7 +387,7 @@ namespace Roda.MenuBarExtensions
             ShellLogger.Debug("Network: dropdown opening");
             if (!_busy) statusText.Visibility = Visibility.Collapsed;
             if (_pending == null && !_pendingHidden) HideKeyPanel();
-            // the list Windows holds already; it scans only on Rescan (Erlend, 14 Dec 2026: "we don't have to scan for
+            // the list Windows holds already; it scans only on Rescan (the owner, 14 Dec 2026: "we don't have to scan for
             // networks unless we hit a button")
             Refresh(true);
             CheckInternet();
