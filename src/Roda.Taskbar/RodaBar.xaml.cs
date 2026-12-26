@@ -495,9 +495,7 @@ namespace Roda.Taskbar
             // 2833 (B2, 12 Dec 2026): on Roda's icon worker, with a time limit; a program whose icon missed twice keeps
             // the plain window glyph for the session.
             string exe = SafeExePath(h);
-            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () =>
-                RodaBarNative.GetWindowIcon(h) ?? RodaBarNative.GetFileIcon(exe))
-            .ContinueWith(done =>
+            IconOf(h, exe).ContinueWith(done =>
             {
                 ImageSource icon = done.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? done.Result : null;
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
@@ -507,6 +505,12 @@ namespace Roda.Taskbar
                 }));
             }, System.Threading.Tasks.TaskScheduler.Default);
         }
+
+        /// <summary>The window's icon, else its program file's, read on Roda's icon thread.</summary>
+        public static System.Threading.Tasks.Task<ImageSource> IconOf(IntPtr window) => IconOf(window, SafeExePath(window));
+
+        private static System.Threading.Tasks.Task<ImageSource> IconOf(IntPtr window, string exe) =>
+            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () => RodaBarNative.GetWindowIcon(window) ?? RodaBarNative.GetFileIcon(exe));
 
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
         private const uint MONITOR_DEFAULTTONEAREST = 2;
