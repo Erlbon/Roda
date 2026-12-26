@@ -629,6 +629,8 @@ namespace Roda.Common.Localization
 
         public static string sSettings_Taskbar_DisplayModeAutoHide => getString();
 
+        public static string sSettings_Taskbar_DisplayModeWhenNeeded => getString();
+
         public static string sSettings_Taskbar_EnableTaskbarMultiMon => getString();
 
         public static string sSettings_Taskbar_FullWidthTaskBar => getString();

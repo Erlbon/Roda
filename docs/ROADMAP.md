@@ -185,7 +185,7 @@ Detail rows: [section 3](#3-decided-yes-from-muelle-3-dec-ideas-only-our-own-c).
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 933 | Bar hides only while the active window reaches under it | medium | Not built | No such mode in `Roda.Taskbar`; it builds on 867, the bar that hides by itself (built 25 Dec 2026) | - |
+| 933 | **"Hide only when needed"**: a third choice beside the other two on Settings' Window bar page, off at first. The bar hides only while the window in front lies in the bar's place by more than two pixels (moved or sized over it, or maximised), and is shown otherwise. It slides and comes back as in 867, and the pointer at the edge always brings it. The desktop and Roda's own windows in front, and a minimised window, count as no window, so the bar is shown. Each screen's bar looks only at its own place. The look is made at once when another window comes to the front (a window ManagedShell lists), and by the sweep that runs every second for a window that is moved or sized | medium | Built 25 Dec 2026 | Tests cover the rule for when a window reaches the bar. Tried in a VM on 26 Dec 2026 with one screen, at the bottom and at the top: it hides about a second after a window reaches in, stays for an edge up to 2 pixels in, and the pointer at the edge brought it back in half a second every time | Two screens; RodaPE |
 | 934 | Replace a bar that has stopped responding (hung) | medium | Part built | `Watchdog.cs` probes Roda's windows and ends the whole Roda after a silent limit, then starts it again (14 Dec, not tried live). It does not replace one bar alone | VM: `fault kind=hang` |
 
 ### Section 3b: From the shell survey
@@ -728,7 +728,7 @@ The check also found rows that this roadmap still showed as open although the co
 Muelle (github.com/crafter-station/Muelle, MIT) is a macOS-style dock for Windows. Nothing is copied: Muelle is Rust. Where we follow its code closely, its MIT notice goes into Roda's notices.
 | Card | What | Effort | Note |
 |---|---|---|---|
-| 933 | "Hide only when needed": the bar hides only while the active window reaches under it | medium | A third mode beside always visible and auto-hide. |
+| 933 | "Hide only when needed": the bar hides only while the active window reaches under it. **Built** (25 Dec 2026), see section 3 | medium | A third mode beside always visible and auto-hide. |
 | 934 | Replace a bar that has stopped responding (hung, not crashed) | medium | Extends the 482 watchdog: a timed check that Roda's windows answer, then the crash rule. |
 | 935 | Menu bar: a sign when the microphone or camera is in use (and by which program); battery levels of wireless mice and headsets that report them | medium | Both parts Yes (935A). 1926B adds location and screen capture (section 3t). |
 
@@ -739,7 +739,7 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools;
 | Card | What | Effort | Source |
 |---|---|---|---|
 | 866 | Settings > Taskbar: hide Cairo's dock options that RodaBar ignores; show each again with the card that gives it a meaning. **Built** (13 Dec 2026) | small | Roda |
-| 867 | RodaBar auto-hide (honour the display-mode setting); keep the bar shown while its own menu is open. Before 933. **Built** (25 Dec 2026), see "Built, still to try" | medium | ManagedShell; RetroBar (Apache) |
+| 867 | RodaBar auto-hide (honour the display-mode setting); keep the bar shown while its own menu is open. Before 933, which is built on it. **Built** (25 Dec 2026), see "Built, still to try" | medium | ManagedShell; RetroBar (Apache) |
 | 868 | Middle-click a bar button: new copy (setting: or close); Shift reverses; Ctrl+Shift+click as administrator | small | RetroBar (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 869 | Drag a file over a bar button: that window comes forward; the same on Show desktop | small | RetroBar `DelayedActivationHandler` (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 870 | Progress strip and badge on bar buttons. **Soon** (1625, 5 Dec: "do it soon") | medium | ManagedShell data; RetroBar (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
