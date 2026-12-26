@@ -45,7 +45,7 @@ namespace Roda.FeatureDesktops.Tests
             ("IPTV Expert", new string[0], new[] { "30317JulienVermet.IPTVExpertPlayer-Smart4K_fm5hvxqdz8pr8" }, new string[0]),
             ("YouTube", new string[0], new string[0], new[] { "https://www.youtube.com/?feature=ytca" }),
             ("NRK TV", new string[0], new string[0], new[] { "https://tv.nrk.no/?utm_source=web_app_manifest" }),
-            ("Netflix", new string[0], new string[0], new[] { "https://www.netflix.com/", "https://www.netflix.com/browse" }),
+            ("Netflix", new string[0], new string[0], new[] { "https://www.netflix.com/", "https://www.netflix.com/no/", "https://www.netflix.com/no-en/", "https://www.netflix.com/browse" }),
         };
 
         [Fact]
