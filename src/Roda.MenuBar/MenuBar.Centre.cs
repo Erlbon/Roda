@@ -219,15 +219,15 @@ namespace Roda.MenuBar
                 SetupMenuBarExtensions();
             }
             // 1927A: a title gives way first: the items above are counted without it. After the rebuild, which makes the item anew
-            double lineWidth = MenuExtrasHost.Children.OfType<FrameworkElement>().Where(x => IdOf(x) == null).Sum(x => x.DesiredSize.Width);
+            double lineWidth = MenuExtrasHost.Children.OfType<FrameworkElement>().Where(IsGroupLine).Sum(x => x.DesiredSize.Width);
             foreach (IBarTitle title in _loadedMenuExtras.Values.Select(x => x.Content).OfType<IBarTitle>())
                 title.HasRoom = BarLayout.TitleFits(items, title.TitleWidth + lineWidth, headRoom(StatusColumn.IsOpen));
             if (Screen.Primary) panel.SetNoRoomOnBar(_noRoom.Select(id => (BarObject)Enum.Parse(typeof(BarObject), id)));
 
             List<FrameworkElement> row = MenuExtrasHost.Children.OfType<FrameworkElement>().ToList();
-            bool[] lines = BarLayout.LinesShown(row.Select(x => (IdOf(x) == null, placed.GroupOfItem(IdOf(x)), x.Visibility == Visibility.Visible)).ToList());
+            bool[] lines = BarLayout.LinesShown(row.Select(x => (IsGroupLine(x), placed.GroupOfItem(IdOf(x)), x.Visibility == Visibility.Visible)).ToList());
             for (int i = 0; i < row.Count; i++)
-                if (IdOf(row[i]) == null) row[i].Visibility = lines[i] ? Visibility.Visible : Visibility.Collapsed;
+                if (IsGroupLine(row[i])) row[i].Visibility = lines[i] ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void closeCentre()

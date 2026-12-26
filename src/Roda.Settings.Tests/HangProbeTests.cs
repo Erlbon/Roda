@@ -60,6 +60,44 @@ namespace Roda.Settings.Tests
             }
         }
 
+        [Fact]
+        public void One_stuck_thread_among_several_is_not_answering()
+        {
+            using var stuck = new ManualResetEventSlim();
+            using var ready = new CountdownEvent(2);
+            Dispatcher[] dispatchers = new Dispatcher[2];
+            Thread[] threads = new Thread[2];
+            for (int i = 0; i < 2; i++)
+            {
+                int me = i;
+                threads[i] = new Thread(() =>
+                {
+                    dispatchers[me] = Dispatcher.CurrentDispatcher;
+                    for (int w = 0; w < 2; w++) _ = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("window") { WindowStyle = 0 });
+                    ready.Signal();
+                    Dispatcher.Run();
+                });
+                threads[i].SetApartmentState(ApartmentState.STA);
+                threads[i].Start();
+            }
+            try
+            {
+                Assert.True(ready.Wait(10_000));
+                Assert.True(HangProbe.Answers(Environment.ProcessId, 2000, askPosted: false, out string silent), silent);
+
+                dispatchers[1].BeginInvoke(new Action(() => { while (!stuck.IsSet) Thread.SpinWait(1000); }));   // takes no messages at all
+                Thread.Sleep(300);
+                Assert.False(HangProbe.Answers(Environment.ProcessId, 500, askPosted: false, out silent));
+                Assert.StartsWith("window class", silent);
+            }
+            finally
+            {
+                stuck.Set();
+                foreach (Dispatcher d in dispatchers) d?.InvokeShutdown();
+                foreach (Thread t in threads) t.Join();
+            }
+        }
+
         private static bool Answers(out string silent) => HangProbe.Answers(Environment.ProcessId, 2000, askPosted: true, out silent);
 
         [DllImport("user32.dll")]

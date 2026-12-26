@@ -37,6 +37,7 @@ namespace Roda.Common
             try
             {
                 if (string.IsNullOrEmpty(exePath)) return null;
+                if (LinuxWindows.Is(exePath)) return LinuxWindows.NameOf(h);
                 if (string.Equals(Path.GetFileName(exePath), FrameHost, StringComparison.OrdinalIgnoreCase))
                 {
                     // a Windows app: the real program is the CoreWindow inside the frame

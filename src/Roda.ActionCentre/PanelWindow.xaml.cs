@@ -350,13 +350,15 @@ namespace Roda.ActionCentre
             return view;
         }
 
-        /// <summary>The slow pulse of a mark that says something is on: Presentation Mode's dot, the developer channel's icon,
-        /// the network icon's lights.</summary>
-        public static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = MakeSlowBlink();
+        /// <summary>The slow pulse of a mark that says something is on: Presentation Mode's dot, the network icon's lights.</summary>
+        public static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = MakeSlowBlink(0.15);
 
-        private static System.Windows.Media.Animation.DoubleAnimation MakeSlowBlink()
+        /// <summary>The same for the developer channel's icon, which must be in sight all the time (the owner, 26 Dec 2026).</summary>
+        public static readonly System.Windows.Media.Animation.DoubleAnimation ChannelBlink = MakeSlowBlink(0.4);
+
+        private static System.Windows.Media.Animation.DoubleAnimation MakeSlowBlink(double faintest)
         {
-            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15, new Duration(TimeSpan.FromSeconds(1.2)))
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, faintest, new Duration(TimeSpan.FromSeconds(1.2)))
                 { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
             System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(blink, 10);   // it can run all day, and the panel is a layered window
             return blink;

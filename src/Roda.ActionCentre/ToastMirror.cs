@@ -57,6 +57,25 @@ namespace Roda.ActionCentre
 
         public void Stop() => _center.Ended -= OnEnded;
 
+        /// <summary>Whether to ask Windows for its list: its store was written since the last time, or a moment ago (the list may come
+        /// after the file), or ten minutes have passed, or there is no such file to go by.</summary>
+        internal static bool MustRead(DateTime written, DateTime writtenThen, DateTime readAt, DateTime now) =>
+            written != writtenThen || now - written < TimeSpan.FromSeconds(5) || now - readAt >= TimeSpan.FromMinutes(10) || written.Year == 1601;   // .NET's time of a missing file
+
+        /// <summary>What is listed now, each read only the first time; one that could not be read (null) is tried again the next time.</summary>
+        internal static List<ToastInfo> ReadNew<T>(Dictionary<uint, ToastInfo> known, IEnumerable<T> listed, Func<T, uint> idOf, Func<T, ToastInfo> read)
+        {
+            var now = new List<ToastInfo>();
+            foreach (T one in listed)
+            {
+                uint id = idOf(one);
+                if (!known.TryGetValue(id, out ToastInfo toast) && (toast = read(one)) != null) known[id] = toast;
+                if (toast != null) now.Add(toast);
+            }
+            foreach (uint gone in known.Keys.Except(now.Select(t => t.Id)).ToList()) known.Remove(gone);
+            return now;
+        }
+
         /// <summary>Windows' list as it is now. Toasts that left it leave the panel (3270A); new ones come in. The first
         /// call brings in everything already waiting, listed only and never toasted (3275A).</summary>
         public void Sync(IReadOnlyList<ToastInfo> all)

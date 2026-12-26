@@ -23,68 +23,16 @@ namespace Roda.MenuBar
         // category's name, or one of these.
         internal const string IconsBox = "*icons", UsedBox = "*used";
         private const string LeftOutBox = "*leftout", BestBox = "*best", FoundBox = "*found", SettingsBox = "*settings";
-        private const string StartsOpen = "Open", StartsFolded = "Folded";
 
-        /// <summary>Boxes with a start of their own that were folded or opened by hand: it holds until the menu closes.</summary>
-        private readonly Dictionary<string, bool> _foldedByHand = new Dictionary<string, bool>(StringComparer.Ordinal);
-
-        private static string[] With(string[] keys, string key, bool on)
-        {
-            IEnumerable<string> others = keys.Where(k => k != key);
-            return (on ? others.Append(key) : others).ToArray();
-        }
-
-        /// <summary>How a box is each time the menu opens: open, folded, or (blank) as it was left. What a search found is always
-        /// open: folded, a search would seem to find nothing.</summary>
-        private static string StartOf(string key) =>
-            key == FoundBox || key == SettingsBox || Settings.Instance.ProgramsMenuStartOpen.Contains(key) ? StartsOpen
-            : Settings.Instance.ProgramsMenuStartFolded.Contains(key) ? StartsFolded : "";
-
-        private bool IsFoldedNow(string key)
-        {
-            if (_foldedByHand.TryGetValue(key, out bool folded)) return folded;
-            string start = StartOf(key);
-            return start.Length > 0 ? start == StartsFolded : Settings.Instance.ProgramsMenuFolded.Contains(key);
-        }
+        private readonly MenuBoxSet _set = new MenuBoxSet(Settings.Instance, "Programs", () => Settings.Instance.ProgramsMenuFolded,
+            keys => Settings.Instance.ProgramsMenuFolded = keys, FoundBox, SettingsBox);
 
         /// <summary>Folds or unfolds a box where it stands; the columns are filled anew once the menu has closed, so
         /// nothing jumps about under the mouse.</summary>
         private void Fold(ProgramsMenuHeading heading)
         {
             heading.IsFolded = !heading.IsFolded;
-            RememberFold(heading);
-        }
-
-        private void RememberFold(ProgramsMenuHeading heading)
-        {
-            if (StartOf(heading.Key).Length > 0) _foldedByHand[heading.Key] = heading.IsFolded;
-            else
-            {
-                _foldedByHand.Remove(heading.Key);
-                Settings.Instance.ProgramsMenuFolded = With(Settings.Instance.ProgramsMenuFolded, heading.Key, heading.IsFolded);
-            }
-        }
-
-        /// <summary>Edit mode: Open, Folded or As I left it. The box itself changes the next time the menu opens.</summary>
-        private void start_Click(object sender, RoutedEventArgs e)
-        {
-            e.Handled = true;
-            var button = (Button)sender;
-            var box = (ProgramsMenuSection)button.DataContext;
-            box.Start = (string)button.CommandParameter;
-            Settings.Instance.ProgramsMenuStartOpen = With(Settings.Instance.ProgramsMenuStartOpen, box.Key, box.Start == StartsOpen);
-            Settings.Instance.ProgramsMenuStartFolded = With(Settings.Instance.ProgramsMenuStartFolded, box.Key, box.Start == StartsFolded);
-            RememberFold(box);
-        }
-
-        /// <summary>The order the user moved the boxes into; one it does not name (a new category) stands after the box that is
-        /// before it in <paramref name="all"/>.</summary>
-        internal static List<string> InOrder(IEnumerable<string> saved, IReadOnlyList<string> all)
-        {
-            List<string> order = saved.Where(all.Contains).Distinct().ToList();
-            for (int i = 0; i < all.Count; i++)
-                if (!order.Contains(all[i])) order.Insert(i == 0 ? 0 : order.IndexOf(all[i - 1]) + 1, all[i]);
-            return order;
+            _set.Fold(heading.Key, heading.IsFolded);
         }
 
         /// <summary>The box a category stands in: "Work: Tools" and "Work: Games" share "Work".</summary>
@@ -97,8 +45,10 @@ namespace Roda.MenuBar
         }
 
         /// <summary>Every box the menu can have, in the user's order. 2379A: "Uncategorized" is last until it is moved.</summary>
-        private List<string> BoxOrder() => InOrder(Settings.Instance.ProgramsMenuOrder, new[] { IconsBox, UsedBox }
-            .Concat(Grabber.CategoryList.Where(c => c.Type == AppCategoryType.Standard).Select(BoxKeyOf)).Append("Uncategorized").Distinct().ToList());
+        private List<string> BoxOrder() => _set.InOrder(AllBoxes());
+
+        private List<string> AllBoxes() => new[] { IconsBox, UsedBox }
+            .Concat(Grabber.CategoryList.Where(c => c.Type == AppCategoryType.Standard).Select(BoxKeyOf)).Append("Uncategorized").Distinct().ToList();
 
         private IEnumerable<ProgramsMenuSection> Boxes => BoxesIn(_topBands).Concat(BoxesIn(_bands));
         private static IEnumerable<ProgramsMenuSection> BoxesIn(IEnumerable<ProgramsMenuBand> bands) => bands.SelectMany(b => b.Columns).SelectMany(c => c.Sections);
@@ -114,19 +64,19 @@ namespace Roda.MenuBar
         private void MoveBox(string key, string target)
         {
             if (target == null || target == key) return;
-            Settings.Instance.ProgramsMenuOrder = FilesMenuList.MoveTo(BoxOrder(), key, target).ToArray();
+            _set.Move(AllBoxes(), key, target);
             RebuildGroups();
         }
 
-        private static bool IsTakenOff(ProgramsMenuSection box) =>
-            box.Owners.Count > 0 ? box.Owners.All(o => o.IsHidden) : Settings.Instance.ProgramsMenuOff.Contains(box.Key);
+        private bool IsTakenOff(ProgramsMenuSection box) =>
+            box.Owners.Count > 0 ? box.Owners.All(o => o.IsHidden) : _set.IsOff(box.Key);
 
         /// <summary>Takes a box off the menu, or puts it back in its place. A category's programs go with it (2385A); the icons
         /// on top go back to their categories.</summary>
         private void PutBox(ProgramsMenuSection box, bool shown)
         {
             if (box.Key == IconsBox) _adding = false;
-            if (box.Owners.Count == 0) Settings.Instance.ProgramsMenuOff = With(Settings.Instance.ProgramsMenuOff, box.Key, !shown);
+            if (box.Owners.Count == 0) _set.TakeOff(box.Key, !shown);
             else
             {
                 foreach (Category owner in box.Owners) owner.IsHidden = !shown;
@@ -145,11 +95,7 @@ namespace Roda.MenuBar
         private void RenameBox(string was, string now)
         {
             if (was == now || Grabber.CategoryList.Any(c => c.Type == AppCategoryType.Standard && BoxKeyOf(c) == was)) return;
-            string[] Renamed(string[] keys) => keys.Select(k => k == was ? now : k).ToArray();
-            Settings.Instance.ProgramsMenuOrder = Renamed(Settings.Instance.ProgramsMenuOrder);
-            Settings.Instance.ProgramsMenuFolded = Renamed(Settings.Instance.ProgramsMenuFolded);
-            Settings.Instance.ProgramsMenuStartOpen = Renamed(Settings.Instance.ProgramsMenuStartOpen);
-            Settings.Instance.ProgramsMenuStartFolded = Renamed(Settings.Instance.ProgramsMenuStartFolded);
+            _set.Rename(was, now);
         }
 
         private void boxHeading_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -438,7 +384,7 @@ namespace Roda.MenuBar
         {
             var box = new ProgramsMenuSection
             {
-                Key = LeftOutBox, Heading = AutoTranslate.Text("Left out of the menu"), Icon = IconFor(""), IsFolded = IsFoldedNow(LeftOutBox), Taken = taken,
+                Key = LeftOutBox, Heading = AutoTranslate.Text("Left out of the menu"), Icon = IconFor(""), IsFolded = _set.IsFolded(LeftOutBox), Taken = taken,
                 Hint = taken.Count > 0 ? null : AutoTranslate.Text("Boxes you take off come here. Press one to put it back."),
             };
 #if !RODAPE
@@ -519,18 +465,17 @@ namespace Roda.MenuBar
             var elsewhere = new HashSet<string>(StringComparer.Ordinal);
             List<ApplicationInfo> list = null;
 #if !RODAPE
-            string[] off = Settings.Instance.ProgramsMenuOff;
             elsewhere.UnionWith(Grabber.LeftOut.Keys);
             // 26 Dec 2026, the owner: Linux and Android programs have their own rooms in the program panel; only the search lists them here
             elsewhere.UnionWith(_findable.Where(a => a.KindTag != null).Select(ProgramSorter.KeyOf));
             List<ApplicationInfo> every = ProgramList.Every(Grabber.CategoryList, _installed, elsewhere);
-            _top = off.Contains(IconsBox) ? new List<ApplicationInfo>() : TopPrograms.Choose(WindowsPins.Taskbar, WindowsPins.Desktop, every, Choices);
+            _top = _set.IsOff(IconsBox) ? new List<ApplicationInfo>() : TopPrograms.Choose(WindowsPins.Taskbar, WindowsPins.Desktop, every, Choices);
             elsewhere.UnionWith(_top.Select(ProgramSorter.KeyOf));
             List<ApplicationInfo> below = every.Where(a => !elsewhere.Contains(ProgramSorter.KeyOf(a)) &&
                                                (editing || ProgramList.IsShown(a))).ToList();
             if (AtoZ) list = ByName(below);
             _starts ??= every.ToDictionary(ProgramSorter.KeyOf, LaunchCounts.Count);
-            _used = off.Contains(UsedBox) ? new List<ApplicationInfo>()
+            _used = _set.IsOff(UsedBox) ? new List<ApplicationInfo>()
                 : TopPrograms.MostUsed(below.Where(ProgramList.IsShown), a => _starts.GetValueOrDefault(ProgramSorter.KeyOf(a)));   // 4320A
 #endif
             var boxes = new List<ProgramsMenuSection>();
@@ -704,12 +649,12 @@ namespace Roda.MenuBar
             foreach (ProgramsMenuSection s in sections)
             {
                 s.IsEditing = editing;
-                s.IsFolded = IsFoldedNow(s.Key);
-                s.Start = StartOf(s.Key);
+                s.IsFolded = _set.IsFolded(s.Key);
+                s.Starts = _set;
                 foreach (ProgramsMenuGroup g in s.Groups)
                 {
                     g.Key = s.Key + "/" + (g.Finer ?? g.Title);
-                    g.IsFolded = g.TitleVisibility == Visibility.Visible && IsFoldedNow(g.Key);
+                    g.IsFolded = g.TitleVisibility == Visibility.Visible && _set.IsFolded(g.Key);
                 }
                 s.Height = BoxHeight(s) + (s.IsFolded ? 0 : s.Groups.Sum(g =>
                     (g.TitleVisibility == Visibility.Visible ? GroupHeadingHeight : 0) + (g.IsFolded ? 0 : ProgramHeight * CountOf(g.Category)))
