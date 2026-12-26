@@ -5,6 +5,98 @@ using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
 {
+    /// <summary>The Media list as Roda ships it: the profiles of kind "media" in the folder beside the program.</summary>
+    internal static class ShippedMedia
+    {
+        public static Roda.Ai.ProfileStore Store() =>
+            Roda.Ai.ProfileStore.Load(System.IO.Path.Combine(AppContext.BaseDirectory, Roda.Ai.ProfileStore.FolderName));
+
+        public static IFeatureProgram[] Programs => new IFeatureProgram[] { new ProfilePrograms(FeatureKinds.Media, Store) };
+
+        public static IReadOnlyList<KindProgram> List => new ProfilePrograms(FeatureKinds.Media, Store).List();
+    }
+
+    // 1988A: the Media list was a fixed list in code; it is now profile files. The old list is kept here as data, so the
+    // same programs are still in the Media room.
+    public class MediaProfileTests
+    {
+        private static readonly (string Name, string[] Files, string[] AppIds, string[] Sites)[] Before =
+        {
+            ("Spotify", new[] { "Spotify.exe" }, new[] { "SpotifyAB.SpotifyMusic_zpdnekdrzrea0" }, new string[0]),
+            ("Apple Music", new[] { "AppleMusic.exe" }, new[] { "AppleInc.AppleMusicWin_nzyj5cx40ttqa" }, new string[0]),
+            ("Tidal", new[] { "TIDAL.exe" }, new string[0], new string[0]),
+            ("Deezer", new[] { "Deezer.exe" }, new string[0], new string[0]),
+            ("AIMP", new[] { "AIMP.exe" }, new string[0], new string[0]),
+            ("foobar2000", new[] { "foobar2000.exe" }, new string[0], new string[0]),
+            ("MusicBee", new[] { "MusicBee.exe" }, new string[0], new string[0]),
+            ("Aeri", new[] { "ytm-rs.exe" }, new string[0], new string[0]),
+            ("VLC", new[] { "vlc.exe" }, new string[0], new string[0]),
+            ("Media Player", new[] { "Microsoft.Media.Player.exe" }, new[] { "Microsoft.ZuneMusic_8wekyb3d8bbwe" }, new string[0]),
+            ("Windows Media Player Legacy", new[] { "wmplayer.exe" }, new string[0], new string[0]),
+            ("Films and TV", new[] { "Video.UI.exe" }, new[] { "Microsoft.ZuneVideo_8wekyb3d8bbwe" }, new string[0]),
+            ("MPC-HC", new[] { "mpc-hc64.exe", "mpc-hc.exe" }, new string[0], new string[0]),
+            ("MPC-BE", new[] { "mpc-be64.exe", "mpc-be.exe" }, new string[0], new string[0]),
+            ("mpv", new[] { "mpv.exe" }, new string[0], new string[0]),
+            ("PotPlayer", new[] { "PotPlayerMini64.exe", "PotPlayerMini.exe" }, new string[0], new string[0]),
+            ("Plex", new[] { "Plex.exe" }, new string[0], new string[0]),
+            ("Jellyfin Media Player", new[] { "JellyfinMediaPlayer.exe" }, new string[0], new string[0]),
+            ("Kodi", new[] { "kodi.exe" }, new string[0], new string[0]),
+            ("IPTV Smarters Pro", new[] { "IPTVSmartersPro.exe" }, new string[0], new string[0]),
+            ("IPTV Expert", new string[0], new[] { "30317JulienVermet.IPTVExpertPlayer-Smart4K_fm5hvxqdz8pr8" }, new string[0]),
+            ("YouTube", new string[0], new string[0], new[] { "https://www.youtube.com/?feature=ytca" }),
+            ("NRK TV", new string[0], new string[0], new[] { "https://tv.nrk.no/?utm_source=web_app_manifest" }),
+            ("Netflix", new string[0], new string[0], new[] { "https://www.netflix.com/", "https://www.netflix.com/no/", "https://www.netflix.com/no-en/", "https://www.netflix.com/browse" }),
+        };
+
+        [Fact]
+        public void The_shipped_profiles_hold_the_programs_the_fixed_list_held()
+        {
+            var now = ShippedMedia.List.Select(p => (p.Name, p.Files.ToArray(), p.AppIds.ToArray(), p.Sites.ToArray())).OrderBy(p => p.Name).ToArray();
+            Assert.Equal(Before.OrderBy(p => p.Name).Select(p => p.Name), now.Select(p => p.Name));
+            for (int i = 0; i < now.Length; i++)
+            {
+                (string Name, string[] Files, string[] AppIds, string[] Sites) was = Before.OrderBy(p => p.Name).ElementAt(i);
+                Assert.Equal(was.Files, now[i].Item2);
+                Assert.Equal(was.AppIds, now[i].Item3);
+                Assert.Equal(was.Sites, now[i].Item4);
+            }
+        }
+
+        [Fact]
+        public void A_damaged_file_is_skipped_and_the_others_work_and_an_own_file_adds_a_program()
+        {
+            string shipped = System.IO.Path.Combine(AppContext.BaseDirectory, Roda.Ai.ProfileStore.FolderName);
+            string own = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "roda-1988-" + Guid.NewGuid().ToString("N"));
+            System.IO.Directory.CreateDirectory(own);
+            try
+            {
+                System.IO.File.WriteAllText(System.IO.Path.Combine(own, "broken.json"), "{ \"id\": \"broken\", ");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(own, "musicplayer.json"),
+                    "{ \"id\": \"musicplayer\", \"name\": \"My player\", \"kind\": \"media\", \"windows\": { \"programs\": [ \"myplayer.exe\" ] }, \"takes\": \"none\" }");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(own, "media-vlc.json"),
+                    "{ \"id\": \"media-vlc\", \"name\": \"VLC\", \"kind\": \"media\", \"windows\": { \"programs\": [ \"vlc.exe\", \"vlc-next.exe\" ] }, \"takes\": \"none\" }");
+                Roda.Ai.ProfileStore store = Roda.Ai.ProfileStore.Load(shipped, own);
+                var media = new ProfilePrograms(FeatureKinds.Media, () => store);
+
+                Assert.Single(store.Problems);
+                Assert.True(media.Matches(@"C:\x\myplayer.exe", null));
+                Assert.True(media.Matches(@"C:\x\vlc-next.exe", null));
+                Assert.True(media.Matches(@"C:\x\AIMP.exe", null));
+                Assert.Equal(Before.Length + 1, media.List().Count);
+            }
+            finally { System.IO.Directory.Delete(own, true); }
+        }
+
+        [Fact]
+        public void A_media_profile_is_not_an_AI_client()
+        {
+            var ai = new ProfilePrograms(FeatureKinds.Ai, ShippedMedia.Store);
+            Assert.False(ai.Matches(@"C:\Program Files\VideoLAN\VLC\vlc.exe", null));
+            Assert.Contains("Claude", ai.List().Select(p => p.Name));
+            Assert.DoesNotContain("VLC", ai.List().Select(p => p.Name));
+        }
+    }
+
     public class GameHoldTests
     {
         private static readonly DateTime Opened = new DateTime(2026, 12, 14, 14, 35, 0, DateTimeKind.Utc);
@@ -209,6 +301,20 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void A_streaming_site_app_goes_to_the_media_screen_and_an_ordinary_browser_window_stays() // 1962A
+        {
+            string youtube = "Chrome._crx_" + Roda.Common.SiteApps.AppId("https://www.youtube.com/?feature=ytca") + ".UserData.Default";
+            IFeatureProgram[] media = ShippedMedia.Programs;
+            WindowDecision app = WindowRule.Decide(new WindowFacts { ProgramPath = @"C:\Chrome\chrome.exe", AppId = youtube, MonitorId = "MON-A" },
+                WindowEvent.Opened, Present, media, "MON-A");
+            Assert.Equal(WindowVerdict.ToFeatureScreen, app.Verdict);
+            Assert.Equal("MON-B", app.TargetMonitorId);
+            WindowDecision web = WindowRule.Decide(new WindowFacts { ProgramPath = @"C:\Chrome\chrome.exe", AppId = "Chrome", MonitorId = "MON-A" },
+                WindowEvent.Opened, Present, media, "MON-A");
+            Assert.Equal(WindowVerdict.Stay, web.Verdict);
+        }
+
+        [Fact]
         public void The_screen_last_worked_on_that_is_a_room_now_or_gone_is_not_where_strangers_go() // 1963B
         {
             string[] connected = { "MON-C", "MON-A", "MON-B" };
@@ -301,17 +407,17 @@ namespace Roda.FeatureDesktops.Tests
         [Fact]
         public void A_desktop_players_app_id_is_its_file_name() // 2155A
         {
-            Assert.True(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\VideoLAN\VLC\vlc.exe", KindPrograms.All));
-            Assert.True(OnePlayer.Belongs("Spotify", @"C:\Users\x\AppData\Roaming\Spotify\Spotify.exe", KindPrograms.All));
-            Assert.False(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+            Assert.True(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\VideoLAN\VLC\vlc.exe", ShippedMedia.Programs));
+            Assert.True(OnePlayer.Belongs("Spotify", @"D:\Apps\Spotify\Spotify.exe", ShippedMedia.Programs));
+            Assert.False(OnePlayer.Belongs("vlc.exe", @"C:\Program Files\AIMP\AIMP.exe", ShippedMedia.Programs));
         }
 
         [Fact]
         public void A_store_players_app_id_comes_from_the_media_list() // 2155A
         {
-            Assert.True(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\WindowsApps\SpotifyAB\Spotify.exe", KindPrograms.All));
-            Assert.False(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
-            Assert.False(OnePlayer.Belongs(null, @"C:\Program Files\AIMP\AIMP.exe", KindPrograms.All));
+            Assert.True(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\WindowsApps\SpotifyAB\Spotify.exe", ShippedMedia.Programs));
+            Assert.False(OnePlayer.Belongs("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify", @"C:\Program Files\AIMP\AIMP.exe", ShippedMedia.Programs));
+            Assert.False(OnePlayer.Belongs(null, @"C:\Program Files\AIMP\AIMP.exe", ShippedMedia.Programs));
         }
 
         [Fact]
@@ -462,5 +568,38 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(-1900, back.Windows[0].Left);
             Assert.Null(FoldedScreens.Parse(""));
         }
+
+        /// <summary>Netflix and NRK TV stood on their heads in the Media room (test VM, 26 Dec 2026).</summary>
+        [Theory]
+        [InlineData(2)]    // from the bottom up
+        [InlineData(-2)]   // from the top down
+        public void An_icon_is_the_right_way_up_whichever_way_Windows_stores_its_rows(int height)
+        {
+            var header = new BitmapHeader { Size = 40, Width = 1, Height = height, Planes = 1, BitCount = 32 };
+            IntPtr bitmap = CreateDIBSection(IntPtr.Zero, ref header, 0, out IntPtr bits, IntPtr.Zero, 0);
+            try
+            {
+                const int red = unchecked((int)0xFFFF0000), blue = unchecked((int)0xFF0000FF);
+                System.Runtime.InteropServices.Marshal.WriteInt32(bits, 0, height > 0 ? blue : red);   // red is the top row of the picture
+                System.Runtime.InteropServices.Marshal.WriteInt32(bits, 4, height > 0 ? red : blue);
+
+                var rows = new int[2];
+                ProgramFinder.WithAlpha(bitmap).CopyPixels(rows, 4, 0);
+                Assert.Equal(new[] { red, blue }, rows);
+            }
+            finally { DeleteObject(bitmap); }
+        }
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        private struct BitmapHeader
+        {
+            public int Size, Width, Height;
+            public short Planes, BitCount;
+            public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ClrUsed, ClrImportant;
+        }
+
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        private static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapHeader header, int usage, out IntPtr bits, IntPtr section, int offset);
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
     }
 }

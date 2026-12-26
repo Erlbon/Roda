@@ -1,0 +1,8 @@
+{
+  "id": "media-plex",
+  "name": "Plex",
+  "kind": "media",
+  "windows": { "programs": [ "Plex.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}
