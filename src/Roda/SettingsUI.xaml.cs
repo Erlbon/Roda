@@ -1273,16 +1273,23 @@ namespace Roda
         /// It is drawn only as the shell.</summary>
         private string pictureType() => EnvironmentHelper.IsAppRunningAsShell && !string.IsNullOrEmpty(_settings.BackgroundImagePath) ? ImageWallpaper : Settings.WindowsBackground;
 
-        /// <summary>1854A: the colour's line is there for a solid colour, and for a picture with edges around it.</summary>
         private void showBackgroundColour()
+        {
+#if !RODAPE
+            showColourLine();
+            showSlideshowPanel((cboDesktopBackgroundType.SelectedItem as ComboBoxItem)?.Name == Settings.SlideshowType);
+            showWays();
+#endif
+        }
+
+        /// <summary>1854A: the colour's line is there for a solid colour, and for a picture with edges around it.</summary>
+        private void showColourLine()
         {
 #if !RODAPE
             var type = cboDesktopBackgroundType.SelectedItem as ComboBoxItem;
             ComboBox styles = _settings.DesktopBackgroundType == ImageWallpaper ? cboRodaBackgroundStyle : cboWindowsBackgroundStyle;
             bool edges = (styles.SelectedItem as ComboBoxItem)?.Tag is RodaWallpaperStyle.Fit or RodaWallpaperStyle.Center;
             backgroundColourStackPanel.Visibility = type?.Name == Settings.SolidColour || edges ? Visibility.Visible : Visibility.Collapsed;
-            showSlideshowPanel(type?.Name == Settings.SlideshowType);
-            showWays();
             backgroundColourSwatch.Background = new System.Windows.Media.SolidColorBrush(WindowsWallpaper.Colour());
 #endif
         }
@@ -1391,7 +1398,7 @@ namespace Roda
 
         private void cboWindowsBackgroundStyle_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            showBackgroundColour();
+            showColourLine();   // not showWays: it sets this list to Windows' style, which is still the old one here
             if (cboWindowsBackgroundStyle.SelectedItem != null)
             {
                 var fit = (RodaWallpaperStyle)(cboWindowsBackgroundStyle.SelectedItem as ComboBoxItem).Tag;
