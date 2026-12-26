@@ -388,8 +388,15 @@ namespace Roda
                 mark.SetResourceReference(TextBlock.ForegroundProperty, "SettingsBad");
                 mark.Inlines.Clear();
                 mark.Inlines.Add(new Run("taken"));
-                mark.ToolTip = "Windows or another program already uses this key.";
+                mark.ToolTip = AutoTranslate.Text("Windows or another program already uses this key.");
                 // handled in code with 3as (13 Dec 2026): Roda finds the nearest free key and offers it as one click
+                string[] likely = taken && get != null ? HotKeyStatus.LikelyHolders(get()) : Array.Empty<string>();   // 1629B
+                if (likely.Length > 0)
+                {
+                    string names = string.Join(", ", likely);
+                    mark.Inlines.Add(new Run(" · " + string.Format(AutoTranslate.Text("maybe {0}"), names)));
+                    mark.ToolTip += " " + string.Format(AutoTranslate.Text("{0} is running and uses this key by default. If it holds the key, change its shortcut in that program's settings."), names);
+                }
                 string[] free = taken && get != null ? HotKeyManager.NearestFree(get()) : null;
                 if (free == null) continue;
                 var use = new Hyperlink(new Run(string.Format(AutoTranslate.Text("use {0}"), string.Join("+", free.Where(k => k != "None")))));

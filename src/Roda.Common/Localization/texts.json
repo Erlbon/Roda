@@ -4777,6 +4777,8 @@
   "Roda looked today at {0}, as it does once a day": "Roda så etter i dag kl. {0}, som den gjør én gang om dagen",
   "Roda looked on {0}, as it does once a day": "Roda så etter {0}, som den gjør én gang om dagen",
   "use {0}": "bruk {0}",
+  "maybe {0}": "kanskje {0}",
+  "{0} is running and uses this key by default. If it holds the key, change its shortcut in that program's settings.": "{0} kjører og bruker denne tasten som standard. Hvis det er den som holder tasten, kan du endre snarveien i innstillingene til det programmet.",
   "Roda starts again in the new language when you close this window.": "Roda starter på nytt på det nye språket når du lukker dette vinduet.",
   "as your desktop": "som skrivebordet ditt",
   "beside {0}": "ved siden av {0}",
@@ -8404,6 +8406,7 @@
  "_keep": {
     "' ] && echo taken || echo free": "a question to the phone's shell, never shown",
     "Self": "this computer in Tailscale's status, never shown",
+    "PowerToys Run": "a program's own name, the same in every language",
     "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\TaskCache\\Tree": "a place in the registry, never shown",
     "Enabled": "a value's name in Windows, never shown",
     "Ghost": "a window class's name in Windows, never shown",
