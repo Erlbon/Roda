@@ -325,21 +325,25 @@ namespace Roda.MenuBar
                 : _shown.Where(o => o.IsPick).OrderByDescending(o => o.IsPickAndClassic).ThenBy(o => o.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
             List<ProgramOffer> rest = _shown.Except(best).ToList();
 
-            int maxColumns = Math.Max(1, (int)((WorkWidth() - 40) / ColumnWidth));
+            double widest = WorkWidth() - 40;
+            int maxColumns = Math.Max(1, (int)(widest / ColumnWidth));
             int guess = maxColumns;
+            _topScrolls = false;
             for (int round = 0; round < 2; round++)
             {
-                _topHeight = TopHeightFor(best.Count, guess, false);
+                _topHeight = TopHeightFor(best.Count, 0, TopWidthFor(guess, widest), false);
                 SetMaxHeight();
                 _columns = CategoryColumns(OfferSections(rest), programsScroller.MaxHeight - 8, maxColumns);
                 guess = Math.Max(1, _columns.Count);
             }
-            _topHeight = TopHeightFor(best.Count, guess, false);
-            SetMaxHeight();
+            _topHeight = TopHeightFor(best.Count, 0, TopWidthFor(guess, widest), false);
+            PlaceTop(TopWidthFor(guess, widest));
 
             topPanel.Visibility = best.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            topPanel.Width = TopWidthFor(guess) - 8;
-            installFoot.MaxWidth = TopWidthFor(guess);   // a long status is cut short, not the menu made wider
+            topPanel.Width = TopWidthFor(guess, widest) - 8;
+            topGroups.Orientation = Orientation.Vertical;
+            usedPanel.Visibility = Visibility.Collapsed;
+            installFoot.MaxWidth = TopWidthFor(guess, widest);   // a long status is cut short, not the menu made wider
             txtTopHint.Visibility = Visibility.Visible;
             txtTopHint.Text = AutoTranslate.Text("The very best of the list. Click a program to tick it.");
             topList.ItemsSource = best;

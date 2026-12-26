@@ -680,7 +680,7 @@ namespace Roda.Common.Garrio
             clientStarted ? state == GarrioState.Missing : !engineThere;
 
         /// <summary>3242A: the strip above the room while the engine is not connected; null when it is.</summary>
-        public string Banner => Available ? null : EngineReason + "...";
+        public string Banner => Available ? null : AutoTranslate.Text(EngineReason) + "...";
 
         /// <summary>3245A: a strip above the messages only for a closed history, and a quiet line for an unencrypted one.
         /// Null when the history is open and encrypted, or not known yet.</summary>

@@ -73,11 +73,13 @@ namespace Roda.AppGrabber
 
         /// <summary>Windows' count of starts of the program: the largest of what it counted for the shortcut, the file the
         /// shortcut starts and the Store app's id (one start can be counted under both the shortcut and the file).</summary>
-        public static int CountFor(ApplicationInfo app)
+        public static int CountFor(ApplicationInfo app) => CountFor(app, Counts());
+
+        internal static int CountFor(ApplicationInfo app, Dictionary<string, int> counts)
         {
-            Dictionary<string, int> counts = Counts();
             int best = 0;
-            foreach (string key in new[] { app.Path, app.Target })
+            // 4320A: the count of a file many entries share (Roda.exe for every web app, mmc.exe) is not the entry's own
+            foreach (string key in new[] { app.Path, ProgramFilter.IsHost(app.Target) ? null : app.Target })
             {
                 if (string.IsNullOrEmpty(key)) continue;
                 if (counts.TryGetValue(key.Trim().ToLowerInvariant(), out int n)) best = Math.Max(best, n);

@@ -49,6 +49,30 @@ namespace Roda.Taskbar
         internal static void Repaint(IntPtr h) =>
             RedrawWindow(h, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
 
+        [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out Rect rect);
+        [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr hWnd, int attribute, out Rect value, int size);
+        private const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+
+        private static System.Drawing.Rectangle? PlaceOf(IntPtr h, bool visibleFrame)
+        {
+            Rect r = default;
+            // the frame that is seen, without the invisible border Windows gives a window for its shadow
+            bool got = visibleFrame && DwmGetWindowAttribute(h, DWMWA_EXTENDED_FRAME_BOUNDS, out r, Marshal.SizeOf<Rect>()) == 0
+                || GetWindowRect(h, out r);
+            return got ? System.Drawing.Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom) : null;
+        }
+
+        /// <summary>933: the window in front is a program's own, is shown on this desktop, and lies in the place of the bar.
+        /// The desktop and Roda's own windows are no such window.</summary>
+        internal static bool ActiveWindowReachesInto(IntPtr bar)
+        {
+            IntPtr fg = GetForegroundWindow();
+            if (fg == IntPtr.Zero || fg == bar || GetProcessId(fg) == OwnPid) return false;
+            if (!IsWindowVisible(fg) || IsIconic(fg) || Roda.Interop.WindowInterop.IsCloaked(fg) || Roda.Interop.WindowInterop.IsShellClass(fg)) return false;
+            return PlaceOf(bar, false) is { } barPlace && PlaceOf(fg, true) is { } windowPlace && Roda.Common.AppBars.Reaches(barPlace, windowPlace);
+        }
+
         internal static List<IntPtr> FindTaskbarWindows() => Roda.Interop.WindowInterop.FindTaskbarWindows();
 
         internal static bool IsTaskbarWindow(IntPtr h) => Roda.Interop.WindowInterop.IsTaskbarWindow(h);

@@ -247,6 +247,9 @@ namespace Roda
                     radTaskbarMode1.IsChecked = false;
                     radTaskbarMode2.IsChecked = true;
                     break;
+                case Settings.WindowBarHidesWhenNeeded:
+                    radTaskbarMode3.IsChecked = true;
+                    break;
                 default:
                     break;
             }
@@ -958,6 +961,12 @@ namespace Roda
         {
             if (_loadingRadios) return;
             _settings.TaskbarMode = 2;
+        }
+
+        private void radTaskbarMode3_Checked(object sender, RoutedEventArgs e)
+        {
+            if (_loadingRadios) return;
+            _settings.TaskbarMode = Settings.WindowBarHidesWhenNeeded;
         }
 
         private void btnSwapBars_Click(object sender, RoutedEventArgs e)

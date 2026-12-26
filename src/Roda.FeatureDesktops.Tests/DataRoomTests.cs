@@ -10,7 +10,9 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Roda.Common;
 using Roda.Common.Localization;
+using Roda.FeatureDesktops.Games;
 using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
@@ -196,6 +198,64 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal("B", picked);
         });
 
+        // 25 Dec 2026: the volume wedge beside the music player's buttons took the mouse only
+        [Fact]
+        public void The_volume_wedge_is_a_slider_that_the_keys_a_screen_reader_and_the_mouse_move() => OnSta(() =>
+        {
+            AutoTranslate.LanguageShown = "en_US";
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());   // the view reads the game's sounds and comes back here
+            (int Percent, bool Muted) speaker = (40, false);
+            var asked = new List<int>();
+            var (current, set) = (SpeakerVolume.Current, SpeakerVolume.Set);
+            try
+            {
+                SpeakerVolume.Current = () => speaker;
+                SpeakerVolume.Set = percent => { asked.Add(percent); speaker = (percent, percent == 0); };   // 0 mutes, as the real one does
+                var source = new GameMusicSource
+                {
+                    Player = new GameMusic((game, id, file) => file, (game, sound) => false),
+                    Sounds = game => Array.Empty<GameSound>(),
+                    MissingPart = () => null,
+                };
+                var view = new GameMusicView(source, new GameEntry("monkey", null, "Monkey Island", 1, null));
+                using HwndSource hidden = InAHiddenWindow(view);
+                view.ShowPlaying();
+                FrameworkElement wedge = All(view).OfType<FrameworkElement>().Single(e => "Volume".Equals(e.ToolTip));
+
+                Assert.True(wedge.Focusable, "the keyboard cannot reach the volume wedge");
+                AutomationPeer peer = UIElementAutomationPeer.CreatePeerForElement(wedge);
+                var range = (IRangeValueProvider)peer.GetPattern(PatternInterface.RangeValue);
+                Assert.Equal((AutomationControlType.Slider, "Volume", 40.0), (peer.GetAutomationControlType(), peer.GetName(), range.Value));
+                Assert.Empty(asked);   // showing the speaker's level asks nothing of it
+
+                // the volume menu's keys: 2 a step, 10 a page, Home mutes, End is full
+                foreach (Key key in new[] { Key.Right, Key.PageUp, Key.Left, Key.PageDown, Key.Home, Key.Right, Key.End })
+                    wedge.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(wedge), 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+                Assert.Equal(new[] { 42, 52, 50, 40, 0, 2, 100 }, asked);
+                range.SetValue(30);
+                Assert.Equal(30, asked[^1]);
+
+                // the speaker moved by something else is shown and not asked for again; muted shows none of it
+                int before = asked.Count;
+                speaker = (70, false);
+                view.ShowPlaying();
+                Assert.Equal((70.0, before), (range.Value, asked.Count));
+                speaker = (70, true);
+                view.ShowPlaying();
+                Assert.Equal((0.0, before), (range.Value, asked.Count));
+
+                // the mouse still takes hold of the wedge and lets go; a press comes first on its way down, then on its way up
+                var press = new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent };
+                wedge.RaiseEvent(press);
+                press.RoutedEvent = Mouse.MouseDownEvent;
+                wedge.RaiseEvent(press);
+                Assert.True(wedge.IsMouseCaptured, "the press did not reach the wedge");
+                wedge.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseUpEvent });
+                Assert.False(wedge.IsMouseCaptured, "the release did not reach the wedge");
+            }
+            finally { (SpeakerVolume.Current, SpeakerVolume.Set) = (current, set); }
+        });
+
         [Fact]
         public void The_boxes_of_the_dialog_are_named_by_the_words_before_them() => OnSta(() =>
         {
@@ -242,6 +302,10 @@ namespace Roda.FeatureDesktops.Tests
             Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "the test hung");
             Assert.Null(failed);
         }
+
+        /// <summary>Everything drawn under a part.</summary>
+        private static IEnumerable<DependencyObject> All(DependencyObject under) => Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(under))
+            .Select(i => VisualTreeHelper.GetChild(under, i)).SelectMany(child => All(child).Prepend(child));
 
         /// <summary>The words that are drawn.</summary>
         private static IEnumerable<string> Words(DependencyObject under) => under is TextBlock text ? new[] { text.Text }
