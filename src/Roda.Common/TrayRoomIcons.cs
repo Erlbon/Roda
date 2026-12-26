@@ -8,29 +8,33 @@ namespace Roda.Common
     /// <summary>
     /// Which program icons belong to one room only (3700A, the owner 17 Dec 2026: "ONLY where they are relevant, so some
     /// might just be for a single room"; answer A: in that room's bar). The choice is one text in the settings,
-    /// "key=room|key=room", the key being the icon's (TrayRailIcons.KeyOf) and the room a feature kind ("games").
+    /// "key=room|key=room", the key being the icon's (TrayRailIcons.KeyOf) and the room a feature kind ("games"), or
+    /// nothing for the main tray (4322A). An icon nobody chose for has no entry. Files from before 4322A have none for
+    /// the main tray either: there "never chosen" and "chosen Main tray" look the same, and count as never chosen.
     /// An icon with a room shows in that room's bar and nowhere else but the tray list, which holds every icon.
     /// </summary>
     public static class TrayRoomIcons
     {
         private const char Separator = '|';
 
-        public static string RoomOf(string list, string key)
+        /// <summary>The room chosen for this icon: empty for the main tray, null when nothing was chosen.</summary>
+        /// <param name="alsoKey">Says of another key that it stands for the same icon.</param>
+        public static string RoomOf(string list, string key, Func<string, bool> alsoKey = null)
         {
-            foreach (string entry in Entries(list))
-            {
-                int at = entry.LastIndexOf('=');
-                if (at > 0 && string.Equals(entry.Substring(0, at), key, StringComparison.Ordinal)) return entry.Substring(at + 1);
-            }
-            return null;
+            string entry = Entries(list).LastOrDefault(e => IsFor(e, key, alsoKey));   // the last one chosen
+            return entry?.Substring(entry.LastIndexOf('=') + 1);
         }
 
-        /// <summary>The list with this icon given a room, or (room null or empty) taken out of every room.</summary>
-        public static string With(string list, string key, string room)
+        /// <summary>The list with this icon given a room, or (room empty) the main tray.</summary>
+        public static string With(string list, string key, string room, Func<string, bool> alsoKey = null) =>
+            string.Join(Separator.ToString(), Entries(list).Where(e => !IsFor(e, key, alsoKey)).Append(key + "=" + room));
+
+        private static bool IsFor(string entry, string key, Func<string, bool> alsoKey)
         {
-            List<string> entries = Entries(list).Where(e => !(e.LastIndexOf('=') > 0 && e.Substring(0, e.LastIndexOf('=')) == key)).ToList();
-            if (!string.IsNullOrEmpty(room)) entries.Add(key + "=" + room);
-            return string.Join(Separator.ToString(), entries);
+            int at = entry.LastIndexOf('=');
+            if (at <= 0) return false;
+            string its = entry.Substring(0, at);
+            return its == key || alsoKey?.Invoke(its) == true;
         }
 
         /// <summary>Whether an icon shows in a place: the tray list shows every icon; a room's bar (barRoom) only that

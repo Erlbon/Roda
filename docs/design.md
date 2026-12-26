@@ -177,7 +177,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 
 | Surface | Where | Its job | Opens by | Cards |
 |---|---|---|---|---|
-| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Tasks, Settings; icon buttons (folders in RodaPE only, 3am) | Always there | 1924A, 2616A |
+| Menu bar, left side | Top, left half | Places to go: the Roda menu, Programs, Places, Machines, Tasks, Settings; icon buttons (folders in RodaPE only, 3am). After them a stick button while a stick is in | Always there; the stick button comes and goes | 1924A, 2616A, 4319C |
 | Desktop button | Top, the screen's middle, never moves | The desktop this screen shows (the coin with its number; every screen but the main one has its own, 2340A); dots and arrows for the others; the name part (fixed 150 DIP) shows the program in front, and the desktop's own name while none is | Always there; a left click anywhere opens the list (the desktops, then every screen with its room choices, 16 Dec 2026), a right click on the name part the program's window menu, wheel for next or previous | 2610C, 2611A, 2612B, 3160A-3163B |
 | Front program's name | In the desktop button's name part (since 15 Dec 2026) | The program in front, on the screen where its window is; its window menu, on a right click | Always there (Settings > Menu bar > "Program in front") | 1925A, 3160A-3163B |
 | Status panel head | Top right, 380 DIP | Tray, status icons, clock, search, the panel button | Always there | 2613A, 2614B |
@@ -188,6 +188,7 @@ One line per surface. A user asking "where do I look for X?" should find the ans
 | Window bar foot | Bottom right | Switch (off by default), Window list, Show desktop | Always there; 150 DIP closed, 380 with the panel open or pinned | 2613A, 2614B |
 | Room bar | Under the menu bar, on a room's screen only | The room's icons, states and programs | While the room holds anything | 2142A, 2533A |
 | Info stamp | On the desktop | Facts about the PC on the wallpaper | Always there when on | 2537B, 3s |
+| Overview (Task View) | The whole screen between the bars, on the pointer's screen | The desktops in a row on top with a box for a new one, the windows of the desktop you are on as live pictures below; a click goes there, a drag moves a window to another desktop | Win+Tab, or the desktop button's menu, as the shell only (desktop build); closes with Esc, Win+Tab or a click beside | 4321A |
 | Emoji panel | A window under the text caret of the program in front, else the middle of its screen | Emoji in the font's thin lines, in tabs, found by Norwegian and English words; a pick is typed into the program | Win + . | 4270A |
 | Window kept in sight | A small window above the others, low and to the right on the pointer's screen at first, then where it is put | One window's live picture with its title and a cross; when that window is minimised, hidden or on another desktop, words say so (under the picture, or in its place when there is none) | The window button's menu, Keep in sight; one copy at a time; desktop build only | 4264A |
 | Where was I | A window, centre of the screen | The files and folders opened lately, day by day, from the list Windows keeps; a search line, and Open and Show in folder on each line | The button on the Files menu's Recent box | 4255A |
@@ -435,8 +436,8 @@ A sharper rule for new parts is open (section 11).
 ## 9. Input, accessibility and speed
 
 **Pointer.** Every borderline action also has a button: the status panel opens from the panel button in the head
-(2614B). Wheel over the desktop button changes desktop (2611A). The desktop bar has no folder or drive buttons
-(12 Dec 2026, ROADMAP 3am).
+(2614B). Wheel over the desktop button changes desktop (2611A). The desktop bar has no folder buttons, and
+of the drives only a stick has one (ROADMAP 3am, 4319C).
 
 **Keyboard.** A line or a heading that is pressed but is no Button is a `DecoBorder` given to `IconFrame.MakeKeyboardButton`:
 Tab or the arrow keys reach it, an accent border shows it, Enter and Space press it, and a screen reader calls it a button.

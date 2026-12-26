@@ -60,7 +60,8 @@ namespace Roda.VirtualDesktops
         /// desktop's own screen.</summary>
         void Show(Guid id, string device = null);
         void Step(string device, int delta);
-        void New(string device);
+        /// <summary>A new desktop on that screen, shown at once when asked.</summary>
+        void New(string device, bool show = true);
         void Rename(Guid id, string name);
         /// <summary>The desktop that takes over if this one is closed (3922D: shown or not); null when it is its screen's only one.</summary>
         DesktopInfo CloseTarget(Guid id);

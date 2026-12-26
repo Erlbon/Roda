@@ -81,6 +81,7 @@ namespace Roda.Taskbar
             : base(rodaApplication, shellManager, windowManager, screen, settings.TaskbarEdge, modeSetting, BarHeight)
         {
             InitializeComponent();
+            _onlyWhenNeeded = modeSetting == Settings.WindowBarHidesWhenNeeded;
             if (AppBarMode == AppBarMode.AutoHide) SetUpHiding(settings);
 #if RODAPE
             Title = "RodaPE window bar";
@@ -152,6 +153,8 @@ namespace Roda.Taskbar
         #region Hiding by itself (867)
         private ContextMenu _menu;
         private bool _mayHide;
+        private readonly bool _onlyWhenNeeded;   // 933: hides only while the window in front lies in the bar's place
+        private bool _reached;
 
         private void SetUpHiding(Settings settings)
         {
@@ -172,7 +175,7 @@ namespace Roda.Taskbar
         }
 
         protected override bool ShouldAllowAutoHide() =>
-            base.ShouldAllowAutoHide() && !listPopup.IsOpen && !switchPopup.IsOpen && _menu?.IsOpen != true
+            base.ShouldAllowAutoHide() && (!_onlyWhenNeeded || _reached) && !listPopup.IsOpen && !switchPopup.IsOpen && _menu?.IsOpen != true
             // a pressed button keeps WPF's focus, though the bar never comes to the front by a press
             && !(IsKeyboardFocusWithin && RodaBarNative.GetForegroundWindow() == Handle)
 #if !RODAPE
@@ -336,6 +339,16 @@ namespace Roda.Taskbar
         {
             _refreshQueued = false;
             _tick++;
+            if (_onlyWhenNeeded)
+            {
+                // the sweep that is there already, and at once when ManagedShell's shell hook reports another window in front
+                bool reached = RodaBarNative.ActiveWindowReachesInto(Handle);
+                if (reached != _reached)
+                {
+                    _reached = reached;
+                    HideOrStay();
+                }
+            }
             try
             {
                 // ManagedShell's windows (they carry the "asking for attention" state from the shell hook).
@@ -482,9 +495,7 @@ namespace Roda.Taskbar
             // 2833 (B2, 12 Dec 2026): on Roda's icon worker, with a time limit; a program whose icon missed twice keeps
             // the plain window glyph for the session.
             string exe = SafeExePath(h);
-            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () =>
-                RodaBarNative.GetWindowIcon(h) ?? RodaBarNative.GetFileIcon(exe))
-            .ContinueWith(done =>
+            IconOf(h, exe).ContinueWith(done =>
             {
                 ImageSource icon = done.Status == System.Threading.Tasks.TaskStatus.RanToCompletion ? done.Result : null;
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
@@ -494,6 +505,12 @@ namespace Roda.Taskbar
                 }));
             }, System.Threading.Tasks.TaskScheduler.Default);
         }
+
+        /// <summary>The window's icon, else its program file's, read on Roda's icon thread.</summary>
+        public static System.Threading.Tasks.Task<ImageSource> IconOf(IntPtr window) => IconOf(window, SafeExePath(window));
+
+        private static System.Threading.Tasks.Task<ImageSource> IconOf(IntPtr window, string exe) =>
+            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () => RodaBarNative.GetWindowIcon(window) ?? RodaBarNative.GetFileIcon(exe));
 
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
         private const uint MONITOR_DEFAULTTONEAREST = 2;

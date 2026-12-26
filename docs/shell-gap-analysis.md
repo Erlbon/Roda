@@ -57,7 +57,7 @@ Status words:
 | All programs, desktop and Store apps | Has | Programs menu, AppGrabber, freedesktop categories | 485, 2370C-2389A |
 | Hide, uninstall, reorder | Has | Edit mode (PR #26), "Uninstall..." in the right-click menu | 2383A-2389A |
 | Pinned programs | Has | App bar pins; taskbar and desktop icons also sit on top of the menu | 3i |
-| Most used / recent programs first | Part | 16 Dec (878): Roda counts each program it starts (`LaunchCounts`, file `programs-used.txt`), adds Windows' own UserAssist count, and ranks the Programs menu search and the box and Alt+Space search by it. Not tried live. The "Most used" group on top of the menu is not built: the card's place ("above Recently installed") is gone, so where it goes is the owner's choice. VM 17 Dec (E06): programs-used.txt counted Notepad 2 and PowerShell 1 after those starts | 878 |
+| Most used / recent programs first | Part | 16 Dec (878): Roda counts each program it starts (`LaunchCounts`, file `programs-used.txt`), adds Windows' own UserAssist count, and ranks the Programs menu search and the box and Alt+Space search by it. Not tried live. The "Most used" group in the strip on top of the menu was built 25 Dec 2026 (4320A) and tried in a VM 26 Dec. VM 17 Dec (E06): programs-used.txt counted Notepad 2 and PowerShell 1 after those starts | 878 |
 | Word-start and loose matching | Part | 16 Dec (879): the Programs menu search and the box search (Alt+Space, menu-bar box) need every typed word to start a word of the program's name. No loose matching ("vs" for Visual Studio Code, 880, Later). VM 17 Dec (E06): "win pow" found Windows PowerShell, "ote" found no program (open-window rows still match inside titles), "note pad" found no Notepad | 879, 880 |
 | MSI-advertised and shell-item shortcuts | Part | 16 Dec: an advertised (Windows Installer) shortcut that names no program file is resolved to the installed program (`AppGrabberService.ResolveAdvertisedShortcut`). Shell-item shortcuts (no file path) are not resolved. Not tried live | 883 |
 | App Paths and PATH programs | Missing | Later | 882 |
@@ -88,7 +88,7 @@ Status words:
 | Reserve screen space (app bar) | Has | ManagedShell app bar (not re-read 16 Dec) | - |
 | Show desktop | Has | RodaBar, Win+D; a right-click on the button minimises only that screen's windows (659c72f9) | 499, 876 |
 | Window switcher | Has | RodaBar Switch, Window list | - |
-| Auto-hide | Part | Built 25 Dec 2026, off at first, not yet seen in a running Roda. "Hide only when needed" is decided, not built | 867, 933 |
+| Auto-hide | Part | Built 25 Dec 2026, off at first, not yet seen in a running Roda. "Hide only when needed" is built as a third choice (25 Dec 2026), not yet seen in a running Roda | 867, 933 |
 | Group by program | Part | App bar groups by program; RodaBar does not | 3i |
 | Middle-click new copy, Ctrl+Shift as admin | Part | Ctrl+Shift+click as administrator and a menu line "Start a new copy as administrator" built (3c50ce72). 16 Dec: middle-click starts a new copy or closes (Settings > Window bar, shown again), Shift does the other. VM 17 Dec (E01): Notepad works, both ways. On a File Explorer window no new window opened, but Roda started a stray explorer.exe (parent Roda, no window), which ran RunOnce and popped up a cmd.exe window. Fixed in code 17 Dec (File Explorer and Store windows now start nothing, also for Shift+Win+N and the administrator line). VM 17 Dec, by keyboard only: Shift+Win+1 on an Explorer window started nothing visible (no cmd window, no new window) while Shift+Win+2 on Notepad opened a second copy; the middle-click itself and the process list are not yet checked, so the row stays Part | 868 |
 | Drag a file over a button | Part | 16 Dec: a drag resting 500 ms on a button brings that window forward; on Show desktop it shows the desktop. VM 17 Dec (E03): the button part works and nothing is dropped. The Show desktop part could not be tried: with the status rail on the right the bar has no Show desktop button (it is a right-click on the Desktop 1 button since 16 Dec), so the drag only works where the bar shows its own foot | 869 |
@@ -105,7 +105,7 @@ Status words:
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| Host other programs' tray icons | Has | ManagedShell; `SystemTray.xaml.cs`, now on the status panel rail. 13 Dec: the Windows Security icon showed only after Roda had been restarted; no fix seen. VM re-test. 19 Dec: the rail shows only the chosen icons and one button opens them all (3707A, released); an icon can belong to a room (3700A, part built) | - |
+| Host other programs' tray icons | Has | ManagedShell; `SystemTray.xaml.cs`, now on the status panel rail. 13 Dec: the Windows Security icon showed only after Roda had been restarted; no fix seen. VM re-test. 19 Dec: the rail shows only the chosen icons and one button opens them all (3707A, released); an icon can belong to a room (3700A, part built), and some start in one (4322A) | - |
 | Overflow and hidden icons | Has | `SystemTray.xaml`; 19 Dec: the tray list, `TrayList.cs` (3707A) | - |
 | Own icon order, dead icons removed | Missing | Decided | 874 |
 | Clock, calendar, world clocks | Has | `Roda.Clock`, now in the status panel; a clock window (card 3100, 16 Dec) | 1909B-1922A, 3100 |
@@ -169,7 +169,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | Alt+Tab | Has ⚠ | 13 Dec: switches windows, but draws no switcher. No Alt+Tab code in Roda. 19 Dec, evening: with the app host Windows draws its switcher with previews (first trial; not tried again with the built-in start) | 902 |
-| Task View (Win+Tab) | Missing ⚠ | 13 Dec: Win+Tab opened the Programs menu; the key is now held with no action (759b74cb). `TaskViewCommand.cs` is not offered when Roda is the shell. 19 Dec, evening: with the app host, which now takes Win+Tab, Task View still did not appear (first trial). 20 Dec: the desktop menu, now shown as the shell, has its Task View line greyed there, without saying why | 484 |
+| Task View (Win+Tab) | Missing ⚠ | 13 Dec: Win+Tab opened the Programs menu; the key is now held with no action (759b74cb). `TaskViewCommand.cs` is not offered when Roda is the shell. 19 Dec, evening: with the app host, which now takes Win+Tab, Task View still did not appear (first trial). 20 Dec: the desktop menu, now shown as the shell, has its Task View line greyed there, without saying why. 25 Dec: Roda's own overview of windows and desktops is built for both (4321A, `DesktopOverview.cs`); not tried in a VM yet | 484 |
 | Snap layouts, Win+arrows | Part ⚠ | 13 Dec: Win+Left and Win+Z opened the Programs menu; nothing snapped. The keys are now held with no action; nothing snaps. 19 Dec, evening: with the app host Win+Left snaps (first trial). Snap layouts (Win+Z, the maximise button) not tried | 902 |
 | Virtual desktops | Part ⚠ | `Roda.VirtualDesktops`; registry fallback; until 19 Dec there were no desktops as the shell (1862C). 14 Dec: read off the UI thread and full control back after an Explorer restart (a30ee358); VM re-test. 19 Dec: every screen but the main one has desktops of Roda's own (2340A-2355C; tried 17 Dec in a VM with three screens, with Explorer as the shell; not released). The main screen still uses Windows'. 19 Dec, evening: with the app host Windows' desktops work as the shell (Win+Ctrl+D and switching, first trial), but Roda's own switcher did not show on the menu bar (built-in start). 20 Dec: it shows them (PR #477: Roda had looked only for Explorer's taskbar; not released). VM: switching, the list, New and Close this desktop, also after a host crash. Not tried as the shell: renaming, the mouse wheel, moving a window to a desktop, show on every desktop, the per-screen desktops, several screens. Safe mode has no desktops. Roda's own desktops on the main screen (1862C) are not built | 494 |
 | Feature desktops, Machines menu | Has | Roda's own | 3l-3n |
@@ -179,7 +179,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
 | Win, Win+D, E, R, S, I, Pause | Has | `ShellHotKeyService.cs`. 13 Dec: D, E and R worked, I opened Control Panel, S opened the Programs menu; Pause not tried. Win alone and Ctrl+Esc now come through HSHELL_TASKMAN (759b74cb). 19 Dec, evening, with the app host: Win, Ctrl+Esc, D, E, R, I, S and Alt+D worked in a VM, Win and Ctrl+Esc through the keyboard hook; Pause not tried | 499 |
-| Which Win shortcuts Windows still handles | Has | Known (13 Dec): Windows answers A, K and P; Roda answers V, D, E, R, I, S and Shift+S. Since then Roda also holds X, Z, N, Tab, the four arrows and period with no action, so nothing answers them. 19 Dec, evening: the app host takes further keys when it starts (Win+X, Z, Tab, F, G, W, PrtSc and many Win+Ctrl and Win+Alt ones; measured in a VM), so Roda's hold on X, Z and Tab no longer applies. Roda holds its own shortcuts before starting it. 24 Dec: Win+. now opens Roda's own emoji panel (4270A), so it is no longer a key held with no action | 488 |
+| Which Win shortcuts Windows still handles | Has | Known (13 Dec): Windows answers A, K and P; Roda answers V, D, E, R, I, S and Shift+S. Since then Roda also holds X, Z, N, Tab, the four arrows and period with no action, so nothing answers them. 19 Dec, evening: the app host takes further keys when it starts (Win+X, Z, Tab, F, G, W, PrtSc and many Win+Ctrl and Win+Alt ones; measured in a VM), so Roda's hold on X, Z and Tab no longer applies. Roda holds its own shortcuts before starting it. 24 Dec: Win+. now opens Roda's own emoji panel (4270A), so it is no longer a key held with no action. 25 Dec: Win+Tab opens Roda's overview (4321A), through the keyboard hook while the app host is up, as Win+X does; not tried in a VM yet | 488 |
 | Clipboard history (Win+V) | Has | Roda's own history (`Roda.Clipboard`, `MenuExtraHotKeyService.cs`); opened in the 13 Dec VM | 902 |
 | Emoji panel (Win+.) | Has | Built 24 Dec (PR #626, on main only): Roda's own panel (`EmojiPanelWindow`) opens on Win+. under the text cursor of the program in front, or in the middle of the screen. A search in Norwegian and English, a Recent tab and nine group tabs; the pick is typed into the program in front with Unicode keyboard input. Tried in the test VM with Roda as the shell, in Notepad and in Windows Terminal: the key, search, a pick with Enter, a click and the arrow keys, a joined emoji and a flag, Esc and a click outside. Left out: GIFs, kaomoji, stickers, a skin tone picker and six joined emoji the font has no picture for. Not tried: the owner's own screens (several screens, scaling), a program run as administrator, programs that ignore Unicode keyboard input. Before this: 13 Dec the key opened the Programs menu; 19 Dec, evening, no panel with the app host either | 4270A |
 | Screen grab (Win+Shift+S) | Has | Roda's screen grabber; Win+Shift+T is a text extractor | 3d |
@@ -614,7 +614,7 @@ the per-screen desktops.
 
 | Order | Row | Work | Depends on | Cards, size |
 | --- | --- | --- | --- | --- |
-| 1 | Task View | An overview of the desktops, reusing the live pictures (`DwmThumbnail.cs`) | Look is the owner's choice | 484, - |
+| 1 | Task View | An overview of the desktops, reusing the live pictures (`DwmThumbnail.cs`) | Built 25 Dec (4321A), to be tried in a VM | 484, 4321A |
 
 ### Stage C: decided, ready to build (10 rows)
 
@@ -622,7 +622,7 @@ Most used every day first.
 
 | Order | Row | Card, size |
 | --- | --- | --- |
-| 1 | "Hide only when needed" (auto-hide is built) | 933, medium |
+| 1 | "Hide only when needed" (auto-hide is built). Built 25 Dec 2026, waits for a try in the VM | 933, medium |
 | 2 | Own tray icon order, dead icons removed | 874, medium |
 | 3 | Bluetooth pairing and connecting | 2362A, - |
 | 4 | Sign for microphone, camera, location in use | 935A, 1926B, small to medium |
@@ -639,7 +639,7 @@ These can be put on one decision page while A and B run.
 
 | Row | The question |
 | --- | --- |
-| Most used on top of the Programs menu | Where does the group go? (878; the counting is built) |
+| Most used on top of the Programs menu | Decided and built (4320A, 25 Dec 2026): a second group of icons in the strip. Tried in a VM 26 Dec; what that mended (a narrow screen, Up and Down) not yet |
 | Win+X menu | Decided and built (3986A-3992A). VM 22 Dec: Win+X and Esc tried and work; right-click, Tools line, Admin lines, tools and blur not tried |
 | Touch keyboard | Start Windows' own, build one, or go without? |
 | Battery saver, power mode | Power mode is decided and built (899). A battery saver switch in Roda, or is the Settings link enough? |

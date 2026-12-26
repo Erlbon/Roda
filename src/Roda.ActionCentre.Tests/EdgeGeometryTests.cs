@@ -109,7 +109,8 @@ namespace Roda.ActionCentre.Tests
                 for (int rows = 0; rows <= 20; rows++)
                     Assert.True(RailLayout.Space(room, rows, 30, 34).height <= room, $"room {room}, rows {rows}");
 
-            Assert.Equal((0, false, 0.0), RailLayout.Space(room: 80, rows: 16, rowHeight: 30, chevronHeight: 34));   // no room for a row
+            Assert.Equal((2, false, 60.0), RailLayout.Space(room: 80, rows: 16, rowHeight: 30, chevronHeight: 34));   // no room for the chevrons too: the rows that fit
+            Assert.Equal((0, false, 0.0), RailLayout.Space(room: 20, rows: 16, rowHeight: 30, chevronHeight: 34));   // no room for a row
         }
 
         [Fact]

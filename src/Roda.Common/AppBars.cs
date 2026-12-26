@@ -42,6 +42,14 @@ namespace Roda.Common
             !all.Any(other => other.Left < screen.Right && screen.Left < other.Right
                 && (edge == AppBarEdge.Top ? other.Top < screen.Top && other.Bottom >= screen.Top : other.Bottom > screen.Bottom && other.Top <= screen.Bottom));
 
+        /// <summary>933: the window lies in the bar's place by more than a hair. A window that only touches the bar's edge, or is
+        /// a pixel or two into it from the border Windows rounds, does not make the bar go in and out.</summary>
+        public static bool Reaches(Rectangle bar, Rectangle window)
+        {
+            Rectangle common = Rectangle.Intersect(bar, window);
+            return common.Width > 2 && common.Height > 2;
+        }
+
         [DllImport("shcore.dll")] private static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
     }
 }
