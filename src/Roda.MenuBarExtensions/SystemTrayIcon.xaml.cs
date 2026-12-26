@@ -66,6 +66,9 @@ namespace Roda.MenuBarExtensions
             Roda.Common.IconFrame.SetPlain(IconHit, true);   // Windows' own icons take no theme plate (the owner, 16 Dec 2026)
             Roda.Common.IconFrame.Attach(IconHit, IconHit);
             Roda.Common.IconFrame.MakeFocusable(IconHit, () => ClickFromKeyboard(MouseButton.Left), () => ClickFromKeyboard(MouseButton.Right));
+            AllowDrop = true;   // 874: another icon dropped here takes this one's place
+            DragOver += Icon_DragOver;
+            Drop += Icon_Drop;
         }
 
         // Enter or Space on a program's icon is a left click on it; the Apps key or Shift+F10 is a right click, which
@@ -225,6 +228,10 @@ namespace Roda.MenuBarExtensions
 
         private static NotifyIcon IconOf(object sender) => (sender as FrameworkElement)?.DataContext as NotifyIcon;
 
+        // 874: a left press waits for its release. Moved far enough it drags the icon to another place and the program hears
+        // nothing of it; released on the icon it is told as a click, the press and the release together.
+        private Point? _pressedAt;
+
         private void Image_MouseDown(object sender, MouseButtonEventArgs e)
         {
             e.Handled = true;
@@ -235,7 +242,8 @@ namespace Roda.MenuBarExtensions
                 // set current menu bar to return placement for ABM_GETTASKBARPOS message
                 Host?.SetTrayHostSizeData();
 
-                trayIcon?.IconMouseDown(e.ChangedButton, MouseParam(sender), System.Windows.Forms.SystemInformation.DoubleClickTime);
+                if (e.ChangedButton == MouseButton.Left) _pressedAt = e.GetPosition(IconHit);
+                else trayIcon?.IconMouseDown(e.ChangedButton, MouseParam(sender), System.Windows.Forms.SystemInformation.DoubleClickTime);
             });
         }
 
@@ -243,7 +251,48 @@ namespace Roda.MenuBarExtensions
         {
             e.Handled = true;
             Guarded(nameof(Image_MouseUp), () =>
-                IconOf(sender)?.IconMouseUp(e.ChangedButton, MouseParam(sender), System.Windows.Forms.SystemInformation.DoubleClickTime));
+            {
+                var trayIcon = IconOf(sender);
+                if (e.ChangedButton == MouseButton.Left && _pressedAt != null)
+                {
+                    _pressedAt = null;
+                    trayIcon?.IconMouseDown(e.ChangedButton, MouseParam(sender), System.Windows.Forms.SystemInformation.DoubleClickTime);
+                }
+                trayIcon?.IconMouseUp(e.ChangedButton, MouseParam(sender), System.Windows.Forms.SystemInformation.DoubleClickTime);
+            });
+        }
+
+        /// <summary>Starts the drag once a held left button has moved the system's drag distance; leaving the icon sooner ends the press.</summary>
+        private void DragIfMoved(MouseEventArgs e, bool leaving)
+        {
+            if (_pressedAt == null) return;
+            if (e.LeftButton != MouseButtonState.Pressed) { _pressedAt = null; return; }
+            Point at = e.GetPosition(IconHit);
+            bool far = Math.Abs(at.X - _pressedAt.Value.X) >= SystemParameters.MinimumHorizontalDragDistance
+                       || Math.Abs(at.Y - _pressedAt.Value.Y) >= SystemParameters.MinimumVerticalDragDistance;
+            if (!far)
+            {
+                if (leaving) _pressedAt = null;
+                return;
+            }
+            _pressedAt = null;
+            if (IconOf(IconHit) is NotifyIcon icon) DragDrop.DoDragDrop(IconHit, new DataObject(TrayOrder.DragFormat, icon), DragDropEffects.Move);
+        }
+
+        private static NotifyIcon Dragged(DragEventArgs e) => e.Data.GetData(TrayOrder.DragFormat) as NotifyIcon;
+
+        private void Icon_DragOver(object sender, DragEventArgs e)
+        {
+            NotifyIcon moved = Dragged(e);
+            if (moved == null) return;   // not one of ours: whatever is dropped on the bar's other parts is theirs
+            e.Effects = DataContext is NotifyIcon onto && onto != moved && onto.IsPinned == moved.IsPinned ? DragDropEffects.Move : DragDropEffects.None;
+            e.Handled = true;
+        }
+
+        private void Icon_Drop(object sender, DragEventArgs e)
+        {
+            if (Dragged(e) is NotifyIcon moved) TrayOrder.Current?.Drop(moved, DataContext as NotifyIcon);
+            e.Handled = true;
         }
 
         /// <summary>The point a program's menu opens from: on the rail, its left edge (3063); elsewhere the pointer.</summary>
@@ -277,12 +326,20 @@ namespace Roda.MenuBarExtensions
 
         private void Image_MouseLeave(object sender, MouseEventArgs e)
         {
-            Guarded(nameof(Image_MouseLeave), () => IconOf(sender)?.IconMouseLeave(MouseHelper.GetCursorPositionParam()));
+            Guarded(nameof(Image_MouseLeave), () =>
+            {
+                IconOf(sender)?.IconMouseLeave(MouseHelper.GetCursorPositionParam());
+                DragIfMoved(e, leaving: true);
+            });
         }
 
         private void Image_MouseMove(object sender, MouseEventArgs e)
         {
-            Guarded(nameof(Image_MouseMove), () => IconOf(sender)?.IconMouseMove(MouseHelper.GetCursorPositionParam()));
+            Guarded(nameof(Image_MouseMove), () =>
+            {
+                IconOf(sender)?.IconMouseMove(MouseHelper.GetCursorPositionParam());
+                DragIfMoved(e, leaving: false);
+            });
         }
         #endregion
 
