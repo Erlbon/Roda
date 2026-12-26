@@ -39,7 +39,6 @@ namespace Roda.ActionCentre
         }
 
         private readonly IAppBarOptions _options;
-
         private readonly IntPtr _hwnd;
 
         private readonly DispatcherTimer _slideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
@@ -48,7 +47,6 @@ namespace Roda.ActionCentre
         private bool _slideOpening;
         private System.Drawing.Rectangle _target;
         private readonly PanelSide _side;
-
         private const int SlideMs = 170;
 
         private ContextMenu _openMenu;
@@ -185,7 +183,6 @@ namespace Roda.ActionCentre
             ManagedShell.Common.Logging.ShellLogger.Warning(log + ": " + ex.Message);
             if (tell != null) Roda.Common.RodaMessage.Show(tell + Environment.NewLine + ex.Message, "Roda", Roda.Common.RodaMessageImage.Warning);
         }
-
 
         private static MenuItem Item(string text, bool enabled, Action action)
         {

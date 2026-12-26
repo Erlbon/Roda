@@ -635,7 +635,6 @@ namespace Roda.ActionCentre
 
             InfoPage.Children.Add(Heading("More"));
             InfoPage.Children.Add(InfoLine("Open its files", "The app's folder in Explorer", true, () => _android.OpenFiles(app)));
-
         }
 
         /// <summary>Three equal buttons in a row.</summary>

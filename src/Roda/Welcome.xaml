@@ -104,7 +104,7 @@
                         <TextBlock Name="txtWheelNote" Style="{StaticResource SetupNote}" />
                     </StackPanel>
 
-                    <!-- 2026A 2031B 2014: no App Grabber; the Programs menu sorts itself, the taskbar's pins are on the app bar -->
+                    <!-- 2026A 2031B 2014: no App Grabber; the Programs menu sorts itself -->
                     <TextBlock Grid.Row="3" Grid.Column="0" Style="{StaticResource SetupLabel}" Text="{Binding sSetup_Programs}" Margin="0,16,16,0" VerticalAlignment="Top" />
                     <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,16,0,0">
                         <TextBlock Style="{StaticResource SetupText}" Text="{Binding sSetup_ProgramsSorted}" />

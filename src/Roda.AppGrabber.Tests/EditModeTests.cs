@@ -226,5 +226,23 @@ namespace Roda.AppGrabber.Tests
             Assert.Contains("Video", av);
             Assert.DoesNotContain(FreedesktopCategories.FinerOf("Network"), c => c.Kind == CategoryKind.Ignore);
         }
+
+        // 26 Dec 2026: the program panel no longer shows pins; a config that has them still loads, and the program stays in its group
+        [Fact]
+        public void A_saved_config_with_pins_still_loads_and_the_pinned_program_stays_in_its_group()
+        {
+            var list = new CategoryList(true);
+            var system = new Category("System", true);
+            list.Add(system);
+            system.Add(App("File Explorer", @"C:\Windows\explorer.exe"));
+            list.GetSpecialCategory(AppCategoryType.QuickLaunch).Add(App("File Explorer", @"C:\Windows\explorer.exe"));
+            string file = Path.Combine(_dir, "AppConfig.xml");
+            list.Serialize(file);
+
+            CategoryList back = CategoryList.Deserialize(file);
+
+            Assert.Equal("File Explorer", back.GetCategory("System").Single().Name);
+            Assert.Equal("File Explorer", back.GetSpecialCategory(AppCategoryType.QuickLaunch).Single().Name);
+        }
     }
 }

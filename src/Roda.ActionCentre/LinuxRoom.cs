@@ -15,7 +15,7 @@ namespace Roda.ActionCentre
     {
         public string Name { get; set; }
 
-        /// <summary>The distribution it runs in ("Ubuntu").</summary>
+        /// <summary>The Linux system it runs in ("Ubuntu").</summary>
         public string Distribution { get; set; }
 
         /// <summary>The host's own object for it (Roda: an AppGrabber ApplicationInfo); its Icon property is read through a
@@ -25,10 +25,10 @@ namespace Roda.ActionCentre
 
     public enum LinuxState
     {
-        /// <summary>No WSL, or WSL without a distribution: the offer to set it up (2733A).</summary>
+        /// <summary>No WSL, or WSL without a Linux system: the offer to set it up (2733A).</summary>
         NotSetUp,
 
-        /// <summary>A distribution, but WSLg has made no shortcut: one line and a button for its terminal.</summary>
+        /// <summary>A Linux system, but WSLg has made no shortcut: one line and a button for its terminal.</summary>
         NoPrograms,
 
         Programs,
@@ -37,7 +37,7 @@ namespace Roda.ActionCentre
     /// <summary>What "Set up Linux programs" would download, asked of Microsoft's lists (2733A: the size is said before it starts).</summary>
     public sealed class LinuxSetupOffer
     {
-        /// <summary>The distribution to install ("Ubuntu").</summary>
+        /// <summary>The Linux system to install ("Ubuntu").</summary>
         public string Distribution { get; set; }
 
         /// <summary>Its size in bytes; null when it could not be read.</summary>
@@ -57,8 +57,8 @@ namespace Roda.ActionCentre
         /// <summary>The Linux programs, A to Z; empty unless State is Programs.</summary>
         IReadOnlyList<LinuxProgram> Programs { get; }
 
-        /// <summary>The distribution a button for a terminal opens (State is NoPrograms); null otherwise.</summary>
-        string TerminalDistribution { get; }
+        /// <summary>The Linux systems that are set up ("Ubuntu"), by name; a button for each opens its terminal.</summary>
+        IReadOnlyList<string> Systems { get; }
 
         /// <summary>The programs or the state changed (from any thread).</summary>
         event EventHandler Changed;
@@ -68,8 +68,8 @@ namespace Roda.ActionCentre
         /// <summary>A click: starts the program (WSLg starts the distribution if it is stopped).</summary>
         void Open(LinuxProgram program);
 
-        /// <summary>The distribution's terminal.</summary>
-        void OpenTerminal();
+        /// <summary>The terminal of one of the Systems.</summary>
+        void OpenTerminal(string system);
 
         /// <summary>Asks Microsoft's list what would be downloaded. Reads only; may take seconds.</summary>
         Task<LinuxSetupOffer> ReadOffer();
@@ -107,9 +107,9 @@ namespace Roda.ActionCentre
             return list.OrderBy(p => p.Distribution, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
         }
 
-        /// <summary>Bytes as the question says them: "about 399 MB", or "about 1.2 GB".</summary>
+        /// <summary>Bytes as the question says them after "about": "399 MB", or "1.2 GB".</summary>
         public static string Size(long bytes) => bytes >= 1_000_000_000L
-            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, "about {0:0.0} GB", bytes / 1e9)
-            : string.Format(System.Globalization.CultureInfo.CurrentCulture, "about {0} MB", (long)Math.Round(bytes / 1e6));
+            ? string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:0.0} GB", bytes / 1e9)
+            : string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0} MB", (long)Math.Round(bytes / 1e6));
     }
 }

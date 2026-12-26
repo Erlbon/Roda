@@ -23,7 +23,6 @@ namespace Roda.ActionCentre
         public static AppBarHost Instance => _instance;
 
         private readonly IAppBarOptions _options;
-
         private readonly EdgeStripSet _edges;
         private readonly EdgeTrigger _trigger = new EdgeTrigger();
         // 2690A (11 Dec 2026): as in ActionCentreHost, the 100 ms edge check runs only while it has work (EdgePolling),
@@ -31,15 +30,12 @@ namespace Roda.ActionCentre
         private readonly DispatcherTimer _edgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private AppBarPanel _panel;
-
         private readonly PanelSide _side;
-
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
 
         private AppBarHost(IAppBarOptions options, ShellManager shell)
         {
             _options = options;
-
             // a file dragged onto a strip opens the app bar there, so it can be dropped to pin it (1820A)
             // the program panel takes the edge the status panel leaves: the left one, or the right one when swapped
             _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Right : PanelSide.Left;
@@ -71,7 +67,6 @@ namespace Roda.ActionCentre
             _panel = new AppBarPanel(_options, _side);
             _panel.PinChanged += OnPinChanged;
             _panel.WidthChanged += OnWidthChanged;
-
             _edges.StripEntered += OnStripEntered;
             _edges.Build(_options.Pinned, _panel.WidthDip);
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -101,12 +96,10 @@ namespace Roda.ActionCentre
             _edges.StripEntered -= OnStripEntered;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
-
             _panel?.Close();
             _panel = null;
             _edges.Close();
         }
-
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
@@ -171,7 +164,6 @@ namespace Roda.ActionCentre
         public bool Pinned => _options.Pinned;
         public System.Drawing.Rectangle? PanelBounds => PanelShown ? _panel.OpenBounds : (System.Drawing.Rectangle?)null;
         public IReadOnlyList<System.Drawing.Rectangle> Strips => _edges.Strips.Select(s => s.Bounds).ToList();
-
 
         public void OpenPanel()
         {

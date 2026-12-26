@@ -437,7 +437,6 @@ namespace Roda
                 pinned = h.Pinned,
                 panel = Rect(h.PanelBounds),
                 strips = h.Strips.Select(r => Rect(r)).ToList(),
-
             };
         }
 

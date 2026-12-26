@@ -28,7 +28,7 @@ namespace Roda.MenuBarExtensions
         private readonly IAppGrabber _appGrabber;
         private IReadOnlyList<LinuxProgram> _programs = Array.Empty<LinuxProgram>();
         private LinuxState _state = LinuxState.NotSetUp;
-        private string _terminalDistribution;
+        private IReadOnlyList<string> _systems = Array.Empty<string>();
         private bool _wslInstalled;
 
         public LinuxRoomService(IAppGrabber appGrabber)
@@ -42,7 +42,7 @@ namespace Roda.MenuBarExtensions
 
         public LinuxState State => _state;
         public IReadOnlyList<LinuxProgram> Programs => _programs;
-        public string TerminalDistribution => _terminalDistribution;
+        public IReadOnlyList<string> Systems => _systems;
         public event EventHandler Changed;
 
         private void OnInstalledAppsChanged(object sender, EventArgs e) => Refresh();
@@ -56,9 +56,9 @@ namespace Roda.MenuBarExtensions
                 .Select(a => new LinuxProgram { Name = a.Name, Distribution = a.LinuxDistribution ?? "Linux", Source = a })
                 .OrderBy(p => p.Distribution, StringComparer.CurrentCultureIgnoreCase).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
-            _terminalDistribution = distributions.FirstOrDefault()?.InternalName;
-            _state = !_wslInstalled || distributions.Count == 0 ? LinuxState.NotSetUp
-                : _programs.Count == 0 ? LinuxState.NoPrograms : LinuxState.Programs;
+            _systems = distributions.Select(m => m.InternalName).ToList();
+            _state = _programs.Count > 0 ? LinuxState.Programs
+                : !_wslInstalled || distributions.Count == 0 ? LinuxState.NotSetUp : LinuxState.NoPrograms;
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
@@ -73,9 +73,9 @@ namespace Roda.MenuBarExtensions
             if (program.Source is ApplicationInfo app) _appGrabber.LaunchProgram(app);
         }
 
-        public void OpenTerminal()
+        public void OpenTerminal(string system)
         {
-            Machine m = Wsl.ReadMachines().FirstOrDefault(x => !x.Hidden);
+            Machine m = Wsl.ReadMachines().FirstOrDefault(x => !x.Hidden && x.InternalName == system);
             if (m != null) Wsl.Connect(m);
         }
 

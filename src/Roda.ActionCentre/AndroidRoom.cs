@@ -70,7 +70,6 @@ namespace Roda.ActionCentre
         /// <summary>APK files dropped on the panel or opened from Explorer (2652B).</summary>
         void AddFiles(IEnumerable<string> apks);
 
-
         void Stop(AndroidTile app);
         void OpenFiles(AndroidTile app);
         void SetSize(AndroidTile app, AndroidTileSize size);

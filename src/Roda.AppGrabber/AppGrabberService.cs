@@ -112,7 +112,6 @@ namespace Roda.AppGrabber
             CategoryList.Serialize(ConfigFile);
         }
 
-
         /// <summary>Roda addition (2 Dec 2026, card 485; 8 Dec 2026, 2370C): every installed program (both Start Menu
         /// folders and the Store apps), including the helpers (Uninstall, Help...; IsHelper) the search still finds.
         /// One shared list, read once and kept: this returns it at once when it has been read, otherwise it waits for

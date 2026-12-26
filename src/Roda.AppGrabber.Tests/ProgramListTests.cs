@@ -1,4 +1,4 @@
-// Roda addition (26 Dec 2026, 2596A): the list and the search the Programs menu and the program panel's launcher share.
+// Roda addition (26 Dec 2026, 2596A): the list and the search of the Programs menu.
 using System.Collections.Generic;
 using System.Linq;
 using Roda.AppGrabber;

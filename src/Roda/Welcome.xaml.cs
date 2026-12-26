@@ -16,7 +16,6 @@ namespace Roda
     /// </summary>
     public partial class Welcome : Window
     {
-        private readonly IAppGrabber _appGrabber;
         private readonly IRodaApplication _rodaApplication;
         private readonly IThemeService _themeService;
         private readonly Settings _settings;
@@ -24,9 +23,8 @@ namespace Roda
         private string _initialLanguage = "en_US";
         private bool _loading;
 
-        public Welcome(IRodaApplication rodaApplication, IAppGrabber appGrabber, IThemeService themeService, Settings settings)
+        public Welcome(IRodaApplication rodaApplication, IThemeService themeService, Settings settings)
         {
-            _appGrabber = appGrabber;
             _rodaApplication = rodaApplication;
             _themeService = themeService;
             _settings = settings;
@@ -168,7 +166,6 @@ namespace Roda
             };
         }
 #endif
-
 
         /// <summary>2011: what Roda changes, and only the ways back that exist (Exit Roda beside Explorer; as the shell
         /// the Start-menu item, Roda Settings, the uninstaller and 1859A's "Start Explorer for this session").</summary>

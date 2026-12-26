@@ -273,6 +273,10 @@ namespace Roda.AppGrabber
         /// wslg.exe and its arguments are "-d distribution --cd directory -- command". Shown in the program panel's Linux room.</summary>
         public bool IsLinux => IsLinuxShortcut(target);
 
+        /// <summary>Roda addition (26 Dec 2026): the small tag a search result carries for a Linux or Android program, which the
+        /// Programs menu no longer lists ("Linux (Ubuntu)", "Android"); null for any other program.</summary>
+        public string KindTag => IsLinux ? "Linux" + " (" + (LinuxDistribution ?? "WSL") + ")" : IsAndroid ? "Android" : null;
+
         /// <summary>The distribution a Linux shortcut runs in (the word after "-d"), or null.</summary>
         public string LinuxDistribution => IsLinux ? DistributionOf(Arguments) : null;
 

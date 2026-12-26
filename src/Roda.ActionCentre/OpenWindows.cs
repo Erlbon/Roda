@@ -55,7 +55,6 @@ namespace Roda.ActionCentre
                 .ToList();
         }
 
-
         /// <summary>Whether every word is in the window's title or its program's name (case ignored).</summary>
         public static bool Matches(OpenWindow w, string[] words)
         {

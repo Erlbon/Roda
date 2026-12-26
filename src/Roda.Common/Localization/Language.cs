@@ -264,7 +264,6 @@ namespace Roda.Common.Localization
             { "sSetup_WheelShell", "The picture changes with the time of day, at 04, 10, 16 and 22 o'clock, fading over a minute. Untick it to keep Windows' wallpaper." },
             { "sSetup_Programs", "Programs" },
             { "sSetup_ProgramsSorted", "Roda sorts your programs into groups in the Programs menu. Right-click a program to move, rename or remove it; a program you install later turns up under \"New\"." },
-
             { "sSetup_WhatChanged", "What Roda changes" },
             { "sSetup_ChangedBeside", "Roda runs beside Explorer. While it runs, Windows' taskbar hides itself; when Roda ends, your own taskbar setting comes back." },
             { "sSetup_WaysBackBeside", "To get Windows' taskbar back: Exit Roda in the Roda menu." },
@@ -286,7 +285,7 @@ namespace Roda.Common.Localization
             { "sWhatIsWhere_Search", "The search box: finds files, and works out sums and times." },
             { "sWhatIsWhere_ScreenGrabber", "The screen grabber: a picture of an area, a window or the whole screen." },
             { "sWhatIsWhere_ActionCentre", "The status panel: alerts, the tray icons, network, sound, battery and the light/dark switch." },
-            { "sWhatIsWhere_AppBar", "The program panel: your pinned programs and the open ones. Click the tab on the left edge, or move the mouse there, to open it." },
+            { "sWhatIsWhere_AppBar", "The program panel: your Linux programs, Android apps and phone. Click the tab on the left edge, or move the mouse there, to open it." },
             { "sWhatIsWhere_RodaBar", "The window bar: one button for each open window." },
             { "sWhatIsWhere_Overlay", "The desktop overlay: your desktop over your windows, without moving them." },
             { "sWhatIsWhere_Settings", "Settings: Windows Settings' pages by category, Control Panel and the Windows tools; type to find a page, right-click a line to pin it to the top." },

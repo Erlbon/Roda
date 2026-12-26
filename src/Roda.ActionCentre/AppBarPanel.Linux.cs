@@ -54,11 +54,20 @@ namespace Roda.ActionCentre
             if (state == LinuxState.NotSetUp) { DrawOffer(); return; }
             if (state == LinuxState.NoPrograms)
             {
-                string name = _linux.TerminalDistribution ?? "Linux";
-                LinuxList.Children.Add(Note("No Linux programs yet. Programs you install in a distribution show here once WSLg has put them in the Start menu."));
-                Button terminal = AndroidButton(string.Format(Text("Open {0}'s terminal"), name), true, _linux.OpenTerminal, primary: true);
-                AutoTranslate.SetKeep(terminal, true);
-                LinuxList.Children.Add(terminal);
+                IReadOnlyList<string> systems = _linux.Systems;
+                string names = systems.Count < 2 ? string.Join("", systems)
+                    : string.Format(Text("{0} and {1}"), string.Join(", ", systems.Take(systems.Count - 1)), systems.Last());
+                TextBlock line = Note(string.Format(Text("No Linux programs yet. The ones you install in {0} show up here."), names));
+                AutoTranslate.SetKeep(line, true);
+                LinuxList.Children.Add(line);
+                foreach (string system in systems)
+                {
+                    string name = system;
+                    Button terminal = AndroidButton(string.Format(Text("Open {0}'s terminal"), name), true, () => _linux.OpenTerminal(name), primary: systems.Count == 1);
+                    AutoTranslate.SetKeep(terminal, true);
+                    terminal.Margin = new Thickness(0, 0, 0, 6);
+                    LinuxList.Children.Add(terminal);
+                }
                 return;
             }
 
@@ -100,7 +109,9 @@ namespace Roda.ActionCentre
             }
             if (_step == LinuxStep.Question && _offer != null)
             {
-                LinuxList.Children.Add(Note(QuestionText(_offer)));
+                TextBlock question = Note(QuestionText(_offer));
+                AutoTranslate.SetKeep(question, true);
+                LinuxList.Children.Add(question);
                 Button yes = AndroidButton("Download and set up", true, () => { _linux.Install(_offer); _step = LinuxStep.Installing; Redraw(); }, primary: true);
                 Button no = AndroidButton("Not now", true, () => { _step = LinuxStep.Offer; Redraw(); });
                 no.Margin = new Thickness(0, 6, 0, 0);
@@ -142,11 +153,11 @@ namespace Roda.ActionCentre
         internal static string QuestionText(LinuxSetupOffer offer)
         {
             string sentence = offer.DistributionBytes is long size
-                ? string.Format(Text("Windows will download {0}, {1}, from Microsoft's list."), offer.Distribution, LinuxDrawer.Size(size))
+                ? string.Format(Text("Windows will download {0}, about {1}, from Microsoft's list."), offer.Distribution, LinuxDrawer.Size(size))
                 : string.Format(Text("Windows will download {0}. The size could not be read."), offer.Distribution);
             if (offer.WslMissing)
                 sentence += " " + (offer.WslBytes is long wsl
-                    ? string.Format(Text("WSL itself comes on top, {0}, from Microsoft's releases on GitHub."), LinuxDrawer.Size(wsl))
+                    ? string.Format(Text("WSL itself comes on top, about {0}, from Microsoft's releases on GitHub."), LinuxDrawer.Size(wsl))
                     : Text("WSL itself comes on top. Its size could not be read."));
             return sentence + " " + Text("Windows may ask to restart.");
         }
@@ -190,7 +201,7 @@ namespace Roda.ActionCentre
         private void OpenLinux(LinuxProgram p)
         {
             try { _linux.Open(p); }
-            catch (Exception ex) { Failed($"Linux room: could not start {p.Name}", ex, string.Format(Text("Could not start {0}"), p.Name)); }
+            catch (Exception ex) { Failed($"Linux room: start {p.Name}", ex, string.Format(Text("Could not start {0}"), p.Name)); }
         }
 
         /// <summary>The icon the program has now (the real one when it has arrived), or a circle with its first letter.</summary>
