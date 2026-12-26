@@ -399,6 +399,7 @@ namespace Roda.FeatureDesktops
                     bar.JobContinue = AiJobContinue;                                 // a finished job's session, in Spoke-Compitum
                     bar.JobRerun = AiJobRerun;                                       // 2984C: Run again
                     bar.DispatcherChange = AiDispatcherChange;                       // 2986C: Start it / Remove
+                    bar.InstallPowerShell = () => InstallProgram("Microsoft.PowerShell");
                     if (IsWeb(d))
                     {
                         bar.ShowWebButtons(true);   // 2279A: Back and Reload for the page in front

@@ -422,7 +422,7 @@ namespace Roda
         /// <summary>Downloads, checks and puts one part in place, updating only its own row in place with progress and Cancel.</summary>
         private async Task<bool> installPart(PartEntry part)
         {
-            if (!await stopIfRunning(part)) { showSpokeProgress(part.Id, null); return false; }
+            if (!await StopIfRunning(this, part)) { showSpokeProgress(part.Id, null); return false; }
             string what = string.Format(DisplayString.Translate("Downloading {0}"), part.ShownName);
             var cts = new CancellationTokenSource();
             _spokeCts[part.Id] = cts;
@@ -467,7 +467,7 @@ namespace Roda
             var manager = SpokeManager.Instance;
             var window = new SpokeRemoveWindow(this, part, manager.FolderOf(part), manager.DataFolderOf(part));
             if (window.ShowDialog() != true) return;
-            if (!await stopIfRunning(part)) return;
+            if (!await StopIfRunning(this, part)) return;
             bool alsoData = window.AlsoData;
             string error = null;
 #if !RODAPE
@@ -483,7 +483,7 @@ namespace Roda
         }
 
         // 3253A: a running program cannot be replaced or deleted; ask, then stop it (nothing starts again until it is needed)
-        private async Task<bool> stopIfRunning(PartEntry part)
+        internal static async Task<bool> StopIfRunning(Window owner, PartEntry part)
         {
             // PhoneBox's agent is ended without a question: Roda starts it again when the part changes (3663A, 3665A)
             if (part.Id == "phonebox")
@@ -494,7 +494,8 @@ namespace Roda
             if (part.Id == "aliquid") await Roda.Common.Aliquid.AliquidPrograms.CloseWindowsAsync(SpokeManager.Instance.FolderOf(part));
             string question = SpokeManager.RunningQuestion?.Invoke(part.Id);
             if (question == null) return true;
-            if (!await askAsync(DisplayString.Translate(question), DisplayString.Translate("Garrio is running"), DisplayString.Translate("Stop and continue"))) return false;
+            if (!await RodaMessage.AskAsync(owner, DisplayString.Translate(question), DisplayString.Translate("Garrio is running"),
+                    RodaMessageImage.Default, DisplayString.Translate("Stop and continue"))) return false;
             await SpokeManager.StopRunning();
             return true;
         }

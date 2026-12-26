@@ -86,7 +86,7 @@ namespace Roda.FeatureDesktops
             {
                 Opening?.Invoke();
                 _askInstall = null;
-                _footNote = null;
+                if (!_installing) { _footNote = null; _offerPowerShell = false; }
                 Build();
             }
             Roda.Common.MenuKeyboard.Toggle(_popup);
@@ -368,7 +368,7 @@ namespace Roda.FeatureDesktops
 
         // ------------------------------------------------------------------------------------------------ the list
 
-        private void Build() => Roda.Common.IconFrame.KeepKeyboard(_body, DrawList);
+        internal void Build() => Roda.Common.IconFrame.KeepKeyboard(_body, DrawList);
 
         private void DrawList()
         {
@@ -411,9 +411,10 @@ namespace Roda.FeatureDesktops
             f.VerticalAlignment = VerticalAlignment.Center;
             f.TextWrapping = TextWrapping.Wrap;
             var footRow = new DockPanel { LastChildFill = true };
-            if (DispatcherChange != null)
+            if (DispatcherChange != null && !_installing)
             {
-                UIElement ask = _askInstall == null
+                UIElement ask = _offerPowerShell ? Action("Install PowerShell 7", true, InstallPowerShellAndStart)
+                    : _askInstall == null
                     ? Action(s.DispatcherRunning ? "Remove" : "Start it", !s.DispatcherRunning, () => { _askInstall = !s.DispatcherRunning; _footNote = null; Build(); })
                     : DispatcherAnswer(_askInstall.Value);
                 DockPanel.SetDock(ask, Dock.Right);
@@ -439,6 +440,35 @@ namespace Roda.FeatureDesktops
         /// <summary>Set by the host: registers (true) or removes (false) the dispatcher's scheduled task; returns an error to show, or null.</summary>
         public Func<bool, Task<string>> DispatcherChange { get; set; }
 
+        /// <summary>What DispatcherChange answers when the jobs have no PowerShell to run in: the foot then offers to install it.</summary>
+        public const string NeedsPowerShell = "The jobs need PowerShell 7.5 or newer, which is not on this PC.";
+
+        /// <summary>Set by the host: installs PowerShell 7; false when it was not installed.</summary>
+        public Func<Task<bool>> InstallPowerShell { get; set; }
+
+        private bool _offerPowerShell, _installing;
+
+        /// <summary>Installs PowerShell 7, then starts the dispatcher, which the person has said yes to already. The list stays
+        /// open under the install's own window, as for the folder dialog, so that it can say how it went.</summary>
+        private async void InstallPowerShellAndStart()
+        {
+            _offerPowerShell = false;
+            _installing = true;
+            _footNote = "Installing PowerShell 7...";
+            Build();
+            _popup.StaysOpen = true;
+            bool installed = await InstallPowerShell();
+            string error = installed ? await DispatcherChange(true) : "PowerShell 7 was not installed.";
+            _popup.StaysOpen = false;
+            _installing = false;
+            _offerPowerShell = !installed;
+            _footNote = error == NeedsPowerShell ? "No PowerShell 7.5 or newer was found after the install. Get it from aka.ms/powershell."
+                : error ?? Registered;
+            if (!_inForm) Build();   // a New job form opened meanwhile keeps what is typed in it
+        }
+
+        private const string Registered = "The dispatcher is registered. The first check comes within a minute.";
+
         private UIElement DispatcherAnswer(bool install)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -446,7 +476,8 @@ namespace Roda.FeatureDesktops
             {
                 _askInstall = null;
                 string error = await DispatcherChange(install);
-                _footNote = error != null ? error : install ? "The dispatcher is registered. The first check comes within a minute." : "The dispatcher is removed.";
+                _offerPowerShell = error == NeedsPowerShell;
+                _footNote = error != null ? error : install ? Registered : "The dispatcher is removed.";
                 Build();
             }));
             row.Children.Add(Action("Cancel", false, () => { _askInstall = null; Build(); }));

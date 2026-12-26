@@ -1,6 +1,6 @@
 // Roda addition (new file, 21 Dec 2026, cards 3950-3954). Licensed under the Apache License 2.0.
-// The web games' library on its tab of the Games room: every package's games together, on shelves by kind, each game a
-// card with the picture its package holds (3952B). One click picks, Play, a double click or Enter starts (2240B). One
+// The web games' library on its tab of the Games room: every package's games together, kind after kind with the kind's name
+// over its first game, each game a card with the picture its package holds (3952B). One click picks, Play, a double click or Enter starts (2240B). One
 // button adds the packages that are not on the PC (3954A).
 
 #if !RODAPE
@@ -25,21 +25,22 @@ namespace Roda.FeatureDesktops.Games
 
     public sealed class WebGamesView : Grid
     {
-        private const double TileWidth = 176, PictureHeight = 132, TileHeight = PictureHeight + 26;
+        private const double TileWidth = 176, PictureHeight = 132;
 
         private readonly Grid _hero = new Grid { ClipToBounds = true };
         private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
         private readonly Border _lineBorder;
         private readonly StackPanel _shelves = new StackPanel { Margin = new Thickness(20, 6, 20, 18) };
-        private readonly Grid _content = new Grid();
+        private readonly ShelvesPage _content;
         private readonly Grid _poster = new Grid();
+        private readonly Grid _backdrop = new Grid();
         private readonly Grid _emptyPoster = new Grid();
         private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<WebGame, FrameworkElement> _tiles = new Dictionary<WebGame, FrameworkElement>();
+        private readonly Dictionary<WebGame, Border> _tiles = new Dictionary<WebGame, Border>();
 
         private List<WebGame> _games = new List<WebGame>();
         private WebGame _selected;
-        private WebGame _clicked;   // the pick moves the cards, so a double click's second press is not on the card (2240B)
+        private WebGame _clicked;   // the pick can move the cards, so a double click's second press is not on the card (2240B)
         private int _perRow;
 
         /// <summary>The packages (parts in spokes.json) and whom their games are from, in the shelves' order.</summary>
@@ -58,25 +59,12 @@ namespace Roda.FeatureDesktops.Games
         public WebGamesView()
         {
             Background = Back;
-            _content.RowDefinitions.Add(new RowDefinition());
-            _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            _content.RowDefinitions.Add(new RowDefinition());
             _lineBorder = new Border { Background = ConsoleLibraryView.Panel, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
-            SetRow(_lineBorder, 1);
-            var scroll = new ScrollViewer
-            {
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = _shelves,
-                Focusable = false,
-            };
-            SetRow(scroll, 2);
-            _content.Children.Add(_hero);
-            _content.Children.Add(_lineBorder);
-            _content.Children.Add(scroll);
+            _content = new ShelvesPage(_hero, _lineBorder, _shelves);
             Children.Add(_content);
 
             FeaturePoster.Band(_poster, FeatureKinds.Games);
+            FeaturePoster.Backdrop(_backdrop, FeatureKinds.Games);
             var empty = new StackPanel();
             empty.Children.Add(new TextBlock { Text = "Puzzles and small games that play without the internet once they are on this PC.", Foreground = ConsoleLibraryView.Text, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
             var add = Flat("Add the games", true, true, () => GetAsked?.Invoke(_missing));
@@ -97,7 +85,7 @@ namespace Roda.FeatureDesktops.Games
                     e.Handled = true;
                 }
             };
-            // one kind of game is wrapped into rows as wide as the library
+            // the games are wrapped into rows as wide as the library
             SizeChanged += (s, e) => { if (_games.Count > 0 && PerRow != _perRow) Redraw(); };
         }
 
@@ -141,22 +129,23 @@ namespace Roda.FeatureDesktops.Games
             if (_games.Count > 0) Redraw();
         }
 
-        private int PerRow => Math.Max(1, (int)((ActualWidth - 40) / (TileWidth + 8)));
+        private int PerRow => Math.Max(1, (int)((ActualWidth - 40 - SystemParameters.VerticalScrollBarWidth) / (TileWidth + 8)));
 
         private List<IGrouping<string, WebGame>> Kinds => _games.GroupBy(g => g.Kind).ToList();
 
-        /// <summary>The shelves as walked: one per kind, and a single kind wrapped into rows.</summary>
-        private List<List<WebGame>> Rows()
-        {
-            var kinds = Kinds;
-            return kinds.Count == 1 ? _games.Chunk(PerRow).Select(c => c.ToList()).ToList() : kinds.Select(k => k.ToList()).ToList();
-        }
+        /// <summary>The rows as walked: full ones, a kind going on where the one before it ends (the owner, 26 Dec 2026).</summary>
+        private List<List<WebGame>> Rows() => Kinds.SelectMany(k => k).Chunk(PerRow).Select(c => c.ToList()).ToList();
 
         private void Select(WebGame g, bool scrollTo)
         {
+            if (_selected != null) _tiles[_selected].BorderBrush = Line;
             _selected = g;
-            Redraw();
-            if (scrollTo && _tiles.TryGetValue(g, out FrameworkElement tile)) tile.BringIntoView();
+            Border tile = _tiles[g];
+            tile.BorderBrush = Accent;
+            DrawHero(g);
+            DrawLine(g);
+            if (scrollTo) tile.BringIntoView();
+            else _content.Uncover(tile);
         }
 
         /// <summary>A key, or a pad's press as the key it stands for (3330A). True when it did something.</summary>
@@ -179,24 +168,15 @@ namespace Roda.FeatureDesktops.Games
         private void Redraw()
         {
             WebGame sel = _selected;
-            var kinds = Kinds;
             _perRow = PerRow;
-            _content.RowDefinitions[0].Height = new GridLength(sel == null ? FeaturePoster.Share : 1, GridUnitType.Star);
-            // a picked game leaves room for one shelf; a single wrapped kind keeps half the screen
-            _content.RowDefinitions[2].Height = sel == null ? new GridLength(1 - FeaturePoster.Share, GridUnitType.Star)
-                : kinds.Count == 1 ? new GridLength(1, GridUnitType.Star)
-                : new GridLength(TileHeight + 76);
             DrawHero(sel);
             DrawLine(sel);
 
             _shelves.Children.Clear();
             _tiles.Clear();
-            if (kinds.Count == 1) _shelves.Children.Add(Shelves.Heading(kinds[0].Key, _games.Count));
+            var firsts = Kinds.ToDictionary(k => k.First(), k => k.Count());
             foreach (List<WebGame> row in Rows())
-            {
-                if (kinds.Count > 1) _shelves.Children.Add(Shelves.Heading(row[0].Kind, row.Count));
-                _shelves.Children.Add(Shelves.Row(row.Select(g => Tile(g, g == sel))));
-            }
+                _shelves.Children.Add(Shelves.Row(row.Select(g => firsts.TryGetValue(g, out int count) ? Headed(g, count, Tile(g, g == sel)) : Tile(g, g == sel))));
             if (_missing.Length > 0)
             {
                 var add = Flat("Add more games", true, true, () => GetAsked?.Invoke(_missing));
@@ -211,21 +191,16 @@ namespace Roda.FeatureDesktops.Games
             _hero.Children.Clear();
             if (g == null)
             {
-                _hero.Background = Back;
                 _hero.Children.Add(_poster);
                 return;
             }
-            _hero.Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x0e, 0x14, 0x20), 90);
-            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 24, 36, 26) };
-            if (Picture(g) is ImageSource pic)
-                row.Children.Add(new Image { Source = pic, MaxHeight = 360, MaxWidth = 480, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
-            var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+            _hero.Children.Add(_backdrop);
+            var words = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 24, 36, 26) };
             words.Children.Add(new TextBlock { Text = g.Kind, Foreground = Accent, FontSize = Roda.Common.RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold });
             var name = new TextBlock { Text = g.Name, FontSize = Roda.Common.RodaFonts.LargeTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
             AutoTranslate.SetKeep(name, true);
             words.Children.Add(name);
-            row.Children.Add(words);
-            _hero.Children.Add(row);
+            _hero.Children.Add(words);
         }
 
         private void DrawLine(WebGame g)
@@ -242,6 +217,18 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Add(buttons);
         }
 
+        /// <summary>The first game of a kind, with the kind's name over it.</summary>
+        private static FrameworkElement Headed(WebGame g, int count, FrameworkElement tile)
+        {
+            TextBlock heading = Shelves.Heading(g.Kind, count);
+            heading.MaxWidth = TileWidth;
+            heading.TextTrimming = TextTrimming.CharacterEllipsis;
+            var both = new StackPanel();
+            both.Children.Add(heading);
+            both.Children.Add(tile);
+            return both;
+        }
+
         private FrameworkElement Tile(WebGame g, bool isSel)
         {
             var panel = new StackPanel();
@@ -253,6 +240,7 @@ namespace Roda.FeatureDesktops.Games
             {
                 Width = TileWidth,
                 Margin = new Thickness(4),
+                VerticalAlignment = VerticalAlignment.Bottom,   // in line with a game that has its kind's name over it
                 BorderThickness = new Thickness(2),
                 BorderBrush = isSel ? Accent : Line,
                 Child = panel,

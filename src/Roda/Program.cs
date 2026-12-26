@@ -374,6 +374,7 @@ namespace Roda
                 var result = await Roda.Programs.ProgramOffer.InstallAsync(new[] { offer });
                 return result.Done > 0;
             };
+            Roda.FeatureDesktops.FeatureDesktopHost.InstallProgram = id => Roda.ActionCentre.ActionCentreHost.InstallRecommendedProgram(id);
             Roda.Programs.ProgramsService.Instance.Start();
             }
 #endif
