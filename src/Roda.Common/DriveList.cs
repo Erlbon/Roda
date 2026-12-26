@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Roda.Common.Localization;
@@ -26,6 +25,11 @@ namespace Roda.Common
         public long Size { get; init; }
         /// <summary>What Take out takes out: Windows' id of the stick, or of the USB hard disk. Null for a drive that stays in.</summary>
         public string Device { get; init; }
+        /// <summary>Windows' error for a drive that cannot be read; 0 for one that can, or has not answered.</summary>
+        public int Error { get; init; }
+
+        internal const int NotReady = 21, NotConnected = 1201;
+        internal const int Locked = unchecked((int)0x80310000);   // FVE_E_LOCKED_VOLUME, BitLocker
 
         public string Letter => Root.TrimEnd('\\');
 
@@ -61,7 +65,7 @@ namespace Roda.Common
     {
         private const int DeviceArrived = 0x8000, DeviceGone = 0x8004, Volume = 2;
 
-        public static DriveList Shared { get; } = new DriveList(Directory.GetLogicalDrives, Look);
+        public static DriveList Shared { get; } = new DriveList(() => NetworkDrives.WithRemembered(Directory.GetLogicalDrives(), NetworkDrives.Letters()), Look);
 
         private readonly Func<string[]> _roots;
         private readonly Func<string, DriveLine> _look;
@@ -114,37 +118,28 @@ namespace Roda.Common
             Changed?.Invoke();
         }
 
-        private static DriveLine Look(string root)
+        internal static DriveLine Look(string root)
         {
             var info = new DriveInfo(root);
             var drive = new DriveLine(root) { Type = info.DriveType };
-            if (drive.Type == DriveType.Network) drive = drive with { Label = ShareName(drive.Letter), State = DriveAnswer.Unreadable };
+            string share = drive.Type is DriveType.Network or DriveType.NoRootDirectory ? NetworkDrives.Share(drive.Letter) : null;
+            if (share != null) drive = drive with { Label = PathNames.LastPart(share) };
+            if (drive.Type == DriveType.NoRootDirectory && share != null) return drive with { Type = DriveType.Network, State = DriveAnswer.Unreadable, Error = DriveLine.NotConnected };
+            if (drive.Type == DriveType.Network) drive = drive with { State = DriveAnswer.Unreadable };
             else
             {
                 bool empty = drive.Type is DriveType.Removable or DriveType.CDRom && DriveDevice.IsEmpty(drive.Letter);
-                drive = drive with { Device = DriveDevice.Of(drive.Letter), State = empty ? DriveAnswer.Empty : DriveAnswer.Unreadable };
+                drive = drive with { Device = DriveDevice.Of(drive.Letter), State = empty ? DriveAnswer.Empty : DriveAnswer.Unreadable, Error = empty ? DriveLine.NotReady : 0 };
                 if (empty) return drive;
             }
             try
             {
-                if (!info.IsReady) return drive;
                 return drive with { State = DriveAnswer.Ready, Label = drive.Label ?? info.VolumeLabel, Free = info.AvailableFreeSpace, Size = info.TotalSize };
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return drive;
+                return drive with { Error = (e.HResult & 0xFFFF0000) == 0x80070000 ? e.HResult & 0xFFFF : e.HResult };   // a Win32 error is wrapped as 0x8007....
             }
         }
-
-        /// <summary>"Films" for a drive that stands for \\server\Films; Windows answers from its own list, not from the server.</summary>
-        private static string ShareName(string letter)
-        {
-            var path = new StringBuilder(1024);
-            int length = path.Capacity;
-            return WNetGetConnection(letter, path, ref length) == 0 ? PathNames.LastPart(path.ToString()) : null;
-        }
-
-        [DllImport("mpr.dll", CharSet = CharSet.Unicode)]
-        private static extern int WNetGetConnection(string local, StringBuilder remote, ref int length);
     }
 }

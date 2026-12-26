@@ -380,7 +380,7 @@ namespace Roda.MenuBar
             var item = new MenuItem { Header = header, IsEnabled = drive.State is DriveAnswer.Ready or DriveAnswer.Unreadable };
             item.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
             System.Windows.Automation.AutomationProperties.SetName(item, $"{drive.Name} {drive.Letter}, {drive.Says}");
-            if (!_editing) item.Click += (s, e) => Open(drive.Root);
+            if (!_editing) item.Click += (s, e) => DriveOpen.Run(drive, Open);
             return item;
         }
 

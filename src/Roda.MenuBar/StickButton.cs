@@ -50,7 +50,7 @@ namespace Roda.MenuBar
                 foreach (DriveLine drive in stick)
                 {
                     string name = sticks.Length > 1 ? $"{drive.Name} {drive.Letter}" : drive.Name;
-                    Root.Items.Add(Line(string.Format(AutoTranslate.Text("Open {0}"), name), null, () => _open(drive.Root)));
+                    Root.Items.Add(Line(string.Format(AutoTranslate.Text("Open {0}"), name), null, () => DriveOpen.Run(drive, _open)));
                 }
                 DriveLine first = stick.First();
                 Root.Items.Add(Line(AutoTranslate.Text("Take it out"), string.Format(AutoTranslate.Text("Take out {0}"), first.Name), () => Run(first)));

@@ -1,9 +1,11 @@
 // Licensed under the Apache License 2.0, like the rest of this tree. The list of drives and what Take out says (4319C).
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Threading;
 using Roda.Common;
 using Xunit;
@@ -68,6 +70,56 @@ namespace Roda.Settings.Tests
             });
             Marshal.FreeHGlobal(about);
         }
+
+        [Fact]
+        public async Task A_drive_that_cannot_be_read_is_unlocked_by_Windows_or_said_no_to_and_never_opened()
+        {
+            Task<string> Click(int error, List<string> done)
+            {
+                var drive = new DriveLine(@"E:\") { State = DriveAnswer.Unreadable, Label = "KEY", Error = error };
+                return DriveOpen.Open(drive, done.Add, _ => drive, (_, _) => throw new InvalidOperationException(), root => { done.Add("unlock " + root); return true; });
+            }
+            var done = new List<string>();
+            Assert.Null(await Click(DriveLine.Locked, done));
+            Assert.Equal(new[] { @"unlock E:\" }, done);
+            done.Clear();
+            Assert.StartsWith("Windows cannot read \"KEY E:\"", await Click(1005 /* no file system Windows knows */, done));
+            Assert.Empty(done);
+        }
+
+        [Fact]
+        public async Task A_network_drive_that_is_away_is_connected_then_opened_or_Windows_no_is_told()
+        {
+            Task<string> Click(Func<bool, int> windows, List<string> done)
+            {
+                bool connected = false;
+                DriveLine Look(string root) => new DriveLine(root)
+                {
+                    Type = DriveType.Network, Label = "Films", State = connected ? DriveAnswer.Ready : DriveAnswer.Unreadable, Error = connected ? 0 : DriveLine.NotConnected,
+                };
+                int Connect(string letter, bool ask)
+                {
+                    done.Add($"connect {letter}{(ask ? " and ask" : "")}");
+                    int error = windows(ask);
+                    connected = error == 0;
+                    return error;
+                }
+                return DriveOpen.Open(Look(@"M:\"), done.Add, Look, Connect, _ => throw new InvalidOperationException());
+            }
+            var done = new List<string>();
+            Assert.Null(await Click(_ => 0, done));
+            Assert.Equal(new[] { "connect M:", @"M:\" }, done);
+            done.Clear();
+            Assert.StartsWith("Windows could not connect \"Films M:\"", await Click(_ => 53 /* no such server */, done));
+            Assert.Equal(new[] { "connect M:" }, done);
+            done.Clear();
+            Assert.Null(await Click(ask => ask ? 1223 /* closed by the user */ : 86 /* wrong password */, done));
+            Assert.Equal(new[] { "connect M:", "connect M: and ask" }, done);
+        }
+
+        [Fact]
+        public void A_network_drive_Windows_remembers_is_in_the_list_once_mounted_or_not() =>
+            Assert.Equal(new[] { @"C:\", @"M:\", @"Z:\" }, NetworkDrives.WithRemembered(new[] { @"C:\", @"Z:\" }, new[] { "z", "M" }));
 
         [Fact]
         public void What_Windows_runs_from_is_not_one_to_take_out_nor_is_another_drive_in_the_same_device()

@@ -15,15 +15,9 @@ namespace Roda.Common
         {
             while (true)
             {
-                Task<TakeOutAnswer> asking = Task.Run(() => DriveDevice.TakeOut(drive.Device));
-                if (await Task.WhenAny(asking, Task.Delay(500)) != asking)
-                {
-                    RodaMessage wait = WaitBox(drive.Name);
-                    wait.Show();
-                    await asking;
-                    wait.Close();
-                }
-                TakeOutAnswer answer = await asking;
+                TakeOutAnswer answer = await Waiting(Task.Run(() => DriveDevice.TakeOut(drive.Device)), () => WaitBox(
+                    string.Format(AutoTranslate.Text("Taking out \"{0}\""), drive.Name), AutoTranslate.Text("Windows is letting go of it"),
+                    AutoTranslate.Text("Leave it in until Roda says it can be taken out. You can close this box; Roda tells you all the same.")));
                 if (answer.Done) return true;
                 string says = Refused(drive.Name, answer), title = AutoTranslate.Text("Not taken out");
                 if (answer.NoRights || answer.Error != 0)
@@ -35,14 +29,27 @@ namespace Roda.Common
             }
         }
 
-        private static RodaMessage WaitBox(string name)
+        /// <summary>The box comes when the work takes more than half a second, and goes when it is done.</summary>
+        internal static async Task<T> Waiting<T>(Task<T> work, Func<RodaMessage> box)
+        {
+            if (await Task.WhenAny(work, Task.Delay(500)) != work)
+            {
+                RodaMessage wait = box();
+                wait.Show();
+                await work;
+                wait.Close();
+            }
+            return await work;
+        }
+
+        internal static RodaMessage WaitBox(string title, string doing, string message)
         {
             var line = new WaitLine { Margin = new Thickness(0, 12, 0, 0) };
-            line.Begin(AutoTranslate.Text("Windows is letting go of it"), since: DateTime.UtcNow.AddMilliseconds(-500));
+            line.Begin(doing, since: DateTime.UtcNow.AddMilliseconds(-500));
             var box = new RodaMessage
             {
-                Title = string.Format(AutoTranslate.Text("Taking out \"{0}\""), name),
-                Message = AutoTranslate.Text("Leave it in until Roda says it can be taken out. You can close this box; Roda tells you all the same."),
+                Title = title,
+                Message = message,
                 Image = RodaMessageImage.Information,
                 Buttons = MessageBoxButton.OK,
             };
