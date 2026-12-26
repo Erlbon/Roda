@@ -63,6 +63,15 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void A_site_app_that_Edge_made_a_Windows_package_of_is_found_and_started_by_its_id() // 1962A
+        {
+            var none = new System.Collections.Generic.Dictionary<string, string>();
+            var packages = new System.Collections.Generic.Dictionary<string, string> { ["Claude_pzs8sxrjxfjjc"] = "Claude", ["www.youtube.com-54E21B02_pd8mbgmqs65xy"] = "App" };
+            var found = ProgramFinder.Find(new[] { new KindProgram(FeatureKinds.Media, "YouTube") { Sites = new[] { "https://www.youtube.com/?feature=ytca" } } }, none, packages);
+            Assert.Equal("www.youtube.com-54E21B02_pd8mbgmqs65xy!App", Assert.Single(found).AppUserModelId);
+        }
+
+        [Fact]
         public void A_loop_in_the_parents_ends_the_walk()
         {
             var tree = ProgramFigures.Tree(5, new (uint, uint)[] { (5, 6), (6, 5) });

@@ -69,6 +69,8 @@ namespace Roda.FeatureDesktops
                 foreach (string site in p.Sites)
                     if (path == null && siteLinks != null) siteLinks.TryGetValue(SiteApps.AppId(site), out path);
                 if (path != null) { found.Add(new InstalledProgram { Program = p, Path = path }); continue; }
+                string sitePackage = packages.Keys.FirstOrDefault(family => p.Sites.Any(site => SiteApps.IsPackageOf(family, site)));
+                if (sitePackage != null) { found.Add(new InstalledProgram { Program = p, AppUserModelId = sitePackage + "!" + packages[sitePackage] }); continue; }
                 foreach (string id in p.AppIds)
                 {
                     string family = id.Split('!')[0];

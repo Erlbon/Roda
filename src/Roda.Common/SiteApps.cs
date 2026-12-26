@@ -4,7 +4,8 @@
 // moved to a..p (chrome/browser/web_applications/app_id_helpers.cc, GenerateAppIdFromManifestId, and
 // components/crx_file/id_util.cc, GenerateId). The window's app id holds "_crx_<id>" (web_app_helpers.cc,
 // GenerateApplicationNameFromAppId), cut to fit Windows' 64 letters by ShortenAppModelIdComponent in
-// chrome/installer/util/shell_util.cc when it is joined with the browser's and the profile's names.
+// chrome/installer/util/shell_util.cc when it is joined with the browser's and the profile's names. Edge on Windows 11
+// installs a site as a Windows package instead, named after the site ("www.youtube.com-54E21B02", seen with Edge 159).
 
 using System;
 using System.Collections.Generic;
@@ -37,8 +38,18 @@ namespace Roda.Common
                 string full = address.Contains("://") ? address : "https://" + address + "/";
                 if (BrowserApp(windowAppId, AppId(full))) return true;
                 if (RodaWebApp(windowAppId, full)) return true;
+                if (IsPackageOf(windowAppId, full)) return true;
             }
             return false;
+        }
+
+        /// <summary>True when the package, by its family name or an app id in it, is the one Edge made of the site at this
+        /// address: the site's host, a hyphen and eight hex digits.</summary>
+        public static bool IsPackageOf(string package, string address)
+        {
+            if (!Uri.TryCreate(address, UriKind.Absolute, out Uri u)) return false;
+            string name = package.Split('_')[0], start = u.Host + "-";
+            return name.Length == start.Length + 8 && name.StartsWith(start, StringComparison.OrdinalIgnoreCase) && name.Skip(start.Length).All(Uri.IsHexDigit);
         }
 
         private static bool BrowserApp(string windowAppId, string id)

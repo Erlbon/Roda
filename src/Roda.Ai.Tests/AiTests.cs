@@ -131,6 +131,8 @@ namespace Roda.Ai.Tests
             Assert.True(SiteApps.Matches("Chrome._crx_agimnkijcaahngcdmfeangaknmldooml.UserData.Default", youtube));
             // Windows' 64 letters: the browser keeps the first and last ten letters of "_crx_<id>"
             Assert.True(SiteApps.Matches("MSEdge._crx_agimnaknmldooml.UserData.Profile1", youtube));
+            Assert.True(SiteApps.Matches("www.youtube.com-54E21B02_pd8mbgmqs65xy!App", youtube));   // Edge 159: the site as a Windows package
+            Assert.False(SiteApps.Matches("music.youtube.com-54E21B02_pd8mbgmqs65xy!App", youtube));
             Assert.False(SiteApps.Matches("Chrome", youtube));
             Assert.False(SiteApps.Matches("Chrome._crx_kjbdgfilnfhdoflbpgamdcdgpehopbep.UserData.Default", youtube));
             Assert.True(SiteApps.Matches("Roda.Web.www.youtube.com", youtube));
