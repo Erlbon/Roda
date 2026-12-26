@@ -3,6 +3,7 @@
 // thread waiting in .NET (Task.GetAwaiter().GetResult(), WaitOne, Process.WaitForExit) still handles sent messages,
 // but no posted ones, so no click and no key. Roda therefore also answers a posted question, by setting an event.
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
@@ -54,7 +55,7 @@ namespace Roda.Common
             finally { if (listening) _answer = NewAnswer(); }
         }
 
-        /// <summary>True when every top-level window of the process handles a sent message, and, when the process
+        /// <summary>True when every thread of the process with a top-level window handles a sent message, and, when the process
         /// listens, its window thread takes a posted one, each within the time; otherwise silent says which did not.
         /// A process with no windows yet answers.</summary>
         public static bool Answers(int pid, int timeoutMs, bool askPosted, out string silent)
@@ -65,11 +66,13 @@ namespace Roda.Common
             {
                 answer?.Reset();
                 string silentWindow = null;
+                var asked = new HashSet<uint>();
                 EnumWindows((hWnd, _) =>
                 {
-                    GetWindowThreadProcessId(hWnd, out uint owner);
+                    uint thread = GetWindowThreadProcessId(hWnd, out uint owner);
                     if (owner != (uint)pid) return true;
                     if (answer != null && TitleOf(hWnd) == WindowTitle) PostMessageW(hWnd, Question, IntPtr.Zero, IntPtr.Zero);   // no other window answers it
+                    if (!asked.Add(thread)) return true;   // a thread answers for all its windows; asking each woke an idle Roda some 25 times (2698A)
                     if (SendMessageTimeoutW(hWnd, WM_NULL, IntPtr.Zero, IntPtr.Zero, SMTO_BLOCK_ABORTIFHUNG, (uint)timeoutMs, out _) != IntPtr.Zero) return true;
                     var name = new StringBuilder(256);
                     GetClassNameW(hWnd, name, name.Capacity);
