@@ -243,6 +243,7 @@ namespace Roda.MenuBarExtensions
         // Roda change (6 Dec 2026, 1798A-1800A, 1816A-1821A): app bar start/stop, following the "App bar" tick.
         private AppBarProgramsAdapter _appBarPrograms;
         private System.Collections.Specialized.NotifyCollectionChangedEventHandler _appBarFullScreenChanged;
+        private HotKey _appBarHotKey;
 
         private void AppBarSettingChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
@@ -261,6 +262,7 @@ namespace Roda.MenuBarExtensions
                 _appBarFullScreenChanged = (s, a) => _rodaApplication.Dispatch(() => host.SetFullscreen(FullscreenWindows()));
                 apps.CollectionChanged += _appBarFullScreenChanged;
                 host.SetFullscreen(FullscreenWindows());
+                _appBarHotKey = HotKeyManager.RegisterHotKey(new[] { "Ctrl", "Alt", "P" }, _ => _rodaApplication.Dispatch(() => Roda.ActionCentre.AppBarHost.Instance?.TogglePanel()), Roda.Common.Localization.DisplayString.Translate("Open the program panel"));
             }
             else if (!_settings.EnableAppBar && running)
             {
@@ -274,6 +276,11 @@ namespace Roda.MenuBarExtensions
             {
                 _shellManager.FullScreenHelper.FullScreenApps.CollectionChanged -= _appBarFullScreenChanged;
                 _appBarFullScreenChanged = null;
+            }
+            if (_appBarHotKey != null)
+            {
+                HotKeyManager.UnregisterHotKey(_appBarHotKey);
+                _appBarHotKey = null;
             }
             Roda.ActionCentre.AppBarHost.Stop();
             _appBarPrograms?.Detach();

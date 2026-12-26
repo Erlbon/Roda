@@ -103,10 +103,10 @@ namespace Roda.FeatureDesktops
             if (key == _key) return;   // nothing changed: an open list is not drawn again under the mouse
             _key = key;
             _shown = s;
-            int waiting = s.Waiting.Count;
+            int stopped = s.Running.Count(j => j.WaitingForSite != null), waiting = s.Waiting.Count + stopped;
             _badge.Visibility = waiting > 0 ? Visibility.Visible : Visibility.Collapsed;
             _badgeText.Text = waiting.ToString(CultureInfo.InvariantCulture);
-            _button.ToolTip = waiting > 0 ? (waiting == 1 ? "1 job is waiting for your OK" : $"{waiting} jobs are waiting for your OK") : "Jobs";
+            _button.ToolTip = stopped > 0 ? (waiting == 1 ? "1 job is waiting for you" : $"{waiting} jobs are waiting for you") : waiting > 0 ? (waiting == 1 ? "1 job is waiting for your OK" : $"{waiting} jobs are waiting for your OK") : "Jobs";
             if (_popup.IsOpen && !_inForm) Build();   // never under a form being typed in
         }
 
@@ -115,6 +115,12 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Set by the host: queues the job the New job form describes; returns an error to show, or null when it is queued.</summary>
         public Func<NewJob, string> JobCreate { get; set; }
+
+        /// <summary>Set by the host: opens a finished Claude Code job's session in Spoke-Compitum; returns an error to show, or null.</summary>
+        public Func<JobEntry, string> JobContinue { get; set; }
+
+        /// <summary>Set by the host: true when Spoke-Compitum is on this PC.</summary>
+        public Func<bool> CanContinue { get; set; }
 
         /// <summary>The quota as the form shows it beside the tool ("5 h 45%  ·  Week 27%"), by the quota file it was read from
         /// ("claude-code-cli", "agy-gemini", "agy-claude"); a source with no reading is not in it.</summary>
@@ -258,6 +264,10 @@ namespace Roda.FeatureDesktops
             stop.Text = "120";
             Add("Stop after", Inline(stop, Text("minutes (empty: never stopped)")));
 
+            // Off unless ticked: it lets the job open pages that the AI tool chooses (Spoke-Struo's web tool, 26 Dec 2026)
+            var web = new CheckBox { Content = Text("May read public web pages"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 0, 2) };
+            Add("Web", web);
+
             var allow = new CheckBox { Content = Text("Allow it to start (no second OK)"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
             var error = new Border { Margin = new Thickness(12, 2, 12, 0) };
 
@@ -275,6 +285,7 @@ namespace Roda.FeatureDesktops
                     FilePath = path.Text,
                     Limit = five.IsChecked == true ? JobQuotaLimit.FiveHour : reset.IsChecked == true ? JobQuotaLimit.WaitForReset : JobQuotaLimit.None,
                     AllowNow = allow.IsChecked == true,
+                    AllowWeb = web.IsChecked == true,
                 };
                 string problem = null;
                 if (job.Start == JobStart.After)
@@ -353,7 +364,7 @@ namespace Roda.FeatureDesktops
         private static string Key(JobQueueSnapshot s) =>
             (s.FolderMissing ? "m" : "") + (s.DispatcherRunning ? "r" : "s") + Clock(s.Heartbeat) +
             "|" + string.Join(",", s.Waiting.Select(j => j.Id)) + "|" + string.Join(",", s.Queued.Select(j => j.Id)) +
-            "|" + string.Join(",", s.Running.Select(j => j.Id)) + "|" + string.Join(",", s.Today.Select(j => j.Id + j.State));
+            "|" + string.Join(",", s.Running.Select(j => j.Id + j.WaitingForSite)) + "|" + string.Join(",", s.Today.Select(j => j.Id + j.State));
 
         // ------------------------------------------------------------------------------------------------ the list
 
@@ -475,6 +486,9 @@ namespace Roda.FeatureDesktops
             title.ToolTip = j.Id;
             text.Children.Add(title);
             var parts = new WrapPanel { Orientation = Orientation.Horizontal };
+            FrameworkElement status = AiStatusIcon.Draw(AiStatusIcon.Of(j), 14);
+            status.Margin = new Thickness(0, 1, 6, 0);
+            parts.Children.Add(status);
             for (int i = 0; i < j.Parts.Count; i++)
             {
                 if (i > 0) parts.Children.Add(Line("  ·  ", 0.5, new Thickness(0)));
@@ -518,6 +532,8 @@ namespace Roda.FeatureDesktops
             string id = j.Id;
             if (allow) buttons.Children.Add(Action("Allow", true, () => JobAction?.Invoke(id, true)));
             if (cancel) buttons.Children.Add(Action("Cancel", false, () => JobAction?.Invoke(id, false)));
+            if (j.SessionId != null && CanContinue?.Invoke() == true)
+                buttons.Children.Add(Action("Continue in Compitum", false, () => { _footNote = JobContinue?.Invoke(j); Build(); }));
             if (j.CanRerun) buttons.Children.Add(Action("Run again", false, () => JobRerun?.Invoke(id)));
             Grid.SetColumn(buttons, 2);
             grid.Children.Add(buttons);

@@ -309,7 +309,7 @@ namespace Roda.Settings.Tests
             Assert.True(WaitFor(() => second.IsAvailable));
             Assert.Equal(before, pipeUsers());
 
-            // "Stop Garrio": the engine ends, the pipe drops, the client sees it and brings an engine back.
+            // Quit command: the engine ends, the pipe drops, the client sees it and brings an engine back.
             second.Send("quit");
             Assert.True(WaitFor(() => !second.IsAvailable));
             Assert.True(WaitFor(() => second.IsAvailable, 30));
