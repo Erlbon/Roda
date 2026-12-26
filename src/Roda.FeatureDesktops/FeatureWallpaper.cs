@@ -84,9 +84,12 @@ namespace Roda.FeatureDesktops
                 var row = new StackPanel { Orientation = Orientation.Horizontal };
                 ImageSource icon = ProgramFinder.Icon(p, 32);
                 if (icon != null) row.Children.Add(new Image { Source = icon, Width = 24, Height = 24, Margin = new Thickness(0, 0, 7, 0) });
-                row.Children.Add(new TextBlock { Text = name, FontSize = Roda.Common.RodaFonts.LargeSize, Foreground = text, VerticalAlignment = VerticalAlignment.Center });
+                var label = new TextBlock { Text = name, FontSize = Roda.Common.RodaFonts.LargeSize, Foreground = text, VerticalAlignment = VerticalAlignment.Center };
+                row.Children.Add(label);
                 var b = new Button { Content = row, Padding = new Thickness(10, 6, 12, 6), Margin = new Thickness(-10, 0, 22, 0), Focusable = false, Cursor = Cursors.Hand, ToolTip = string.Format(DisplayString.Translate("Start {0}"), name) };
                 b.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
+                b.MouseEnter += (s, e) => label.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");   // the plate has the theme's colour, the poster does not
+                b.MouseLeave += (s, e) => label.Foreground = text;
                 AccessibleNames.Say(b, name);
                 InstalledProgram captured = p;
                 b.Click += (s, e) => ProgramWanted?.Invoke(this, captured);
