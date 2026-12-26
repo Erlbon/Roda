@@ -169,19 +169,15 @@ namespace Roda.Places
             var entries = Directory.EnumerateFileSystemEntries(from)
                 .Where(e => keep == null || !Path.GetFileName(e).Equals(keep, StringComparison.OrdinalIgnoreCase)).ToList();
             foreach (string dir in entries.Where(Directory.Exists).Append(from)) LetMeMove(dir);
+            var skip = new HashSet<string>(measure?.Unreadable ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
 
             if (!copy)
             {
                 var moved = new List<(string src, string dst)>();
+                var made = new List<string>();
                 try
                 {
-                    foreach (string src in entries)
-                    {
-                        cancel.ThrowIfCancellationRequested();
-                        string dst = Path.Combine(to, Path.GetFileName(src));
-                        if (Directory.Exists(src)) Directory.Move(src, dst); else File.Move(src, dst);
-                        moved.Add((src, dst));
-                    }
+                    foreach (string src in entries) Rename(src, Path.Combine(to, Path.GetFileName(src)), skip, moved, made, cancel);
                 }
                 catch
                 {
@@ -190,6 +186,11 @@ namespace Roda.Places
                         var (src, dst) = moved[i];
                         if (Directory.Exists(dst)) Directory.Move(dst, src); else File.Move(dst, src);
                     }
+                    for (int i = made.Count - 1; i >= 0; i--)
+                    {
+                        LetMeMove(made[i]);
+                        Directory.Delete(made[i]);
+                    }
                     LetMeMove(to);
                     throw;
                 }
@@ -197,7 +198,6 @@ namespace Roda.Places
             }
             else
             {
-                var skip = new HashSet<string>(measure?.Unreadable ?? new List<string>(), StringComparer.OrdinalIgnoreCase);
                 long done = 0;
                 var made = new List<string>();
                 try
@@ -218,8 +218,8 @@ namespace Roda.Places
                 }
                 // everything has arrived: what cannot be cleared away stays, and does not undo the move
                 foreach (string src in entries) TryDelete(src, skip);
-                left.AddRange(skip.Where(Path.Exists));
             }
+            left.AddRange(skip.Where(Path.Exists));
 
             try { Directory.Delete(from); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }   // not empty, or C:\Roda's own permissions
@@ -247,6 +247,31 @@ namespace Roda.Places
 
         public static string SizeText(long bytes) =>
             bytes >= 1L << 30 ? $"{bytes / (double)(1L << 30):0.#} GB" : $"{Math.Max(1, bytes >> 20)} MB";
+
+        // A folder is renamed whole, but one with something in it that stays behind (another account's Home) is gone through.
+        private static void Rename(string src, string dst, HashSet<string> skip, List<(string src, string dst)> moved, List<string> made, CancellationToken cancel)
+        {
+            if (skip.Contains(src)) return;
+            cancel.ThrowIfCancellationRequested();
+            if (skip.Any(s => IsInside(s, src)))
+            {
+                Directory.CreateDirectory(dst);
+                made.Add(dst);
+                foreach (string entry in Directory.GetFileSystemEntries(src)) Rename(entry, Path.Combine(dst, Path.GetFileName(entry)), skip, moved, made, cancel);
+                CopyProtectedAccess(src, dst);
+                return;
+            }
+            if (Directory.Exists(src))
+            {
+                LetMeMove(src);
+                Directory.Move(src, dst);
+            }
+            else
+            {
+                File.Move(src, dst);
+            }
+            moved.Add((src, dst));
+        }
 
         // skip: what stays behind; a file that cannot be read joins it. Null: everything must come along.
         private static void CopyTree(string src, string dst, HashSet<string>? skip, ref long done, IProgress<long> progress, CancellationToken cancel)
