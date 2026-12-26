@@ -508,6 +508,36 @@ namespace Roda.Settings.Tests
             Assert.Null(settings.WallpaperBefore);
         }
 
+        // With a picture for each screen Windows forgets the desktop's own and shows the other desktop's when it comes back
+        [Fact]
+        public async Task A_slideshow_with_a_picture_for_each_screen_is_set_again_when_its_desktop_comes_back_with_another_one_s_picture()
+        {
+            Guid first = Guid.NewGuid(), second = Guid.NewGuid(), shown = first;
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = false, SlideshowFolder = "x" };
+            using var service = windows.Start(settings, asShell: false);
+            service.Desktops = () => (shown, new[] { first, second });
+            service.Screens = () => 2;
+            service.ListPictures = _ => Three;
+            service.CanRead = _ => true;
+            service.SetOnScreens = p => windows.Named = p[0];
+            settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+            await service.SlidesChanging;
+
+            shown = second;
+            windows.Named = Another;
+            service.CheckPicked();
+            Assert.Equal(Another, windows.Named);
+            shown = first;
+            service.CheckPicked();
+            Assert.Equal("a.jpg", windows.Named);
+            Assert.Equal(RodaSettings.SlideshowType, settings.DesktopBackgroundType);
+
+            windows.Named = Another;   // now it is a pick
+            service.CheckPicked();
+            Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+        }
+
         [Fact]
         public void When_the_wheel_s_desktop_is_closed_the_wheel_goes_on_on_the_one_shown_and_keeps_that_one_s_picture()
         {

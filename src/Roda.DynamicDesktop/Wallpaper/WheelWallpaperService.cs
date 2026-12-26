@@ -77,6 +77,7 @@ namespace Roda.DynamicDesktop.Wallpaper
 
         private Guid? _home;               // the desktop whose picture Roda changes (Waits)
         private bool _waits;               // a change is to be made there when it is shown again
+        private bool _left;                // another desktop was shown since
         private string _lastSeen;          // Windows' wallpaper as Roda last saw or set it
         private bool _colour;              // a solid colour is the wallpaper now (1854A)
         private bool _told = true;         // Windows did as ShowPicture last asked
@@ -216,7 +217,15 @@ namespace Roda.DynamicDesktop.Wallpaper
                 else Forget();   // what was to be put back went with the desktop
                 return true;
             }
-            if (now.Here != _home) return false;
+            if (now.Here != _home)
+            {
+                _left = true;
+                return false;
+            }
+            // Windows remembers a desktop's picture only when it is the same on all screens (observed on Windows 11): with one for
+            // each screen it leaves the other desktop's picture standing here
+            if (_left && !_waits && _slides && _shown?.Distinct().Count() > 1) SetOnScreens(_shown);
+            _left = false;
             if (!_waits) return true;
             _waits = false;
             if (_slides) StartSlides();
@@ -617,7 +626,8 @@ namespace Roda.DynamicDesktop.Wallpaper
         }
 
         /// <summary>1853A: a picture for each screen (the first picture for the first screen and so on; they come round again when
-        /// there are fewer pictures), filling it. A null entry leaves its screen as it is.</summary>
+        /// there are fewer pictures), filling it. A null entry leaves its screen as it is. One picture for all is set for all at once:
+        /// only then does Windows remember it for the virtual desktop shown.</summary>
         public static void SetOnMonitors(string[] pictures)
         {
             try
@@ -626,7 +636,9 @@ namespace Roda.DynamicDesktop.Wallpaper
                 try
                 {
                     wallpaper.SetPosition(DesktopWallpaperPosition.Fill);
-                    uint count = wallpaper.GetMonitorDevicePathCount();
+                    bool same = pictures[0] != null && pictures.Distinct().Count() == 1;
+                    if (same) wallpaper.SetWallpaper(null, pictures[0]);
+                    uint count = same ? 0 : wallpaper.GetMonitorDevicePathCount();
                     for (uint i = 0; i < count; i++)
                     {
                         string picture = pictures[i % pictures.Length];
