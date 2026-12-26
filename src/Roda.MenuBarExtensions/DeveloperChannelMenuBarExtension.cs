@@ -40,14 +40,14 @@ namespace Roda.MenuBarExtensions
             {
                 bool on = _settings.EnableDeveloperTools;
                 control.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-                icon.BeginAnimation(UIElement.OpacityProperty, on ? PanelWindow.SlowBlink : null);
+                Roda.Common.EndlessAnimation.Run(icon, UIElement.OpacityProperty, on ? PanelWindow.SlowBlink : null);
             }
             System.ComponentModel.PropertyChangedEventHandler follow = (s, e) =>
             {
                 if (e.PropertyName == nameof(Settings.EnableDeveloperTools)) control.Dispatcher.BeginInvoke(new System.Action(Show));
             };
             control.Loaded += (s, e) => { _settings.PropertyChanged += follow; Show(); };
-            control.Unloaded += (s, e) => _settings.PropertyChanged -= follow;
+            control.Unloaded += (s, e) => { _settings.PropertyChanged -= follow; Roda.Common.EndlessAnimation.Run(icon, UIElement.OpacityProperty, null); };
             Show();
             return control;
         }

@@ -48,6 +48,69 @@ namespace Roda.Settings.Tests
             return pixel[3];
         }
 
+        /// <summary>2698A: an idle Roda drew 20 times a second for a blink that was over.</summary>
+        [Fact]
+        public void A_blink_that_was_taken_off_draws_no_more() => OnSta(() =>
+        {
+            int drawings = 0;
+            var light = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Fill = Brushes.Red };
+            using var source = NeverShown(light);
+            Dispatcher.CurrentDispatcher.Hooks.OperationCompleted += (s, e) => { if (e.Operation.Priority == DispatcherPriority.Render) drawings++; };
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(1)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+            object clock = null;
+            blink.CurrentTimeInvalidated += (s, e) => clock = s;   // held, so that a garbage collection does not end it for us
+            Roda.Common.EndlessAnimation.Run(light, UIElement.OpacityProperty, blink);
+            var lit = System.Diagnostics.Stopwatch.StartNew();
+            while (drawings < 6 && lit.ElapsedMilliseconds < 15000) Wait(100);   // slower on a busy PC
+            Assert.True(drawings >= 6, $"{drawings} while it blinked");
+            int aSecondOrMore = Math.Max(1000, (int)lit.ElapsedMilliseconds);
+            Roda.Common.EndlessAnimation.Run(light, UIElement.OpacityProperty, null);
+            Wait(300);
+            drawings = 0;
+            Wait(aSecondOrMore);
+            Assert.True(drawings <= 1, $"{drawings} after it was taken off");
+            Assert.Equal(1.0, light.Opacity);
+            GC.KeepAlive(clock);
+        });
+
+        [Fact]
+        public void Two_lights_with_the_same_blink_blink_in_step_and_one_goes_on_when_the_other_is_put_out() => OnSta(() =>
+        {
+            var clocks = new HashSet<object>();
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(1)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
+            blink.CurrentTimeInvalidated += (s, e) => clocks.Add(s);
+            var sent = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Fill = Brushes.Red };
+            var received = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Fill = Brushes.Red };
+            using var source = NeverShown(new System.Windows.Controls.StackPanel { Children = { sent, received } });
+            void Until(Func<bool> so) { var asked = System.Diagnostics.Stopwatch.StartNew(); while (!so() && asked.ElapsedMilliseconds < 15000) Wait(50); Assert.True(so()); }
+            void Blink(UIElement light, bool on) => Roda.Common.EndlessAnimation.Run(light, UIElement.OpacityProperty, on ? blink : null);
+
+            Blink(sent, true);
+            Until(() => sent.Opacity < 0.9);
+            Blink(received, true);
+            Until(() => received.Opacity < 0.9);
+            Assert.Single(clocks);
+            Assert.Equal(sent.Opacity, received.Opacity);
+
+            Blink(sent, false);
+            Assert.Equal(1.0, sent.Opacity);
+            double then = received.Opacity;
+            Until(() => received.Opacity != then);
+            Blink(received, false);
+        });
+
+        private static System.Windows.Interop.HwndSource NeverShown(Visual root) =>
+            new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("", 40, 40) { WindowStyle = unchecked((int)0x80000000) }) { RootVisual = root };   // a popup
+
+        private static void Wait(int ms)
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+            timer.Tick += (s, e) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+
         [Fact]
         public void The_sweep_goes_clockwise_from_three_oclock() => OnSta(() =>
         {

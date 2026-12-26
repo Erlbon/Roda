@@ -46,10 +46,10 @@ namespace Roda.Network.Tests
             var led = new ActivityLed();
             var t = new System.DateTime(2026, 12, 13, 14, 0, 0);
             Assert.False(led.Read(1000, t));                  // the first reading is only the start
-            Assert.False(led.Read(1000, t.AddSeconds(1)));    // nothing moved
-            Assert.True(led.Read(1500, t.AddSeconds(2)));     // traffic
-            Assert.True(led.Read(1500, t.AddSeconds(4.5)));   // still lit: no flicker between packets
-            Assert.False(led.Read(1500, t.AddSeconds(5)));    // three quiet seconds: off
+            Assert.False(led.Read(2400, t.AddSeconds(1)));    // a packet on a quiet line (2698A)
+            Assert.True(led.Read(12_400, t.AddSeconds(2)));   // real traffic
+            Assert.True(led.Read(12_400, t.AddSeconds(4.5))); // still lit: no flicker between packets
+            Assert.False(led.Read(12_400, t.AddSeconds(5)));  // three quiet seconds: off
         }
 
         [Fact]
@@ -822,7 +822,7 @@ namespace Roda.Network.Tests
             Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
             var settings = new Roda.Common.Settings { SettingsMenuPins = new[] { "display", "fonts" }, SettingsMenuColumns = 2, SettingsMenuExpertView = true };
             var made = new Roda.MenuBar.SettingsMenu(settings);
-            typeof(Roda.MenuBar.SettingsMenu).GetMethod("Build", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(made, new object[] { false });   // as when it opens
+            typeof(Roda.MenuBar.SettingsMenu).GetMethod("Build", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(made, new object[] { false, false });   // as when it opens
             var menu = new Menu();
             foreach (MenuItem line in made.Root.Items.OfType<MenuItem>().Take(2).ToList())
             {
@@ -868,6 +868,18 @@ namespace Roda.Network.Tests
                 LayOut(speakers);
                 Assert.Equal("Speakers", RailTrayTests.Find<Grid>(speakers.Children[0]).Children.OfType<TextBlock>().Last().Text);
                 Assert.Equal(new[] { "Speakers Valgt", "Headset" }, speakers.Children.Cast<UIElement>().Select(row => Said(UIElementAutomationPeer.CreatePeerForElement(row))));
+
+                // 4360A and 4361A: a program's own speaker under its name, and the way back while that one is unplugged
+                int opened = 0, stayed = 0;
+                Border line = VolumeFlyout.SpeakerLine("Film player", "Speakers", true, false, () => opened++);
+                Border notice = VolumeFlyout.Notice("TV is not connected.", "The sound goes to Speakers until it is back.", "Stay on Speakers", () => stayed++);
+                LayOut(new StackPanel { Children = { line, notice } });
+                Assert.Equal("Film player, Speakers", Said(UIElementAutomationPeer.CreatePeerForElement(line)));
+                line.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.MouseLeftButtonUpEvent });
+                Button stay = RailTrayTests.Find<Button>(notice);
+                Assert.Equal("Stay on Speakers", Said(UIElementAutomationPeer.CreatePeerForElement(stay)));
+                stay.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                Assert.Equal((1, 1), (opened, stayed));
 
                 // the first two are lit, the second is the one in use
                 Grid steps = StepBars.Build(new[] { "5 min", "10 min", "20 min" }, new[] { "", "", "" }, 2, 1, 10, 4, i => { });

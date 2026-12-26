@@ -583,9 +583,19 @@ namespace Roda.Machines.Tests
         [Fact]
         public void ASearchOpensAFoldedBoxItFindsSomethingIn()
         {
-            var data = new MachinesData { FoldedBoxes = { "Outgoing" } };
-            Assert.True(MachinesPanelModel.Build(Snap(), data, null).Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
-            Assert.False(MachinesPanelModel.Build(Snap(), data, new PanelQuery { Search = "pi" }).Boxes.Single().Folded);
+            PanelQuery Query(string typed) => new PanelQuery { Search = typed, IsFolded = k => k == PanelBoxKind.Outgoing };
+            Assert.True(View(Snap(), Query("")).Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
+            Assert.False(View(Snap(), Query("pi")).Boxes.Single().Folded);
+        }
+
+        [Fact]
+        public void TheBoxesStandInTheUsersOrderAndASearchFindsInOneTakenOff()
+        {
+            PanelQuery Query(string typed) => new PanelQuery { Search = typed, Boxes = new[] { PanelBoxKind.Outgoing } };
+            Assert.Equal(new[] { PanelBoxKind.Outgoing }, View(Snap(), Query("")).Boxes.Select(b => b.Kind));
+            Assert.Equal(new[] { PanelBoxKind.VirtualMachines }, View(Snap(), Query("debian")).Boxes.Select(b => b.Kind));
+            var both = new PanelQuery { Boxes = new[] { PanelBoxKind.Outgoing, PanelBoxKind.VirtualMachines } };
+            Assert.Equal(both.Boxes, View(Snap(), both).Boxes.Select(b => b.Kind));
         }
 
         [Fact]
@@ -862,8 +872,7 @@ namespace Roda.Machines.Tests
         public void AFoldedBoxIsMarkedAndTakesNoRoomInTheColumns()
         {
             var snap = new MachinesSnapshot { Wsl = { Wsl("new", 2), Wsl("other", 2) }, Remote = { Remote("a"), Remote("b"), Remote("c") } };
-            var data = new MachinesData { FoldedBoxes = { nameof(PanelBoxKind.Outgoing) } };
-            var view = MachinesPanelModel.Build(snap, data, null);
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { IsFolded = k => k == PanelBoxKind.Outgoing });
             Assert.True(view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
             Assert.False(view.Boxes.Single(b => b.Kind == PanelBoxKind.VirtualMachines).Folded);
             Assert.NotEqual(view.Signature, MachinesPanelModel.Build(snap, new MachinesData(), null).Signature);

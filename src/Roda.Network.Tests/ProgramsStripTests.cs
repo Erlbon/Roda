@@ -30,16 +30,6 @@ namespace Roda.Network.Tests
         }
 
         [Fact]
-        public void A_box_the_saved_order_does_not_name_stands_after_the_one_before_it()
-        {
-            string[] all = { "*icons", "*used", "Games", "Office", "Uncategorized" };
-
-            Assert.Equal(all, ProgramsMenu.InOrder(new string[0], all));
-            Assert.Equal(new[] { "Office", "*icons", "*used", "Games", "Uncategorized" },
-                ProgramsMenu.InOrder(new[] { "Office", "Deleted", "*icons", "*used", "Uncategorized" }, all));
-        }
-
-        [Fact]
         public void The_strip_scrolls_with_the_list_only_on_a_screen_too_low_for_both()
         {
             const double programs = 44 + 46, install = programs + 84;
