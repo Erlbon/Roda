@@ -118,7 +118,10 @@ namespace Roda
             if (others.Count > 0)
                 text += " " + T("These close first: {0}.", string.Join(", ", others));
             if (measure.Unreadable.Count > 0)
-                text += " " + T("Another account's folders stay in {0}: {1}.", from, string.Join(", ", measure.Unreadable.Select(Path.GetFileName)));
+            {
+                string names = string.Join(", ", measure.Unreadable.Select(Path.GetFileName));
+                text += " " + (RodaFolderMove.SameDrive(from, to) ? T("Another account's folders move along: {0}.", names) : T("Another account's folders stay in {0}: {1}.", from, names));
+            }
 
             if (handOver) running.ForEach(p => p.Dispose());
             RodaMessage.ShowOkCancel(this, text, DisplayString.Translate("Roda's folder"), RodaMessageImage.Default,
