@@ -413,7 +413,11 @@ namespace Roda.MenuBar
 #if !RODAPE
         private MenuItem KeptItem(string name)
         {
-            MenuItem line = Item(name, null, null, null, name);
+            // no size and no date, so the name has their room too
+            var text = new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 330 };
+            AutoTranslate.SetKeep(text, true);
+            var line = new MenuItem { Header = text, ToolTip = name };
+            line.SetValue(TextBlock.FontWeightProperty, FontWeights.Normal);
             if (_editing) return line;
             line.Click += (s, e) => OpenKept(name, edit: false);
             var edit = new MenuItem { Header = "Edit" };
