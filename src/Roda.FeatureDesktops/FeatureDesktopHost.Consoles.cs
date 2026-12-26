@@ -460,9 +460,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>3703A: the game's own window goes in a tab of the library. When it never shows a window, the game stays
         /// as it started (a window of its own).</summary>
-        private async Task PutInTab(string name, int processId)
+        private async Task PutInTab(string name, int processId, bool focus = true)
         {
-            if (_consoleOwner == null || await _consoleOwner.Tabs.AddAsync(name, processId)) return;
+            if (_consoleOwner == null || await _consoleOwner.Tabs.AddAsync(name, processId, focus)) return;
             ShellLogger.Warning("Games: " + name + " showed no window to put in a tab");
         }
 
@@ -558,7 +558,8 @@ namespace Roda.FeatureDesktops
                 KeepNote();
                 GamesWhenNeeded();   // Roda has only just started: the room's window is made here
                 _consoleOwner = _libraries.Values.FirstOrDefault();
-                _ = PutInTab(note.Name, note.ProcessId);
+                Native.ProgramPath(Native.GetForegroundWindow(), out uint front);
+                _ = PutInTab(note.Name, note.ProcessId, Tabs.FocusGuard.MayTakeForeground((int)front, Environment.ProcessId, note.ProcessId));
                 _ = FollowRun(note.ProcessId);
                 return;
             }

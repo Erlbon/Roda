@@ -178,7 +178,8 @@ namespace Roda.FeatureDesktops
                     w = new GameLibraryWindow(d);
                     w.ActionAsked += (g, a) => Act(g, a);
                     w.SteamAsked += store => OpenSteamLink(store ? SteamStoreLink : SteamOpenLink);
-                    w.CameForward += lib => SetAside(lib.Desktop, false);
+                    w.CameForward += lib => SetAside(lib.Desktop, false, "the library came forward");
+                    w.Tabs.TabEnded += _ => { if (w.Tabs.ShownName == null) SetAside(w.Desktop, false, "the game's tab ended"); };   // a killed game gives no foreground event
                     _libraries[d.MonitorId] = w;
                     ShowGames(w);
                     SetUpConsoles(w);
@@ -206,7 +207,7 @@ namespace Roda.FeatureDesktops
                 try { w.Close(); } catch (Exception ex) { ShellLogger.Warning("Games: closing the library: " + ex.Message); }
             }
             _libraries.Clear();
-            foreach (string m in _aside.ToList()) ShowBarsOn(m);
+            foreach (string m in _aside.ToList()) ShowBarsOn(m, "the rooms were closed");
             _aside.Clear();
             _edgeTimer?.Stop();
             _gamesTimer?.Stop();
@@ -584,16 +585,17 @@ namespace Roda.FeatureDesktops
             // Windows tells this late: the library may have come to the front since, and it has brought the bars back
             if (here != null && hwnd == Native.GetForegroundWindow())
             {
-                _peeking.Remove(here.MonitorId);
-                SetAside(here, game);
+                SetAside(here, game, "the foreground changed");
             }
         }
 
-        private void SetAside(FeatureDesktop d, bool aside)
+        private void SetAside(FeatureDesktop d, bool aside, string why)
         {
             if (d == null || d.HideBars) return;
+            // a peek lets the bars over the room's window, which still fills the screen: ending it must place that window again
+            bool wasPeeking = _peeking.Remove(d.MonitorId);
             bool was = _aside.Contains(d.MonitorId);
-            if (aside == was) return;
+            if (aside == was && !wasPeeking) return;
             if (aside)
             {
                 _aside.Add(d.MonitorId);
@@ -603,7 +605,7 @@ namespace Roda.FeatureDesktops
             else
             {
                 _aside.Remove(d.MonitorId);
-                ShowBarsOn(d.MonitorId);
+                ShowBarsOn(d.MonitorId, why);
             }
             ArrangeSoon();   // the library fills the screen or stands below the bars, so they never cover its tabs
         }
@@ -618,8 +620,9 @@ namespace Roda.FeatureDesktops
             if (dev != null) MenuBarsAside?.Invoke(dev, true);
         }
 
-        private void ShowBarsOn(string monitorId)
+        private void ShowBarsOn(string monitorId, string why)
         {
+            ShellLogger.Info("Games: the bars come back (" + why + ")");
             foreach (FeatureBar b in _bars.Where(b => string.Equals(b.Desktop.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase)))
                 ShowWin(new WindowInteropHelper(b).Handle, Native.SW_SHOWNOACTIVATE);
             string dev = DeviceOf(monitorId);
@@ -667,7 +670,7 @@ namespace Roda.FeatureDesktops
                         _edgeRest = 0;
                         _aside.Remove(s.MonitorId);
                         _peeking.Add(s.MonitorId);
-                        ShowBarsOn(s.MonitorId);
+                        ShowBarsOn(s.MonitorId, "the pointer rests at the top edge");
                     }
                 }
                 else if (_peeking.Contains(s.MonitorId))
@@ -677,7 +680,7 @@ namespace Roda.FeatureDesktops
                         && string.Equals(MonitorIdOf(Native.ScreenOf(Native.GetForegroundWindow()).Device), s.MonitorId, StringComparison.OrdinalIgnoreCase))
                     {
                         _peeking.Remove(s.MonitorId);
-                        SetAside(d, true);
+                        SetAside(d, true, "the pointer left the bars");
                     }
                 }
             }

@@ -142,7 +142,7 @@ namespace Roda.FeatureDesktops.Tabs
 
         /// <summary>Puts a running program in a new tab and shows it. Waits up to 30 seconds for the program's window.
         /// False when the program ended or never showed a window.</summary>
-        public async Task<bool> AddAsync(string name, int processId)
+        public async Task<bool> AddAsync(string name, int processId, bool focus = true)
         {
             Window owner = Window.GetWindow(this);
             if (owner == null) return false;
@@ -162,7 +162,7 @@ namespace Roda.FeatureDesktops.Tabs
             _tabs.Add(tab);
             _strip.Visibility = Visibility.Visible;
             _keepMuted.Start();
-            Select(tab, focus: true);
+            Select(tab, focus);
             Watch(tab);
             return true;
         }
@@ -395,6 +395,6 @@ namespace Roda.FeatureDesktops.Tabs
 
         public static void Hide(IntPtr window) => ShowWindow(window, SW_HIDE);
 
-        public static void Focus(IntPtr window) => SetForegroundWindow(window);
+        public static void Focus(IntPtr window) => FocusGuard.Restore(window);   // Windows lets only the program that has the keyboard hand it on
     }
 }
