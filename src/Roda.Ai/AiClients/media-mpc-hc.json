@@ -1,0 +1,8 @@
+{
+  "id": "media-mpc-hc",
+  "name": "MPC-HC",
+  "kind": "media",
+  "windows": { "programs": [ "mpc-hc64.exe", "mpc-hc.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

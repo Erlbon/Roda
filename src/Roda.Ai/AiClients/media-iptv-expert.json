@@ -1,0 +1,8 @@
+{
+  "id": "media-iptv-expert",
+  "name": "IPTV Expert",
+  "kind": "media",
+  "windows": { "programs": [], "appIds": [ "30317JulienVermet.IPTVExpertPlayer-Smart4K_fm5hvxqdz8pr8" ], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

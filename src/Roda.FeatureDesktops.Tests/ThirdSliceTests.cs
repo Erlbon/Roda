@@ -57,7 +57,7 @@ namespace Roda.FeatureDesktops.Tests
             var ci = System.StringComparer.OrdinalIgnoreCase;
             var none = new System.Collections.Generic.Dictionary<string, string>(ci);
             var siteLinks = new System.Collections.Generic.Dictionary<string, string>(ci) { ["agimnkijcaahngcdmfeangaknmldooml"] = @"C:\Start\YouTube.lnk" };
-            var found = ProgramFinder.Find(KindPrograms.Media.Where(p => p.Sites.Count > 0), none, none, siteLinks);
+            var found = ProgramFinder.Find(ShippedMedia.List.Where(p => p.Sites.Count > 0), none, none, siteLinks);
             Assert.Equal("YouTube", Assert.Single(found).Program.Name);
             Assert.Equal(@"C:\Start\YouTube.lnk", found[0].ShellName);
         }

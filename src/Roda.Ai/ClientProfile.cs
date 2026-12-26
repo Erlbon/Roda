@@ -91,7 +91,7 @@ namespace Roda.Ai
 
         [JsonPropertyName("name")] public string Name { get; set; }
 
-        /// <summary>The feature desktop kind it belongs to (1988A): "ai" for now.</summary>
+        /// <summary>The feature desktop kind it belongs to (1988A): "ai" (also the Code room's tools) or "media".</summary>
         [JsonPropertyName("kind")] public string Kind { get; set; } = "ai";
 
         [JsonPropertyName("windows")] public ProfileWindows Windows { get; set; } = new ProfileWindows();

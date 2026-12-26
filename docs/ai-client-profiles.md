@@ -1,16 +1,30 @@
-# AI client profiles and the state command
+# Client profiles (AI and Media) and the state command
 
 Roda works with any AI program through a client profile: one small JSON file per program. Roda holds no AI account,
-password or API key, and sends nothing to an AI by itself.
+password or API key, and sends nothing to an AI by itself. The same file, read the same way, is how a room's list of
+programs is made: the AI and Code room's list is the profiles of kind `ai`, the Media room's list is the profiles of
+kind `media`.
 
 ## Where profiles live
 
 - `AiClients\` beside `Roda.exe`: the profiles Roda ships (Claude Code, Claude, ChatGPT, Copilot, Gemini, Codex CLI,
   Gemini CLI, LM Studio, Ollama), and the programming tools of the Code room (Visual Studio Code, Cursor, Antigravity,
   Visual Studio, Git GUI, Zed, GitHub Desktop and the JetBrains programs). Nothing is sent to a programming tool and it
-  reports no state, so it is not on Roda's AI page.
+  reports no state, so it is not on Roda's AI page. The Media room's players and streaming sites are profiles of kind
+  `media` in the same folder (`media-spotify.json`, `media-vlc.json`, `media-youtube.json`...; Roda's own start with `media-`, which is how RodaPE, with no AI kind, ships only them). They take nothing and report no state either.
 - `<Roda folder>\Home\<account>\AiClients\` (`%LOCALAPPDATA%\Roda\AiClients\` for a Roda not installed in its folder):
-  your own. A file there with the same `id` replaces the shipped one.
+  your own. A file there with the same `id` replaces the shipped one; a file with a new `id` adds a program. A file
+  that cannot be read is skipped, with a line in Roda's log, and the others still work. Roda reads the folder again
+  when a file in it changes. A file without `kind` is an AI profile.
+
+To add a program to the Media room, put a file like this in your profiles folder (Settings, AI, Client profiles, Open
+the profiles folder):
+
+```json
+{ "id": "media-my-player", "name": "My player", "kind": "media", "windows": { "programs": [ "myplayer.exe" ] }, "takes": "none" }
+```
+
+A window of `myplayer.exe` then goes to the Media screen when it opens, and the program is on the Media list.
 
 ## The format
 
@@ -34,7 +48,7 @@ password or API key, and sends nothing to an AI by itself.
 |---|---|
 | `id` | Lower-case letters, digits and dashes. Also the file's name (`claude-code.json`). |
 | `name` | The name Roda shows. |
-| `kind` | The feature desktop kind it belongs to: `ai`, `media`, `machine`, `hardware` or `web`. |
+| `kind` | The feature desktop kind it belongs to: `ai` (also the Code room's tools) or `media`. The other kinds have no list of programs yet. |
 | `windows.programs` | Program file names, without a folder (`claude.exe`). For a Tcl program the name of its script (`git-gui`), not `wish.exe`. |
 | `windows.appIds` | App ids of Store apps or site apps. A package family name (`Claude_pzs8sxrjxfjjc`) matches every app in the package. |
 | `windows.sites` | Web addresses a site app of the program opens (`chatgpt.com`). A window of that site installed as an app from Edge or Chrome, or made a web app in Roda, belongs to the program. A bare host is taken as the page `https://host/` the app was installed from. |

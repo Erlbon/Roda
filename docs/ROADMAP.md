@@ -302,7 +302,7 @@ Detail rows: [section 3n](#3n-decided-yes-the-ai-desktop-and-one-template-for-ev
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1988A | One profile format for every kind | small | Part built | AI list comes from profile files; the build handover says 1988A's move of media's list (`KindPrograms`) into profile files is not done | - |
+| 1988A | One profile format for every kind | small | Built, still to try | The AI list and the Code room's tools, and now the Media list (24 profile files of kind "media", same folder, same reader; a test holds the old list against them), come from profile files. Added to the Media room by adding a file (docs/ai-client-profiles.md). Stays in code, because a profile cannot say it: Games (Steam's library and the console game), the sessions (from their reports), the three launchers that start in a room (4322A). Machine, Hardware and Web have no list. Tried in the VM on 26 Dec 2026: the list on the wallpaper, in "Start a player" and in the settings, and a new player's file, there at once and gone when it is taken away | - |
 | 1980C, 1990A (part) | "Send to" from the app bar's right-click menu; dropping on the AI screen or its mark | small | Not built | Handover: not built are "Send to AI" in the app bar's right-click menu and dropping on the AI screen or its mark ("neither exists yet"); no code found for either | - |
 
 ### Section 3r: Containers and the Linux desktop in WSL
