@@ -1,5 +1,9 @@
 // Roda addition (25 Dec 2026, 1860C): who is asked "Keep Roda as your shell?", on a registry key of the test's own.
 using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
 using Microsoft.Win32;
 using Roda.Common;
 using Xunit;
@@ -64,6 +68,101 @@ namespace Roda.Settings.Tests
             LogonShell.SetRoda(_user, Exe);   // taken: asked anew
             Assert.False(LogonShell.WasNotKept(_user));
             Assert.True(LogonShell.MustAsk(_user));
+        }
+
+        // 1859A, the uninstaller and other accounts. The administrator script's Reset-Shell runs in a PowerShell of its own
+        // on keys under the test's own key; no real hive and no other account is opened.
+        private void OtherAccount(string name, string shell)
+        {
+            using RegistryKey key = _user.CreateSubKey(name + @"\" + LogonShell.WinlogonKey);
+            key.SetValue("Userinit", @"C:\Windows\system32\userinit.exe,");
+            if (shell != null) key.SetValue("Shell", shell);
+        }
+
+        private string OtherShell(string name)
+        {
+            using RegistryKey key = _user.OpenSubKey(name + @"\" + LogonShell.WinlogonKey);
+            return key?.GetValue("Shell") as string;
+        }
+
+        [Fact]
+        public void Another_account_gets_Explorer_back_only_when_its_shell_names_the_Roda_that_goes_and_nothing_else_changes()
+        {
+            OtherAccount("quoted", "\"" + Exe + "\"");
+            OtherAccount("bare", Exe.ToUpperInvariant());
+            OtherAccount("other-roda", @"""D:\Mine\Roda.exe""");
+            OtherAccount("explorer", "explorer.exe");
+            OtherAccount("none", null);
+            _user.CreateSubKey("no-winlogon").Dispose();
+
+            string calls = string.Concat(new[] { "quoted", "bare", "other-roda", "explorer", "none", "no-winlogon" }
+                .Select(n => $"Write-Output ('{n}=' + (Reset-Shell ([Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('{_path}\\{n}', $true)) '{Exe}'))\n"));
+            string[] said = RunPowerShell(AdministratorScript.OnlyWindowsCommands + OtherUsersShell.Functions + "\n" + calls);
+
+            Assert.Equal(new[] { "quoted=reset", "bare=reset", "other-roda=none", "explorer=none", "none=none", "no-winlogon=none" }, said);
+            Assert.Null(OtherShell("quoted"));
+            Assert.Null(OtherShell("bare"));
+            Assert.Equal(@"""D:\Mine\Roda.exe""", OtherShell("other-roda"));
+            Assert.Equal("explorer.exe", OtherShell("explorer"));
+            using RegistryKey kept = _user.OpenSubKey(@"quoted\" + LogonShell.WinlogonKey);
+            Assert.Equal(@"C:\Windows\system32\userinit.exe,", kept.GetValue("Userinit"));
+        }
+
+        [Fact]
+        public void The_administrator_step_names_who_could_not_be_put_back_and_never_runs_unasked()
+        {
+            var accounts = new[] { new OtherUsersShell.Account("S-1-5-21-1-2-3-1001", "ann", @"D:\Accounts\ann"), new OtherUsersShell.Account("S-1-5-21-1-2-3-1002", "bob", @"D:\Accounts\bob"),
+                new OtherUsersShell.Account("S-1-5-21-1-2-3-1003", "cy", @"D:\Accounts\cy") };
+            string script = null;
+            var outcome = OtherUsersShell.Run(Exe, accounts, true, (s, pipe) => { script = s; return new[] { "reset\tann", "failed\tbob\tits registry could not be opened" }; });
+            Assert.Equal(OtherUsersShell.Status.NotAllDone, outcome.Status);
+            Assert.Equal(new[] { "bob", "cy" }, outcome.Failed);   // cy gave no answer
+            Assert.Equal(new[] { "ann" }, outcome.Reset);
+            Assert.Empty(RunPowerShell("$errors = $null; [void][System.Management.Automation.Language.Parser]::ParseInput([Console]::In.ReadToEnd(), [ref]$null, [ref]$errors); $errors | ForEach-Object { $_.Message }", script));
+
+            Assert.Equal(OtherUsersShell.Status.NotRun, OtherUsersShell.Run(Exe, accounts, true, (s, pipe) => null).Status);   // No at Windows' question
+            bool called = false;
+            var unasked = OtherUsersShell.Run(Exe, accounts, false, (s, pipe) => { called = true; return Array.Empty<string>(); });
+            if (!OtherUsersShell.IsAdministrator())
+            {
+                Assert.False(called);
+                Assert.Equal(OtherUsersShell.Status.NotRun, unasked.Status);
+                Assert.Equal(new[] { "ann", "bob", "cy" }, unasked.Failed);
+            }
+        }
+
+        [Fact]
+        public void Only_accounts_with_a_profile_folder_other_than_the_own_are_looked_at()
+        {
+            string folder = Directory.CreateTempSubdirectory("roda-profile-").FullName;
+            try
+            {
+                using (RegistryKey list = _user.CreateSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList"))
+                {
+                    void Profile(string sid, string path) { using RegistryKey k = list.CreateSubKey(sid); k.SetValue("ProfileImagePath", path); }
+                    Profile("S-1-5-21-1-2-3-1001", folder);                                  // the other account
+                    Profile("S-1-5-21-1-2-3-1000", folder);                                  // the own account
+                    Profile("S-1-5-21-1-2-3-1002.bak", folder);                              // a profile kept after a failed load
+                    Profile("S-1-5-18", folder);                                             // SYSTEM
+                    Profile("S-1-5-21-1-2-3-1003", Path.Combine(folder, "gone"));            // its folder is not there
+                }
+                var found = OtherUsersShell.OtherAccounts(_user, "S-1-5-21-1-2-3-1000");
+                Assert.Equal(new[] { "S-1-5-21-1-2-3-1001" }, found.Select(a => a.Sid));
+                Assert.Equal(Path.GetFileName(folder), found[0].Name);
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        private static string[] RunPowerShell(string script, string input = null)
+        {
+            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"),
+                "-NoProfile -NonInteractive -EncodedCommand " + Convert.ToBase64String(Encoding.Unicode.GetBytes(script)))
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardInput = input != null };
+            using var p = Process.Start(start);
+            if (input != null) { p.StandardInput.Write(input); p.StandardInput.Close(); }
+            string said = p.StandardOutput.ReadToEnd();
+            p.WaitForExit();
+            return said.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
         }
     }
 }
