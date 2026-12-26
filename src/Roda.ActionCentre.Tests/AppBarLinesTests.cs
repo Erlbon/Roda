@@ -86,11 +86,11 @@ namespace Roda.ActionCentre.Tests
         private static string Shown(AppBarPanel panel) => string.Join(" | ", panel.Launcher.Children.Cast<UIElement>().Select(part => part switch
         {
             TextBlock heading => heading.Text + ":",
-            UniformGrid grid => string.Join(", ", grid.Children.OfType<Button>().Select(b => ((FrameworkElement)b.Content is StackPanel s ? ((TextBlock)s.Children[1]).Text : "?"))),
+            Grid grid => string.Join(", ", grid.Children.OfType<Button>().Select(b => ((FrameworkElement)b.Content is StackPanel s ? ((TextBlock)s.Children[1]).Text : "?"))),
             _ => "?",
         }));
 
-        private static Button Tile(AppBarPanel panel, string name) => panel.Launcher.Children.OfType<UniformGrid>().SelectMany(g => g.Children.OfType<Button>())
+        private static Button Tile(AppBarPanel panel, string name) => panel.Launcher.Children.OfType<Grid>().SelectMany(g => g.Children.OfType<Button>())
             .First(b => ((TextBlock)((StackPanel)b.Content).Children[1]).Text == name);
 
         [Fact]

@@ -297,7 +297,8 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>A tile of a grid, as Android draws its drawer (2662A): the icon, the name in small text beneath.</summary>
-        private Button TileButton(FrameworkElement iconBox, string text, string tip, string status, object tag)
+        /// <param name="lines">How many lines the name may take: Windows' program names begin alike ("Windows PowerShell ISE").</param>
+        private Button TileButton(FrameworkElement iconBox, string text, string tip, string status, object tag, int lines = 1)
         {
             var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
             stack.Children.Add(iconBox);
@@ -306,16 +307,35 @@ namespace Roda.ActionCentre
                 Text = text, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, TextAlignment = TextAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
                 MaxWidth = AndroidDrawer.CellDip - 4, Margin = new Thickness(0, 4, 0, 0), HorizontalAlignment = HorizontalAlignment.Center,
             };
+            if (lines > 1)
+            {
+                name.TextWrapping = TextWrapping.Wrap;
+                name.FontSize = WordFits(name);
+                name.LineHeight = Math.Ceiling(Roda.Common.RodaFonts.SmallSize * 1.25);
+                name.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+                name.MaxHeight = name.LineHeight * lines;
+            }
             AutoTranslate.SetKeep(name, true);
             name.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             stack.Children.Add(name);
 
-            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = tag, Padding = new Thickness(2, 6, 2, 6), Margin = new Thickness(0, 0, 0, 4),
+            var b = new Button { Style = (Style)FindResource("LineButton"), Content = stack, Tag = tag, Padding = new Thickness(lines > 1 ? 0 : 2, 6, lines > 1 ? 0 : 2, 6), Margin = new Thickness(0, 0, 0, 4),
                                  HorizontalContentAlignment = HorizontalAlignment.Center };
             b.SetBinding(ToolTipProperty, new Binding { Source = tip });
             Roda.Common.Localization.AccessibleNames.Say(b, text);   // not the letter drawn while there is no icon
             System.Windows.Automation.AutomationProperties.SetItemStatus(b, status);
             return b;
+        }
+
+        /// <summary>The name's text size, a little smaller when its longest word ("PowerShell") would else be split between two lines.</summary>
+        private static double WordFits(TextBlock name)
+        {
+            const double Room = AndroidDrawer.CellDip - 8;   // the scroll bar takes some of each cell
+            string longest = name.Text.Split(' ').OrderByDescending(w => w.Length).First();
+            if (longest.Length < 9) return name.FontSize;
+            var word = new TextBlock { Text = longest, FontSize = name.FontSize, FontFamily = name.FontFamily };
+            word.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            return Math.Max(name.FontSize - 1.5, Math.Min(name.FontSize, name.FontSize * Room / word.DesiredSize.Width));
         }
 
         private void OpenApp(AndroidTile app)
