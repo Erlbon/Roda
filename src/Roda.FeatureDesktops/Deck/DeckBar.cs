@@ -25,7 +25,7 @@ namespace Roda.FeatureDesktops.Deck
 {
     public sealed class DeckBar : AppBarWindow
     {
-        public const double DeckHeightDip = 188;
+        public const double DeckHeightDip = 150;
         private const double FaceWidth = 1080;
 
         private readonly DeckController _deck;
@@ -33,17 +33,14 @@ namespace Roda.FeatureDesktops.Deck
         private readonly Meter _left = new Meter("L"), _right = new Meter("R");
         private readonly Dial _dial = new Dial();
         private readonly IndicatorLamp _stereoLamp = new IndicatorLamp("STEREO", "#FF4236", "#3E1716", 54);
-        private readonly IndicatorLamp _bandLamp = new IndicatorLamp("TAPE", "#4FE882", "#163322", 44);
+        private readonly IndicatorLamp _bandLamp = new IndicatorLamp("FILE", "#4FE882", "#163322", 44);
         private readonly TextBlock _title = new TextBlock { Foreground = DeckPaint.Blue, FontFamily = RodaFonts.Text, FontSize = RodaFonts.MediumSize, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly Button _get = new Button { Content = "Get VLC...", Style = DeckStyles.GlassAction, Focusable = false, Visibility = Visibility.Collapsed };
         private readonly Dictionary<DialBand, RadioButton> _bands = new Dictionary<DialBand, RadioButton>();
         private readonly Knob _volume = new Knob("Volume", 50) { OnGlass = true };
-        private readonly Knob _bass = new Knob("Bass", 38), _treble = new Knob("Treble", 38), _balance = new Knob("Balance", 38);
         private int _lastVolumeSet = -1;
-        private readonly Shape _playIcon = KeyFace(PlayerIcons.Play);
-        private readonly Border _playLed = new Border { Width = 8, Height = 2.5, CornerRadius = new CornerRadius(1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2.5, 0, 0), Background = DeckPaint.Solid("#9A9891") };
-        private readonly CassetteSlotFace _tapeFace = new CassetteSlotFace();
-        private readonly DiscSlotFace _discFace = new DiscSlotFace();
+        private readonly Border _playDotHalo = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(1), Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center, Background = Brushes.Transparent };
+        private readonly Border _playDot = new Border { Width = 5, Height = 5, CornerRadius = new CornerRadius(2.5), Background = DeckPaint.Solid("#2C343B") };
         private readonly Popup _list = new Popup { StaysOpen = false, AllowsTransparency = true, Placement = PlacementMode.Top };
         private readonly DispatcherTimer _needles, _slow;
 
@@ -90,19 +87,14 @@ namespace Roda.FeatureDesktops.Deck
 
         #region The face
 
-        private static Shape KeyFace(string data) =>
-            new Shape { Data = Geometry.Parse(data), Fill = DeckPaint.Ink, Stroke = DeckPaint.Ink, StrokeThickness = 0.8, Width = 14, Height = 14, Stretch = Stretch.Uniform, IsHitTestVisible = false };
-
-        private Button TransportKey(string name, object content, Action pressed, double width = 35)
+        private Button StripKey(string name, object label, Action pressed, double width = 62, bool loadStyle = false)
         {
             var key = new Button
             {
-                Content = content,
-                Style = DeckStyles.TransportKey,
+                Content = label,
+                Style = loadStyle ? DeckStyles.LoadPushBar : DeckStyles.PushBar,
                 Width = width,
-                Height = 32,
-                Margin = new Thickness(1, 0, 1, 0),
-                Padding = new Thickness(0),
+                Height = 30,
                 Focusable = false,
                 ToolTip = name,
             };
@@ -146,7 +138,7 @@ namespace Roda.FeatureDesktops.Deck
             {
                 Content = content,
                 Style = DeckStyles.FoldKey,
-                Height = 19,
+                Height = 18,
                 VerticalAlignment = VerticalAlignment.Center,
                 Focusable = false,
                 ToolTip = "Fold the deck away",
@@ -167,7 +159,7 @@ namespace Roda.FeatureDesktops.Deck
 
         private void Build()
         {
-            // solid walnut side cheeks framing the brushed aluminum receiver
+            // solid oiled American walnut side cheeks framing the brushed aluminum receiver
             var leftCheek = new WoodCheek(left: true);
             DockPanel.SetDock(leftCheek, Dock.Left);
             _face.Children.Add(leftCheek);
@@ -176,7 +168,7 @@ namespace Roda.FeatureDesktops.Deck
             DockPanel.SetDock(rightCheek, Dock.Right);
             _face.Children.Add(rightCheek);
 
-            // center chassis between the wood cheeks
+            // center chassis between the walnut side cheeks
             var chassis = new DockPanel();
             _face.Children.Add(chassis);
 
@@ -190,15 +182,21 @@ namespace Roda.FeatureDesktops.Deck
             DockPanel.SetDock(bottomLip, Dock.Bottom);
             chassis.Children.Add(bottomLip);
 
+            // sleek brushed-silver bottom chin framing the lower edge of the chrome instrument box
+            var bottomChin = new Grid { Height = 10, Background = DeckPaint.BrushedPlate };
+            bottomChin.Children.Add(new Rectangle { Fill = DeckPaint.SilverChinOverlay, IsHitTestVisible = false });
+            DockPanel.SetDock(bottomChin, Dock.Bottom);
+            chassis.Children.Add(bottomChin);
+
             // top brushed-silver aluminum forehead (off the glass): subtle receiver marking on left, Fold away button on right
-            var topBezelHost = new Grid { Height = 24, Background = DeckPaint.BrushedPlate };
+            var topBezelHost = new Grid { Height = 23, Background = DeckPaint.BrushedPlate };
             topBezelHost.Children.Add(new Rectangle { Fill = DeckPaint.SilverTopOverlay, IsHitTestVisible = false });
             topBezelHost.Children.Add(new Border { BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = DeckPaint.Solid("#B8FFFFFF"), IsHitTestVisible = false });
             var topBezel = new DockPanel { Margin = new Thickness(12, 0, 12, 0) };
             var fold = FoldButton();
             DockPanel.SetDock(fold, Dock.Right);
             topBezel.Children.Add(fold);
-            var modelLine = new TextBlock
+            topBezel.Children.Add(new TextBlock
             {
                 Text = "STEREO RECEIVER",
                 Foreground = DeckPaint.InkMuted,
@@ -206,52 +204,123 @@ namespace Roda.FeatureDesktops.Deck
                 FontSize = RodaFonts.SmallSize,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
-            };
-            topBezel.Children.Add(modelLine);
+            });
             topBezelHost.Children.Add(topBezel);
             DockPanel.SetDock(topBezelHost, Dock.Top);
             chassis.Children.Add(topBezelHost);
 
-            // blackout dial glass recessed inside a double-bevel machined chrome/silver trim frame
-            var glassOuterSilver = new Border
+            // unified chrome-framed instrument box: blackout dial glass above + continuous dark-anodized 1970s push-bar strip below
+            var silverSides = new Border
             {
                 Background = DeckPaint.BrushedPlate,
                 Padding = new Thickness(10, 0, 10, 0),
-                Height = 92,
             };
             var chromeFrame = new Border
             {
                 Background = DeckPaint.GlassChrome,
-                BorderBrush = DeckPaint.Solid("#75736C"),
+                BorderBrush = DeckPaint.Solid("#6D6B64"),
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(1.5),
                 Padding = new Thickness(2),
             };
+            var instrumentBox = new DockPanel { Background = DeckPaint.GlassBezel };
+
+            // bottom inside the chrome frame: continuous dark-anodized horizontal push-bar strip (straight from the 1970s receiver)
+            var stripHost = new Border
+            {
+                Background = DeckPaint.StripBack,
+                BorderBrush = DeckPaint.Solid("#2C3238"),
+                BorderThickness = new Thickness(0, 1, 0, 0),
+                Padding = new Thickness(10, 2, 10, 3),
+                Height = 35,
+            };
+            var strip = new DockPanel();
+
+            // far right of push-bar strip (directly under VOLUME): LOAD push-bar opening the unified Roda media/IPTV menu
+            var loadKey = StripKey("Load a file, folder, disc or TV list", "LOAD", () => { }, width: 76, loadStyle: true);
+            AutomationProperties.SetName(loadKey, "Load media");
+            loadKey.Click += (s, e) =>
+            {
+                ContextMenu m = LoadMenu();
+                m.PlacementTarget = loadKey;
+                m.Placement = PlacementMode.Top;
+                m.IsOpen = true;
+            };
+            loadKey.Margin = new Thickness(18, 0, 2, 0);
+            DockPanel.SetDock(loadKey, Dock.Right);
+            strip.Children.Add(loadKey);
+
+            // right side of push-bar strip: spacious illuminated RADIO / FILE / TV selector keys (RadioButtons reacting to Checked)
+            var bandRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var (band, name) in new[] { (DialBand.Radio, "RADIO"), (DialBand.Tape, "FILE"), (DialBand.Tv, "TV") })
+            {
+                var b = new RadioButton
+                {
+                    Content = name,
+                    Style = DeckStyles.BandPushBar,
+                    Width = 84,
+                    Height = 30,
+                    Focusable = false,
+                };
+                DialBand chosen = band;
+                b.Checked += (s, e) =>   // not Click: a screen reader's choice raises none
+                {
+                    if (_deck.Band == chosen) return;
+                    Sound(DeckSounds.Key);
+                    _deck.SetBand(chosen);
+                };
+                _bands[band] = b;
+                bandRow.Children.Add(b);
+            }
+            DockPanel.SetDock(bandRow, Dock.Right);
+            strip.Children.Add(bandRow);
+
+            // left-center of push-bar strip: sleek 1970s silkscreened transport push-bars + LIST (zero chunky VLC icons)
+            var transportRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            transportRow.Children.Add(StripKey("Previous", "PREV", () => _deck.Skip(false)));
+            transportRow.Children.Add(StripKey("Back 10 seconds", "REW", () => _deck.Wind(-10)));
+            transportRow.Children.Add(StripKey("Stop", "STOP", _deck.Stop));
+
+            _playDotHalo.Child = _playDot;
+            var playLabel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            playLabel.Children.Add(_playDotHalo);
+            playLabel.Children.Add(new TextBlock { Text = "PLAY", VerticalAlignment = VerticalAlignment.Center });
+            transportRow.Children.Add(StripKey("Play or pause", playLabel, _deck.PlayPause, width: 70));
+
+            transportRow.Children.Add(StripKey("On 10 seconds", "FF", () => _deck.Wind(10)));
+            transportRow.Children.Add(StripKey("Next", "NEXT", () => _deck.Skip(true)));
+
+            var listKey = StripKey("The list: tracks, stations or channels", "LIST", OpenList, width: 66);
+            listKey.Margin = new Thickness(14, 0, 0, 0);
+            _list.PlacementTarget = listKey;
+            transportRow.Children.Add(listKey);
+            strip.Children.Add(transportRow);
+
+            stripHost.Child = strip;
+            DockPanel.SetDock(stripHost, Dock.Bottom);
+            instrumentBox.Children.Add(stripHost);
+
+            // upper inside the chrome frame: blackout dial glass with backlit cyan VU meters, wide glowing dial, and master VOLUME wheel
             var glassShell = new Border
             {
                 Background = DeckPaint.GlassBack,
-                BorderBrush = DeckPaint.GlassBezel,
-                BorderThickness = new Thickness(1.5),
-                CornerRadius = new CornerRadius(1),
+                BorderBrush = DeckPaint.Solid("#06080A"),
+                BorderThickness = new Thickness(0, 0, 0, 1),
             };
             var glassLayers = new Grid();
-            // faint glass reflection across the upper band
             glassLayers.Children.Add(new Border
             {
-                Height = 28,
+                Height = 24,
                 VerticalAlignment = VerticalAlignment.Top,
                 Background = DeckPaint.GlassSheen,
                 IsHitTestVisible = false,
             });
-            var upper = new DockPanel { Margin = new Thickness(10, 6, 12, 6) };
+            var upper = new DockPanel { Margin = new Thickness(10, 4, 12, 4) };
             glassLayers.Children.Add(upper);
             glassShell.Child = glassLayers;
-            chromeFrame.Child = glassShell;
-            glassOuterSilver.Child = chromeFrame;
-            DockPanel.SetDock(glassOuterSilver, Dock.Top);
-            chassis.Children.Add(glassOuterSilver);
+            instrumentBox.Children.Add(glassShell);
 
-            // left inside the glass: two backlit cyan VU meters
+            // left inside the glass: two photorealistic backlit cyan VU meters
             foreach (Meter meter in new[] { _left, _right })
             {
                 meter.Margin = new Thickness(0, 0, 8, 0);
@@ -260,10 +329,8 @@ namespace Roda.FeatureDesktops.Deck
                 upper.Children.Add(meter);
             }
 
-            // right inside the glass: big machined aluminum master VOLUME knob with crisp glass label
-            var volumeBlock = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 2, 0) };
-            _volume.HorizontalAlignment = HorizontalAlignment.Center;
-            volumeBlock.Children.Add(_volume);
+            // right inside the glass: big machined aluminum master VOLUME knob with crisp label above
+            var volumeBlock = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 4, 0), Width = 74 };
             volumeBlock.Children.Add(new TextBlock
             {
                 Text = "VOLUME",
@@ -272,8 +339,10 @@ namespace Roda.FeatureDesktops.Deck
                 FontSize = RodaFonts.SmallSize,
                 FontWeight = FontWeights.SemiBold,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 3, 0, 0),
+                Margin = new Thickness(0, 0, 0, 2),
             });
+            _volume.HorizontalAlignment = HorizontalAlignment.Center;
+            volumeBlock.Children.Add(_volume);
             DockPanel.SetDock(volumeBlock, Dock.Right);
             upper.Children.Add(volumeBlock);
             _volume.Turned += v =>
@@ -284,34 +353,9 @@ namespace Roda.FeatureDesktops.Deck
                 SpeakerVolume.Set?.Invoke(pct);
             };
 
-            // next to tuning knob: illuminated RADIO / TAPE / TV selector keys (RadioButtons reacting to Checked)
-            var switches = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Width = 78 };
-            foreach (var (band, name) in new[] { (DialBand.Radio, "RADIO"), (DialBand.Tape, "TAPE"), (DialBand.Tv, "TV") })
-            {
-                var b = new RadioButton
-                {
-                    Content = name,
-                    Style = DeckStyles.BandSwitch,
-                    Height = 21,
-                    Focusable = false,
-                    Margin = new Thickness(0, 1.5, 0, 1.5),
-                };
-                DialBand chosen = band;
-                b.Checked += (s, e) =>   // not Click: a screen reader's choice raises none
-                {
-                    if (_deck.Band == chosen) return;
-                    Sound(DeckSounds.Key);
-                    _deck.SetBand(chosen);
-                };
-                _bands[band] = b;
-                switches.Children.Add(b);
-            }
-            DockPanel.SetDock(switches, Dock.Right);
-            upper.Children.Add(switches);
-
             // center inside the glass (stretches smoothly on wide screens): status lamps + title + illuminated dual-scale dial
-            var middle = new DockPanel { Margin = new Thickness(6, 0, 10, 0) };
-            var header = new DockPanel { Height = 20, Margin = new Thickness(4, 0, 4, 2) };
+            var middle = new DockPanel { Margin = new Thickness(6, 0, 8, 0) };
+            var header = new DockPanel { Height = 19, Margin = new Thickness(4, 0, 4, 1) };
             DockPanel.SetDock(_stereoLamp, Dock.Left);
             header.Children.Add(_stereoLamp);
             _bandLamp.Margin = new Thickness(4, 0, 10, 0);
@@ -331,112 +375,14 @@ namespace Roda.FeatureDesktops.Deck
             middle.Children.Add(_dial);
             upper.Children.Add(middle);
 
-            // lower brushed-aluminum control panel: cassette & CD bays, mechanical transport key bank, LIST key, and four large knobs
-            var lowerHost = new Grid { Background = DeckPaint.BrushedPlate };
-            lowerHost.Children.Add(new Rectangle { Fill = DeckPaint.SilverLowerOverlay, IsHitTestVisible = false });
-            // subtle machined groove under the black glass bezel
-            lowerHost.Children.Add(new Border
-            {
-                BorderThickness = new Thickness(0, 1, 0, 1),
-                BorderBrush = DeckPaint.Solid("#80FFFFFF"),
-                VerticalAlignment = VerticalAlignment.Top,
-                Height = 2,
-                IsHitTestVisible = false,
-            });
-            var lower = new DockPanel { Margin = new Thickness(12, 2, 12, 2) };
-            lowerHost.Children.Add(lower);
-            chassis.Children.Add(lowerHost);
-
-            // right side of lower panel: three large machined aluminum tone/balance knobs with engraved radial tick rings
-            var knobs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            knobs.Children.Add(new KnobStation("BASS", _bass, centered: true));
-            knobs.Children.Add(new KnobStation("TREBLE", _treble, centered: true));
-            knobs.Children.Add(new KnobStation("BALANCE", _balance, centered: true));
-            DockPanel.SetDock(knobs, Dock.Right);
-            lower.Children.Add(knobs);
-            _bass.Turned += v => _deck.SetTone(Decibels(v), _deck.Memory.Treble);
-            _treble.Turned += v => _deck.SetTone(_deck.Memory.Bass, Decibels(v));
-            _balance.Turned += v => SpeakerVolume.SetBalance?.Invoke((float)(v * 2 - 1));
-
-            // left side of lower panel: cassette bay, CD slot bay, recessed transport key bank, and LIST key
-            var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            left.Children.Add(Slot("Tape", _tapeFace, TapeMenu));
-            left.Children.Add(Slot("Compact disc", _discFace, DiscMenu));
-
-            // unified dark recessed key-well holding the six machined-aluminum transport lever keys
-            var keyWell = new Border
-            {
-                Background = DeckPaint.WellDark,
-                BorderBrush = DeckPaint.Gradient(90, ("#7C7A74", 0), ("#F2F0EA", 1)),
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(3),
-                Padding = new Thickness(2),
-                Margin = new Thickness(10, 0, 0, 0),
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            var transport = new StackPanel { Orientation = Orientation.Horizontal };
-            transport.Children.Add(TransportKey("Previous", KeyFace(PlayerIcons.Previous), () => _deck.Skip(false)));
-            transport.Children.Add(TransportKey("Back 10 seconds", KeyFace("M8,2 L1,8 L8,14 Z M15,2 L8,8 L15,14 Z"), () => _deck.Wind(-10)));
-            transport.Children.Add(TransportKey("Stop", KeyFace("M3,3 L13,3 L13,13 L3,13 Z"), _deck.Stop));
-            var playContent = new Grid { Width = 42, Height = 28 };
-            playContent.Children.Add(_playLed);
-            _playIcon.VerticalAlignment = VerticalAlignment.Center;
-            _playIcon.Margin = new Thickness(0, 3, 0, 0);
-            playContent.Children.Add(_playIcon);
-            transport.Children.Add(TransportKey("Play or pause", playContent, _deck.PlayPause, 46));
-            transport.Children.Add(TransportKey("On 10 seconds", KeyFace("M1,2 L8,8 L1,14 Z M8,2 L15,8 L8,14 Z"), () => _deck.Wind(10)));
-            transport.Children.Add(TransportKey("Next", KeyFace(PlayerIcons.Next), () => _deck.Skip(true)));
-            keyWell.Child = transport;
-            left.Children.Add(keyWell);
-
-            var listKey = new Button
-            {
-                Content = "LIST",
-                Style = DeckStyles.ListKey,
-                Width = 54,
-                Height = 36,
-                Margin = new Thickness(10, 0, 0, 0),
-                Focusable = false,
-                ToolTip = "The list: tracks, stations or channels",
-            };
-            AutomationProperties.SetName(listKey, "The list: tracks, stations or channels");
-            listKey.Click += (s, e) =>
-            {
-                Sound(DeckSounds.Key);
-                OpenList();
-            };
-            _list.PlacementTarget = listKey;
-            left.Children.Add(listKey);
-            lower.Children.Add(left);
+            chromeFrame.Child = instrumentBox;
+            silverSides.Child = chromeFrame;
+            chassis.Children.Add(silverSides);
 
             // a screen narrower than the face makes it smaller; a wider one stretches the glass
             var box = new Viewbox { Child = _face, StretchDirection = StretchDirection.DownOnly, Stretch = Stretch.Uniform };
             SizeChanged += (s, e) => _face.Width = Math.Max(FaceWidth, ActualWidth);
             Content = box;
-        }
-
-        private static double Decibels(double knob) => Math.Round((knob - 0.5) * 24);
-
-        private FrameworkElement Slot(string name, FrameworkElement face, Func<ContextMenu> menu)
-        {
-            var slot = new Button
-            {
-                Content = face,
-                Style = DeckStyles.SlotButton,
-                Padding = new Thickness(0),
-                Margin = new Thickness(0, 0, 8, 0),
-                Focusable = false,
-                ToolTip = $"{name}: put in or eject",
-            };
-            AutomationProperties.SetName(slot, name);
-            slot.Click += (s, e) =>
-            {
-                ContextMenu m = menu();
-                m.PlacementTarget = slot;
-                m.Placement = PlacementMode.Top;
-                m.IsOpen = true;
-            };
-            return slot;
         }
 
         private static MenuItem Item(string header, Action click, bool enabled = true)
@@ -446,26 +392,48 @@ namespace Roda.FeatureDesktops.Deck
             return item;
         }
 
-        private ContextMenu TapeMenu()
+        /// <summary>Unified LOAD menu: open a music or video file, a folder, a playlist, a CD / album folder, an IPTV TV list, or eject.</summary>
+        private ContextMenu LoadMenu()
         {
             var menu = new ContextMenu();
-            menu.Items.Add(Item("Put in a video file...", () => PickVideo("The tape: a video file", f => _deck.PutIn(f))));
-            menu.Items.Add(Item("Put in a folder...", () => PickFolder("The tape: a folder of music or films", f => _deck.PutIn(f))));
-            menu.Items.Add(Item("Put in a playlist...", () => PickList("The tape: a playlist", f => _deck.PutIn(f))));
-            menu.Items.Add(Item("Eject", () => _deck.Eject(false), _deck.Memory.Tape != null));
-            return menu;
-        }
+            menu.Items.Add(Item("Open a file (music or video)...", () => PickMediaFile("Open a music or video file", f => _deck.PutIn(f))));
+            menu.Items.Add(Item("Open a folder...", () => PickFolder("The tape: a folder of music or films", f => _deck.PutIn(f))));
+            menu.Items.Add(Item("Open a playlist...", () => PickList("The tape: a playlist", f => _deck.PutIn(f))));
 
-        private ContextMenu DiscMenu()
-        {
-            var menu = new ContextMenu();
+            menu.Items.Add(new Separator());
             foreach (DriveInfo drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.CDRom))
             {
                 string letter = drive.Name.TrimEnd('\\');
                 menu.Items.Add(Item($"Play the disc in {letter}", () => Inserted(() => _deck.PutInDisc(letter)), drive.IsReady));
             }
-            menu.Items.Add(Item("Put in an album folder...", () => PickFolder("The CD: an album's folder", f => _deck.PutInDisc(f))));
-            menu.Items.Add(Item("Eject", () => _deck.Eject(true), _deck.Memory.Disc != null));
+            menu.Items.Add(Item("Open a CD album folder...", () => PickFolder("The CD: an album's folder", f => _deck.PutInDisc(f))));
+
+            menu.Items.Add(new Separator());
+            menu.Items.Add(Item("Channel list from an address...", () =>
+            {
+                var box = new DeckAddressBox("TV channel list (M3U)", withName: false);
+                if (box.ShowDialog() == true)
+                {
+                    _deck.SetBand(DialBand.Tv);
+                    _ = _deck.SetChannels(box.Address);
+                }
+            }));
+            menu.Items.Add(Item("Channel list from a file...", () => PickList("TV channel list", f =>
+            {
+                _deck.SetBand(DialBand.Tv);
+                _ = _deck.SetChannels(f);
+            })));
+
+            bool loaded = _deck.Memory.Tape != null || _deck.Memory.Disc != null;
+            if (loaded)
+            {
+                menu.Items.Add(new Separator());
+                menu.Items.Add(Item("Eject", () =>
+                {
+                    if (_deck.Memory.Tape != null) _deck.Eject(false);
+                    if (_deck.Memory.Disc != null) _deck.Eject(true);
+                }));
+            }
             return menu;
         }
 
@@ -481,12 +449,12 @@ namespace Roda.FeatureDesktops.Deck
             if (dialog.ShowDialog() == true) Inserted(() => picked(dialog.FolderName));
         }
 
-        private void PickVideo(string title, Action<string> picked)
+        private void PickMediaFile(string title, Action<string> picked)
         {
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
                 Title = title,
-                Filter = "Video files (*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts)|*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts|All files (*.*)|*.*",
+                Filter = "Media files (*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma)|*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma|All files (*.*)|*.*",
             };
             if (dialog.ShowDialog() == true) Inserted(() => picked(dialog.FileName));
         }
@@ -527,7 +495,6 @@ namespace Roda.FeatureDesktops.Deck
             heading.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
             headerRow.Children.Add(heading);
 
-            // Roda search field inside a cut-corner DecoBorder
             var searchBox = new DecoBorder
             {
                 CornerRadius = new CornerRadius(4),
@@ -571,7 +538,6 @@ namespace Roda.FeatureDesktops.Deck
             };
             VirtualizingPanel.SetIsVirtualizing(list, true);
 
-            // Clean station/track row with an accent indicator for the currently tuned entry
             var itemTemplate = new DataTemplate(typeof(DeckItem));
             var rowFactory = new FrameworkElementFactory(typeof(DockPanel));
             rowFactory.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 3, 4, 3));
@@ -668,13 +634,17 @@ namespace Roda.FeatureDesktops.Deck
             }
             else if (band == DialBand.Tv)
             {
-                actions.Children.Add(ActionButton("Play a video file...", () => PickVideo("The tape: a video file", f => _deck.PutIn(f)), hot: names.Count == 0));
                 actions.Children.Add(ActionButton("Channel list from an address...", () =>
                 {
                     var box = new DeckAddressBox("TV channel list (M3U)", withName: false);
                     if (box.ShowDialog() == true) _ = _deck.SetChannels(box.Address);
-                }));
+                }, hot: names.Count == 0));
                 actions.Children.Add(ActionButton("Channel list from a file...", () => PickList("TV channel list", f => _ = _deck.SetChannels(f))));
+            }
+            else
+            {
+                actions.Children.Add(ActionButton("Open a file (music or video)...", () => PickMediaFile("Open a music or video file", f => _deck.PutIn(f)), hot: names.Count == 0));
+                actions.Children.Add(ActionButton("Open a folder...", () => PickFolder("The tape: a folder of music or films", f => _deck.PutIn(f))));
             }
             if (actions.Children.Count > 0) stack.Children.Add(actions);
 
@@ -722,12 +692,13 @@ namespace Roda.FeatureDesktops.Deck
             string playing = state.Active ? _deck.Playing : other?.Text;
 
             _stereoLamp.Set(isPlaying);
-            _bandLamp.Set(true, band == DialBand.Radio ? "FM" : band == DialBand.Tv ? "TV" : "TAPE");
-            _playLed.Background = isPlaying ? DeckPaint.Solid("#44EB7E") : isPaused ? DeckPaint.Solid("#FFAA3B") : DeckPaint.Solid("#9A9891");
+            _bandLamp.Set(true, band == DialBand.Radio ? "FM" : band == DialBand.Tv ? "TV" : "FILE");
+
+            _playDot.Background = isPlaying ? DeckPaint.Solid("#5CF28E") : isPaused ? DeckPaint.Solid("#FFAA3B") : DeckPaint.Solid("#2C343B");
+            _playDotHalo.Background = isPlaying ? DeckPaint.Solid("#4A50F088") : isPaused ? DeckPaint.Solid("#44FFAA3B") : Brushes.Transparent;
 
             _get.Visibility = _deck.HasEngine ? Visibility.Collapsed : Visibility.Visible;
             _title.Text = _deck.Problem ?? playing ?? IdleMessage(band);
-            _playIcon.Data = Geometry.Parse(isPlaying ? PlayerIcons.Pause : PlayerIcons.Play);
 
             if (!_dial.Held)
             {
@@ -741,18 +712,6 @@ namespace Roda.FeatureDesktops.Deck
                     band == DialBand.Radio ? "No stations yet: LIST, then Add a station" : "No channels yet: LIST, then choose a channel list");
             }
 
-            bool hasTape = _deck.Memory.Tape != null;
-            bool hasDisc = _deck.Memory.Disc != null;
-            _tapeFace.SetState(hasTape ? Label(_deck.Memory.Tape) : "TAPE", hasTape);
-            _discFace.SetState(hasDisc ? Label(_deck.Memory.Disc) : "CD", hasDisc);
-
-            // 4348B: always drawn, dimmed when they cannot work: bass and treble work on the deck's own sound only
-            _bass.IsEnabled = _treble.IsEnabled = _deck.HasEngine && (state.Active || other?.Playing != true);
-            if (!_bass.IsMouseCaptured) _bass.Value = 0.5 + _deck.Memory.Bass / 24;
-            if (!_treble.IsMouseCaptured) _treble.Value = 0.5 + _deck.Memory.Treble / 24;
-            float? balance = SpeakerVolume.Balance?.Invoke();
-            _balance.IsEnabled = balance != null;
-            if (!_balance.IsMouseCaptured) _balance.Value = ((balance ?? 0) + 1) / 2;
             var volume = SpeakerVolume.Current?.Invoke();
             _volume.IsEnabled = volume != null;
             if (!_volume.IsMouseCaptured && volume is var (percent, muted))
@@ -777,8 +736,8 @@ namespace Roda.FeatureDesktops.Deck
             if (_deck.Memory.Tape is string tape)
                 return $"{Label(tape)} — press play";
             if (_deck.Memory.Disc is string disc)
-                return $"{Label(disc)} — open the CD slot to play";
-            return "Put in a tape or a disc, or turn the switch to RADIO or TV.";
+                return $"{Label(disc)} — open LOAD to play";
+            return "Press LOAD to open a file, folder or disc, or switch to RADIO or TV.";
         }
 
         private static string Label(string source)
