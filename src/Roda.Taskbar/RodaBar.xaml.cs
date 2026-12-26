@@ -54,7 +54,7 @@ namespace Roda.Taskbar
         private readonly Settings _settings;
         private readonly ObservableCollection<RodaBarEntry> _entries = new ObservableCollection<RodaBarEntry>();
         private readonly HashSet<IntPtr> _loggedSweepAdds = new HashSet<IntPtr>();
-        private readonly HashSet<ApplicationWindow> _watched = new HashSet<ApplicationWindow>();
+        private readonly Dictionary<ApplicationWindow, ApplicationWindow.GetButtonRectEventHandler> _watched = new Dictionary<ApplicationWindow, ApplicationWindow.GetButtonRectEventHandler>();
         // Roda change (2 Dec 2026, card 499): Show desktop is shared by every bar (one per screen, card 491) and by Win+D,
         // so the windows it minimised and the one that was in front are kept once, not per bar.
         private static readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
@@ -301,7 +301,7 @@ namespace Roda.Taskbar
                 {
                     ncc.CollectionChanged -= TasksWindows_CollectionChanged;
                 }
-                foreach (var w in _watched) w.PropertyChanged -= TaskWindow_PropertyChanged;
+                foreach (var w in _watched) { w.Key.PropertyChanged -= TaskWindow_PropertyChanged; w.Key.GetButtonRect -= w.Value; }
                 _watched.Clear();
                 Bars.Remove(this);
                 TitleBarPins.Stop();    // the last bar to close takes the pins away
@@ -359,12 +359,13 @@ namespace Roda.Taskbar
                     foreach (var w in msWindows)
                     {
                         if (w == null) continue;
-                        if (_watched.Add(w)) w.PropertyChanged += TaskWindow_PropertyChanged;
+                        if (!_watched.ContainsKey(w)) Watch(w);
                         if (w.ShowInTaskbar && RodaBarNative.IsWindow(w.Handle)) msByHandle[w.Handle] = w;
                     }
-                    foreach (var gone in _watched.Where(w => !msWindows.Contains(w)).ToList())
+                    foreach (var gone in _watched.Keys.Where(w => !msWindows.Contains(w)).ToList())
                     {
                         gone.PropertyChanged -= TaskWindow_PropertyChanged;
+                        gone.GetButtonRect -= _watched[gone];
                         _watched.Remove(gone);
                     }
                 }
@@ -526,6 +527,41 @@ namespace Roda.Taskbar
             IntPtr monitor = MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST);
             if (monitor == Screen.HMonitor) return true;
             return Screen.Primary && !Bars.Any(b => b != this && b.Screen != null && b.Screen.HMonitor == monitor);
+        }
+
+        private void Watch(ApplicationWindow w)
+        {
+            w.PropertyChanged += TaskWindow_PropertyChanged;
+            ApplicationWindow.GetButtonRectEventHandler answer = (ref ManagedShell.Interop.NativeMethods.ShortRect rect) => AnswerButtonRect(w.Handle, ref rect);
+            w.GetButtonRect += answer;
+            _watched[w] = answer;
+        }
+
+        /// <summary>Card 872, RetroBar's way (Apache): Windows asks the shell where a window's button is, and plays its own
+        /// minimise and restore animation there (Windows' own setting for window animations decides if it plays at all).
+        /// Answered only while this bar lists the window and its button is on this bar's screen; otherwise the rectangle is
+        /// left empty and Windows does what it does without an answer. It runs in Windows' wait for the shell, so it is
+        /// short, and an error here must not reach the shell hook.</summary>
+        private void AnswerButtonRect(IntPtr handle, ref ManagedShell.Interop.NativeMethods.ShortRect rect)
+        {
+            if (rect.Right > rect.Left) return;   // another bar listing the window has answered
+            try
+            {
+                var entry = _entries.FirstOrDefault(x => x.Handle == handle);
+                if (entry == null || Screen == null) return;
+                if (!(barItems.ItemContainerGenerator.ContainerFromItem(entry) is FrameworkElement button) || !button.IsVisible) return;
+                Point topLeft = button.PointToScreen(new Point(0, 0));
+                Point bottomRight = button.PointToScreen(new Point(button.ActualWidth, button.ActualHeight));
+                if (!Screen.Bounds.Contains(new System.Drawing.Point((int)(topLeft.X + bottomRight.X) / 2, (int)(topLeft.Y + bottomRight.Y) / 2))) return;   // a hidden bar sits out of sight
+                rect.Left = (short)topLeft.X;
+                rect.Top = (short)topLeft.Y;
+                rect.Right = (short)bottomRight.X;
+                rect.Bottom = (short)bottomRight.Y;
+            }
+            catch (Exception ex)
+            {
+                ShellLogger.Debug($"RodaBar: no button rectangle given: {ex.Message}");
+            }
         }
 
         private static IntPtr RootOf(IntPtr h) => h == IntPtr.Zero ? IntPtr.Zero : GetAncestor(h, GA_ROOTOWNER);
@@ -698,7 +734,7 @@ namespace Roda.Taskbar
             // As in Windows: a click on the window in front minimises it; any other click brings it to the front.
             if (entry.State == RodaBarState.Active)
             {
-                RodaBarNative.Minimize(entry.Handle);
+                if (RodaBarNative.CanMinimize(entry.Handle)) RodaBarNative.Minimize(entry.Handle);
             }
             else
             {
@@ -901,7 +937,7 @@ namespace Roda.Taskbar
             switch (action)
             {
                 case WindowNumberAction.NewCopy: RunAsAdministrator.StartNewCopy(entry.ExePath); break;
-                case WindowNumberAction.Minimise: RodaBarNative.Minimize(entry.Handle); break;
+                case WindowNumberAction.Minimise: if (RodaBarNative.CanMinimize(entry.Handle)) RodaBarNative.Minimize(entry.Handle); break;
                 default: bar.Activate(entry); break;
             }
             bar.QueueRefresh();
@@ -995,7 +1031,7 @@ namespace Roda.Taskbar
             bool zoomed = RodaBarNative.IsZoomed(entry.Handle);
             var menu = new ContextMenu();
             menu.Items.Add(MenuEntry("Bring to front", "IconFront", true, () => Activate(entry)));
-            menu.Items.Add(MenuEntry("Minimise", "IconMinimize", !iconic, () => RodaBarNative.Minimize(entry.Handle)));
+            menu.Items.Add(MenuEntry("Minimise", "IconMinimize", !iconic && RodaBarNative.CanMinimize(entry.Handle), () => RodaBarNative.Minimize(entry.Handle)));
             menu.Items.Add(MenuEntry("Maximise", "IconMaximize", !zoomed || iconic, () => RodaBarNative.Maximize(entry.Handle)));
             menu.Items.Add(MenuEntry("Restore", "IconRestore", iconic || zoomed, () => RodaBarNative.Restore(entry.Handle)));
             // 871: as on the window's own system menu, not for a maximised window. Started once the menu has closed, so
