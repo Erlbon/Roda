@@ -97,8 +97,9 @@ namespace Roda
             {
                 var all = RodaFolderMove.RunningFrom(from);
                 var helpers = McpHost.HelperIds(from);   // not listed: they end at once, with no word of it
-                all.Where(p => helpers.Contains(p.Id)).ToList().ForEach(p => p.Dispose());
-                return all.Where(p => !helpers.Contains(p.Id)).ToList();
+                var parts = all.ToLookup(p => helpers.Contains(p.Id));
+                foreach (Process helper in parts[true]) helper.Dispose();
+                return parts[false].ToList();
             });
             if (running.Any(p => p.ProcessName.StartsWith("qemu-system", StringComparison.OrdinalIgnoreCase)))
             {
