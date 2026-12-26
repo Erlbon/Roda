@@ -1,0 +1,10 @@
+{
+  // No manifest was found on the page, so the browser takes the page the app was installed from. Assumed: the front page
+  // and the page after sign-in (not read from an installed copy, 26 Dec 2026).
+  "id": "media-netflix",
+  "name": "Netflix",
+  "kind": "media",
+  "windows": { "programs": [], "appIds": [], "sites": [ "https://www.netflix.com/", "https://www.netflix.com/browse" ] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

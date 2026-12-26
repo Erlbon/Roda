@@ -233,16 +233,12 @@ namespace Roda.FeatureDesktops
             }
 #endif
             // the kind's list (2150B: a program that is not installed is greyed)
-            IReadOnlyList<KindProgram> list = KindPrograms.Media;
             string listKind = FeatureKinds.Media;
 #if !RODAPE
-            if (string.Equals(kindNow, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase))
-            {
-                list = AiPrograms.List();
-                listKind = FeatureKinds.Ai;
-            }
+            if (string.Equals(kindNow, FeatureKinds.Ai, StringComparison.OrdinalIgnoreCase)) listKind = FeatureKinds.Ai;
 #endif
             if (!string.Equals(kindNow, listKind, StringComparison.OrdinalIgnoreCase)) return;   // Games reads Steam; the others have no list
+            IReadOnlyList<KindProgram> list = new ProfilePrograms(listKind).List();
             IReadOnlyList<InstalledProgram> installed = ProgramFinder.Installed(list);
             var programs = new Expander
             {
@@ -259,7 +255,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("Programs", programs));
             _details.Children.Add(new TextBlock
             {
-                Text = "Changing the list comes later. Machine and Hardware come in later builds.",
+                Text = "To add a program, put a profile file for it in your profiles folder (Settings, AI, Client profiles, Open the profiles folder). Machine and Hardware come in later builds.",
                 Opacity = 0.65,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = DrawingWidth,

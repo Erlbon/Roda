@@ -64,7 +64,7 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Opens Roda Settings at the Feature desktops page; set by the shell extension.</summary>
         public Action OpenSettings { get; set; }
-        private readonly List<IFeatureProgram> _programs = KindPrograms.All.ToList();
+        private readonly List<IFeatureProgram> _programs = new List<IFeatureProgram> { new ProfilePrograms(FeatureKinds.Media) };
         private FeatureDesktopSet _set;
         private readonly Native.WinEventProc _winEvent;   // kept alive: Windows calls it
         private readonly List<IntPtr> _hooks = new List<IntPtr>();
@@ -98,7 +98,7 @@ namespace Roda.FeatureDesktops
             _set = FeatureDesktopSet.FromText(options.FeatureDesktops);
             _programs.Add(new GamePrograms(() => _steam, IsConsoleGameProgram));   // the Games list (2241A, 2242B), with the console game (E3)
 #if !RODAPE
-            _programs.Add(new AiPrograms());                  // the AI list: the client profiles of kind "ai" (1988A)
+            _programs.Add(new ProfilePrograms(FeatureKinds.Ai));   // the AI list: the client profiles of kind "ai" (1988A)
 #endif
             _winEvent = OnWinEvent;
             _arrangeSoon = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
@@ -434,9 +434,9 @@ namespace Roda.FeatureDesktops
         /// <summary>The installed programs of the kind's list, on the wallpaper (2192A Media, 2302A AI).</summary>
         private static IReadOnlyList<InstalledProgram> WallpaperPrograms(FeatureDesktop d)
         {
-            if (string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)) return ProgramFinder.Installed(KindPrograms.Media);
+            if (string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)) return ProgramFinder.Installed(new ProfilePrograms(FeatureKinds.Media).List());
 #if !RODAPE
-            if (IsAi(d)) return ProgramFinder.Installed(AiPrograms.List());
+            if (IsAi(d)) return ProgramFinder.Installed(new ProfilePrograms(FeatureKinds.Ai).List());
 #endif
             return Array.Empty<InstalledProgram>();
         }
@@ -495,7 +495,7 @@ namespace Roda.FeatureDesktops
             if (string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase))
             {
                 var start = new MenuItem { Header = "Start a player" };
-                foreach (InstalledProgram p in ProgramFinder.Installed(KindPrograms.Media))
+                foreach (InstalledProgram p in ProgramFinder.Installed(new ProfilePrograms(FeatureKinds.Media).List()))
                 {
                     var item = new MenuItem { Header = p.Program.Name };
                     ImageSource icon = ProgramFinder.Icon(p, 16);

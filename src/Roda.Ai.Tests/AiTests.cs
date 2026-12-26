@@ -46,8 +46,9 @@ namespace Roda.Ai.Tests
         {
             var store = ProfileStore.Load(Shipped);
             Assert.Empty(store.Problems);
-            var ids = store.Profiles.Select(p => p.Id).OrderBy(i => i).ToArray();
+            var ids = store.Profiles.Where(p => p.Kind != "media").Select(p => p.Id).OrderBy(i => i).ToArray();
             Assert.Equal(AiPrograms.Concat(Tools).OrderBy(i => i), ids);
+            Assert.Equal(24, store.Profiles.Count(p => p.Kind == "media"));   // 1988A: the Media list, compared in MediaProfileTests
         }
 
         [Fact]
@@ -62,7 +63,7 @@ namespace Roda.Ai.Tests
         {
             var store = ProfileStore.Load(Shipped);
             foreach (var p in store.Profiles)
-                Assert.Equal(p.Windows.Terminal ? SendTakes.Path : Tools.Contains(p.Id) ? SendTakes.None : SendTakes.Picture, p.Takes);
+                Assert.Equal(p.Windows.Terminal ? SendTakes.Path : Tools.Contains(p.Id) || p.Kind == "media" ? SendTakes.None : SendTakes.Picture, p.Takes);
         }
 
         [Theory] // 4324A

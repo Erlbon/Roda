@@ -36,9 +36,10 @@
     <ProjectReference Include="..\Roda.Machines\Roda.Machines.csproj" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(RodaPE)'!='true'">
+  <ItemGroup>
     <!-- Roda addition (7 Dec 2026, 2295A): the AI kind (folded in from Roda.AiDesktop) reads the client profiles and
-         the AI sessions, and its menu sends to AI through the screen grabber. Not in RodaPE. -->
+         the AI sessions, and its menu sends to AI through the screen grabber. 1988A: the Media list is client profiles
+         too, so the reader is in RodaPE as well (the AI kind itself is not). -->
     <ProjectReference Include="..\Roda.Ai\Roda.Ai.csproj" />
   </ItemGroup>
 
