@@ -231,6 +231,21 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_program_that_holds_the_name_and_never_reads_does_not_hold_the_helper()
+        {
+            Within(mark =>
+            {
+                string name = NewPipeName();
+                using var silent = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 1, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 0, 0);
+                Task connected = silent.WaitForConnectionAsync();
+                mark("ask");
+                McpToolAnswer a = McpPipe.Ask(name, "roda_screens");
+                Assert.True(connected.IsCompleted);
+                Assert.Contains("in time", a.Text);
+            });
+        }
+
+        [Fact]
         public void A_Roda_that_runs_as_administrator_refuses_a_program_that_does_not()
         {
             if (Environment.IsPrivilegedProcess) return;   // this test run is itself elevated: nothing to refuse

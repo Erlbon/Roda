@@ -64,8 +64,8 @@ namespace Roda.Common.Mcp
                 pipe.Connect(1000);
                 if (!OwnedByThisUser(pipe)) return new McpToolAnswer(false, NotLetIn);   // a pipe of that name that another user made
                 byte[] request = Encoding.UTF8.GetBytes(tool + "\n");
-                pipe.Write(request, 0, request.Length);
                 using var limit = new CancellationTokenSource(6000);
+                pipe.WriteAsync(request, 0, request.Length, limit.Token).GetAwaiter().GetResult();   // an unbuffered pipe holds the writer until it is read: the limit covers this too
                 string line = ReadLine(pipe, MaxAnswer, limit.Token).GetAwaiter().GetResult();
                 if (string.IsNullOrEmpty(line)) return new McpToolAnswer(false, NotThere);
                 using JsonDocument doc = JsonDocument.Parse(line);
@@ -74,8 +74,8 @@ namespace Roda.Common.Mcp
                 return new McpToolAnswer(false, root.GetProperty("error").GetString());
             }
             catch (UnauthorizedAccessException) { return new McpToolAnswer(false, NotLetIn); }
-            catch (OperationCanceledException) { return new McpToolAnswer(false, "Roda did not answer in time. Try again in a moment."); }
-            catch (Exception ex) when (ex is IOException || ex is TimeoutException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
+            catch (Exception ex) when (ex is OperationCanceledException || ex is TimeoutException) { return new McpToolAnswer(false, "Roda did not answer in time. Try again in a moment."); }   // TimeoutException: every place in the pipe is taken
+            catch (Exception ex) when (ex is IOException || ex is JsonException || ex is InvalidOperationException || ex is KeyNotFoundException)
             {
                 return new McpToolAnswer(false, NotThere);
             }
@@ -130,7 +130,8 @@ namespace Roda.Common.Mcp
         /// <summary>The first pipe exists when this returns, so a client that asks at once finds it. It must be the first of its name:
         /// Roda never joins a pipe another program made under it. While the name is taken (a moment after a quick off and on, or by
         /// another program) Listen tries again until it is free.</summary>
-        public void Start()
+        /// <returns>False when the name was taken.</returns>
+        public bool Start()
         {
             NamedPipeServerStream first = null;
             try { first = Create(first: true); }
@@ -139,6 +140,7 @@ namespace Roda.Common.Mcp
                 ShellLogger.Warning($"MCP channel: the pipe {_name} could not be made yet, tried again until it can (another program may hold the name): {ex.Message}");
             }
             Task.Run(() => Listen(first));
+            return first != null;
         }
 
         /// <summary>Closes the pipe and every connection at once; nothing is answered after this.</summary>

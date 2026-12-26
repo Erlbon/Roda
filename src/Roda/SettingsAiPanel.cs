@@ -264,7 +264,7 @@ namespace Roda
                 FontSize = RodaFonts.SmallSize,
                 TextWrapping = TextWrapping.NoWrap,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Width = 560,   // the page's own TextBox style is 200 wide: too narrow for a command line
+                Width = double.NaN, MaxWidth = 560,   // the page's own TextBox style is 200 wide: too narrow for a command line
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(0, 2, 5, 2),
             };

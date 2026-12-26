@@ -96,8 +96,7 @@ namespace Roda
                 {
                     _media = new MediaSessions();
                     _server = new McpPipeServer(McpPipe.PipeName, Provide, Environment.IsPrivilegedProcess);
-                    _server.Start();
-                    ManagedShell.Common.Logging.ShellLogger.Info($"MCP: open on pipe {McpPipe.PipeName} (ticked in settings).");
+                    if (_server.Start()) ManagedShell.Common.Logging.ShellLogger.Info($"MCP: open on pipe {McpPipe.PipeName} (ticked in settings).");
                 }
                 else if (!on && _server != null)
                 {
@@ -212,12 +211,19 @@ namespace Roda
         {
             var players = (_media?.Snapshot ?? Array.Empty<MediaSession>()).Select(p => new
             {
-                program = p.AppId,
+                program = Program(p.AppId),
                 title = Clip(p.Title, 200),
                 artist = Clip(p.Artist, 200),
                 state = p.Playing ? "playing" : p.Paused ? "paused" : "stopped",
             }).ToList();
             return JsonSerializer.Serialize(new { players }, Json);
+        }
+
+        /// <summary>Windows' id of a player without a path in it: a page run as an app has the page's address in its id, a desktop program may have its file.</summary>
+        private static string Program(string appId)
+        {
+            int address = appId?.IndexOf('/') ?? -1;
+            return System.IO.Path.GetFileName(address < 0 ? appId : appId.Substring(0, address).TrimEnd('_', '.'));
         }
 
         private static string Clip(string text, int max) => text == null || text.Length <= max ? text : text.Substring(0, max) + "…";
