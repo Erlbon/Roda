@@ -32,6 +32,15 @@ namespace Roda.Settings.Tests
             Assert.Equal(2, new SettingsFile<RodaSettings>(file, new RodaSettings()).Settings.TaskbarMode);
         }
 
+        [Theory]
+        [InlineData(@"C:\Users\me\AppData\Local\Temp\WSLDVCPlugin\Ubuntu\gedit.ico", true)]
+        [InlineData(@"\\other-pc\share\gedit.ico", false)]
+        [InlineData(@"//other-pc/share/gedit.ico", false)]
+        [InlineData(@"C:\Users\me\tool.exe", false)]
+        [InlineData(null, false)]
+        public void A_Linux_window_can_only_name_an_icon_file_on_this_PC(string named, bool opened) =>
+            Assert.Equal(opened ? named : null, LinuxWindows.LocalIcon(named));
+
         [Fact]
         public void A_window_reaches_the_bar_only_by_more_than_a_hair()   // 933
         {

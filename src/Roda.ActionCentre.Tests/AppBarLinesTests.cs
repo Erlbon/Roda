@@ -26,17 +26,33 @@ namespace Roda.ActionCentre.Tests
         private sealed class Linux : ILinuxRoom
         {
             public LinuxState State { get; set; } = LinuxState.Programs;
+            public DateTime InstallingSince => DateTime.UtcNow.AddSeconds(-65);
             public IReadOnlyList<LinuxProgram> Programs { get; set; } = Array.Empty<LinuxProgram>();
             public IReadOnlyList<string> Systems { get; set; } = new[] { "Ubuntu" };
-            public event EventHandler Changed { add { } remove { } }
+            public event EventHandler Changed;
             public List<string> Opened { get; } = new();
             public List<string> Terminals { get; } = new();
             public int Installs { get; private set; }
             public void Refresh() { }
-            public void Open(LinuxProgram program) => Opened.Add(program.Name);
+            public Task Open(LinuxProgram program)
+            {
+                Opened.Add(program.Name);
+                return Task.CompletedTask;
+            }
             public void OpenTerminal(string system) => Terminals.Add(system);
             public Task<LinuxSetupOffer> ReadOffer() => Task.FromResult(new LinuxSetupOffer { DistributionBytes = 418_495_746 });
-            public bool Install() => ++Installs > 0;
+            public bool Install()
+            {
+                Installs++;
+                Turn(LinuxState.Installing);
+                return true;
+            }
+
+            public void Turn(LinuxState state)
+            {
+                State = state;
+                Changed?.Invoke(this, EventArgs.Empty);
+            }
         }
 
         private sealed class Options : IAppBarOptions
@@ -173,6 +189,14 @@ namespace Roda.ActionCentre.Tests
                 Click(Named(panel, "Set up Linux programs"));
                 Click(Named(panel, "Download and set up"));
                 Assert.Equal(1, linux.Installs);
+                var wait = (Roda.Common.Loading.WaitLine)panel.LinuxList.Children[0];
+                Assert.Equal("1:05", wait.Children.OfType<StackPanel>().Single().Children.OfType<TextBlock>().First().Text);
+
+                // Windows' installer puts WSL in place and ends; the system comes after a restart
+                linux.Turn(LinuxState.NeedsRestart);
+                System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
+                Assert.StartsWith("WSL is in place. Windows must restart", Shown(panel));
+                Assert.EndsWith("[Restart the PC]", Shown(panel));
                 panel.Close();
             });
         }

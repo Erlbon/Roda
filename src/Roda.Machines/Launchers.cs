@@ -190,6 +190,7 @@ namespace Roda.Machines
                     using var key = lxss.OpenSubKey(sub);
                     string name = key?.GetValue("DistributionName") as string;
                     if (string.IsNullOrWhiteSpace(name)) continue;
+                    if (key.GetValue("State") is 3) continue;   // still being installed: WSL lists it from the start (LxssDistributionStateInstalling)
                     list.Add(new Machine
                     {
                         Id = "wsl:" + name.ToLowerInvariant(),

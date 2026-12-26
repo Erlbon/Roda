@@ -6,6 +6,23 @@ using Microsoft.Win32;
 
 namespace Roda.ActionCentre
 {
+    /// <summary>Whether Windows waits for a restart: an update, or a part of Windows that was turned on.</summary>
+    public static class Restarts
+    {
+        public static bool Pending()
+        {
+            try
+            {
+                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"))
+                    if (k != null) return true;
+                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending"))
+                    if (k != null) return true;
+            }
+            catch { }
+            return false;
+        }
+    }
+
     /// <summary>
     /// CPU temperature without admin rights or a driver: Windows' thermal zone counter (Kelvin) through WMI. This is the
     /// ACPI thermal zone, which many laptops report as one low, slow number and not the CPU package; a true CPU reading
@@ -48,7 +65,7 @@ namespace Roda.ActionCentre
         {
             try
             {
-                var f = new UpdateFacts { RebootRequired = RebootPending() };
+                var f = new UpdateFacts { RebootRequired = Restarts.Pending() };
 
                 Type t = Type.GetTypeFromProgID("Microsoft.Update.Session");
                 if (t == null) return f;
@@ -86,19 +103,6 @@ namespace Roda.ActionCentre
                 ShellLogger.Warning("Action centre: Windows Update check failed: " + ex.Message);
                 return null;
             }
-        }
-
-        private static bool RebootPending()
-        {
-            try
-            {
-                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired"))
-                    if (k != null) return true;
-                using (RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending"))
-                    if (k != null) return true;
-            }
-            catch { }
-            return false;
         }
     }
 }

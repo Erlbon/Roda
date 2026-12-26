@@ -17,6 +17,7 @@ using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 using Roda.ActionCentre;
 using Roda.AppGrabber;
+using Roda.Common;
 using Roda.Machines;
 
 namespace Roda.MenuBarExtensions
@@ -30,6 +31,7 @@ namespace Roda.MenuBarExtensions
         private LinuxState _state = LinuxState.NotSetUp;
         private IReadOnlyList<string> _systems = Array.Empty<string>();
         private bool _wslInstalled;
+        private bool _installing, _needsRestart;
 
         public LinuxRoomService(IAppGrabber appGrabber)
         {
@@ -41,6 +43,7 @@ namespace Roda.MenuBarExtensions
         public void Detach() => _appGrabber.InstalledAppsChanged -= OnInstalledAppsChanged;
 
         public LinuxState State => _state;
+        public DateTime InstallingSince { get; private set; }
         public IReadOnlyList<LinuxProgram> Programs => _programs;
         public IReadOnlyList<string> Systems => _systems;
         public event EventHandler Changed;
@@ -58,7 +61,9 @@ namespace Roda.MenuBarExtensions
                 .ToList();
             _systems = distributions.Select(m => m.InternalName).ToList();
             _state = _programs.Count > 0 ? LinuxState.Programs
-                : !_wslInstalled || distributions.Count == 0 ? LinuxState.NotSetUp : LinuxState.NoPrograms;
+                : _wslInstalled && distributions.Count > 0 ? LinuxState.NoPrograms
+                : _installing ? LinuxState.Installing
+                : _needsRestart ? LinuxState.NeedsRestart : LinuxState.NotSetUp;
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
@@ -68,9 +73,11 @@ namespace Roda.MenuBarExtensions
             return key?.GetValue("InstallLocation") is string folder && Directory.Exists(folder);
         }
 
-        public void Open(LinuxProgram program)
+        public async Task Open(LinuxProgram program)
         {
-            if (program.Source is ApplicationInfo app) _appGrabber.LaunchProgram(app);
+            _appGrabber.LaunchProgram((ApplicationInfo)program.Source);
+            var since = Stopwatch.StartNew();
+            while (!LinuxWindows.AnyOpen() && since.Elapsed < TimeSpan.FromMinutes(1)) await Task.Delay(500);
         }
 
         public void OpenTerminal(string system)
@@ -114,13 +121,29 @@ namespace Roda.MenuBarExtensions
         /// <summary>Windows' own installer in a console window the user sees; Windows asks (UAC) and may ask to restart.</summary>
         public bool Install()
         {
-            try
-            {
-                Process.Start(new ProcessStartInfo(Wsl.WslPath, "--install -d " + LinuxSetupParse.Distribution) { UseShellExecute = true, Verb = "runas" })?.Dispose();
-                return true;
-            }
+            Process installer;
+            try { installer = Process.Start(new ProcessStartInfo(Wsl.WslPath, "--install -d " + LinuxSetupParse.Distribution) { UseShellExecute = true, Verb = "runas" }); }
             catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { return false; }   // the user said no to UAC
+            InstallingSince = DateTime.UtcNow;
+            _installing = true;
+            Refresh();
+            Follow(installer);
+            return true;
         }
+
+        // The installer stays open as the new system's terminal, so a system that is there ends the wait too. On a PC without WSL it
+        // puts WSL in, turns on a part of Windows and ends without the system: that one comes after a restart.
+        private async void Follow(Process installer)
+        {
+            using (installer)
+                while (!installer.HasExited && !HasSystem()) await Task.Delay(2000);
+            _installing = false;
+            _needsRestart = !HasSystem() && WslFolderExists() && Restarts.Pending();   // without the folder the download failed, and the restart is another program's
+            ShellLogger.Info($"Linux room: Windows' installer is done; a Linux system: {HasSystem()}, Windows must restart: {_needsRestart}");
+            Refresh();
+        }
+
+        private static bool HasSystem() => Wsl.Distributions().Any(m => !m.Hidden);
     }
 }
 #endif
