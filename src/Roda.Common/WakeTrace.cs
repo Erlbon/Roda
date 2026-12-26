@@ -72,7 +72,9 @@ namespace Roda.Common
             if (code >= 0 && wParam == (IntPtr)PM_REMOVE)
             {
                 MSG m = Marshal.PtrToStructure<MSG>(lParam);
-                Count($"posted {Name(m.message)} {ClassOf(m.hwnd)}");
+                string window = ClassOf(m.hwnd);
+                Count($"posted {Name(m.message)} {window}");
+                if (m.message == 0x0400 && window.StartsWith("OleMainThreadWndClass")) Count("com answer for " + Asker());
             }
             return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
         }
@@ -90,8 +92,17 @@ namespace Roda.Common
             return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
         }
 
+        /// <summary>The part of Roda that waits for a COM answer now. The hook runs inside its call.</summary>
+        private static string Asker()
+        {
+            MethodInfo asker = new System.Diagnostics.StackTrace(false).GetFrames().Select(f => f.GetMethod() as MethodInfo)
+                .FirstOrDefault(m => m?.DeclaringType is Type t && t != typeof(WakeTrace) && t.DeclaringType != typeof(WakeTrace)
+                    && !t.Assembly.GetName().Name.StartsWith("System") && !new[] { "WindowsBase", "PresentationCore", "PresentationFramework" }.Contains(t.Assembly.GetName().Name));
+            return asker == null ? "nobody" : Short(asker);
+        }
+
         /// <summary>Counts the COM calls that come in on the UI thread, by interface, method and caller. What is posted to
-        /// OleMainThreadWndClass and is not counted here is an answer to a call the UI thread made itself.</summary>
+        /// OleMainThreadWndClass and is not counted here is an answer to a call the UI thread made itself ("com answer for").</summary>
         private sealed class Callers : IMessageFilter
         {
             public IMessageFilter Before;

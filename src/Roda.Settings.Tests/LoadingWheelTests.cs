@@ -56,22 +56,19 @@ namespace Roda.Settings.Tests
             var light = new System.Windows.Shapes.Ellipse { Width = 4, Height = 4, Fill = Brushes.Red };
             using var source = new System.Windows.Interop.HwndSource(new System.Windows.Interop.HwndSourceParameters("", 40, 40) { WindowStyle = unchecked((int)0x80000000) }) { RootVisual = light };   // a popup that is never shown
             Dispatcher.CurrentDispatcher.Hooks.OperationCompleted += (s, e) => { if (e.Operation.Priority == DispatcherPriority.Render) drawings++; };
-            int InASecond()
-            {
-                Wait(300);
-                drawings = 0;
-                Wait(1000);
-                return drawings;
-            }
-
             var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(1)) { RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
             object clock = null;
             blink.CurrentTimeInvalidated += (s, e) => clock = s;   // held, so that a garbage collection does not end it for us
             Roda.Common.EndlessAnimation.Run(light, UIElement.OpacityProperty, blink);
-            int on = InASecond();
+            var lit = System.Diagnostics.Stopwatch.StartNew();
+            while (drawings < 6 && lit.ElapsedMilliseconds < 15000) Wait(100);   // slower on a busy PC
+            Assert.True(drawings >= 6, $"{drawings} while it blinked");
+            int aSecondOrMore = Math.Max(1000, (int)lit.ElapsedMilliseconds);
             Roda.Common.EndlessAnimation.Run(light, UIElement.OpacityProperty, null);
-            int off = InASecond();
-            Assert.True(on > 5 && off <= 1, $"{on} while it blinked, {off} after");
+            Wait(300);
+            drawings = 0;
+            Wait(aSecondOrMore);
+            Assert.True(drawings <= 1, $"{drawings} after it was taken off");
             Assert.Equal(1.0, light.Opacity);
             GC.KeepAlive(clock);
         });

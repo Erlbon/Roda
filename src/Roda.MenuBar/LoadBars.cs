@@ -1,6 +1,7 @@
 // Roda addition (23 Dec 2026, 4210). Licensed under the Apache License 2.0, like the rest of this tree. Desktop build only.
 #if !RODAPE
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -25,7 +26,15 @@ namespace Roda.MenuBar
             Unloaded += (s, e) => SystemLoad.Instance.Changed -= Changed;
         }
 
-        private void Changed() => Dispatcher.BeginInvoke(new Action(InvalidateVisual));
+        private int[] _drawn;
+
+        /// <summary>The load is read every second; the bar is drawn again only when one of the three has another height (2698A).</summary>
+        private void Changed()
+        {
+            if (_drawn == null || !Heights().SequenceEqual(_drawn)) Dispatcher.BeginInvoke(new Action(InvalidateVisual));
+        }
+
+        private int[] Heights() => Now().Select(load => (int)Math.Round(Height * load)).ToArray();
 
         internal static double[] Now()
         {
@@ -38,10 +47,10 @@ namespace Roda.MenuBar
         protected override void OnRender(DrawingContext dc)
         {
             var ink = TextElement.GetForeground(this);
-            double[] now = Now();
-            for (int i = 0; i < now.Length; i++)
+            _drawn = Heights();
+            for (int i = 0; i < _drawn.Length; i++)
             {
-                double x = i * (BarWidth + Gap), fill = Height * now[i];
+                double x = i * (BarWidth + Gap), fill = _drawn[i];
                 dc.PushOpacity(0.25);
                 dc.DrawRectangle(ink, null, new Rect(x, 0, BarWidth, Height));
                 dc.Pop();
