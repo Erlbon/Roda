@@ -103,10 +103,10 @@ namespace Roda.FeatureDesktops
             if (key == _key) return;   // nothing changed: an open list is not drawn again under the mouse
             _key = key;
             _shown = s;
-            int waiting = s.Waiting.Count;
+            int stopped = s.Running.Count(j => j.WaitingForSite != null), waiting = s.Waiting.Count + stopped;
             _badge.Visibility = waiting > 0 ? Visibility.Visible : Visibility.Collapsed;
             _badgeText.Text = waiting.ToString(CultureInfo.InvariantCulture);
-            _button.ToolTip = waiting > 0 ? (waiting == 1 ? "1 job is waiting for your OK" : $"{waiting} jobs are waiting for your OK") : "Jobs";
+            _button.ToolTip = stopped > 0 ? (waiting == 1 ? "1 job is waiting for you" : $"{waiting} jobs are waiting for you") : waiting > 0 ? (waiting == 1 ? "1 job is waiting for your OK" : $"{waiting} jobs are waiting for your OK") : "Jobs";
             if (_popup.IsOpen && !_inForm) Build();   // never under a form being typed in
         }
 
@@ -258,6 +258,10 @@ namespace Roda.FeatureDesktops
             stop.Text = "120";
             Add("Stop after", Inline(stop, Text("minutes (empty: never stopped)")));
 
+            // Off unless ticked: it lets the job open pages that the AI tool chooses (Spoke-Struo's web tool, 26 Dec 2026)
+            var web = new CheckBox { Content = Text("May read public web pages"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 0, 2) };
+            Add("Web", web);
+
             var allow = new CheckBox { Content = Text("Allow it to start (no second OK)"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
             var error = new Border { Margin = new Thickness(12, 2, 12, 0) };
 
@@ -275,6 +279,7 @@ namespace Roda.FeatureDesktops
                     FilePath = path.Text,
                     Limit = five.IsChecked == true ? JobQuotaLimit.FiveHour : reset.IsChecked == true ? JobQuotaLimit.WaitForReset : JobQuotaLimit.None,
                     AllowNow = allow.IsChecked == true,
+                    AllowWeb = web.IsChecked == true,
                 };
                 string problem = null;
                 if (job.Start == JobStart.After)
@@ -353,7 +358,7 @@ namespace Roda.FeatureDesktops
         private static string Key(JobQueueSnapshot s) =>
             (s.FolderMissing ? "m" : "") + (s.DispatcherRunning ? "r" : "s") + Clock(s.Heartbeat) +
             "|" + string.Join(",", s.Waiting.Select(j => j.Id)) + "|" + string.Join(",", s.Queued.Select(j => j.Id)) +
-            "|" + string.Join(",", s.Running.Select(j => j.Id)) + "|" + string.Join(",", s.Today.Select(j => j.Id + j.State));
+            "|" + string.Join(",", s.Running.Select(j => j.Id + j.WaitingForSite)) + "|" + string.Join(",", s.Today.Select(j => j.Id + j.State));
 
         // ------------------------------------------------------------------------------------------------ the list
 

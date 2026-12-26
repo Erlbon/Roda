@@ -362,6 +362,7 @@ namespace Roda.FeatureDesktops
             ["copilot"] = Color.FromRgb(0x2F, 0x6F, 0xDF),
             ["gemini"] = Color.FromRgb(0x42, 0x85, 0xF4),
             ["gemini-cli"] = Color.FromRgb(0x42, 0x85, 0xF4),
+            ["agy"] = Color.FromRgb(0x4A, 0x7F, 0xD9),   // as its badge in the Jobs list
             ["lm-studio"] = Color.FromRgb(0x6B, 0x5B, 0xD6),
             ["ollama"] = Color.FromRgb(0x55, 0x5E, 0x6E),
             // 4324A: the programming tools; programs with the same first letter differ in colour

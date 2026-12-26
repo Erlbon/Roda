@@ -110,7 +110,7 @@ namespace Roda.Ai
                 }
                 if (hook is JsonElement h && h.ValueKind == JsonValueKind.Object)
                 {
-                    m.Session = Str(h, "session_id") ?? Str(h, "sessionId") ?? Str(h, "thread-id") ?? Str(h, "thread_id");
+                    m.Session = Str(h, "session_id") ?? Str(h, "sessionId") ?? Str(h, "thread-id") ?? Str(h, "thread_id") ?? Str(h, "conversationId");   // the last: agy
                     m.Cwd ??= Str(h, "cwd");
                 }
                 if (string.IsNullOrWhiteSpace(m.Session))

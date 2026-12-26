@@ -47,6 +47,8 @@ namespace Roda.Ai
         public DateTime? Created { get; set; }
         /// <summary>A lost or failed job whose file still says what to run: the list offers Run again (card 2984C).</summary>
         public bool CanRerun { get; set; }
+        /// <summary>A running job that waits for the user: the site whose check they must finish (Spoke-Struo's web tool); null = it does not wait.</summary>
+        public string WaitingForSite { get; set; }
     }
 
     public enum JobStart { NextCheck, After, FileAppears }
@@ -79,6 +81,8 @@ namespace Roda.Ai
         public int? TimeLimitMinutes { get; set; }
         /// <summary>The form's "Allow it to start" box: the user's OK, so the job need not wait for Allow.</summary>
         public bool AllowNow { get; set; }
+        /// <summary>The job may read public web pages with Spoke-Struo's web tool.</summary>
+        public bool AllowWeb { get; set; }
     }
 
     public sealed class JobQueueSnapshot
@@ -217,11 +221,15 @@ namespace Roda.Ai
             {
                 e.Parts.Add(Condition(n["condition"]));
                 AddQuotaParts(e.Parts, n);
+                if (n["allowWeb"] is JsonValue web && web.TryGetValue(out bool mayRead) && mayRead) e.Parts.Add("May read public web pages");
             }
             else if (inRunning)
             {
                 string since = ClockOf(Str(n["startedAt"]));
                 e.Parts.Add($"Started {since}");
+                // Spoke-Struo's web tool writes "waitingFor": { "reason": "check", "site": "loc.gov", "url": ..., "since": ... } while a page needs the user
+                e.WaitingForSite = n["waitingFor"] is JsonObject w ? Str(w["site"]) : null;
+                if (e.WaitingForSite != null) e.Parts.Insert(0, $"Waiting for you: finish the check at {e.WaitingForSite}");
             }
             else
             {
@@ -461,6 +469,7 @@ namespace Roda.Ai
                 job["quotaLimit"] = limit;
             }
             job["timeLimitMinutes"] = j.TimeLimitMinutes ?? 0;
+            if (j.AllowWeb) job["allowWeb"] = true;
             WriteAtomic(Path.Combine(queue, id + ".json"), job);
             Log(root, "NEW " + id, now);
             Changed?.Invoke();

@@ -296,6 +296,22 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
+        public void TheWebBoxIsWrittenAndShownAndAJobThatMeetsACheckWaitsForTheUser()
+        {
+            string id = JobQueue.Enqueue(_root, Form(j => j.AllowWeb = true), Now);
+            var raw = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Path.Combine(_root, "queue", id + ".json")));
+            Assert.True((bool)raw["allowWeb"]);
+            Assert.Contains("May read public web pages", Assert.Single(JobQueue.Read(_root, Now).Queued).Parts);
+            Assert.DoesNotContain("allowWeb", File.ReadAllText(Path.Combine(_root, "queue", JobQueue.Enqueue(_root, Form(), Now) + ".json")));
+
+            Put("running", "20261212-184900-nightly", Script("20261212-184900-nightly").Replace("\"action\"",
+                "\"startedAt\": \"2026-12-12 18:49:05\", \"waitingFor\": { \"reason\": \"check\", \"site\": \"loc.gov\", \"url\": \"https://www.loc.gov/\" }, \"action\""));
+            JobEntry e = Assert.Single(JobQueue.Read(_root, Now).Running);
+            Assert.Equal("loc.gov", e.WaitingForSite);
+            Assert.Equal(new[] { "Waiting for you: finish the check at loc.gov", "Script", "Started 18:49" }, e.Parts);
+        }
+
+        [Fact]
         public void WithoutTheAllowBoxANewJobWaitsForAllowAndASecondOneKeepsItsOwnFile()
         {
             string a = JobQueue.Enqueue(_root, Form(j => j.AllowNow = false), Now);
