@@ -403,14 +403,22 @@ namespace Roda.Common.Spokes
             if (IsThere(folder, mustHave)) throw new IOException("its uninstaller did not take it away");
         }
 
-        /// <summary>2630A: takes the part's folder away, and its settings and data folder only when asked.</summary>
+        /// <summary>2630A: takes the part's folder away, and its settings and data folder only when asked. Throws, with nothing
+        /// deleted, while a program runs from the folder.</summary>
         public static void Remove(string folder, string dataFolder, bool alsoData)
         {
             for (int tries = 1; !string.IsNullOrEmpty(folder) && Directory.Exists(folder); tries++)
             {
-                try { Directory.Delete(folder, true); }
-                catch (Exception e) when (tries < 20 && (e is IOException || e is UnauthorizedAccessException))
+                try
                 {
+                    // the files of a running program cannot be opened for writing; found out before the others are gone (26 Dec 2026)
+                    foreach (string file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories)) File.OpenWrite(file).Dispose();
+                    Directory.Delete(folder, true);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    if (tries == 20)
+                        throw new IOException(string.Format(Roda.Common.Localization.AutoTranslate.Text("{0} is in use. Close the program or app that uses it, then try again."), System.IO.Path.GetFileName(folder.TrimEnd('\\'))), e);
                     System.Threading.Thread.Sleep(100);   // Windows holds a program's files for a moment after it has ended
                 }
             }

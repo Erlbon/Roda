@@ -478,7 +478,7 @@ namespace Roda
             error ??= await Task.Run(() => manager.Remove(part, alsoData));   // the part's own uninstaller can take minutes
             showSpokeProgress(part.Id, error == null
                 ? string.Format(DisplayString.Translate("{0} is removed."), part.ShownName)
-                : string.Format(DisplayString.Translate("Not removed: {0}."), DisplayString.Translate(error)));
+                : string.Format(DisplayString.Translate("Not removed: {0}."), DisplayString.Translate(error).TrimEnd('.')));
             afterPartChanged(part);
         }
 

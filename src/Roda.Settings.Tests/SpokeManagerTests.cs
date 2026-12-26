@@ -758,6 +758,28 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Remove_deletes_nothing_while_the_program_runs()
+        {
+            string folder = Path.Combine(_dir, "Spoke-V"), exe = Path.Combine(folder, "v.exe"), rules = Path.Combine(folder, "Rules", "a.xml");
+            Directory.CreateDirectory(Path.GetDirectoryName(rules));
+            File.WriteAllText(rules, "x");
+            File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe);
+            using var running = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-n 60 127.0.0.1") { CreateNoWindow = true });
+            try
+            {
+                Assert.StartsWith("Spoke-V ", Assert.Throws<IOException>(() => PartFiles.Remove(folder, null, alsoData: false)).Message);
+                Assert.True(File.Exists(rules));
+            }
+            finally
+            {
+                running.Kill();
+                running.WaitForExit();
+            }
+            PartFiles.Remove(folder, null, alsoData: false);
+            Assert.False(Directory.Exists(folder));
+        }
+
+        [Fact]
         public void The_record_keeps_what_was_put_where()
         {
             string path = Path.Combine(_dir, "Roda", "parts-installed.json");
