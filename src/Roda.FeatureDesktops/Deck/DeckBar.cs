@@ -187,8 +187,8 @@ namespace Roda.FeatureDesktops.Deck
             chassis.Children.Add(bottomLip);
 
             // top brushed-silver aluminum forehead (off the glass): subtle receiver marking on left, Fold away button on right
-            var topBezelHost = new Grid { Height = 24, Background = DeckPaint.SilverTop };
-            topBezelHost.Children.Add(new Rectangle { Fill = DeckPaint.BrushedGrain, IsHitTestVisible = false });
+            var topBezelHost = new Grid { Height = 24, Background = DeckPaint.BrushedPlate };
+            topBezelHost.Children.Add(new Rectangle { Fill = DeckPaint.SilverTopOverlay, IsHitTestVisible = false });
             topBezelHost.Children.Add(new Border { BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = DeckPaint.Solid("#B8FFFFFF"), IsHitTestVisible = false });
             var topBezel = new DockPanel { Margin = new Thickness(12, 0, 12, 0) };
             var fold = FoldButton();
@@ -211,7 +211,7 @@ namespace Roda.FeatureDesktops.Deck
             // blackout dial glass recessed inside a double-bevel machined chrome/silver trim frame
             var glassOuterSilver = new Border
             {
-                Background = DeckPaint.SilverTop,
+                Background = DeckPaint.BrushedPlate,
                 Padding = new Thickness(10, 0, 10, 0),
                 Height = 92,
             };
@@ -315,8 +315,8 @@ namespace Roda.FeatureDesktops.Deck
             upper.Children.Add(middle);
 
             // lower brushed-aluminum control panel: cassette & CD bays, mechanical transport key bank, LIST key, and four large knobs
-            var lowerHost = new Grid { Background = DeckPaint.SilverLower };
-            lowerHost.Children.Add(new Rectangle { Fill = DeckPaint.BrushedGrain, IsHitTestVisible = false });
+            var lowerHost = new Grid { Background = DeckPaint.BrushedPlate };
+            lowerHost.Children.Add(new Rectangle { Fill = DeckPaint.SilverLowerOverlay, IsHitTestVisible = false });
             // subtle machined groove under the black glass bezel
             lowerHost.Children.Add(new Border
             {
