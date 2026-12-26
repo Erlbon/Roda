@@ -660,7 +660,8 @@ namespace Roda.Common
 
         // 3707A: the program icons the person took off the status panel's rail, see TrayRailIcons. Empty = none taken
         // off: every icon shows on the rail (it was "chosen for the rail" in 0.4.1375, which emptied the rail on update).
-        // 3700A (17 Dec 2026): the program icons that belong to one room only, see TrayRoomIcons. Empty = none.
+        // 3700A (17 Dec 2026): the program icons a room, or the main tray, was chosen for, see TrayRoomIcons.
+        // The others are where Roda starts them (4322A, IconRooms).
         private string _trayRoomIcons = "";
         public string TrayRoomIcons
         {

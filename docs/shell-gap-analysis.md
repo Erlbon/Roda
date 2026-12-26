@@ -105,7 +105,7 @@ Status words:
 
 | Job | Status | In Roda / what is missing | Cards |
 | --- | --- | --- | --- |
-| Host other programs' tray icons | Has | ManagedShell; `SystemTray.xaml.cs`, now on the status panel rail. 13 Dec: the Windows Security icon showed only after Roda had been restarted; no fix seen. VM re-test. 19 Dec: the rail shows only the chosen icons and one button opens them all (3707A, released); an icon can belong to a room (3700A, part built) | - |
+| Host other programs' tray icons | Has | ManagedShell; `SystemTray.xaml.cs`, now on the status panel rail. 13 Dec: the Windows Security icon showed only after Roda had been restarted; no fix seen. VM re-test. 19 Dec: the rail shows only the chosen icons and one button opens them all (3707A, released); an icon can belong to a room (3700A, part built), and some start in one (4322A) | - |
 | Overflow and hidden icons | Has | `SystemTray.xaml`; 19 Dec: the tray list, `TrayList.cs` (3707A) | - |
 | Own icon order, dead icons removed | Missing | Decided | 874 |
 | Clock, calendar, world clocks | Has | `Roda.Clock`, now in the status panel; a clock window (card 3100, 16 Dec) | 1909B-1922A, 3100 |
