@@ -257,6 +257,22 @@ namespace Roda.Network.Tests
             ScreenReader(); IsOpen(true);   // the arrow was folded with the list, so one toggle opens it
         });
 
+        [Fact]
+        public void Safe_modes_button_has_a_menu_to_open() => OnSta(() =>
+        {
+            // with a style that has no menu, "Start everything again" could not be reached (seen in a VM, 26 Dec 2026)
+            string dir = AppContext.BaseDirectory;
+            while (!System.IO.Directory.Exists(System.IO.Path.Combine(dir, "Roda.Taskbar"))) dir = System.IO.Path.GetDirectoryName(dir);
+            string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Roda", "Themes", "Default.xaml"));
+            xaml = System.Text.RegularExpressions.Regex.Replace(xaml, "ImageSource=\"[^\"]*\"|<BitmapImage [^>]*/>", "");
+
+            UserControl control = new SafeModeMenuBarExtension(null).StartControl(null);
+            control.Resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(xaml);
+            control.Measure(new Size(400, 60));
+            var item = (MenuItem)((Menu)control.Content).Items[0];
+            Assert.IsType<Popup>(item.Template.FindName("SubMenuPopup", item));
+        });
+
         private static NotificationArea NewAreaWithOwnIcons()
         {
             NotificationArea area = NewArea();
