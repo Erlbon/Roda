@@ -370,10 +370,17 @@ Section "Uninstall"
   ; registry, which only administrators can open, so Roda.exe /shells-back puts Explorer back for it in one administrator
   ; step (Windows asks) and changes a value only when it names this Roda. This is first, before Roda is closed or anything
   ; is changed, so that No leaves everything as it was. Roda's files are not removed without a warning when it did not work:
-  ; that account would show a black screen at its next sign-in. Only "0" (no other profile) goes on without a question.
+  ; that account's next sign-in would look for a Roda that is gone. Only "0" (no other profile) goes on without a question.
   ; A silent uninstall asks nothing: it does the step only when it has administrator rights already, and otherwise
   ; removes nothing and sets exit code 4 (a caller sees it only when the uninstaller runs with _?=, as NSIS copies it to
   ; the temp folder otherwise).
+  ; Whether Roda may be closed is asked before that: Cancel then leaves the other accounts as they were too.
+  System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
+  IntPtrCmp $R1 0 mayClose
+    System::Call 'kernel32::CloseHandle(p $R1)'
+    MessageBox MB_OKCANCEL|MB_ICONQUESTION "Roda is running and will be closed." /SD IDOK IDOK mayClose
+    Quit
+  mayClose:
   InitPluginsDir
   StrCpy $UnOthers ""
   StrCpy $UnRestart ""
@@ -408,7 +415,7 @@ Section "Uninstall"
         ${Else}
           StrCpy $2 "Roda could not look at the other accounts on this PC."
         ${EndIf}
-        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$2$\r$\n$\r$\nIf one of them has Roda as its shell, it shows a black screen at its next sign-in once Roda's files are gone.$\r$\n$\r$\nRemove Roda anyway? No keeps Roda's files. Each of them can then sign in and choose Explorer in Roda's settings, or you can run this uninstaller again as administrator." /SD IDNO IDYES othersAccepted
+        MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$2$\r$\n$\r$\nIf one of them has Roda as its shell, its next sign-in looks for Roda and does not find it. Windows should then start Explorer instead. If the screen stays black, press Ctrl+Alt+Del, open Task Manager and run explorer.exe.$\r$\n$\r$\nRemove Roda anyway? No keeps Roda's files. Each of them can then sign in and choose Explorer in Roda's settings, or you can run this uninstaller again as administrator." /SD IDNO IDYES othersAccepted
         SetErrorLevel 4
         MessageBox MB_OK|MB_ICONINFORMATION "Roda was not removed. Roda and your own settings are as they were. Accounts that already got Explorer back keep it." /SD IDOK
         Quit
@@ -420,9 +427,6 @@ Section "Uninstall"
   System::Call 'kernel32::OpenMutex(i 0x100000, i 0, t "Roda")p.R1'
   IntPtrCmp $R1 0 notRunning
     System::Call 'kernel32::CloseHandle(p $R1)'
-    MessageBox MB_OKCANCEL|MB_ICONQUESTION "Roda is running and will be closed now." /SD IDOK IDOK closeIt
-    Quit
-  closeIt:
     IfFileExists "$INSTDIR\Roda.exe" 0 forceCloseUn
       nsExec::Exec /TIMEOUT=4000 '"$INSTDIR\Roda.exe" /quit'
       Pop $0
