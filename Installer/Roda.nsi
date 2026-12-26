@@ -148,6 +148,10 @@ Section "Roda"
   Delete "$INSTDIR\Themes\MiniMeow.xaml"
   Delete "$INSTDIR\Themes\Ianitor.xaml"
   Delete "$INSTDIR\Themes\Ianitor Light.xaml"
+  ; 26 Dec 2026: the packages' API documentation (14 MB) is no longer in the setup
+  DetailPrint "Removing the old API documentation (.xml)"
+  Delete "$INSTDIR\Microsoft.Web.WebView2.*.xml"
+  Delete "$INSTDIR\Microsoft.Windows.SDK.NET.xml"
 
   DetailPrint "Installing Roda"
   ; the search helper (and Find files, while open) can still be running from here
