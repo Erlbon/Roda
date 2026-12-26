@@ -229,7 +229,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -308,13 +308,21 @@ namespace Roda.Settings.Tests
             Assert.Equal("programs:Spoke-Compitum", compitum.Folder);
             Assert.Equal("Compitum.exe", compitum.Check);
             Assert.True(ReleaseRules.NameFits("Spoke-Compitum-0.1.0-win-x64.zip", compitum.Asset));
+            var perdifficile = list[30];                                        // Spoke-Perdifficile: the PDF program (4370A)
+            Assert.Equal(PartKind.Spoke, perdifficile.Kind);
+            Assert.Equal("Erlbon/Spoke-Perdifficile", perdifficile.Repository);
+            Assert.Equal("programs:Spoke-Perdifficile", perdifficile.Folder);
+            Assert.Equal("Perdifficile.exe", perdifficile.Check);
+            Assert.True(ReleaseRules.NameFits("Spoke-Perdifficile-0.1.0.1-win-x64.zip", perdifficile.Asset));
+            Assert.False(ReleaseRules.NameFits("Spoke-Perdifficile-0.1.0.1-win-x64-net10.zip", perdifficile.Asset));   // needs a .NET that may not be there
+            Assert.NotNull(TextsFile.Lookup("nb_NO", perdifficile.About));
         }
 
         [Fact]
         public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
         {
             // Quadrum needs a computer to connect to: started alone it only shows an error
-            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "perdifficile" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
         }
 
         [Fact]
