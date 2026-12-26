@@ -100,14 +100,14 @@ namespace Roda.MenuBar
                 {
                     Text = (idx + 1).ToString(),
                     FontWeight = FontWeights.SemiBold,
-                    FontSize = RodaFonts.MediumSize,
+                    FontSize = RodaFonts.MediumSize, MinWidth = 0, Margin = new Thickness(0),
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
                 label.Children.Add(new TextBlock
                 {
                     Text = $"{mon.width}×{mon.height}",
                     FontSize = RodaFonts.SmallSize,
-                    FontFamily = RodaFonts.Small,
+                    FontFamily = RodaFonts.Small, MinWidth = 0, Margin = new Thickness(0),
                     Opacity = 0.8,
                     HorizontalAlignment = HorizontalAlignment.Center,
                 });
@@ -118,7 +118,7 @@ namespace Roda.MenuBar
                     Height = h,
                     Content = new Viewbox { Child = label, StretchDirection = StretchDirection.DownOnly },   // a narrow screen shows its whole size
                     Padding = new Thickness(2),
-                    Tag = picked ? "sel" : null,
+                    Tag = picked ? "sel" : null, HorizontalContentAlignment = HorizontalAlignment.Center,
                 };
                 btn.SetResourceReference(FrameworkElement.StyleProperty, "RodaSegment");
                 AutomationProperties.SetName(btn, L("Screen {0} ({1}×{2})", idx + 1, mon.width, mon.height));
