@@ -449,6 +449,7 @@ namespace Roda.FeatureDesktops.Deck
         private ContextMenu TapeMenu()
         {
             var menu = new ContextMenu();
+            menu.Items.Add(Item("Put in a video file...", () => PickVideo("The tape: a video file", f => _deck.PutIn(f))));
             menu.Items.Add(Item("Put in a folder...", () => PickFolder("The tape: a folder of music or films", f => _deck.PutIn(f))));
             menu.Items.Add(Item("Put in a playlist...", () => PickList("The tape: a playlist", f => _deck.PutIn(f))));
             menu.Items.Add(Item("Eject", () => _deck.Eject(false), _deck.Memory.Tape != null));
@@ -478,6 +479,16 @@ namespace Roda.FeatureDesktops.Deck
         {
             var dialog = new Microsoft.Win32.OpenFolderDialog { Title = title };
             if (dialog.ShowDialog() == true) Inserted(() => picked(dialog.FolderName));
+        }
+
+        private void PickVideo(string title, Action<string> picked)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = title,
+                Filter = "Video files (*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts)|*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts|All files (*.*)|*.*",
+            };
+            if (dialog.ShowDialog() == true) Inserted(() => picked(dialog.FileName));
         }
 
         private void PickList(string title, Action<string> picked)
@@ -657,11 +668,12 @@ namespace Roda.FeatureDesktops.Deck
             }
             else if (band == DialBand.Tv)
             {
+                actions.Children.Add(ActionButton("Play a video file...", () => PickVideo("The tape: a video file", f => _deck.PutIn(f)), hot: names.Count == 0));
                 actions.Children.Add(ActionButton("Channel list from an address...", () =>
                 {
                     var box = new DeckAddressBox("TV channel list (M3U)", withName: false);
                     if (box.ShowDialog() == true) _ = _deck.SetChannels(box.Address);
-                }, hot: names.Count == 0));
+                }));
                 actions.Children.Add(ActionButton("Channel list from a file...", () => PickList("TV channel list", f => _ = _deck.SetChannels(f))));
             }
             if (actions.Children.Count > 0) stack.Children.Add(actions);

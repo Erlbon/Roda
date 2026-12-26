@@ -321,9 +321,7 @@ namespace Roda.FeatureDesktops.Deck
         {
             try
             {
-                List<DeckItem> items = Directory.Exists(source)
-                    ? DeckRules.FromFolder(source)
-                    : DeckRules.ParseList(File.ReadAllText(source), Path.GetDirectoryName(source));
+                List<DeckItem> items = DeckRules.FromSource(source);
                 if (items.Count > 0) return items;
                 Problem = $"Nothing to play in {source}";
             }

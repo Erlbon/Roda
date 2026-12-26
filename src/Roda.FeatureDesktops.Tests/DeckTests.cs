@@ -65,6 +65,21 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void ASingleVideoFileCanBePlayedDirectlyAsATape()
+        {
+            var dir = Directory.CreateTempSubdirectory("roda-deck");
+            try
+            {
+                string film = Path.Combine(dir.FullName, "Evening News.mp4");
+                File.WriteAllText(film, "");
+                var item = Assert.Single(DeckRules.FromSource(film));
+                Assert.Equal("Evening News", item.Name);
+                Assert.Equal(film, item.Source);
+            }
+            finally { dir.Delete(recursive: true); }
+        }
+
+        [Fact]
         public void TheDecksSoundsAreWavData()
         {
             byte[] wav = DeckSounds.Knock((0, 0.05, 200, 1));

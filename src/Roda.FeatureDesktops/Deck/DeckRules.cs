@@ -24,6 +24,18 @@ namespace Roda.FeatureDesktops.Deck
             ".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".mpg", ".mpeg", ".m2ts", ".ts",
         };
 
+        /// <summary>True when <paramref name="file"/> has an audio or video extension the deck plays directly.</summary>
+        public static bool IsPlayable(string file) =>
+            !string.IsNullOrEmpty(file) && Playable.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>A folder, a single playable audio/video file, or an M3U playlist turned into items to play.</summary>
+        public static List<DeckItem> FromSource(string source)
+        {
+            if (Directory.Exists(source)) return FromFolder(source);
+            if (IsPlayable(source)) return new List<DeckItem> { new DeckItem(Path.GetFileNameWithoutExtension(source), source) };
+            return ParseList(File.ReadAllText(source), Path.GetDirectoryName(source));
+        }
+
         /// <summary>A folder's files that can be played, in the order of their names (numbers as numbers).</summary>
         public static List<DeckItem> FromFolder(string folder) =>
             Directory.EnumerateFiles(folder)
