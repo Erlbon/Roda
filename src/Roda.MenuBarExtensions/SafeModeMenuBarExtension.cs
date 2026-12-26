@@ -28,7 +28,6 @@ namespace Roda.MenuBarExtensions
             header.Children.Add(arrow);
 
             var item = new MenuItem { Header = header };
-            item.SetResourceReference(FrameworkElement.StyleProperty, "RodaMenuItemButtonMenuStyle");
             item.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "RodaMenuItemContainerStyle");
             item.Items.Add(new MenuItem { Header = "Roda started with its extras off, because it stopped twice.", IsEnabled = false });
             item.Items.Add(new Separator());
