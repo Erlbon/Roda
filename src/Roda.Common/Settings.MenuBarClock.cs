@@ -219,6 +219,38 @@ namespace Roda.Common
             set => Set(ref _programsMenuFolded, value ?? new string[0]);
         }
 
+        // 26 Dec 2026: the boxes' order as the user moved them ("*icons" and "*used" are the two with icons, the others as
+        // in ProgramsMenuFolded); empty: the categories' own order under the icons
+        private string[] _programsMenuOrder = new string[0];
+        public string[] ProgramsMenuOrder
+        {
+            get => _programsMenuOrder;
+            set => Set(ref _programsMenuOrder, value ?? new string[0]);
+        }
+
+        // the boxes with icons that are taken off the menu (a category taken off is hidden in the category list)
+        private string[] _programsMenuOff = new string[0];
+        public string[] ProgramsMenuOff
+        {
+            get => _programsMenuOff;
+            set => Set(ref _programsMenuOff, value ?? new string[0]);
+        }
+
+        // the boxes that start open, or folded, each time the menu opens; one in neither starts as it was left
+        private string[] _programsMenuStartOpen = new string[0];
+        public string[] ProgramsMenuStartOpen
+        {
+            get => _programsMenuStartOpen;
+            set => Set(ref _programsMenuStartOpen, value ?? new string[0]);
+        }
+
+        private string[] _programsMenuStartFolded = new string[0];
+        public string[] ProgramsMenuStartFolded
+        {
+            get => _programsMenuStartFolded;
+            set => Set(ref _programsMenuStartFolded, value ?? new string[0]);
+        }
+
         #endregion
 
         #region Screens (1905C)

@@ -1,6 +1,6 @@
 // Roda addition (new file, 11 Dec 2026). Licensed under the Apache License 2.0.
 // The Programs menu's newer parts: the icons on top (Windows' taskbar and the user's desktop), what is left out, the
-// switch between categories and A to Z, and folding a category to its heading.
+// switch between categories and A to Z, and the boxes all of it stands in: their order, their folds and how each starts.
 
 using Roda.AppGrabber;
 using Roda.Common;
@@ -18,28 +18,192 @@ namespace Roda.MenuBar
 {
     public partial class ProgramsMenu
     {
-        #region Folding
-        /// <summary>The arrow of a main heading folds it, in edit mode too.</summary>
-        private void sectionFold_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        #region The boxes (26 Dec 2026)
+        // Every part of the menu is a box (ProgramsMenuSection) with the same heading. Its key names it in the settings: a
+        // category's name, or one of these.
+        internal const string IconsBox = "*icons", UsedBox = "*used";
+        private const string LeftOutBox = "*leftout", BestBox = "*best", FoundBox = "*found", SettingsBox = "*settings";
+        private const string StartsOpen = "Open", StartsFolded = "Folded";
+
+        /// <summary>Boxes with a start of their own that were folded or opened by hand: it holds until the menu closes.</summary>
+        private readonly Dictionary<string, bool> _foldedByHand = new Dictionary<string, bool>(StringComparer.Ordinal);
+
+        private static string[] With(string[] keys, string key, bool on)
         {
-            e.Handled = true;
-            if (sender is FrameworkElement fe && fe.DataContext is ProgramsMenuHeading heading) Fold(heading);
+            IEnumerable<string> others = keys.Where(k => k != key);
+            return (on ? others.Append(key) : others).ToArray();
         }
 
-        /// <summary>Folds or unfolds a category where it stands; the columns are filled anew once the menu has closed, so
+        /// <summary>How a box is each time the menu opens: open, folded, or (blank) as it was left. What a search found is always
+        /// open: folded, a search would seem to find nothing.</summary>
+        private static string StartOf(string key) =>
+            key == FoundBox || key == SettingsBox || Settings.Instance.ProgramsMenuStartOpen.Contains(key) ? StartsOpen
+            : Settings.Instance.ProgramsMenuStartFolded.Contains(key) ? StartsFolded : "";
+
+        private bool IsFoldedNow(string key)
+        {
+            if (_foldedByHand.TryGetValue(key, out bool folded)) return folded;
+            string start = StartOf(key);
+            return start.Length > 0 ? start == StartsFolded : Settings.Instance.ProgramsMenuFolded.Contains(key);
+        }
+
+        /// <summary>Folds or unfolds a box where it stands; the columns are filled anew once the menu has closed, so
         /// nothing jumps about under the mouse.</summary>
-        private static void Fold(ProgramsMenuHeading heading)
+        private void Fold(ProgramsMenuHeading heading)
         {
             heading.IsFolded = !heading.IsFolded;
-            var folded = (Settings.Instance.ProgramsMenuFolded ?? new string[0]).Where(k => k != heading.Key).ToList();
-            if (heading.IsFolded) folded.Add(heading.Key);
-            Settings.Instance.ProgramsMenuFolded = folded.ToArray();
+            RememberFold(heading);
+        }
+
+        private void RememberFold(ProgramsMenuHeading heading)
+        {
+            if (StartOf(heading.Key).Length > 0) _foldedByHand[heading.Key] = heading.IsFolded;
+            else
+            {
+                _foldedByHand.Remove(heading.Key);
+                Settings.Instance.ProgramsMenuFolded = With(Settings.Instance.ProgramsMenuFolded, heading.Key, heading.IsFolded);
+            }
+        }
+
+        /// <summary>Edit mode: Open, Folded or As I left it. The box itself changes the next time the menu opens.</summary>
+        private void start_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            var button = (Button)sender;
+            var box = (ProgramsMenuSection)button.DataContext;
+            box.Start = (string)button.CommandParameter;
+            Settings.Instance.ProgramsMenuStartOpen = With(Settings.Instance.ProgramsMenuStartOpen, box.Key, box.Start == StartsOpen);
+            Settings.Instance.ProgramsMenuStartFolded = With(Settings.Instance.ProgramsMenuStartFolded, box.Key, box.Start == StartsFolded);
+            RememberFold(box);
+        }
+
+        /// <summary>The order the user moved the boxes into; one it does not name (a new category) stands after the box that is
+        /// before it in <paramref name="all"/>.</summary>
+        internal static List<string> InOrder(IEnumerable<string> saved, IReadOnlyList<string> all)
+        {
+            List<string> order = saved.Where(all.Contains).Distinct().ToList();
+            for (int i = 0; i < all.Count; i++)
+                if (!order.Contains(all[i])) order.Insert(i == 0 ? 0 : order.IndexOf(all[i - 1]) + 1, all[i]);
+            return order;
+        }
+
+        /// <summary>The box a category stands in: "Work: Tools" and "Work: Games" share "Work".</summary>
+        private static string BoxKeyOf(Category category)
+        {
+            if (category.Type == AppCategoryType.Uncategorized) return "Uncategorized";
+            string name = category.Name ?? "";
+            int split = FreedesktopCategories.IsColumn(name) ? -1 : name.IndexOf(": ", StringComparison.Ordinal);
+            return split > 0 ? name.Substring(0, split).Trim() : name;
+        }
+
+        /// <summary>Every box the menu can have, in the user's order. 2379A: "Uncategorized" is last until it is moved.</summary>
+        private List<string> BoxOrder() => InOrder(Settings.Instance.ProgramsMenuOrder, new[] { IconsBox, UsedBox }
+            .Concat(Grabber.CategoryList.Where(c => c.Type == AppCategoryType.Standard).Select(BoxKeyOf)).Append("Uncategorized").Distinct().ToList());
+
+        private IEnumerable<ProgramsMenuSection> Boxes => BoxesIn(_topBands).Concat(BoxesIn(_bands));
+        private static IEnumerable<ProgramsMenuSection> BoxesIn(IEnumerable<ProgramsMenuBand> bands) => bands.SelectMany(b => b.Columns).SelectMany(c => c.Sections);
+
+        /// <summary>The box that many places from this one on the menu, or null past an end.</summary>
+        private string Beside(string key, int by)
+        {
+            List<string> shown = Boxes.Where(b => b.IsEditing).Select(b => b.Key).ToList();
+            return shown.ElementAtOrDefault(shown.IndexOf(key) + by);
+        }
+
+        /// <summary>The box takes the other one's place, the ones between each stepping aside.</summary>
+        private void MoveBox(string key, string target)
+        {
+            if (target == null || target == key) return;
+            Settings.Instance.ProgramsMenuOrder = FilesMenuList.MoveTo(BoxOrder(), key, target).ToArray();
+            RebuildGroups();
+        }
+
+        private static bool IsTakenOff(ProgramsMenuSection box) =>
+            box.Owners.Count > 0 ? box.Owners.All(o => o.IsHidden) : Settings.Instance.ProgramsMenuOff.Contains(box.Key);
+
+        /// <summary>Takes a box off the menu, or puts it back in its place. A category's programs go with it (2385A); the icons
+        /// on top go back to their categories.</summary>
+        private void PutBox(ProgramsMenuSection box, bool shown)
+        {
+            if (box.Key == IconsBox) _adding = false;
+            if (box.Owners.Count == 0) Settings.Instance.ProgramsMenuOff = With(Settings.Instance.ProgramsMenuOff, box.Key, !shown);
+            else
+            {
+                foreach (Category owner in box.Owners) owner.IsHidden = !shown;
+                Grabber.Save();
+            }
+            RebuildGroups();
+        }
+
+        private void putBack_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            PutBox((ProgramsMenuSection)((FrameworkElement)sender).DataContext, true);
+        }
+
+        /// <summary>What is kept for a box follows its category to a new name.</summary>
+        private void RenameBox(string was, string now)
+        {
+            if (was == now || Grabber.CategoryList.Any(c => c.Type == AppCategoryType.Standard && BoxKeyOf(c) == was)) return;
+            string[] Renamed(string[] keys) => keys.Select(k => k == was ? now : k).ToArray();
+            Settings.Instance.ProgramsMenuOrder = Renamed(Settings.Instance.ProgramsMenuOrder);
+            Settings.Instance.ProgramsMenuFolded = Renamed(Settings.Instance.ProgramsMenuFolded);
+            Settings.Instance.ProgramsMenuStartOpen = Renamed(Settings.Instance.ProgramsMenuStartOpen);
+            Settings.Instance.ProgramsMenuStartFolded = Renamed(Settings.Instance.ProgramsMenuStartFolded);
+        }
+
+        private void boxHeading_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            var box = (ProgramsMenuSection)((FrameworkElement)sender).DataContext;
+            _pressedBox = box.Key;
+            _dragBox = box.IsEditing && MenuBoxes.PartAt((Visual)sender, e) is not ("editUp" or "editDown" or "editRemove") ? box : null;
+            _dragStart = e.GetPosition(this);
+        }
+
+        private void boxHeading_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true;
+            var box = (ProgramsMenuSection)((FrameworkElement)sender).DataContext;
+            if (_pressedBox != box.Key) return;   // pressed elsewhere: "Put it back" moves the boxes under the pointer
+            _pressedBox = null;
+            switch (MenuBoxes.PartAt((Visual)sender, e))
+            {
+                case "editUp": MoveBox(box.Key, Beside(box.Key, -1)); break;
+                case "editDown": MoveBox(box.Key, Beside(box.Key, 1)); break;
+                case "editRemove": PutBox(box, false); break;
+                case "arrow": Fold(box); break;
+                default: PressHeading(box); break;
+            }
+        }
+
+        /// <summary>The keyboard goes with the box: made anew, its heading has lost it.</summary>
+        private void FocusBox(string key) => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(() =>
+        {
+            Separator heading = Stops(this).OfType<Separator>().FirstOrDefault(h => ((ProgramsMenuSection)h.DataContext).Key == key);
+            if (heading != null) ArrowTo(heading);
+        }));
+
+        /// <summary>The box under a point of the menu that another can be dropped on, or null.</summary>
+        private ProgramsMenuSection BoxAt(Point at)
+        {
+            for (DependencyObject d = VisualTreeHelper.HitTest(this, at)?.VisualHit; d != null; d = VisualTreeHelper.GetParent(d))
+                if (d is FrameworkElement { DataContext: ProgramsMenuSection box }) return box.IsEditing ? box : null;
+            return null;
+        }
+
+        /// <summary>While a box is carried: a bar at the heading it would land before or after.</summary>
+        private void MarkDrop(ProgramsMenuSection target)
+        {
+            List<ProgramsMenuSection> boxes = Boxes.ToList();
+            foreach (ProgramsMenuSection box in boxes)
+                box.DropMark = box != target || box == _carried ? DropMark.None
+                    : boxes.IndexOf(_carried) < boxes.IndexOf(target) ? DropMark.Below : DropMark.Above;
         }
         #endregion
 
         #region The icons on top
         private const double TileWidth = 84, TileHeight = 68;
-        private const double UsedHeading = 26, UsedGap = 17;   // Most used: its heading, and the line that parts it from the icons beside it
+        private const double TilesEdges = 24;   // what a box has beside its icons: its margin, border and padding
         private bool _adding;   // edit mode's plus is on: a click on a program puts it on top
         private List<ApplicationInfo> _top = new List<ApplicationInfo>();
         private List<ProgramsMenuTile> _tiles = new List<ProgramsMenuTile>();
@@ -56,8 +220,14 @@ namespace Roda.MenuBar
         public sealed class ProgramsMenuTile : INotifyPropertyChanged
         {
             public event PropertyChangedEventHandler PropertyChanged;
-            public ProgramsMenuTile(ApplicationInfo app) => App = app;
+            public ProgramsMenuTile(ApplicationInfo app, bool canTakeOff = false)
+            {
+                App = app;
+                CanTakeOff = canTakeOff;
+            }
             public ApplicationInfo App { get; }
+            /// <summary>One of the user's own icons, not one of Most used.</summary>
+            public bool CanTakeOff { get; }
             public bool IsPlus => App is null;
             public bool IsAdding { get; set; }
             public string Name => App?.Name;
@@ -151,18 +321,41 @@ namespace Roda.MenuBar
         /// <summary>The room the strip on top has over so many columns: that of three at least, but never more than the menu gets on its screen.</summary>
         internal static double TopWidthFor(int columns, double widest) => Math.Min(Math.Max(3, columns) * ColumnWidth, widest);
 
-        /// <summary>4320A: the strip's own icons and Most used fit side by side.</summary>
-        internal static bool OnOneLine(int tiles, int used, double width) =>
-            tiles > 0 && used > 0 && (tiles + used) * TileWidth + UsedGap <= width - 26;
-
-        /// <summary>The height of a strip on top with so much room.</summary>
-        internal static double TopHeightFor(int tiles, int used, double width, bool editing)
+        /// <summary>The boxes with so many icons each (none for a folded one) on lines of that width: side by side while they fit
+        /// (4320A), each line filled to its end. Gives the widths, line by line.</summary>
+        internal static List<List<double>> LinesFor(IEnumerable<int> tiles, double width)
         {
-            if (tiles + used == 0) return 0;
-            int perRow = Math.Max(1, (int)((width - 26) / TileWidth));
-            double rows = Math.Ceiling(tiles / (double)perRow);
-            if (used > 0 && !OnOneLine(tiles, used, width)) rows++;   // at most six, so never more than one row
-            return rows * TileHeight + 14 + (used > 0 ? UsedHeading : 0) + (editing ? 20 : 0);
+            var lines = new List<List<double>>();
+            foreach (int count in tiles)
+            {
+                double box = Math.Min(width, Math.Max(ColumnWidth, count * TileWidth + TilesEdges));
+                if (lines.Count == 0 || lines[lines.Count - 1].Sum() + box > width) lines.Add(new List<double>());
+                lines[lines.Count - 1].Add(box);
+            }
+            return lines.Select(line => line.Select(box => box + (width - line.Sum()) / line.Count).ToList()).ToList();
+        }
+
+        /// <summary>The height of so many icons in a box of that width.</summary>
+        internal static double TilesHeight(int tiles, double width) =>
+            Math.Ceiling(tiles / (double)Math.Max(1, (int)((width - TilesEdges) / TileWidth))) * TileHeight;
+
+        /// <summary>Boxes with icons, each line of them a band of its own.</summary>
+        private static List<ProgramsMenuBand> TileBands(List<ProgramsMenuSection> boxes, double width)
+        {
+            var bands = new List<ProgramsMenuBand>();
+            var next = new Queue<ProgramsMenuSection>(boxes);
+            foreach (List<double> line in LinesFor(boxes.Select(b => b.IsFolded ? 0 : b.Tiles.Count), width))
+            {
+                var band = new ProgramsMenuBand();
+                foreach (double box in line)
+                {
+                    ProgramsMenuSection section = next.Dequeue();
+                    section.Height = BoxHeight(section) + (section.IsFolded ? 0 : TilesHeight(section.Tiles.Count, box) + (section.Hint != null ? HintHeight : 0));
+                    band.Columns.Add(new ProgramsMenuColumn { Width = box, Sections = { section } });
+                }
+                bands.Add(band);
+            }
+            return bands;
         }
 
         /// <summary>Under the strip less than 200 would be left for the list. WPF gives a menu at most three quarters of the screen's area,
@@ -177,46 +370,38 @@ namespace Roda.MenuBar
         {
             _topScrolls = IsTooLow(WorkWidth(), WorkHeight(), width, AroundTheList, _topHeight);
             Panel place = _topScrolls ? listRows : menuRows;
-            if (topPanel.Parent != place)
+            if (topBands.Parent != place)
             {
-                KeepFocusOutOf(topPanel);
-                ((Panel)topPanel.Parent).Children.Remove(topPanel);
-                place.Children.Insert(_topScrolls ? 0 : menuRows.Children.IndexOf(resultsScroller), topPanel);
-                double side = _topScrolls ? 4 : 8;   // the list has 4 of its own
-                topPanel.Margin = new Thickness(side, 4, side, 4);
+                KeepFocusOutOf(topBands);
+                ((Panel)topBands.Parent).Children.Remove(topBands);
+                place.Children.Insert(_topScrolls ? 0 : menuRows.Children.IndexOf(resultsScroller), topBands);
+                topBands.Margin = _topScrolls ? new Thickness() : programsScroller.Margin;   // the list has the scroller's
             }
             SetMaxHeight();
         }
 
-        private void ShowTop(double width, bool searching)
-        {
-            int count = _top.Count + (_editing && !IsPE ? 1 : 0);
-            topPanel.Visibility = count + _used.Count > 0 && !searching ? Visibility.Visible : Visibility.Collapsed;
-            topPanel.Width = width - 8;
-            topGroups.Orientation = OnOneLine(count, _used.Count, width) ? Orientation.Horizontal : Orientation.Vertical;
-            usedPanel.Visibility = _used.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            txtTopHint.Visibility = _editing ? Visibility.Visible : Visibility.Collapsed;
-            txtTopHint.Text = _adding
-                ? AutoTranslate.Text("Now click a program below to put it on top. Press + again to stop.")
-                : AutoTranslate.Text("Drag a program up here, or press + and click one. The red mark takes it off; your desktop and taskbar are not changed.");
+        private static ProgramsMenuSection TileBox(string key, string heading, string icon, System.Collections.IList tiles, string hint = null) =>
+            new ProgramsMenuSection { Key = key, Heading = heading, Icon = IconFor(icon), Tiles = tiles, Hint = hint };
 
-            List<ProgramsMenuTile> tiles = TilesOf(_top, _tiles);
-            if (_editing) tiles.Add(_tiles.FirstOrDefault(t => t.IsPlus && t.IsAdding == _adding) ?? new ProgramsMenuTile(null) { IsAdding = _adding });
-            ShowTiles(topList, tiles, ref _tiles);
-            ShowTiles(usedList, TilesOf(_used, _usedTiles), ref _usedTiles);
+        private ProgramsMenuSection TopBox()
+        {
+            ProgramsMenuTile plus = _tiles.FirstOrDefault(t => t.IsPlus && t.IsAdding == _adding) ?? new ProgramsMenuTile(null) { IsAdding = _adding };
+            _tiles = TilesOf(_top, _tiles, true);
+            if (_editing) _tiles.Add(plus);
+            return TileBox(IconsBox, AutoTranslate.Text("Your icons"), IconsBox, _tiles, !_editing ? null : _adding
+                ? AutoTranslate.Text("Now click a program below to put it on top. Press + again to stop.")
+                : AutoTranslate.Text("Drag a program up here, or press + and click one. The red mark takes it off; your desktop and taskbar are not changed."));
+        }
+
+        private ProgramsMenuSection MostUsedBox()
+        {
+            _usedTiles = TilesOf(_used, _usedTiles, false);
+            return TileBox(UsedBox, AutoTranslate.Text("Most used"), UsedBox, _usedTiles);
         }
 
         /// <summary>The tiles of these programs; one that is on show already is kept, with its icon.</summary>
-        private static List<ProgramsMenuTile> TilesOf(List<ApplicationInfo> apps, List<ProgramsMenuTile> shown) =>
-            apps.Select(a => shown.FirstOrDefault(t => ReferenceEquals(t.App, a)) ?? new ProgramsMenuTile(a)).ToList();
-
-        private void ShowTiles(ItemsControl list, List<ProgramsMenuTile> tiles, ref List<ProgramsMenuTile> shown)
-        {
-            if (tiles.SequenceEqual(shown)) return;
-            shown = tiles;
-            KeepFocusOutOf(list);
-            list.ItemsSource = tiles;
-        }
+        private static List<ProgramsMenuTile> TilesOf(List<ApplicationInfo> apps, List<ProgramsMenuTile> shown, bool canTakeOff) =>
+            apps.Select(a => shown.FirstOrDefault(t => ReferenceEquals(t.App, a)) ?? new ProgramsMenuTile(a, canTakeOff)).ToList();
 
         /// <summary>Roda (12 Dec 2026): a row pressed in the open menu has the keyboard; made anew, it is gone, the keyboard
         /// leaves the menu and the menu closes (after a drag in edit mode). The search box takes it first.</summary>
@@ -248,15 +433,15 @@ namespace Roda.MenuBar
             }
         }
 
-        private void ShowLeftOut(double width)
+        /// <summary>The last box in edit mode: the boxes taken off the menu, and the programs Roda leaves out of it.</summary>
+        private ProgramsMenuBand LeftOutBand(List<ProgramsMenuSection> taken, double width)
         {
-            leftOutPanel.Visibility = Visibility.Collapsed;
-#if !RODAPE
-            if (!_editing)
+            var box = new ProgramsMenuSection
             {
-                leftOutList.ItemsSource = null;
-                return;
-            }
+                Key = LeftOutBox, Heading = AutoTranslate.Text("Left out of the menu"), Icon = IconFor(""), IsFolded = IsFoldedNow(LeftOutBox), Taken = taken,
+                Hint = taken.Count > 0 ? null : AutoTranslate.Text("Boxes you take off come here. Press one to put it back."),
+            };
+#if !RODAPE
             var leftOut = Grabber.LeftOut;
             var kept = new HashSet<string>(Grabber.Kept, StringComparer.Ordinal);
             var lines = new List<ProgramsMenuLeftOut>();
@@ -270,10 +455,11 @@ namespace Roda.MenuBar
             }
             // what may be missed first; uninstallers and help files last
             string last = ReasonText(ProgramFilter.Helper);
-            leftOutList.ItemsSource = lines.OrderBy(l => l.Reason == last).ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-            leftOutPanel.Width = width - 8;
-            leftOutPanel.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            box.LeftOut = lines.OrderBy(l => l.Reason == last).ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            if (lines.Count > 0)
+                box.Hint = (box.Hint + "\n" + AutoTranslate.Text("These are not programs of their own. Tick one to put it back. The search finds them either way.")).Trim();
 #endif
+            return new ProgramsMenuBand { Columns = { new ProgramsMenuColumn { Width = width, Sections = { box } } } };
         }
 
         private void leftOut_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -315,7 +501,8 @@ namespace Roda.MenuBar
         #endregion
 
         #region Building
-        private List<object> _builtFrom;   // what the rows on show were made from
+        private List<ProgramsMenuBand> _topBands = new List<ProgramsMenuBand>();   // the boxes with icons that come first
+        private List<ProgramsMenuBand> _bands = new List<ProgramsMenuBand>();
 
         /// <summary>Works out the menu. Its rows are made anew (the slow part) only when something in it has changed;
         /// returns whether they were.</summary>
@@ -324,85 +511,156 @@ namespace Roda.MenuBar
             if (Grabber == null) return false;
             if (_installing) return RebuildOffers();
             // Roda (8 Dec 2026, 2383A 2384B 2385A): outside edit mode hidden programs and headings are left out; in edit
-            // mode they stay where they are, greyed
+            // mode hidden programs stay where they are, greyed
             bool editing = _editing;
-            bool searching = !string.IsNullOrEmpty(txtSearch.Text);
-            double widest = WorkWidth() - 40;
-            int maxColumns = Math.Max(1, (int)(widest / ColumnWidth));
 
             // each program is shown once: on top, or in its category; what is not a program of its own is left out, also in
             // edit mode (which lists it at the end)
             var elsewhere = new HashSet<string>(StringComparer.Ordinal);
             List<ApplicationInfo> list = null;
 #if !RODAPE
+            string[] off = Settings.Instance.ProgramsMenuOff;
             elsewhere.UnionWith(Grabber.LeftOut.Keys);
             // 26 Dec 2026, the owner: Linux and Android programs have their own rooms in the program panel; only the search lists them here
             elsewhere.UnionWith(_findable.Where(a => a.KindTag != null).Select(ProgramSorter.KeyOf));
             List<ApplicationInfo> every = ProgramList.Every(Grabber.CategoryList, _installed, elsewhere);
-            _top = TopPrograms.Choose(WindowsPins.Taskbar, WindowsPins.Desktop, every, Choices);
+            _top = off.Contains(IconsBox) ? new List<ApplicationInfo>() : TopPrograms.Choose(WindowsPins.Taskbar, WindowsPins.Desktop, every, Choices);
             elsewhere.UnionWith(_top.Select(ProgramSorter.KeyOf));
             List<ApplicationInfo> below = every.Where(a => !elsewhere.Contains(ProgramSorter.KeyOf(a)) &&
                                                (editing || ProgramList.IsShown(a))).ToList();
             if (AtoZ) list = ByName(below);
-            // 4320A: not in edit mode, where the strip is what the person arranges
             _starts ??= every.ToDictionary(ProgramSorter.KeyOf, LaunchCounts.Count);
-            _used = editing ? new List<ApplicationInfo>() : TopPrograms.MostUsed(below, a => _starts.GetValueOrDefault(ProgramSorter.KeyOf(a)));
+            _used = off.Contains(UsedBox) ? new List<ApplicationInfo>()
+                : TopPrograms.MostUsed(below.Where(ProgramList.IsShown), a => _starts.GetValueOrDefault(ProgramSorter.KeyOf(a)));   // 4320A
 #endif
-            int tiles = _top.Count + (editing && !IsPE ? 1 : 0);
-            List<ProgramsMenuSection> sections = list == null ? Sections(editing, elsewhere) : null;
+            var boxes = new List<ProgramsMenuSection>();
+            if (_top.Count > 0 || editing && !IsPE) boxes.Add(TopBox());
+            ProgramsMenuSection used = MostUsedBox();
+            if (_used.Count > 0 || editing && IsTakenOff(used)) boxes.Add(used);
+            if (list == null || editing) boxes.AddRange(Sections(editing, elsewhere));
+            List<ProgramsMenuSection> taken = boxes.Where(IsTakenOff).ToList();
+            List<string> order = BoxOrder();
+            boxes = MarkFolded(boxes.Where(b => !taken.Contains(b) && (list == null || b.Tiles != null)).OrderBy(b => order.IndexOf(b.Key)).ToList(), editing);
 
-            // 2375B, 4220: the sections stacked in columns of about half the screen's height, filled evenly. The strip on
-            // top takes some of that height, and how much depends on how wide the columns make the menu
-            var columns = new List<ProgramsMenuColumn>();
-            int guess = maxColumns;
-            _topScrolls = false;   // the columns are packed as for a strip that stands still
+            (List<ProgramsMenuBand> top, List<ProgramsMenuBand> rest, double width) = LayOut(boxes, list);
+            if (editing) rest.Add(LeftOutBand(taken, width));
+            ShowView();
+            bool anew = ShowBands(topBands, top, ref _topBands);
+            anew |= ShowBands(bandsList, rest, ref _bands);
+            ApplyMarks();
+            ShowLists();
+            return anew;
+        }
+
+        /// <summary>While a search is shown (card 485) the lists stay hidden.</summary>
+        private void ShowLists()
+        {
+            bool searching = !_installing && !string.IsNullOrEmpty(txtSearch.Text);
+            bool empty = _topBands.Count + _bands.Count == 0;
+            txtNoPrograms.Visibility = empty && !searching && !_installing ? Visibility.Visible : Visibility.Collapsed;
+            topBands.Visibility = _topBands.Count == 0 || searching ? Visibility.Collapsed : Visibility.Visible;
+            programsScroller.Visibility = empty || searching ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        /// <summary>The boxes in rows: those with icons side by side on lines of their own, the categories between them in columns
+        /// of about half the screen's height, filled evenly (2375B, 4220); or all the programs A to Z in columns. The icons that
+        /// come first (Top) take some of that height, and how much depends on how wide the columns make the menu.</summary>
+        private (List<ProgramsMenuBand> Top, List<ProgramsMenuBand> Below, double Width) LayOut(List<ProgramsMenuSection> boxes, List<ApplicationInfo> aToZ)
+        {
+            var runs = new List<List<ProgramsMenuSection>>();
+            foreach (ProgramsMenuSection box in boxes)
+            {
+                if (runs.Count == 0 || (runs[runs.Count - 1][0].Tiles != null) != (box.Tiles != null)) runs.Add(new List<ProgramsMenuSection>());
+                runs[runs.Count - 1].Add(box);
+            }
+
+            double widest = WorkWidth() - 40, width = 0;
+            int maxColumns = Math.Max(1, (int)(widest / ColumnWidth)), columns = maxColumns;
+            List<ProgramsMenuBand> top = null;
+            var bandsOf = new Dictionary<List<ProgramsMenuSection>, List<ProgramsMenuBand>>();
+            double HeightOf(IEnumerable<ProgramsMenuBand> bands) => bands.Sum(b => b.Columns.Max(c => c.Sections.Sum(s => s.Height)));
+            void PlaceTiles()
+            {
+                width = TopWidthFor(columns, widest);
+                foreach (List<ProgramsMenuSection> run in runs.Where(r => r[0].Tiles != null)) bandsOf[run] = TileBands(run, width);
+                top = runs.Count > 0 && runs[0][0].Tiles != null ? bandsOf[runs[0]] : new List<ProgramsMenuBand>();
+                _topHeight = HeightOf(top);
+            }
+
+            _topScrolls = false;   // the columns are packed as for icons that stand still
+            List<List<ProgramsMenuSection>> categories = runs.Where(r => r[0].Tiles == null).ToList();
+            double all = categories.Sum(r => r.Sum(s => s.Height));
+            List<ProgramsMenuBand> letters = new List<ProgramsMenuBand>();
             for (int round = 0; round < 2; round++)
             {
-                _topHeight = TopHeightFor(tiles, _used.Count, TopWidthFor(guess, widest), editing);
+                PlaceTiles();
                 SetMaxHeight();
-                double room = programsScroller.MaxHeight - 8;
-                columns = list != null ? ListColumns(list, room, maxColumns) : CategoryColumns(sections, room, maxColumns);
-                guess = Math.Max(1, columns.Count);
-            }
-            _topHeight = TopHeightFor(tiles, _used.Count, TopWidthFor(guess, widest), editing);
-            PlaceTop(TopWidthFor(guess, widest));
-
-            ShowTop(TopWidthFor(guess, widest), searching);
-            ShowLeftOut(TopWidthFor(guess, widest));
-            ShowView();
-
-            var from = new List<object> { editing };
-            foreach (ProgramsMenuColumn column in columns)
-            {
-                from.Add("column");
-                foreach (ProgramsMenuSection section in column.Sections)
+                double room = programsScroller.MaxHeight - 8 - runs.Skip(1).Where(r => r[0].Tiles != null).Sum(r => HeightOf(bandsOf[r]));
+                columns = 1;
+                foreach (List<ProgramsMenuSection> run in categories)
                 {
-                    from.Add(section.Key);
-                    from.Add(section.Heading);
-                    foreach (ProgramsMenuGroup group in section.Groups)
+                    List<ProgramsMenuColumn> packed = CategoryColumns(run, room * run.Sum(s => s.Height) / all, maxColumns);
+                    bandsOf[run] = new List<ProgramsMenuBand> { new ProgramsMenuBand { Columns = packed } };
+                    columns = Math.Max(columns, packed.Count);
+                }
+                if (aToZ?.Count > 0)
+                {
+                    letters = new List<ProgramsMenuBand> { new ProgramsMenuBand { Columns = ListColumns(aToZ, room, maxColumns) } };
+                    columns = letters[0].Columns.Count;
+                }
+            }
+            PlaceTiles();
+            PlaceTop(width);
+            return (top, runs.Select(r => bandsOf[r]).Where(b => b != top).SelectMany(b => b).Concat(letters).ToList(), width);
+        }
+
+        /// <summary>Shows the bands, unless what is on show is the same already; returns whether they were made anew.</summary>
+        private bool ShowBands(ItemsControl host, List<ProgramsMenuBand> bands, ref List<ProgramsMenuBand> shown)
+        {
+            // the programs themselves are compared as objects: one read anew is another object, with another icon
+            List<object> was = PartsOf(shown).ToList(), now = PartsOf(bands).ToList();
+            if (was.Count == now.Count && was.Zip(now, (a, b) => a is ApplicationInfo ? ReferenceEquals(a, b) : Equals(a, b)).All(x => x))
+            {
+                foreach ((ProgramsMenuSection old, ProgramsMenuSection box) in BoxesIn(shown).Zip(BoxesIn(bands)))
+                {
+                    old.IsFolded = box.IsFolded;
+                    foreach ((ProgramsMenuGroup oldGroup, ProgramsMenuGroup group) in old.Groups.Zip(box.Groups)) oldGroup.IsFolded = group.IsFolded;
+                }
+                return false;
+            }
+            shown = bands;
+            KeepFocusOutOf(host);
+            host.ItemsSource = bands;
+            return true;
+        }
+
+        private static IEnumerable<object> PartsOf(IEnumerable<ProgramsMenuBand> bands)
+        {
+            foreach (ProgramsMenuBand band in bands)
+            {
+                yield return "band";
+                foreach (ProgramsMenuColumn column in band.Columns)
+                {
+                    yield return column.Width;
+                    foreach (ProgramsMenuSection box in column.Sections)
                     {
-                        from.Add(group.Title);
-                        foreach (ApplicationInfo app in group.Category) from.Add(app);
+                        foreach (object part in new object[] { box.Key, box.Heading, box.Hint, box.IsEditing, box.WebLine }) yield return part;
+                        if (box.Tiles != null) foreach (object tile in box.Tiles) yield return tile;
+                        foreach (ProgramsMenuGroup group in box.Groups)
+                        {
+                            yield return group.Title;
+                            foreach (object app in group.Category) yield return app;
+                        }
+                        if (box.Taken != null) foreach (ProgramsMenuSection taken in box.Taken) yield return taken.Key;
+                        if (box.LeftOut != null)
+                            foreach (ProgramsMenuLeftOut line in box.LeftOut)
+                            {
+                                yield return line.App;
+                                yield return line.IsKept;
+                            }
                     }
                 }
             }
-            // (the programs themselves are compared as objects: one read anew is another object, with another icon)
-            bool same = _builtFrom != null && from.Count == _builtFrom.Count &&
-                        from.Zip(_builtFrom, (a, b) => a is ApplicationInfo ? ReferenceEquals(a, b) : Equals(a, b)).All(x => x);
-            if (!same)
-            {
-                _builtFrom = from;
-                _columns = columns;
-                KeepFocusOutOf(groupedProgramsList);
-                groupedProgramsList.ItemsSource = columns;
-            }
-            ApplyMarks();
-
-            // Roda change (card 485): while a search is shown, the grouped list stays hidden
-            bool empty = columns.Count == 0 && tiles + _used.Count == 0;
-            txtNoPrograms.Visibility = empty && !searching ? Visibility.Visible : Visibility.Collapsed;
-            programsScroller.Visibility = empty || searching ? Visibility.Collapsed : Visibility.Visible;
-            return !same;
         }
 
         /// <summary>A to Z, running down one column and on into the next.</summary>
@@ -438,25 +696,30 @@ namespace Roda.MenuBar
             return columns;
         }
 
-        /// <summary>Marks the folded categories and groups and works out the heights. A folded one keeps its place in the
-        /// order (11 Dec 2026: gathered at the end they broke the menu's structure).</summary>
-        private static List<ProgramsMenuSection> MarkFolded(List<ProgramsMenuSection> sections)
+        /// <summary>Marks the folded boxes and groups, how each box starts, and works out the heights (of a box with icons:
+        /// TileBands, which knows its width). A folded one keeps its place in the order (11 Dec 2026: gathered at the end they
+        /// broke the menu's structure).</summary>
+        private List<ProgramsMenuSection> MarkFolded(List<ProgramsMenuSection> sections, bool editing)
         {
-            var folded = new HashSet<string>(Settings.Instance.ProgramsMenuFolded ?? new string[0], StringComparer.Ordinal);
             foreach (ProgramsMenuSection s in sections)
             {
-                s.IsFolded = folded.Contains(s.Key);
+                s.IsEditing = editing;
+                s.IsFolded = IsFoldedNow(s.Key);
+                s.Start = StartOf(s.Key);
                 foreach (ProgramsMenuGroup g in s.Groups)
                 {
                     g.Key = s.Key + "/" + (g.Finer ?? g.Title);
-                    g.IsFolded = g.TitleVisibility == Visibility.Visible && folded.Contains(g.Key);
+                    g.IsFolded = g.TitleVisibility == Visibility.Visible && IsFoldedNow(g.Key);
                 }
-                s.Height = SectionHeadingHeight + SectionGap + (s.IsFolded ? 0 : s.Groups.Sum(g =>
+                s.Height = BoxHeight(s) + (s.IsFolded ? 0 : s.Groups.Sum(g =>
                     (g.TitleVisibility == Visibility.Visible ? GroupHeadingHeight : 0) + (g.IsFolded ? 0 : ProgramHeight * CountOf(g.Category)))
                     + (s.HasWebLine ? WebLineHeight : 0));
             }
             return sections;
         }
+
+        /// <summary>A box without what it holds: its heading, how it starts (edit mode), its edges and the space under it.</summary>
+        private static double BoxHeight(ProgramsMenuSection box) => SectionHeadingHeight + SectionGap + (box.IsEditing ? StartsHeight : 0);
 
         private List<ProgramsMenuSection> Sections(bool editing, ISet<string> elsewhere)
         {
@@ -484,14 +747,8 @@ namespace Roda.MenuBar
                 }
 
                 string name = cat.Name ?? "";
-                string heading = name;
-                string title = "";
-                int split = name.IndexOf(": ", StringComparison.Ordinal);
-                if (split > 0)
-                {
-                    heading = name.Substring(0, split).Trim();
-                    title = name.Substring(split + 2).Trim();
-                }
+                string heading = BoxKeyOf(cat);
+                string title = heading == name ? "" : name.Substring(name.IndexOf(": ", StringComparison.Ordinal) + 2).Trim();
 
                 ProgramsMenuSection section = sections.Find(x => x.Heading == heading);
                 if (section == null)
@@ -510,7 +767,6 @@ namespace Roda.MenuBar
                 });
             }
 
-            // 2379A: "Uncategorized" stays, at the end
             if (uncategorized != null && (editing || !uncategorized.IsHidden))
             {
                 List<ApplicationInfo> apps = Shown(uncategorized, editing, elsewhere);
@@ -522,7 +778,7 @@ namespace Roda.MenuBar
                     sections.Add(section);
                 }
             }
-            return MarkFolded(sections);
+            return sections;
         }
         #endregion
     }
