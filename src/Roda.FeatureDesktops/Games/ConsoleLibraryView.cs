@@ -60,7 +60,6 @@ namespace Roda.FeatureDesktops.Games
         internal static readonly Brush Text = Frozen(Color.FromRgb(0xD8, 0xDD, 0xE6));
         internal static readonly Brush Dim = Frozen(Color.FromRgb(0xAB, 0xB5, 0xC5));
         internal static readonly Brush Accent = Frozen(Color.FromRgb(0xE8, 0xA3, 0x3D));
-        private static readonly Brush Warn = Frozen(Color.FromRgb(0xE8, 0xA3, 0x3D));
 
         private const double TileWidth = 132, TileHeight = 184;   // box pictures stand about 5 by 7
 
@@ -270,8 +269,8 @@ namespace Roda.FeatureDesktops.Games
             if (cover != null)
                 row.Children.Add(new Image { Source = cover, MaxHeight = 420, MaxWidth = 420, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-            words.Children.Add(new TextBlock { Text = g.System?.Name ?? "Console not known", Foreground = Accent, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold });
-            var name = new TextBlock { Text = g.Name, FontSize = RodaFonts.LargeTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 };
+            words.Children.Add(Ink(new TextBlock { Text = g.System?.Name ?? "Console not known", FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold }, "RodaBarAmber"));
+            TextBlock name = Ink(new TextBlock { Text = g.Name, FontSize = RodaFonts.LargeTitleSize, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 }, "RodaBarText");
             AutoTranslate.SetKeep(name, true);
             words.Children.Add(name);
             row.Children.Add(words);
@@ -283,11 +282,11 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            var name = new TextBlock { Text = g.Name, FontSize = RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Text };
+            TextBlock name = Ink(new TextBlock { Text = g.Name, FontSize = RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold }, "RodaBarText");
             AutoTranslate.SetKeep(name, true);
             _line.Children.Add(name);
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
-            var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
+            TextBlock facts = Ink(new TextBlock { Margin = new Thickness(0, 2, 0, 8) }, "RodaBarMuted");
             List<string> parts = FactParts(g, PlayMinutes(g));
             for (int i = 0; i < parts.Count; i++)
             {
@@ -314,7 +313,7 @@ namespace Roda.FeatureDesktops.Games
                 : !starter.Found && starter.PartId != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, a separate program. Get it, and Roda downloads it from its makers' releases.", g.System.Name, starter.Name)
                 : !starter.Found && starter.Name != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, which is not on this PC. Install it, or point at it if it is somewhere Roda did not look.", g.System.Name, starter.Name)
                 : null;
-            if (note != null) _line.Children.Add(new TextBlock { Text = note, Foreground = Warn, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap });
+            if (note != null) _line.Children.Add(Ink(new TextBlock { Text = note, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap }, "RodaBarAmber"));
         }
 
         private void ToggleMusic(GameEntry g)
@@ -394,7 +393,9 @@ namespace Roda.FeatureDesktops.Games
             if (AskingCovers) _shelves.Children.Add(CoversQuestion());
             foreach (var (system, games) in _groups)
             {
-                _shelves.Children.Add(Shelves.Heading(system?.Name ?? "Not sorted yet", games.Count));
+                TextBlock heading = Ink(Shelves.Heading(system?.Name ?? "Not sorted yet", games.Count), "RodaBarText");
+                heading.Inlines.LastInline.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "RodaBarMuted");
+                _shelves.Children.Add(heading);
                 _shelves.Children.Add(Shelves.Row(games.Select(g => Tile(g, g == sel))));
             }
         }
@@ -406,19 +407,26 @@ namespace Roda.FeatureDesktops.Games
         private UIElement CoversQuestion()
         {
             var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 8, 0, 4) };
-            panel.Children.Add(new TextBlock
+            panel.Children.Add(Ink(new TextBlock
             {
                 Text = "Covers: Roda can download each game's box picture from libretro's collection on the internet.",
-                Foreground = Text,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 14, 0),
-            });
+            }, "RodaBarText"));
             panel.Children.Add(Flat("Download covers", true, true, () => CoversAnswered?.Invoke(true)));
             panel.Children.Add(Flat("Not now", false, true, () => CoversAnswered?.Invoke(false)));
             var coversBox = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
             coversBox.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
             coversBox.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
             return coversBox;
+        }
+
+        /// <summary>The surfaces follow the theme, so the words on them do too. The page without games keeps the light words:
+        /// it stands on the poster, which is dark in every theme.</summary>
+        private static TextBlock Ink(TextBlock words, string brush)
+        {
+            words.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            return words;
         }
 
         private FrameworkElement Tile(GameEntry g, bool isSel)
@@ -430,8 +438,8 @@ namespace Roda.FeatureDesktops.Games
             {
                 // a drawn card with the name and the console, as for a Steam game without a picture (2248A)
                 var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) };
-                words.Children.Add(new TextBlock { Text = g.System?.Name ?? "?", Foreground = Accent, FontSize = RodaFonts.SmallSize });
-                var name = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap };
+                words.Children.Add(Ink(new TextBlock { Text = g.System?.Name ?? "?", FontSize = RodaFonts.SmallSize }, "RodaBarMuted"));
+                TextBlock name = Ink(new TextBlock { Text = g.Name, FontWeight = FontWeights.SemiBold, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap }, "RodaBarText");
                 AutoTranslate.SetKeep(name, true);
                 words.Children.Add(name);
                 var card = new Border { Child = words };
