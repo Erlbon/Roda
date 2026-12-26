@@ -1402,6 +1402,10 @@
   "{0} was saved": "{0}이(가) 저장되었습니다"
  },
  "nb_NO": {
+  "This could not be played.": "Dette kunne ikke spilles av.",
+  "No audio tracks in drive {0}.": "Ingen lydspor i stasjon {0}.",
+  "VLC's engine could not be loaded: {0}": "Kunne ikke laste VLCs motor: {0}",
+  "VLC's engine did not start.": "VLCs motor startet ikke.",
   "{0}: put in or eject": "{0}: sett inn eller løs ut",
   "Add a station": "Legg til en stasjon",
   "Add a station...": "Legg til en stasjon...",
