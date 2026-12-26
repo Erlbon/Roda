@@ -569,6 +569,54 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Null(FoldedScreens.Parse(""));
         }
 
+        /// <summary>Five administrator consoles on the Code screen gave five alerts (26 Dec 2026).</summary>
+        [Fact]
+        public void Windows_that_cannot_be_moved_share_one_note_per_room_and_reason()
+        {
+            const string code = "feature-desktop-cannot-move:Code:admin", media = "feature-desktop-cannot-move:Media:admin", refused = "feature-desktop-cannot-move:Code";
+            var windows = new UnmovableWindows();
+            var panel = new Dictionary<string, (string Title, string Message)>();
+            int news = 0;
+            void Tell() => windows.Tell((k, t, m) => { news++; panel[k] = (t, m); }, (k, t, m) => { if (panel.ContainsKey(k)) panel[k] = (t, m); }, k => panel.Remove(k));
+
+            windows.Add(new IntPtr(1), "Administrator: Windows PowerShell", "Code", true);
+            windows.Add(new IntPtr(2), "Administrator: Windows PowerShell", "Code", true);
+            windows.Add(new IntPtr(3), "Administrator: Windows PowerShell ISE", "Code", true);
+            Tell();
+            Tell();
+            Assert.Equal(1, news);
+            Assert.Equal("3 windows stay on the Code screen", panel[code].Title);
+            string[] lines = panel[code].Message.Split('\n');
+            Assert.StartsWith("They run as administrator", lines[0]);
+            Assert.Equal(new[] { "\"Administrator: Windows PowerShell\" (2)", "\"Administrator: Windows PowerShell ISE\"" }, lines.Skip(1));
+
+            // another room and another reason are different things
+            windows.Add(new IntPtr(4), "Administrator: Task Manager", "Media", true);
+            windows.Add(new IntPtr(5), "Stubborn", "Code", false);
+            Tell();
+            Assert.Equal(new[] { code, media, refused }.OrderBy(k => k), panel.Keys.OrderBy(k => k));
+            Assert.Equal("\"Stubborn\" stays on the Code screen", panel[refused].Title);
+
+            // one closed: the note names what is left, and is not news
+            news = 0;
+            windows.Keep(h => h != new IntPtr(3));
+            Tell();
+            Assert.Equal("2 windows stay on the Code screen", panel[code].Title);
+
+            // dismissed: it stays away when another closes, and comes back for a new window
+            panel.Remove(code);
+            windows.Keep(h => h != new IntPtr(2));
+            Tell();
+            Assert.False(panel.ContainsKey(code));
+            Assert.Equal(0, news);
+            windows.Add(new IntPtr(6), "Administrator: cmd", "Code", true);
+            Tell();
+            Assert.Equal("2 windows stay on the Code screen", panel[code].Title);
+
+            windows.Keep(_ => false);
+            Tell();
+            Assert.Empty(panel);
+        }
         /// <summary>Netflix and NRK TV stood on their heads in the Media room (test VM, 26 Dec 2026).</summary>
         [Theory]
         [InlineData(2)]    // from the bottom up

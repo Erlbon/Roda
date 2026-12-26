@@ -7,9 +7,9 @@
 //     swaps one in without moving the others.
 //   The strip (2297A): live pictures (DWM thumbnails) of the windows waiting behind the large one; a click swaps one in.
 //   Windows Roda may not move (an administrator's window, tried live 7 Dec 2026: Windows answers "access denied"): one
-//     note in the action centre saying why, the kind's windows and the strip kept above it while it is not the window
-//     in use, and forgotten (the note taken away) once it is closed or moved off by hand, so it is tried again if it
-//     comes back.
+//     note in the action centre for all of them in a room, saying why (UnmovableWindows), the kind's windows and the
+//     strip kept above such a window while it is not the one in use, and forgotten (off the note) once it is closed or
+//     moved off by hand, so it is tried again if it comes back.
 
 using System;
 using System.Collections.Generic;
@@ -107,60 +107,50 @@ namespace Roda.FeatureDesktops
 
         #region Windows Roda may not move
 
-        private readonly HashSet<IntPtr> _cannotMove = new HashSet<IntPtr>();
+        private readonly UnmovableWindows _cannotMove = new UnmovableWindows();
 
         /// <summary>Raised to put a note in the action centre: key, source, title, message (the shell extension posts it).</summary>
         public event Action<string, string, string, string> Note;
 
+        /// <summary>Raised when a note says something else but is not news: key, title, message.</summary>
+        public event Action<string, string, string> NoteReworded;
+
         /// <summary>Raised to take a note away again, by its key.</summary>
         public event Action<string> NoteGone;
 
-        private static string NoteKey(IntPtr h) => "feature-desktop-cannot-move:" + h.ToInt64();
-
         /// <summary>After a stranger was moved off a feature screen: if it is still there, Windows did not let Roda move
-        /// it. Says so once and keeps the kind's windows above it.</summary>
+        /// it. The kind's windows are kept above it from now on, and TellCannotMove says so.</summary>
         private void CheckMovedOff(IntPtr h, string featureMonitor)
         {
             if (!IsWindow(h) || _cannotMove.Contains(h)) return;
             string on = MonitorIdOf(Native.ScreenOf(h).Device);
             if (!string.Equals(on, featureMonitor, StringComparison.OrdinalIgnoreCase) || _set.ForMonitor(on) == null) return;
-            _cannotMove.Add(h);
-            FeatureDesktop d = _set.ForMonitor(on);
             string title = WinApi.Title(h);
             if (string.IsNullOrWhiteSpace(title)) title = "A window";
-            string kind = FeatureKinds.DisplayName(d.Kind);
-            bool admin = Roda.Interop.WindowInterop.IsElevated(WinApi.Pid(h)) == true;
+            _cannotMove.Add(h, title, FeatureKinds.DisplayName(_set.ForMonitor(on).Kind), Roda.Interop.WindowInterop.IsElevated(WinApi.Pid(h)) == true);
+        }
+
+        /// <summary>Brings the notes in the status panel up to date. The safety scan calls it once at its end, so many windows
+        /// found together give one note.</summary>
+        private void TellCannotMove()
+        {
             try
             {
-                Note?.Invoke(NoteKey(h), "Rooms",
-                    string.Format(System.Globalization.CultureInfo.CurrentCulture, "\"{0}\" stays on the {1} screen", title, kind),
-                    admin
-                        ? "It runs as administrator, so Windows does not let Roda move it. Drag it to another screen or minimise it; the room's windows stay in front of it meanwhile."
-                        : "Windows did not let Roda move it. Drag it to another screen or minimise it; the room's windows stay in front of it meanwhile.");
+                _cannotMove.Tell(
+                    (key, title, message) => Note?.Invoke(key, "Rooms", title, message),
+                    (key, title, message) => NoteReworded?.Invoke(key, title, message),
+                    key => NoteGone?.Invoke(key));
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: note: " + ex.Message); }
         }
 
         /// <summary>Forgets a window Roda could not move once it is gone or off every feature screen.</summary>
-        private void ForgetLeftCannotMove()
-        {
-            foreach (IntPtr h in _cannotMove.ToList())
-            {
-                if (IsWindow(h) && IsFeatureScreen(Native.ScreenOf(h).Device)) continue;
-                ForgetCannotMove(h);
-            }
-        }
-
-        private void ForgetCannotMove(IntPtr h)
-        {
-            if (!_cannotMove.Remove(h)) return;
-            try { NoteGone?.Invoke(NoteKey(h)); }
-            catch (Exception ex) { ShellLogger.Warning("Feature desktops: note gone: " + ex.Message); }
-        }
+        private void ForgetLeftCannotMove() => _cannotMove.Keep(h => IsWindow(h) && IsFeatureScreen(Native.ScreenOf(h).Device));
 
         private void ForgetAllCannotMove()
         {
-            foreach (IntPtr h in _cannotMove.ToList()) ForgetCannotMove(h);
+            _cannotMove.Keep(_ => false);
+            TellCannotMove();
         }
 
         /// <summary>Puts the desktop's windows (the large one last, so it ends on top) and its strip back above a
