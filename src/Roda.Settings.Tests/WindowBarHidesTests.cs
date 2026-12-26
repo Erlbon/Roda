@@ -1,7 +1,12 @@
 // Roda addition (25 Dec 2026, 867): the window bar hides only for somebody who chose it since it can.
+using System;
 using System.Drawing;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+using System.Windows.Interop;
 using ManagedShell.AppBar;
+using ManagedShell.Common.Helpers;
 using Roda.Common;
 using Xunit;
 using RodaSettings = Roda.Common.Settings;
@@ -52,5 +57,28 @@ namespace Roda.Settings.Tests
             Assert.True(AppBars.PointerStopsAt(AppBarEdge.Top, main, new[] { main, under }));
             Assert.False(AppBars.PointerStopsAt(AppBarEdge.Top, under, new[] { main, under }));
         }
+
+        /// <summary>3981A: a game that covered the screen for a moment and then went into its tab brought the hidden bars back
+        /// over the tabs. The window is off the screens and disabled, so even a fault shows nothing and takes no keyboard.</summary>
+        [Fact]
+        public void A_hidden_bar_stays_hidden_when_a_full_screen_window_goes()
+        {
+            bool visible = true;
+            var thread = new Thread(() =>
+            {
+                const int popup = unchecked((int)0x80000000), disabled = 0x08000000, topmost = 0x8, toolWindow = 0x80;
+                using var bar = new HwndSource(new HwndSourceParameters("bar", 1, 1)
+                    { WindowStyle = popup | disabled, ExtendedWindowStyle = topmost | toolWindow, PositionX = -32000, PositionY = -32000 });
+                bar.AddHook((IntPtr hwnd, int msg, IntPtr w, IntPtr l, ref bool handled) => { AppBars.ComeBackQuietly(hwnd, msg, l); return IntPtr.Zero; });
+                AppBars.RaiseQuietly(() => WindowHelper.ShowWindowTopMost(bar.Handle));   // ManagedShell's own call
+                visible = IsWindowVisible(bar.Handle);
+            });
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+            thread.Join();
+            Assert.False(visible);
+        }
+
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hwnd);
     }
 }

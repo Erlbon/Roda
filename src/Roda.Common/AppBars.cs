@@ -34,15 +34,25 @@ namespace Roda.Common
             }));
         }
 
-        /// <summary>For a bar's WndProc. When a full-screen window goes, ManagedShell puts each bar on top again and with that
-        /// shows it and gives it the keyboard (its ShowWindowTopMost). A bar Roda has hidden, for a game in front, stays hidden,
-        /// and the keyboard stays with the program in use.</summary>
+        private static bool _raising;
+
+        /// <summary>For a bar's OnFullScreenLeave. When a full-screen window goes, ManagedShell puts each bar on top again and
+        /// with that shows it and gives it the keyboard (its ShowWindowTopMost). A bar Roda has hidden, for a game in front,
+        /// stays hidden, and the keyboard stays with the program in use. The message alone does not tell this call from an
+        /// ordinary show: Windows does not pass HWND_TOPMOST on.</summary>
+        public static void RaiseQuietly(Action raise)
+        {
+            _raising = true;
+            try { raise(); }
+            finally { _raising = false; }
+        }
+
+        /// <summary>For the same bar's WndProc: RaiseQuietly's other half.</summary>
         public static void ComeBackQuietly(IntPtr hwnd, int msg, IntPtr lParam)
         {
-            if (msg != (int)NativeMethods.WM.WINDOWPOSCHANGING) return;
+            if (!_raising || msg != (int)NativeMethods.WM.WINDOWPOSCHANGING) return;
             var pos = NativeMethods.WINDOWPOS.FromMessage(lParam);
-            if (pos.hwndInsertAfter != (IntPtr)NativeMethods.WindowZOrder.HWND_TOPMOST
-                || (pos.flags & NativeMethods.SetWindowPosFlags.SWP_SHOWWINDOW) == 0) return;
+            if ((pos.flags & NativeMethods.SetWindowPosFlags.SWP_SHOWWINDOW) == 0) return;
             pos.flags |= NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE;
             if (!IsWindowVisible(hwnd)) pos.flags &= ~NativeMethods.SetWindowPosFlags.SWP_SHOWWINDOW;
             pos.UpdateMessage(lParam);
