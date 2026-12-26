@@ -27,6 +27,7 @@ namespace Roda.Common
         private static IntPtr _getMessageHook, _callWndProcHook;
         private static System.Threading.Timer _report;
         private static int _uiThread;
+        private static Callers _callers;   // kept alive while it is set
 
         /// <summary>Counts one wake-up from a source the hooks below cannot see (a WinEvent callback, for example).</summary>
         public static void Count(string what)
@@ -45,6 +46,7 @@ namespace Roda.Common
             _callWndProc = OnCallWndProc;
             _getMessageHook = SetWindowsHookEx(WH_GETMESSAGE, _getMessage, IntPtr.Zero, (uint)_uiThread);
             _callWndProcHook = SetWindowsHookEx(WH_CALLWNDPROC, _callWndProc, IntPtr.Zero, (uint)_uiThread);
+            CoRegisterMessageFilter(_callers = new Callers(), out _callers.Before);
             _report = new System.Threading.Timer(_ => Report(), null, Seconds * 1000, Seconds * 1000);
             ShellLogger.Info($"WakeTrace: on (UI thread {_uiThread}); a report every {Seconds} s");
         }
@@ -70,7 +72,9 @@ namespace Roda.Common
             if (code >= 0 && wParam == (IntPtr)PM_REMOVE)
             {
                 MSG m = Marshal.PtrToStructure<MSG>(lParam);
-                Count($"posted {Name(m.message)} {ClassOf(m.hwnd)}");
+                string window = ClassOf(m.hwnd);
+                Count($"posted {Name(m.message)} {window}");
+                if (m.message == 0x0400 && window.StartsWith("OleMainThreadWndClass")) Count("com answer for " + Asker());
             }
             return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
         }
@@ -86,6 +90,38 @@ namespace Roda.Common
                 Count($"sent {Name(m.message)} {ClassOf(m.hwnd)} {(wParam != IntPtr.Zero ? "from outside" : "by itself")}");
             }
             return CallNextHookEx(IntPtr.Zero, code, wParam, lParam);
+        }
+
+        /// <summary>The part of Roda that waits for a COM answer now. The hook runs inside its call.</summary>
+        private static string Asker()
+        {
+            MethodInfo asker = new System.Diagnostics.StackTrace(false).GetFrames().Select(f => f.GetMethod() as MethodInfo)
+                .FirstOrDefault(m => m?.DeclaringType is Type t && t != typeof(WakeTrace) && t.DeclaringType != typeof(WakeTrace)
+                    && !t.Assembly.GetName().Name.StartsWith("System") && !new[] { "WindowsBase", "PresentationCore", "PresentationFramework" }.Contains(t.Assembly.GetName().Name));
+            return asker == null ? "nobody" : Short(asker);
+        }
+
+        /// <summary>Counts the COM calls that come in on the UI thread, by interface, method and caller. What is posted to
+        /// OleMainThreadWndClass and is not counted here is an answer to a call the UI thread made itself ("com answer for").</summary>
+        private sealed class Callers : IMessageFilter
+        {
+            public IMessageFilter Before;
+            private readonly Dictionary<int, string> _threads = new Dictionary<int, string>();
+
+            public int HandleInComingCall(int kind, IntPtr caller, int ticks, ref INTERFACEINFO call)
+            {
+                int thread = (int)(uint)caller.ToInt64();
+                if (!_threads.TryGetValue(thread, out string from))
+                {
+                    using (System.Diagnostics.Process me = System.Diagnostics.Process.GetCurrentProcess())
+                        _threads[thread] = from = me.Threads.Cast<System.Diagnostics.ProcessThread>().Any(t => t.Id == thread) ? "Roda" : "outside";
+                }
+                Count($"com {call.iid} method {call.method} from {from}, thread {thread}");
+                return Before?.HandleInComingCall(kind, caller, ticks, ref call) ?? 0;   // SERVERCALL_ISHANDLED
+            }
+
+            public int RetryRejectedCall(IntPtr callee, int ticks, int why) => Before?.RetryRejectedCall(callee, ticks, why) ?? -1;   // cancel, as without a filter
+            public int MessagePending(IntPtr callee, int ticks, int kind) => Before?.MessagePending(callee, ticks, kind) ?? 2;   // PENDINGMSG_WAITDEFPROCESS
         }
 
         private static string Name(uint msg)
@@ -177,6 +213,18 @@ namespace Roda.Common
         [StructLayout(LayoutKind.Sequential)]
         private struct CWPSTRUCT { public IntPtr lParam; public IntPtr wParam; public uint message; public IntPtr hwnd; }
 
+        [StructLayout(LayoutKind.Sequential)]
+        private struct INTERFACEINFO { public IntPtr unknown; public Guid iid; public ushort method; }
+
+        [ComImport, Guid("00000016-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        private interface IMessageFilter
+        {
+            [PreserveSig] int HandleInComingCall(int kind, IntPtr caller, int ticks, ref INTERFACEINFO call);
+            [PreserveSig] int RetryRejectedCall(IntPtr callee, int ticks, int why);
+            [PreserveSig] int MessagePending(IntPtr callee, int ticks, int kind);
+        }
+
+        [DllImport("ole32.dll")] private static extern int CoRegisterMessageFilter(IMessageFilter filter, out IMessageFilter before);
         [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWindowsHookEx(int id, HookProc proc, IntPtr mod, uint thread);
         [DllImport("user32.dll")] private static extern IntPtr CallNextHookEx(IntPtr hook, int code, IntPtr wParam, IntPtr lParam);
         [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();

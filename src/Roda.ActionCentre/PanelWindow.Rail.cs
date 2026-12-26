@@ -367,8 +367,7 @@ namespace Roda.ActionCentre
             Roda.Common.IconFrame.SetSelected(RailAlerts, level == StateLevel.DoNotDisturb || level == StateLevel.Presenting);
             PresentingDot.Fill = AlertItem.Red;
             PresentingDot.Visibility = level == StateLevel.Presenting ? Visibility.Visible : Visibility.Collapsed;
-            if (level == StateLevel.Presenting) PresentingDot.BeginAnimation(OpacityProperty, SlowBlink);
-            else PresentingDot.BeginAnimation(OpacityProperty, null);
+            Roda.Common.EndlessAnimation.Run(PresentingDot, OpacityProperty, level == StateLevel.Presenting ? SlowBlink : null);
         }
 
         /// <summary>Power, the rail's last item (16 Dec 2026, the owner: "keep the power button on the rail even when it is
