@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Windows.Forms;
 using System.Windows.Threading;
 using ManagedShell;
@@ -30,6 +31,7 @@ namespace Roda.ActionCentre
         private readonly DispatcherTimer _edgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private AppBarPanel _panel;
+        private int _refreshWaiting;
         private readonly PanelSide _side;
         private readonly ShellManager _shell;
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
@@ -109,8 +111,17 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>A favourite, a program or a folder changed (the programs list can say so on any thread).</summary>
-        private void OnProgramsChanged(object sender, EventArgs e) =>
-            _panel?.Dispatcher.BeginInvoke(new Action(() => _panel?.RefreshPrograms()), DispatcherPriority.Background);
+        private void OnProgramsChanged(object sender, EventArgs e)
+        {
+            // the list says so once for each program: the panel is drawn once for all that came meanwhile, not once for each
+            AppBarPanel panel = _panel;   // it may be closed on its own thread meanwhile
+            if (panel == null || Interlocked.Exchange(ref _refreshWaiting, 1) == 1) return;
+            panel.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                Interlocked.Exchange(ref _refreshWaiting, 0);
+                _panel?.RefreshPrograms();
+            }), DispatcherPriority.Background);
+        }
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
