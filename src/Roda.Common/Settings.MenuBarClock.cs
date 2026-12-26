@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Roda.Common
 {
     // Roda addition (6 Dec 2026): the menu bar's options (1900B-1906A) and the clock (1903A, 1907C-1923B). Kept in a
@@ -101,9 +103,21 @@ namespace Roda.Common
 
         #endregion
 
+        #region The menus' boxes (26 Dec 2026)
+
+        // How the user set up each top bar menu's boxes, by the menu's name (MenuBoxSet); replaced as a whole, never changed in place
+        private Dictionary<string, MenuBoxChoices> _menuBoxes = new Dictionary<string, MenuBoxChoices>();
+        public Dictionary<string, MenuBoxChoices> MenuBoxes
+        {
+            get => _menuBoxes;
+            set => Set(ref _menuBoxes, value ?? new Dictionary<string, MenuBoxChoices>());
+        }
+
+        #endregion
+
         #region Files menu (3840A-3845A)
 
-        // The Files menu's boxes in order (FilesMenuList keys and folder paths); null = FilesMenuList.Standard.
+        // The Files menu's boxes in order (FilesMenuList keys and folder paths), those taken off too (MenuBoxes); null = FilesMenuList.Standard.
         private string[] _filesMenuFolders;
         public string[] FilesMenuFolders
         {
@@ -217,38 +231,6 @@ namespace Roda.Common
         {
             get => _programsMenuFolded;
             set => Set(ref _programsMenuFolded, value ?? new string[0]);
-        }
-
-        // 26 Dec 2026: the boxes' order as the user moved them ("*icons" and "*used" are the two with icons, the others as
-        // in ProgramsMenuFolded); empty: the categories' own order under the icons
-        private string[] _programsMenuOrder = new string[0];
-        public string[] ProgramsMenuOrder
-        {
-            get => _programsMenuOrder;
-            set => Set(ref _programsMenuOrder, value ?? new string[0]);
-        }
-
-        // the boxes with icons that are taken off the menu (a category taken off is hidden in the category list)
-        private string[] _programsMenuOff = new string[0];
-        public string[] ProgramsMenuOff
-        {
-            get => _programsMenuOff;
-            set => Set(ref _programsMenuOff, value ?? new string[0]);
-        }
-
-        // the boxes that start open, or folded, each time the menu opens; one in neither starts as it was left
-        private string[] _programsMenuStartOpen = new string[0];
-        public string[] ProgramsMenuStartOpen
-        {
-            get => _programsMenuStartOpen;
-            set => Set(ref _programsMenuStartOpen, value ?? new string[0]);
-        }
-
-        private string[] _programsMenuStartFolded = new string[0];
-        public string[] ProgramsMenuStartFolded
-        {
-            get => _programsMenuStartFolded;
-            set => Set(ref _programsMenuStartFolded, value ?? new string[0]);
         }
 
         #endregion
