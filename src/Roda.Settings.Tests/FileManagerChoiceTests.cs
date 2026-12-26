@@ -30,6 +30,9 @@ namespace Roda.Settings.Tests
             Assert.Equal("\"D:\\\\\"", FileManagerChoice.QuotedPath("D:\\"));
             Assert.Equal("--explorer \"D:\\\\\"", FileManagerChoice.DossierArguments("D:\\"));
             Assert.Equal("\"D:\\Pictures\"", FileManagerChoice.QuotedPath("D:\\Pictures"));
+            // File Explorer opens Documents for "D:\\" (seen in a VM, 26 Dec 2026)
+            Assert.Equal("\"D:\\\"", FileManagerChoice.Arguments(@"C:\Windows\explorer.exe", "D:\\"));
+            Assert.Equal("\"D:\\\\\"", FileManagerChoice.Arguments(@"C:\Tools\files.exe", "D:\\"));
         }
 
         [Fact]

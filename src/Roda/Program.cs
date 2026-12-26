@@ -178,7 +178,11 @@ namespace Roda
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }
 #if !RODAPE
-            Roda.Common.Loading.StartScreen.Show();   // 11 Dec 2026: the wheel on the screen until Roda is ready
+            bool asShell = !args.Any(a => a.TrimStart('/', '-').StartsWith("noshell=true", StringComparison.OrdinalIgnoreCase))
+                && !WindowsAppsHost.ExplorerIsComing && !WindowsAppsHost.AnotherShell();   // in this order
+            // 11 Dec 2026: the wheel on the screen until Roda is ready; 4323A: as the shell on the theme's colour, over every screen
+            Roda.Common.Loading.StartScreen.Show(asShell && !SafeMode.On
+                ? ThemeModes.AsShellStarts(Settings.Instance, WindowsMode.SystemIsLight(), DateTime.Now) : null);
             TaskbarNote.AtStart();   // 1807A: a setting a crashed Roda left behind goes back first
             Roda.ActionCentre.NightLightService.PutBackAfterCrash();   // 4273A: and the screens' normal colours, if a Roda ended warm
             // 19 Dec 2026: as the shell, Windows' own host for Settings and other Windows apps goes up before anything of
@@ -188,8 +192,7 @@ namespace Roda
                 WindowsAppsHost.Stop();
                 windowsAppsProblem = WindowsAppsHost.StopProblem;
             }
-            else if (!args.Any(a => a.TrimStart('/', '-').StartsWith("noshell=true", StringComparison.OrdinalIgnoreCase))
-                && !WindowsAppsHost.ExplorerIsComing && !WindowsAppsHost.AnotherShell())   // in this order
+            else if (asShell)
             {
                 HoldRodasKeys();
                 windowsAppsProblem = WindowsAppsHost.Start();

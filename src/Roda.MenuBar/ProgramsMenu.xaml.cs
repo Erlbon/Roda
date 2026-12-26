@@ -674,6 +674,9 @@ namespace Roda.MenuBar
 #endif
             IsVisibleChanged += (s, args) =>
             {
+#if !RODAPE
+                _starts = null;
+#endif
                 // Roda (8 Dec 2026): edit mode ends when the menu closes, unless it closed for one of edit mode's questions
                 if (args.NewValue is bool shown && !shown && _editing && !_keepEditing) editToggle.IsChecked = false;
                 if (args.NewValue is bool open && !open) EndDrag();
@@ -831,6 +834,7 @@ namespace Roda.MenuBar
             if (!(e.NewValue is bool visible) || !visible) return;
             txtSearch.Text = "";
             SetMaxHeight();
+            if (_topScrolls) programsScroller.ScrollToTop();   // the icons come first
             // after the menu has taken the keyboard, so typing right after the Windows key lands in the box
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
             {
@@ -843,7 +847,7 @@ namespace Roda.MenuBar
         /// leave the panel that holds them, and all above it, with the old size: the next opening cut off the last column.</summary>
         private void MeasureColumnsAgain()
         {
-            foreach (ItemsControl list in new[] { groupedProgramsList, topList })
+            foreach (ItemsControl list in new[] { groupedProgramsList, topList, usedList })
             {
                 DependencyObject part = list;
                 while (VisualTreeHelper.GetChildrenCount(part) > 0 && !(part is Panel)) part = VisualTreeHelper.GetChild(part, 0);
@@ -941,9 +945,28 @@ namespace Roda.MenuBar
                 case Key.Down:
                     e.Handled = true;
                     List<FrameworkElement> stops = Stops(this).ToList();   // not MoveFocus: the next stop may be nothing that shows
-                    (stops.Find(s => s is MenuItem) ?? stops.FirstOrDefault())?.Focus();   // a program; a heading when all are folded
+                    FrameworkElement first = stops.Find(s => s is MenuItem) ?? stops.FirstOrDefault();   // a program; a heading when all are folded
+                    if (first != null) ArrowTo(first);
                     break;
             }
+        }
+
+        private FrameworkElement _arrowAt;
+        private Point _pointerAtArrow;
+
+        private void ArrowTo(FrameworkElement stop)
+        {
+            _arrowAt = stop;
+            _pointerAtArrow = Mouse.GetPosition(this);
+            stop.Focus();
+            stop.BringIntoView();
+        }
+
+        /// <summary>A menu item takes the keyboard when the pointer comes over it. When an arrow scrolls the list, the rows move under a
+        /// pointer that rests, and the arrows would never get past it.</summary>
+        private void menu_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (e.NewFocus is MenuItem { IsMouseOver: true } && e.OldFocus == _arrowAt && e.NewFocus != _arrowAt && Mouse.GetPosition(this) == _pointerAtArrow) e.Handled = true;
         }
 
         /// <summary>The arrows on a program or a heading: by where the rows and icons are on screen; Up from the top goes back to
@@ -954,12 +977,8 @@ namespace Roda.MenuBar
             if (!(e.OriginalSource is MenuItem || e.OriginalSource is DecoBorder)) return;
             e.Handled = true;
 
-            FrameworkElement next = Neighbour(Stops(this), (FrameworkElement)e.OriginalSource, this, e.Key);
-            if (next != null)
-            {
-                next.Focus();
-                next.BringIntoView();
-            }
+            FrameworkElement next = NextStop(Stops(this).ToList(), (FrameworkElement)e.OriginalSource, e.Key);
+            if (next != null) ArrowTo(next);
             else if (e.Key == Key.Up && txtSearch.IsVisible)
             {
                 programsScroller.ScrollToTop();   // the headings above the first row come back into view
@@ -968,9 +987,21 @@ namespace Roda.MenuBar
             }
         }
 
-        /// <summary>The nearest row that way, or null. Up and Down stay in their column; Left and Right take the next
-        /// column's row nearest in height. (WPF's PredictFocus finds none inside a menu.)</summary>
-        internal static T Neighbour<T>(IEnumerable<T> rows, T from, UIElement menu, Key key) where T : FrameworkElement
+        /// <summary>Where the arrow goes. The lines of the strip on top differ in length, so Up and Down take them one by one there,
+        /// and from the list up into the last of them.</summary>
+        private FrameworkElement NextStop(List<FrameworkElement> stops, FrameworkElement from, Key key)
+        {
+            bool OnTop(FrameworkElement stop) => stop != null && topGroups.IsAncestorOf(stop);
+            FrameworkElement straight = Neighbour(stops, from, this, key);
+            if (key == Key.Left || key == Key.Right || !OnTop(from) && straight != null && !OnTop(straight)) return straight;
+            return Neighbour(stops.Where(OnTop), from, this, key, true) ?? straight
+                ?? (OnTop(from) && key == Key.Down ? Neighbour(stops, from, this, key, true) : null);   // an icon to the right of the whole list
+        }
+
+        /// <summary>The nearest row that way, or null. Up and Down stay in their column, or with nextLine go to the next line's
+        /// item nearest sideways; Left and Right take the next column's row nearest in height. (WPF's PredictFocus finds none
+        /// inside a menu.)</summary>
+        internal static T Neighbour<T>(IEnumerable<T> rows, T from, UIElement menu, Key key, bool nextLine = false) where T : FrameworkElement
         {
             Rect Place(T item) => new Rect(item.TranslatePoint(new Point(), menu), item.RenderSize);
             Rect at = Place(from);
@@ -982,8 +1013,8 @@ namespace Roda.MenuBar
                 Rect r = Place(row);
                 double along = key switch { Key.Up => at.Top - r.Bottom, Key.Down => r.Top - at.Bottom, Key.Left => at.Left - r.Right, _ => r.Left - at.Right };
                 double gap = vertical ? Math.Max(r.Left - at.Right, at.Left - r.Right) : Math.Max(r.Top - at.Bottom, at.Top - r.Bottom);
-                if (along < -1 || vertical && gap > -1) continue;
-                double cost = along + 4 * Math.Max(0, gap);
+                if (along < -1 || vertical && !nextLine && gap > -1) continue;
+                double cost = nextLine ? 1000 * along + Math.Max(-1, gap) : along + 4 * Math.Max(0, gap);
                 if (cost >= bestCost) continue;
                 best = row;
                 bestCost = cost;
@@ -1111,24 +1142,24 @@ namespace Roda.MenuBar
         /// programs.</summary>
         private const int FinerGroupsAbove = 8;
 
-        private void SetMaxHeight()
+        /// <summary>The top row (not in RodaPE), the foot, and on the Install page the filters and the text under them.</summary>
+        private double AroundTheList => (IsPE ? 0 : 44) + 46 + (_installing ? 84 : 0);
+
+        private double WorkHeight()
         {
             try
             {
-                double workHeight = SystemParameters.WorkArea.Height;
-                if (MenuBar?.Screen != null && MenuBar.DpiScale > 0)
-                {
-                    workHeight = MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale;
-                }
-                // the top row (not in RodaPE), the foot, and on the Install page the filters and the text under them
-                programsScroller.MaxHeight = Math.Max(200, workHeight - WorkAreaMargin - (IsPE ? 0 : 44) - 46 - (_installing ? 84 : 0) -
-                    (string.IsNullOrEmpty(txtSearch.Text) ? _topHeight : 0));
+                return MenuBar?.Screen != null && MenuBar.DpiScale > 0 ? MenuBar.Screen.WorkingArea.Height / MenuBar.DpiScale : SystemParameters.WorkArea.Height;
             }
             catch
             {
-                programsScroller.MaxHeight = 700;
+                return 768;
             }
         }
+
+        private void SetMaxHeight() =>
+            programsScroller.MaxHeight = Math.Max(200, WorkHeight() - WorkAreaMargin - AroundTheList -
+                (string.IsNullOrEmpty(txtSearch.Text) && !_topScrolls ? _topHeight : 0));
 
         private double WorkWidth()
         {

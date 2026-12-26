@@ -237,6 +237,16 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal("MON-B", d.TargetMonitorId);
         }
 
+        [Theory] // 4324A: Git GUI runs in wish.exe, like every other Tcl program
+        [InlineData(@"""C:\Program Files\Git\ucrt64\bin\wish.exe"" ""C:\Program Files\Git\ucrt64\libexec\git-core\git-gui"" --", @"C:\Program Files\Git\ucrt64\libexec\git-core\git-gui")]
+        [InlineData(@"wish C:/Git/ucrt64/libexec/git-core/git-gui -- blame git-gui.sh", "C:/Git/ucrt64/libexec/git-core/git-gui")]
+        [InlineData(@"""C:\Tcl\bin\wish86.exe"" ""C:\My tools\clock.tcl"" ""C:\Git\git-gui""", @"C:\My tools\clock.tcl")]
+        [InlineData(@"""C:\Tcl\bin\wish86.exe"" clock.tcl", null)]
+        [InlineData(@"""C:\Tcl\bin\wish86.exe""", null)]
+        [InlineData(null, null)]
+        public void A_Tcl_program_goes_by_its_script(string commandLine, string script) =>
+            Assert.Equal(script, Native.TclScript(commandLine));
+
         [Fact]
         public void A_site_app_is_known_by_its_app_id_not_by_the_browser() // 1962A
         {

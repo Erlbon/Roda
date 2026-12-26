@@ -29,6 +29,18 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_window_reaches_the_bar_only_by_more_than_a_hair()   // 933
+        {
+            var bar = new Rectangle(0, 1040, 1920, 40);   // bottom edge of a 1920 x 1080 screen
+
+            Assert.True(AppBars.Reaches(bar, new Rectangle(-8, 0, 1936, 1088)));   // maximised
+            Assert.True(AppBars.Reaches(bar, new Rectangle(100, 500, 800, 560)));   // moved over the bar
+            Assert.False(AppBars.Reaches(bar, new Rectangle(100, 500, 800, 540)));   // ends where the bar begins
+            Assert.False(AppBars.Reaches(bar, new Rectangle(100, 500, 800, 542)));   // one pixel in: still no
+            Assert.False(AppBars.Reaches(bar, new Rectangle(1920, 0, 1920, 1080)));   // on the screen beside
+        }
+
+        [Fact]
         public void The_pointer_runs_past_an_edge_only_where_another_screen_lies_beyond_it()
         {
             var main = new Rectangle(0, 0, 1920, 1080);

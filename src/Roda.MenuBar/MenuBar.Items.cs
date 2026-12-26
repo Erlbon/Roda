@@ -46,6 +46,7 @@ namespace Roda.MenuBar
             setupPlacesMenu();
             setupMachinesMenu();   // 2120
             setupTaskMenu();
+            setupStickButton();
 #if RODAPE
             stacksContainer.Visibility = IsFeatureBar ? Visibility.Collapsed : Visibility.Visible;
 #endif

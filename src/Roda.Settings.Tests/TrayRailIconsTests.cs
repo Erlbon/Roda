@@ -56,8 +56,9 @@ namespace Roda.Settings.Tests
             list = TrayRoomIcons.With(list, "a=b.exe", "data");
             Assert.Equal("data", TrayRoomIcons.RoomOf(list, "a=b.exe"));
             Assert.Equal("media", TrayRoomIcons.RoomOf(list, "c.exe"));
-            list = TrayRoomIcons.With(list, "c.exe", null);
-            Assert.Null(TrayRoomIcons.RoomOf(list, "c.exe"));
+            list = TrayRoomIcons.With(list, "c.exe", "");
+            Assert.Equal("", TrayRoomIcons.RoomOf(list, "c.exe"));     // chosen: the main tray
+            Assert.Null(TrayRoomIcons.RoomOf(list, "d.exe"));          // never chosen
             Assert.Equal("data", TrayRoomIcons.RoomOf(list, "a=b.exe"));
         }
 
