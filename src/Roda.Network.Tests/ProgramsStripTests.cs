@@ -26,5 +26,25 @@ namespace Roda.Network.Tests
             Assert.False(ProgramsMenu.OnOneLine(4, 4, Room));
             Assert.True(Height(4, 4) > Height(4, 3));
         }
+
+        [Fact]
+        public void The_strip_scrolls_with_the_list_only_on_a_screen_too_low_for_both()
+        {
+            const double programs = 44 + 46, install = programs + 84;
+            bool TooLow(double screen, double height, double around, int icons)
+            {
+                double width = ProgramsMenu.TopWidthFor(3, screen - 40);
+                return ProgramsMenu.IsTooLow(screen, height, width, around, ProgramsMenu.TopHeightFor(icons, 0, width, false));
+            }
+
+            Assert.True(TooLow(1024 / 1.5, 768 / 1.5, install, 13));
+            Assert.True(TooLow(1024 / 1.5, 768 / 1.5, programs, 10));
+            foreach (double scale in new[] { 1, 1.25, 1.5 })
+            {
+                Assert.False(TooLow(1920 / scale, 1080 / scale, install, 13));
+                Assert.False(TooLow(1920 / scale, 1080 / scale, programs, 13));
+            }
+            Assert.False(TooLow(1366, 768, install, 13));
+        }
     }
 }
