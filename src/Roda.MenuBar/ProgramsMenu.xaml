@@ -698,21 +698,7 @@
                             <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource OwnCategoryButton}" />
                         </deco:MenuBoxes.HeadingButton>
                     </Separator>
-                    <Separator x:Name="rule" Style="{DynamicResource RodaMenuDoubleLine}" Focusable="False" />
-                    <WrapPanel x:Name="starts" Margin="8,0,4,4" Visibility="Collapsed" TextElement.FontWeight="Normal" ToolTip="How the box is each time the menu opens">
-                        <TextBlock Text="Starts" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" Foreground="{DynamicResource RodaMuted}"
-                                   Margin="0,0,7,0" VerticalAlignment="Center" />
-                        <deco:DecoBorder BorderThickness="1" CornerRadius="4" BorderBrush="{DynamicResource RodaBarLine}" Background="{DynamicResource RodaBarActive}">
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="Open" CommandParameter="Open" Tag="{Binding OpenTag}" Style="{DynamicResource RodaSegment}" Padding="6,1" FontSize="{DynamicResource SmallFontSize}"
-                                        FontFamily="{DynamicResource SmallFontFamily}" PreviewMouseLeftButtonDown="start_Click" Click="start_Click" />
-                                <Button Content="Folded" CommandParameter="Folded" Tag="{Binding FoldedTag}" Style="{DynamicResource RodaSegment}" Padding="6,1" FontSize="{DynamicResource SmallFontSize}"
-                                        FontFamily="{DynamicResource SmallFontFamily}" PreviewMouseLeftButtonDown="start_Click" Click="start_Click" />
-                                <Button Content="As I left it" CommandParameter="" Tag="{Binding AsLeftTag}" Style="{DynamicResource RodaSegment}" Padding="6,1" FontSize="{DynamicResource SmallFontSize}"
-                                        FontFamily="{DynamicResource SmallFontFamily}" PreviewMouseLeftButtonDown="start_Click" Click="start_Click" />
-                            </StackPanel>
-                        </deco:DecoBorder>
-                    </WrapPanel>
+                    <local:MenuBoxStarts x:Name="starts" Box="{Binding Key}" Set="{Binding Starts}" Visibility="Collapsed" />
                     <StackPanel x:Name="inside">
                         <ItemsControl ItemsSource="{Binding Tiles}" Style="{StaticResource TileRows}" Margin="4,0" Focusable="False" />
                         <ItemsControl ItemsSource="{Binding Groups}" ItemTemplate="{StaticResource ProgramsGroupTemplate}" Focusable="False" />
@@ -760,16 +746,13 @@
                     <!-- collapsed, its rows are not even made -->
                     <DataTrigger Binding="{Binding IsFolded}" Value="True">
                         <Setter TargetName="inside" Property="Visibility" Value="Collapsed" />
-                        <Setter TargetName="rule" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsEditing}" Value="True">
                         <Setter TargetName="starts" Property="Visibility" Value="Visible" />
-                        <Setter TargetName="rule" Property="Visibility" Value="Visible" />
                     </DataTrigger>
                     <!-- the columns of A to Z have no heading -->
                     <DataTrigger Binding="{Binding Heading}" Value="">
                         <Setter TargetName="heading" Property="Visibility" Value="Collapsed" />
-                        <Setter TargetName="rule" Property="Visibility" Value="Collapsed" />
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>

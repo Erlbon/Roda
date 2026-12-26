@@ -3,8 +3,9 @@
 // The word menu "Settings" after Machines (2040A), in blocks side by side since 14 Dec 2026 (3002A, 3080A-3086A): a
 // search line with Home beside it (2043C), your pins as a band of buttons (2047A, 3083B), then one box per category with
 // its pages (2041C, 2042B; the table is Roda.Common's WindowsSettingsPages) and a Classic box holding Control Panel's
-// applets (2045A) and the Windows tools (2046A). Boxes fold (3085B). Edit on the search line chooses the number of
-// columns and who sees each row and box: User, Expert (the view switched on beside it) or None. Pages this PC lacks are
+// applets (2045A) and the Windows tools (2046A). Boxes fold (3085B). Edit on the search line moves the boxes and takes them
+// off (MenuBoxEditor), and chooses the number of columns and who sees each row and box: User, Expert (the view switched on
+// beside it) or, for a row, None. Pages this PC lacks are
 // hidden (2044A); while Roda is the logon shell, Windows Settings' lines are greyed with the reason (2049A, card 484).
 #if !RODAPE
 using System;
@@ -58,6 +59,8 @@ namespace Roda.MenuBar
         {
             _settings = settings;
             _root = new MenuItem { Name = "SettingsMenu" };
+            _set = new MenuBoxSet(_settings, "Settings", () => _settings.SettingsMenuFolded, keys => _settings.SettingsMenuFolded = keys);
+            _boxes = new MenuBoxEditor(_set, AllBoxes, (id, off) => SetLevel(id, off ? RowLevel.None : RowLevel.User), () => Build(keepSearch: true, keepRows: true));
             MenuBoxes.SetOn(_root, true);
             _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
             var header = new StackPanel { Orientation = Orientation.Horizontal };
@@ -84,6 +87,7 @@ namespace Roda.MenuBar
                 WindowsLinesRead -= OnWindowsLinesRead;
                 PartsRead -= OnPartsRead;
                 EndPinDrag();
+                _set.MenuClosed();
             };
             _settings.PropertyChanged += OnSettingChanged;
             ReadPartsInBackground();   // so the first opening already knows the PC's parts
@@ -99,7 +103,7 @@ namespace Roda.MenuBar
             {
                 _root.Dispatcher.BeginInvoke(new Action(() => { if (_root.IsSubmenuOpen) BuildPins(); }));
             }
-            else if (e.PropertyName == nameof(Settings.SettingsMenuFolded) || e.PropertyName == nameof(Settings.SettingsMenuColumns)
+            else if (e.PropertyName == nameof(Settings.SettingsMenuColumns)
                 || e.PropertyName == nameof(Settings.SettingsMenuExpertView) || e.PropertyName == nameof(Settings.SettingsMenuHidden)
                 || e.PropertyName == nameof(Settings.SettingsMenuExpert))
             {
@@ -269,14 +273,15 @@ namespace Roda.MenuBar
 
         // ---- building ----
 
-        private void Build(bool keepSearch)
+        private void Build(bool keepSearch, bool keepRows = false)
         {
+            if (!keepRows) _rows.Clear();
             string typed = keepSearch ? _search?.Text ?? "" : "";
             // Roda addition (7 Dec 2026): a rebuild while the menu is open (the Control Panel lines or the PC's parts
             // just read, which happens on the first opening after a start) keeps the same search line. A new one
             // took the focus away from the old, WPF dropped the focus to nothing, and that closed the menu.
             bool reuse = keepSearch && _searchLine != null && _root.Items.Count > 0 && _root.Items[0] == _searchLine;
-            var focused = _lines.OfType<Separator>().FirstOrDefault(s => s.IsKeyboardFocused)?.Tag as string;
+            _boxes.Begin();
             // a box line that has the keyboard goes with the rebuild, and a menu that loses the keyboard closes
             if (reuse && _lines.Any(l => l.IsKeyboardFocusWithin)) _search.Focus();
             if (reuse)
@@ -306,21 +311,33 @@ namespace Roda.MenuBar
 
             BuildPins();
 
-            // one box per category in Windows' order (3002A), then the Classic box (3082B)
-            foreach (SettingsPage category in SettingsMenuRules.BoxCategories(WindowsSettingsPages.All, _parts))
+            // one box per category (3002A) and the Classic box (3082B)
+            Dictionary<string, SettingsPage> categories = Categories().ToDictionary(c => c.Id);
+            var taken = new List<(string, string)>();
+            foreach (string id in _set.InOrder(AllBoxes()))
             {
-                Box(category.Id, category.Name, category.Glyph, SettingsMenuRules.Visible(category.Children, _parts),
-                    SettingsMenuRules.HasOverview(category) ? category : null);
+                SettingsPage category = categories.GetValueOrDefault(id);
+                if (_editing && Level(id) == RowLevel.None) taken.Add((id, AutoTranslate.Text(category?.Name ?? "Classic")));
+                else if (category != null)
+                    Box(id, category.Name, category.Glyph, SettingsMenuRules.Visible(category.Children, _parts), SettingsMenuRules.HasOverview(category) ? category : null);
+                else
+                    Box(id, "Classic", null, SettingsMenuRules.Visible(WindowsSettingsPages.All, _parts)
+                        .Where(p => p.Kind == SettingsPageKind.ControlPanel || p.Kind == SettingsPageKind.WindowsTools), null);
             }
-            Box(SettingsMenuRules.ClassicId, "Classic", null, SettingsMenuRules.Visible(WindowsSettingsPages.All, _parts)
-                .Where(p => p.Kind == SettingsPageKind.ControlPanel || p.Kind == SettingsPageKind.WindowsTools), null);
+            if (_editing)
+            {
+                (Separator heading, FrameworkElement inside) = _boxes.LeftOut(taken);
+                Add(Coloured(heading));
+                if (inside != null) Add(MenuBoxEditor.Line(inside));
+            }
 
             if (typed.Length > 0) ShowResults();
-            // the heading that was folded or opened with the keys keeps them
-            if (focused != null)
-                _root.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, new Action(() =>
-                    _lines.OfType<Separator>().FirstOrDefault(s => focused.Equals(s.Tag))?.Focus()));
+            _boxes.End();
         }
+
+        private IEnumerable<SettingsPage> Categories() => SettingsMenuRules.BoxCategories(WindowsSettingsPages.All, _parts);
+
+        private List<string> AllBoxes() => Categories().Select(c => c.Id).Append(SettingsMenuRules.ClassicId).ToList();
 
         /// <summary>One box: its heading and lines, less what Edit mode marked away; a box left with no line is not drawn.</summary>
         private void Box(string id, string title, string glyph, IEnumerable<SettingsPage> all, SettingsPage overview)
@@ -329,11 +346,11 @@ namespace Roda.MenuBar
             List<SettingsPage> pages = all.Where(p => Shows(p.Id)).ToList();
             if (overview != null && !Shows(OverviewId(overview))) overview = null;
             if (pages.Count == 0 && overview == null) return;
-            bool folded = SettingsMenuRules.IsListed(_settings.SettingsMenuFolded, id);
-            Add(Heading(id, title, glyph, pages.Count, folded));
-            if (folded) return;
-            if (overview != null) Add(Line(overview, "Overview"));
-            foreach (SettingsPage page in pages) Add(Line(page));
+            Add(Heading(id, title, glyph, pages.Count));
+            if (_editing) Add(_boxes.Part(MenuBoxEditor.Line(_boxes.Starts(id)), id));
+            if (_set.IsFolded(id)) return;
+            if (overview != null) Add(_boxes.Part(Row(overview, "Overview"), id));
+            foreach (SettingsPage page in pages) Add(_boxes.Part(Row(page), id));
         }
 
         private static string OverviewId(SettingsPage category) => category.Id + "#overview";
@@ -342,21 +359,24 @@ namespace Roda.MenuBar
 
         private RowLevel Level(string id) => SettingsMenuRules.LevelOf(_settings.SettingsMenuExpert, _settings.SettingsMenuHidden, id);
 
-        /// <summary>Edit mode's toggle on a row or heading, showing who sees it: User, Expert or None.
-        /// <paramref name="name"/> is dimmed while it is None.</summary>
-        private (DecoBorder Button, Action Step) LevelToggle(string id, UIElement name)
+        private void SetLevel(string id, RowLevel level) =>
+            (_settings.SettingsMenuExpert, _settings.SettingsMenuHidden) = SettingsMenuRules.SetLevel(_settings.SettingsMenuExpert, _settings.SettingsMenuHidden, id, level);
+
+        /// <summary>Edit mode's toggle on a row or heading, showing who sees it: User, Expert or, on a row, None.
+        /// <paramref name="name"/>, a row's, is dimmed while it is None.</summary>
+        private (DecoBorder Button, Action Step) LevelToggle(string id, UIElement name, bool isBox = false)
         {
             var label = new TextBlock { FontSize = RodaFonts.SmallSize, FontFamily = RodaFonts.Small, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var button = new DecoBorder
             {
                 Child = label, MinWidth = 76, Padding = new Thickness(4, 0, 4, 0), Margin = new Thickness(12, 0, 0, 0), CornerRadius = new CornerRadius(4),
-                BorderThickness = new Thickness(1), Cursor = Cursors.Hand, ToolTip = "Who sees this: User, Expert or None",
+                BorderThickness = new Thickness(1), Cursor = Cursors.Hand, ToolTip = AutoTranslate.Text(isBox ? "Who sees this: User or Expert" : "Who sees this: User, Expert or None"),
             };
             void Look()
             {
                 RowLevel now = Level(id);
                 label.Text = AutoTranslate.Text(now.ToString());
-                name.Opacity = now == RowLevel.None ? 0.4 : 1;
+                if (name != null) name.Opacity = now == RowLevel.None ? 0.4 : 1;
                 label.Opacity = now == RowLevel.None ? 0.6 : 1;
                 button.SetResourceReference(Border.BorderBrushProperty, now == RowLevel.Expert ? "RodaAccent" : "RodaBarLine");
                 if (now == RowLevel.Expert) button.SetResourceReference(Border.BackgroundProperty, "RodaBarHover");
@@ -365,62 +385,31 @@ namespace Roda.MenuBar
             Look();
             return (button, () =>
             {
-                var (expert, never) = SettingsMenuRules.SetLevel(_settings.SettingsMenuExpert, _settings.SettingsMenuHidden, id, SettingsMenuRules.Next(Level(id)));
-                _settings.SettingsMenuExpert = expert;
-                _settings.SettingsMenuHidden = never;
+                RowLevel next = SettingsMenuRules.Next(Level(id));
+                SetLevel(id, isBox && next == RowLevel.None ? RowLevel.User : next);   // a box is taken off with ×
                 Look();
             });
         }
 
-        /// <summary>Whether the pointer is over the toggle, found by hit test: a heading is disabled and hears for it.</summary>
-        private static bool IsOver(Visual owner, Visual button, MouseEventArgs e)
+        /// <summary>The heading of a box (3085B), with its icon and count, and in Edit who sees it.</summary>
+        private Separator Heading(string id, string title, string glyph, int count)
         {
-            DependencyObject hit = VisualTreeHelper.HitTest(owner, e.GetPosition((IInputElement)owner))?.VisualHit;
-            return hit != null && (hit == button || button.IsAncestorOf(hit));
+            var level = _editing ? LevelToggle(id, null, isBox: true) : default;
+            Separator heading = _boxes.Heading(id, AutoTranslate.Text(title), _editing, level);
+            MenuBoxes.SetGlyph(heading, string.IsNullOrEmpty(glyph) ? null : glyph);
+            if (!_editing) MenuBoxes.SetCount(heading, count.ToString());   // in Edit its buttons take the count's room, as in the Programs menu
+            return Coloured(heading);
         }
 
-        /// <summary>The heading of a box (3085B): a click on it folds the box to its heading and count, and opens it again; the
-        /// folds are kept in the settings.</summary>
-        private Separator Heading(string id, string title, string glyph, int count, bool folded)
+        private Separator Coloured(Separator heading)
         {
-            title = AutoTranslate.Text(title);
-            var heading = new Separator { Tag = id };
-            MenuBoxes.SetTitle(heading, title);
-            MenuBoxes.SetGlyph(heading, string.IsNullOrEmpty(glyph) ? null : glyph);
-            MenuBoxes.SetCount(heading, count.ToString());
-            MenuBoxes.SetFoldable(heading, true);
-            MenuBoxes.SetFolded(heading, folded);
             if (_headingBrush != null) MenuBoxes.SetHeadingBrush(heading, _headingBrush);
-            var level = _editing ? LevelToggle(id, heading) : default;
-            MenuBoxes.SetHeadingButton(heading, level.Button);
-            heading.ToolTip = folded ? "Show the lines" : "Fold the box";
-            heading.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;   // the menu must not take the press and close (16 Dec 2026)
-            void toggle() => _settings.SettingsMenuFolded = SettingsMenuRules.Toggle(_settings.SettingsMenuFolded, id);
-            heading.PreviewMouseLeftButtonUp += (s, e) =>
-            {
-                e.Handled = true;
-                if (level.Button != null && IsOver(heading, level.Button, e)) level.Step();
-                else toggle();
-            };
-            // a keyboard stop in the menu's column walk (MenuBoxes.OnColumnKeys); Enter or Space folds it
-            MenuBoxes.MakeKeyStop(heading);
-            // a name set by hand is looked up again, and "Fold sammen System" fits "Fold {0}"
-            AccessibleNames.Say(heading, string.Format(AutoTranslate.Text(folded ? "Show {0}" : "Fold {0}"), title));
-            heading.KeyDown += (s, e) =>
-            {
-                if (e.Key == Key.Delete && level.Button != null)
-                {
-                    e.Handled = true;
-                    level.Step();
-                    return;
-                }
-                if (e.Key != Key.Enter && e.Key != Key.Space) return;
-                e.Handled = true;
-                toggle();
-            };
             return heading;
         }
 
+        private readonly MenuBoxSet _set;
+        private readonly MenuBoxEditor _boxes;
+        private readonly Dictionary<string, MenuItem> _rows = new Dictionary<string, MenuItem>();   // those made since the last full Build, by page
         private UIElement _band;
 
         /// <summary>Your pins (2047A) as a band of small buttons under the search line (3083B), shown only when something is
@@ -534,7 +523,7 @@ namespace Roda.MenuBar
             }
             var hint = new TextBlock
             {
-                Text = "The button on each row and box says who sees it. Click it to change between User, Expert and None. On a row or box heading, Delete does the same from the keyboard.",
+                Text = "Drag a box by its heading, or use ▲ ▼. × takes it off the menu. The button on a box or row says who sees it: click it to change, or press Enter on a heading or Delete on a row.",
                 TextWrapping = TextWrapping.Wrap, FontSize = RodaFonts.NoteSize, MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left,
             };
             hint.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");
@@ -693,7 +682,7 @@ namespace Roda.MenuBar
             var heading = new Separator();
             MenuBoxes.SetTitle(heading, AutoTranslate.Text("Results"));
             MenuBoxes.SetCount(heading, hits.Count.ToString());
-            if (_headingBrush != null) MenuBoxes.SetHeadingBrush(heading, _headingBrush);
+            Coloured(heading);
             _results.Add(heading);
             _root.Items.Insert(at++, heading);
             foreach (SettingsSearchHit hit in hits)
@@ -731,6 +720,14 @@ namespace Roda.MenuBar
 
         /// <summary>One line in a box: a plain line for a page, a fly-out for a page with sub-pages (the page itself first,
         /// 2042B, 3081A) or one of the read submenus; <paramref name="name"/> replaces the page's own name (3080A's "Overview").</summary>
+        /// <summary>A box's row. A box moved or folded keeps the rows there are: over a hundred new ones take the menu a second.</summary>
+        private MenuItem Row(SettingsPage page, string name = null)
+        {
+            string id = name == null ? page.Id : OverviewId(page);
+            if (!_rows.TryGetValue(id, out MenuItem row)) _rows[id] = row = Line(page, name);
+            return row;
+        }
+
         private MenuItem Line(SettingsPage page, string name = null)
         {
             var text = new TextBlock { Text = AutoTranslate.Text(name ?? page.Name), VerticalAlignment = VerticalAlignment.Center };
@@ -940,7 +937,7 @@ namespace Roda.MenuBar
                     SettingsPage target = WindowsSettingsPages.Find(text) ?? WindowsSettingsPages.All.FirstOrDefault(p => string.Equals(p.Name, text, StringComparison.OrdinalIgnoreCase));
                     string id = string.Equals(text, "Classic", StringComparison.OrdinalIgnoreCase) ? SettingsMenuRules.ClassicId : target?.Id
                         ?? throw new ArgumentException($"settingsmenu fold: no box \"{text}\".");
-                    _settings.SettingsMenuFolded = SettingsMenuRules.Toggle(_settings.SettingsMenuFolded, id);
+                    _boxes.Fold(id);
                     break;
                 case "submenu":
                     MenuItem line = _root.Items.OfType<MenuItem>()

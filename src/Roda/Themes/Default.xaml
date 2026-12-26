@@ -1772,6 +1772,11 @@
                                              IsHitTestVisible="False"
                                              Visibility="Collapsed" />
                         </Grid>
+                        <!-- 26 Dec 2026: the thin double line under the heading of a box that can fold -->
+                        <Separator x:Name="rule"
+                                   Style="{DynamicResource RodaMenuDoubleLine}"
+                                   Focusable="False"
+                                   Visibility="Collapsed" />
                         <Border x:Name="markBelow"
                                 Height="3"
                                 Margin="4,0,4,2"
@@ -1805,6 +1810,15 @@
                             <Setter TargetName="head"
                                     Property="Cursor"
                                     Value="Hand" />
+                            <Setter TargetName="rule"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="common:MenuBoxes.Folded"
+                                 Value="True">
+                            <Setter TargetName="rule"
+                                    Property="Visibility"
+                                    Value="Collapsed" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused"
                                  Value="True">
@@ -1827,6 +1841,9 @@
                                     Property="Visibility"
                                     Value="Visible" />
                             <Setter TargetName="editGrip"
+                                    Property="Visibility"
+                                    Value="Visible" />
+                            <Setter TargetName="rule"
                                     Property="Visibility"
                                     Value="Visible" />
                         </Trigger>

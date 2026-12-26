@@ -140,10 +140,19 @@ namespace Roda.Machines
 
         /// <summary>The <see cref="ClientProgram.Id"/>s of the programs found on this PC (the caller looks).</summary>
         public ISet<string> ProgramsFound { get; set; } = new HashSet<string>();
+
+        /// <summary>The boxes on the menu, in the user's order; null: all, in the menu's own. A search or a tag finds in every box.</summary>
+        public IReadOnlyList<PanelBoxKind> Boxes { get; set; }
+
+        /// <summary>The boxes that are folded to their heading.</summary>
+        public Func<PanelBoxKind, bool> IsFolded { get; set; } = _ => false;
     }
 
     public static class MachinesPanelModel
     {
+        /// <summary>The boxes that can be moved and taken off, in the menu's own order.</summary>
+        public static readonly IReadOnlyList<PanelBoxKind> Movable = new[] { PanelBoxKind.VirtualMachines, PanelBoxKind.Containers, PanelBoxKind.Outgoing };
+
         public static PanelView Build(MachinesSnapshot snap, MachinesData data, PanelQuery q)
         {
             q ??= new PanelQuery();
@@ -253,7 +262,13 @@ namespace Roda.Machines
             view.Tools = ToolLines(snap, q.HyperVManagerPresent, q.ProgramsFound);
             if (view.Boxes.Count == 0 && !narrowed) view.Boxes.Add(new PanelBox { Kind = PanelBoxKind.Tools, Heading = HeadingOf(PanelBoxKind.Tools), Lines = view.Tools });
 
-            foreach (var box in view.Boxes) box.Folded = !narrowed && data.FoldedBoxes.Contains(box.Kind.ToString());   // what a search finds shows
+            if (q.Boxes != null && !q.AtoZ)
+            {
+                var order = q.Boxes.ToList();
+                view.Boxes = view.Boxes.Where(b => narrowed || b.Kind == PanelBoxKind.Tools || order.Contains(b.Kind))
+                    .OrderBy(b => order.Contains(b.Kind) ? order.IndexOf(b.Kind) : order.Count).ToList();
+            }
+            foreach (var box in view.Boxes) box.Folded = !narrowed && q.IsFolded(box.Kind);   // what a search finds shows
 
             view.Signature = string.Join("|", view.Boxes.SelectMany(b => b.Lines).Select(l =>
                 l.Machine != null ? $"{l.Machine.Id}/{l.Machine.DisplayName}/{l.Machine.State}/{l.Machine.IsConnected}/{l.On}/{l.IsRing}/{l.Text}/{l.Note}/{string.Join(",", l.Machine.Tags)}"
