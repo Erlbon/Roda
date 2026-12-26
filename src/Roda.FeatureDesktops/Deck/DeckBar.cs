@@ -37,8 +37,9 @@ namespace Roda.FeatureDesktops.Deck
         private readonly TextBlock _title = new TextBlock { Foreground = DeckPaint.Blue, FontFamily = RodaFonts.Text, FontSize = RodaFonts.MediumSize, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly Button _get = new Button { Content = "Get VLC...", Style = DeckStyles.GlassAction, Focusable = false, Visibility = Visibility.Collapsed };
         private readonly Dictionary<DialBand, RadioButton> _bands = new Dictionary<DialBand, RadioButton>();
-        private readonly Knob _tune = new Knob("Tune", 58) { OnGlass = true };
-        private readonly Knob _bass = new Knob("Bass", 38), _treble = new Knob("Treble", 38), _balance = new Knob("Balance", 38), _volume = new Knob("Volume", 38);
+        private readonly Knob _volume = new Knob("Volume", 50) { OnGlass = true };
+        private readonly Knob _bass = new Knob("Bass", 38), _treble = new Knob("Treble", 38), _balance = new Knob("Balance", 38);
+        private int _lastVolumeSet = -1;
         private readonly Shape _playIcon = KeyFace(PlayerIcons.Play);
         private readonly Border _playLed = new Border { Width = 8, Height = 2.5, CornerRadius = new CornerRadius(1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2.5, 0, 0), Background = DeckPaint.Solid("#9A9891") };
         private readonly CassetteSlotFace _tapeFace = new CassetteSlotFace();
@@ -259,16 +260,29 @@ namespace Roda.FeatureDesktops.Deck
                 upper.Children.Add(meter);
             }
 
-            // right inside the glass: big machined aluminum tuning flywheel knob
-            _tune.Step = step =>
+            // right inside the glass: big machined aluminum master VOLUME knob with crisp glass label
+            var volumeBlock = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 2, 0) };
+            _volume.HorizontalAlignment = HorizontalAlignment.Center;
+            volumeBlock.Children.Add(_volume);
+            volumeBlock.Children.Add(new TextBlock
             {
-                if (_deck.Band == DialBand.Tape) _deck.Wind(5 * step);
-                else _deck.Tune(_deck.Tuned + step);
+                Text = "VOLUME",
+                Foreground = DeckPaint.BlueSoft,
+                FontFamily = RodaFonts.Small,
+                FontSize = RodaFonts.SmallSize,
+                FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 3, 0, 0),
+            });
+            DockPanel.SetDock(volumeBlock, Dock.Right);
+            upper.Children.Add(volumeBlock);
+            _volume.Turned += v =>
+            {
+                int pct = (int)Math.Round(v * 100);
+                if (pct == _lastVolumeSet) return;
+                _lastVolumeSet = pct;
+                SpeakerVolume.Set?.Invoke(pct);
             };
-            _tune.VerticalAlignment = VerticalAlignment.Center;
-            _tune.Margin = new Thickness(12, 0, 2, 0);
-            DockPanel.SetDock(_tune, Dock.Right);
-            upper.Children.Add(_tune);
 
             // next to tuning knob: illuminated RADIO / TAPE / TV selector keys (RadioButtons reacting to Checked)
             var switches = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Width = 78 };
@@ -333,18 +347,16 @@ namespace Roda.FeatureDesktops.Deck
             lowerHost.Children.Add(lower);
             chassis.Children.Add(lowerHost);
 
-            // right side of lower panel: four large machined aluminum knobs with engraved radial tick rings
+            // right side of lower panel: three large machined aluminum tone/balance knobs with engraved radial tick rings
             var knobs = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             knobs.Children.Add(new KnobStation("BASS", _bass, centered: true));
             knobs.Children.Add(new KnobStation("TREBLE", _treble, centered: true));
             knobs.Children.Add(new KnobStation("BALANCE", _balance, centered: true));
-            knobs.Children.Add(new KnobStation("VOLUME", _volume, centered: false));
             DockPanel.SetDock(knobs, Dock.Right);
             lower.Children.Add(knobs);
             _bass.Turned += v => _deck.SetTone(Decibels(v), _deck.Memory.Treble);
             _treble.Turned += v => _deck.SetTone(_deck.Memory.Bass, Decibels(v));
             _balance.Turned += v => SpeakerVolume.SetBalance?.Invoke((float)(v * 2 - 1));
-            _volume.Turned += v => SpeakerVolume.Set?.Invoke((int)Math.Round(v * 100));
 
             // left side of lower panel: cassette bay, CD slot bay, recessed transport key bank, and LIST key
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -731,7 +743,11 @@ namespace Roda.FeatureDesktops.Deck
             if (!_balance.IsMouseCaptured) _balance.Value = ((balance ?? 0) + 1) / 2;
             var volume = SpeakerVolume.Current?.Invoke();
             _volume.IsEnabled = volume != null;
-            if (!_volume.IsMouseCaptured && volume is var (percent, muted)) _volume.Value = muted ? 0 : percent / 100.0;
+            if (!_volume.IsMouseCaptured && volume is var (percent, muted))
+            {
+                _lastVolumeSet = muted ? 0 : percent;
+                _volume.Value = _lastVolumeSet / 100.0;
+            }
         }
 
         private string IdleMessage(DialBand band)

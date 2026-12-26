@@ -617,7 +617,7 @@ namespace Roda.FeatureDesktops.Deck
     /// keys; a double click puts it in the middle. Dimmed when it cannot work just now (4348B).</summary>
     internal sealed class Knob : FrameworkElement
     {
-        private double _value = 0.5, _from, _grabbed;
+        private double _value = 0.5, _fromX, _fromY, _grabbed;
         private bool _hover;
 
         /// <summary>The person turned it.</summary>
@@ -693,7 +693,9 @@ namespace Roda.FeatureDesktops.Deck
                 Turn(0.5 - _value);
                 return;
             }
-            _from = e.GetPosition(this).Y;
+            Point pos = e.GetPosition(this);
+            _fromX = pos.X;
+            _fromY = pos.Y;
             _grabbed = _value;
             CaptureMouse();
         }
@@ -701,12 +703,15 @@ namespace Roda.FeatureDesktops.Deck
         protected override void OnMouseMove(MouseEventArgs e)
         {
             if (!IsMouseCaptured) return;
-            double moved = (_from - e.GetPosition(this).Y) / 120;
+            Point pos = e.GetPosition(this);
+            // Drag up or right to turn clockwise, down or left to turn counter-clockwise
+            double moved = ((_fromY - pos.Y) + (pos.X - _fromX)) / 140.0;
             if (Step == null) Turn(_grabbed + moved - _value);
             else if (Math.Abs(moved) >= 0.1)
             {
                 Turn(moved);
-                _from = e.GetPosition(this).Y;
+                _fromX = pos.X;
+                _fromY = pos.Y;
             }
         }
 
