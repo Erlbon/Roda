@@ -160,7 +160,7 @@ namespace Roda.Network.Tests
 
                 // the program behind a listed balloon is told it was shown, and how its alert ended
                 var heard = new List<int>();
-                using var program = new HwndSource(new HwndSourceParameters("rail balloon test"));
+                using var program = new HwndSource(new HwndSourceParameters("rail balloon test") { WindowStyle = 0 });   // never shown: the default style is a visible window, and that takes the keyboard
                 program.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
                 {
                     if (msg == 0x8001) heard.Add((int)(lParam.ToInt64() & 0xFFFF));
@@ -257,6 +257,22 @@ namespace Roda.Network.Tests
             ScreenReader(); IsOpen(true);   // the arrow was folded with the list, so one toggle opens it
         });
 
+        [Fact]
+        public void Safe_modes_button_has_a_menu_to_open() => OnSta(() =>
+        {
+            // with a style that has no menu, "Start everything again" could not be reached (seen in a VM, 26 Dec 2026)
+            string dir = AppContext.BaseDirectory;
+            while (!System.IO.Directory.Exists(System.IO.Path.Combine(dir, "Roda.Taskbar"))) dir = System.IO.Path.GetDirectoryName(dir);
+            string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(dir, "Roda", "Themes", "Default.xaml"));
+            xaml = System.Text.RegularExpressions.Regex.Replace(xaml, "ImageSource=\"[^\"]*\"|<BitmapImage [^>]*/>", "");
+
+            UserControl control = new SafeModeMenuBarExtension(null).StartControl(null);
+            control.Resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse(xaml);
+            control.Measure(new Size(400, 60));
+            var item = (MenuItem)((Menu)control.Content).Items[0];
+            Assert.IsType<Popup>(item.Template.FindName("SubMenuPopup", item));
+        });
+
         private static NotificationArea NewAreaWithOwnIcons()
         {
             NotificationArea area = NewArea();
@@ -322,8 +338,8 @@ namespace Roda.Network.Tests
         public void The_sweep_takes_off_icons_whose_program_has_ended_and_leaves_the_others() => OnSta(() =>
         {
             NotificationArea area = NewAreaWithOwnIcons();
-            using var alive = new HwndSource(new HwndSourceParameters("tray sweep alive"));
-            var ended = new HwndSource(new HwndSourceParameters("tray sweep ended"));
+            using var alive = new HwndSource(new HwndSourceParameters("tray sweep alive") { WindowStyle = 0 });
+            var ended = new HwndSource(new HwndSourceParameters("tray sweep ended") { WindowStyle = 0 });
             Say(area, alive.Handle, 1, "Alive");
             Say(area, ended.Handle, 2, "Ended");
             var order = new TrayOrder(area, new Settings { EnableSysTray = false });
@@ -339,7 +355,7 @@ namespace Roda.Network.Tests
         {
             NotificationArea area = NewAreaWithOwnIcons();
             var heard = new List<int>();
-            using var program = new HwndSource(new HwndSourceParameters("tray click test"));
+            using var program = new HwndSource(new HwndSourceParameters("tray click test") { WindowStyle = 0 });
             program.AddHook((IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) =>
             {
                 if (msg == 0x8001) heard.Add((int)(lParam.ToInt64() & 0xFFFF));

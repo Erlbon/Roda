@@ -58,6 +58,61 @@ namespace Roda.AppGrabber
         public static int Count(ApplicationInfo app) => app == null ? 0 : OwnCount(app) + UserAssistCounts.CountFor(app);
     }
 
+    /// <summary>1629B: what was picked for the letters typed in the search boxes, kept in %LOCALAPPDATA%\Roda\search-picks.txt
+    /// (the letters, TAB, the program's key; newest first, at most Max lines). Only programs are learnt, so the letters
+    /// are the start of words in a program's name. The rule: of the programs that match what is typed, the one picked
+    /// most recently for letters related to it (one is the start of the other) goes first, then the older picks.
+    /// Delete the file to forget.</summary>
+    public static class SearchPicks
+    {
+        internal const int Max = 100;
+        private static readonly object _lock = new object();
+
+        private static string PicksFile => ProgramSorter.FileInDataFolder("search-picks.txt");
+
+        // Read each time (a few lines), so a deleted file is forgotten at once.
+        private static List<(string Typed, string Key)> Picks()
+        {
+            var picks = new List<(string, string)>();
+            foreach (string line in ProgramSorter.ReadLines(PicksFile))
+            {
+                int tab = line.IndexOf('\t');
+                if (tab > 0) picks.Add((line.Substring(0, tab), line.Substring(tab + 1)));
+            }
+            return picks;
+        }
+
+        private static string Normal(string typed) => (typed ?? "").Trim().ToLowerInvariant();
+
+        /// <summary>The program was picked for these letters.</summary>
+        public static void Record(string typed, ApplicationInfo app)
+        {
+            typed = Normal(typed);
+            string key = app == null ? "" : ProgramSorter.KeyOf(app);
+            if (typed.Length == 0 || key.Length == 0) return;
+            lock (_lock)
+            {
+                List<(string Typed, string Key)> picks = Picks();
+                picks.RemoveAll(p => p.Typed == typed);
+                picks.Insert(0, (typed, key));
+                if (picks.Count > Max) picks.RemoveRange(Max, picks.Count - Max);
+                ProgramSorter.WriteLines(PicksFile, picks.Select(p => p.Typed + "\t" + p.Key));
+            }
+        }
+
+        /// <summary>The keys of the programs picked for letters related to these, the most recent first.</summary>
+        public static List<string> PickedFor(string typed)
+        {
+            typed = Normal(typed);
+            if (typed.Length == 0) return new List<string>();
+            lock (_lock)
+            {
+                return Picks().Where(p => p.Typed.StartsWith(typed, StringComparison.Ordinal) || typed.StartsWith(p.Typed, StringComparison.Ordinal))
+                    .Select(p => p.Key).Distinct().ToList();
+            }
+        }
+    }
+
     /// <summary>What Windows counted: the UserAssist lists under the user's Explorer key (one for programs, one for
     /// shortcuts). A value's name is ROT13 text, a path that may start with a known folder's id; its data holds the number
     /// of starts at byte 4. Some PCs keep few of these (Windows 11 may have tracking switched off), so this only adds to

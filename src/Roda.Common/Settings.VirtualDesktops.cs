@@ -14,14 +14,6 @@ namespace Roda.Common
             set => Set(ref _enableDesktopMenu, value);
         }
 
-        // The app bar's "Show all desktops" at the bottom (1845B): off = only the programs on this desktop.
-        private bool _appBarAllDesktops;
-        public bool AppBarAllDesktops
-        {
-            get => _appBarAllDesktops;
-            set => Set(ref _appBarAllDesktops, value);
-        }
-
         // The keys (2198B): all off except the move pair. A key is the modifiers then the key; the "go to" and "move"
         // rows keep their modifiers only (the keys are 1 to 9, and Left / Right).
         private bool _enableDesktopListHotKey;
