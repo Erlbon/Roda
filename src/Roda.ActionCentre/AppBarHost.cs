@@ -23,7 +23,6 @@ namespace Roda.ActionCentre
         public static AppBarHost Instance => _instance;
 
         private readonly IAppBarOptions _options;
-        private readonly IAppBarPrograms _programs;
         private readonly EdgeStripSet _edges;
         private readonly EdgeTrigger _trigger = new EdgeTrigger();
         // 2690A (11 Dec 2026): as in ActionCentreHost, the 100 ms edge check runs only while it has work (EdgePolling),
@@ -31,16 +30,12 @@ namespace Roda.ActionCentre
         private readonly DispatcherTimer _edgeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         private readonly DispatcherTimer _slowTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private AppBarPanel _panel;
-        private int _refreshWaiting;
         private readonly PanelSide _side;
-        private readonly ShellManager _shell;
         private List<System.Drawing.Rectangle> _fullscreenWindows = new List<System.Drawing.Rectangle>();
 
-        private AppBarHost(IAppBarOptions options, IAppBarPrograms programs, ShellManager shell)
+        private AppBarHost(IAppBarOptions options, ShellManager shell)
         {
             _options = options;
-            _programs = programs;
-            _shell = shell;
             // a file dragged onto a strip opens the app bar there, so it can be dropped to pin it (1820A)
             // the program panel takes the edge the status panel leaves: the left one, or the right one when swapped
             _side = Roda.Common.StatusColumn.OnLeft ? PanelSide.Right : PanelSide.Left;
@@ -52,10 +47,10 @@ namespace Roda.ActionCentre
         }
 
         /// <param name="shell">Roda's ShellManager: the strips are app bars through it. Null = no strips (the preview rig): the left 2 pixels of the primary screen open it.</param>
-        public static AppBarHost Start(IAppBarOptions options, IAppBarPrograms programs, ShellManager shell = null)
+        public static AppBarHost Start(IAppBarOptions options, ShellManager shell = null)
         {
             if (_instance != null) return _instance;
-            var host = new AppBarHost(options, programs, shell);
+            var host = new AppBarHost(options, shell);
             _instance = host;
             host.Begin();
             return host;
@@ -69,11 +64,9 @@ namespace Roda.ActionCentre
 
         private void Begin()
         {
-            _panel = new AppBarPanel(_options, _programs, _side, p => OpenWindows.Running(_shell, p));
+            _panel = new AppBarPanel(_options, _side);
             _panel.PinChanged += OnPinChanged;
             _panel.WidthChanged += OnWidthChanged;
-            _programs.PinnedChanged += OnProgramsChanged;
-            _programs.ProgramsChanged += OnProgramsChanged;
             _edges.StripEntered += OnStripEntered;
             _edges.Build(_options.Pinned, _panel.WidthDip);
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -103,24 +96,9 @@ namespace Roda.ActionCentre
             _edges.StripEntered -= OnStripEntered;
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
             ScreenRoles.Changed -= OnDisplaySettingsChanged;
-            _programs.PinnedChanged -= OnProgramsChanged;
-            _programs.ProgramsChanged -= OnProgramsChanged;
             _panel?.Close();
             _panel = null;
             _edges.Close();
-        }
-
-        /// <summary>A favourite, a program or a folder changed (the programs list can say so on any thread).</summary>
-        private void OnProgramsChanged(object sender, EventArgs e)
-        {
-            // the list says so once for each program: the panel is drawn once for all that came meanwhile, not once for each
-            AppBarPanel panel = _panel;   // it may be closed on its own thread meanwhile
-            if (panel == null || Interlocked.Exchange(ref _refreshWaiting, 1) == 1) return;
-            panel.Dispatcher.BeginInvoke(new Action(() =>
-            {
-                Interlocked.Exchange(ref _refreshWaiting, 0);
-                _panel?.RefreshPrograms();
-            }), DispatcherPriority.Background);
         }
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
@@ -186,9 +164,6 @@ namespace Roda.ActionCentre
         public bool Pinned => _options.Pinned;
         public System.Drawing.Rectangle? PanelBounds => PanelShown ? _panel.OpenBounds : (System.Drawing.Rectangle?)null;
         public IReadOnlyList<System.Drawing.Rectangle> Strips => _edges.Strips.Select(s => s.Bounds).ToList();
-
-        /// <summary>The favourites, in their order.</summary>
-        public IReadOnlyList<PinnedProgram> Favourites => _programs.Pinned;
 
         public void OpenPanel()
         {

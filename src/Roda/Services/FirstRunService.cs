@@ -58,7 +58,7 @@ namespace Roda.Services
 
         private void ShowWelcome()
         {
-            Welcome welcome = new Welcome(_rodaApplication, _appGrabber, _themeService, _settings);
+            Welcome welcome = new Welcome(_rodaApplication, _themeService, _settings);
             welcome.Show();
         }
     }

@@ -9,20 +9,20 @@ namespace Roda.ActionCentre.Tests
     public class PanelRoomsTests
     {
         [Fact]
-        public void OnlyProgramsMeansNoTabRow() => Assert.Empty(PanelRooms.Tabs(androidRoom: false));
+        public void OnlyLinuxMeansNoTabRow() => Assert.Empty(PanelRooms.Tabs(androidRoom: false));
 
         [Fact]
         public void TheAndroidRoomAddsATab() =>
-            Assert.Equal(new[] { PanelRooms.Programs, PanelRooms.Android }, PanelRooms.Tabs(androidRoom: true));
+            Assert.Equal(new[] { PanelRooms.Linux, PanelRooms.Android }, PanelRooms.Tabs(androidRoom: true));
 
         [Fact]
         public void TheRememberedRoomOpensWhenItIsThere()
         {
             Assert.Equal(PanelRooms.Android, PanelRooms.Pick("Android", androidRoom: true));
-            Assert.Equal(PanelRooms.Programs, PanelRooms.Pick("Android", androidRoom: false));
-            Assert.Equal(PanelRooms.Programs, PanelRooms.Pick("Programs", androidRoom: true));
-            Assert.Equal(PanelRooms.Programs, PanelRooms.Pick(null, androidRoom: true));
-            Assert.Equal(PanelRooms.Programs, PanelRooms.Pick("Something later", androidRoom: true));
+            Assert.Equal(PanelRooms.Linux, PanelRooms.Pick("Android", androidRoom: false));
+            Assert.Equal(PanelRooms.Linux, PanelRooms.Pick("Programs", androidRoom: true));
+            Assert.Equal(PanelRooms.Linux, PanelRooms.Pick(null, androidRoom: true));
+            Assert.Equal(PanelRooms.Linux, PanelRooms.Pick("Something later", androidRoom: true));
         }
     }
 
@@ -200,7 +200,7 @@ namespace Roda.ActionCentre.Tests
             Assert.True(AndroidDocking.Shows(PanelRooms.Android, docked: true, listWanted: false));
             Assert.False(AndroidDocking.Shows(PanelRooms.Android, docked: true, listWanted: true));
             Assert.False(AndroidDocking.Shows(PanelRooms.Android, docked: false, listWanted: false));
-            Assert.False(AndroidDocking.Shows(PanelRooms.Programs, docked: true, listWanted: false));
+            Assert.False(AndroidDocking.Shows(PanelRooms.Linux, docked: true, listWanted: false));
             Assert.False(AndroidDocking.Shows(PanelRooms.Phone, docked: true, listWanted: false));
         }
 

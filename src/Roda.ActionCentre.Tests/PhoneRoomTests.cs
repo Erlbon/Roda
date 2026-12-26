@@ -8,10 +8,10 @@ namespace Roda.ActionCentre.Tests
     public class PhoneRoomTests
     {
         [Fact]
-        public void PhoneTabComesAfterProgramsAndAndroid()
+        public void PhoneTabComesAfterLinuxAndAndroid()
         {
-            Assert.Equal(new[] { PanelRooms.Programs, PanelRooms.Android, PanelRooms.Phone }, PanelRooms.Tabs(androidRoom: true, phoneRoom: true));
-            Assert.Equal(new[] { PanelRooms.Programs, PanelRooms.Phone }, PanelRooms.Tabs(androidRoom: false, phoneRoom: true));
+            Assert.Equal(new[] { PanelRooms.Linux, PanelRooms.Android, PanelRooms.Phone }, PanelRooms.Tabs(androidRoom: true, phoneRoom: true));
+            Assert.Equal(new[] { PanelRooms.Linux, PanelRooms.Phone }, PanelRooms.Tabs(androidRoom: false, phoneRoom: true));
             Assert.Empty(PanelRooms.Tabs(androidRoom: false, phoneRoom: false));
         }
 
@@ -19,7 +19,7 @@ namespace Roda.ActionCentre.Tests
         public void RememberedPhoneRoomOpensOnlyWhileThereIsOne()
         {
             Assert.Equal(PanelRooms.Phone, PanelRooms.Pick("Phone", androidRoom: false, phoneRoom: true));
-            Assert.Equal(PanelRooms.Programs, PanelRooms.Pick("Phone", androidRoom: true, phoneRoom: false));
+            Assert.Equal(PanelRooms.Linux, PanelRooms.Pick("Phone", androidRoom: true, phoneRoom: false));
             Assert.Equal(PanelRooms.Android, PanelRooms.Pick("Android", androidRoom: true, phoneRoom: true));
         }
 
@@ -58,7 +58,7 @@ namespace Roda.ActionCentre.Tests
             Assert.False(PhoneRoomRules.Docks(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.Screen, ownWindow: true));
             Assert.False(PhoneRoomRules.Docks(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.AppsView, ownWindow: false));
             Assert.False(PhoneRoomRules.Docks(PanelRooms.Phone, PhoneRoomStage.Away, PhoneRoomRules.Screen, ownWindow: false));
-            Assert.False(PhoneRoomRules.Docks(PanelRooms.Programs, PhoneRoomStage.Ready, PhoneRoomRules.Screen, ownWindow: false));
+            Assert.False(PhoneRoomRules.Docks(PanelRooms.Linux, PhoneRoomStage.Ready, PhoneRoomRules.Screen, ownWindow: false));
         }
 
         private const double AppBarPanelWidth = 260;
@@ -74,12 +74,12 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.AppsView));
             Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Away, PhoneRoomRules.AppsView));
             Assert.Equal(wide, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.AppsView, own: true));
-            // the phone's picture (its own window, or away) and the cards keep the narrow panel, as Programs does
+            // the phone's picture (its own window, or away) and the cards keep the narrow panel, as Linux does
             Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Phone, PhoneRoomStage.Ready, PhoneRoomRules.Screen, own: true));
             Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Phone, PhoneRoomStage.Away, PhoneRoomRules.Screen));
             Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Phone, PhoneRoomStage.NoPhone, PhoneRoomRules.AppsView));
             Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Phone, PhoneRoomStage.Pairing, PhoneRoomRules.Screen));
-            Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Programs, PhoneRoomStage.Ready, PhoneRoomRules.AppsView));
+            Assert.Equal(AppBarPanelWidth, Width(PanelRooms.Linux, PhoneRoomStage.Ready, PhoneRoomRules.AppsView));
             Assert.Equal(7, AndroidDrawer.Columns(wide - 24));
         }
 

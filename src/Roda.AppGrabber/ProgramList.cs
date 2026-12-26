@@ -1,6 +1,5 @@
 // Roda addition (new file, 26 Dec 2026, card 2596A). Licensed under the Apache License 2.0.
-// The two rules the Programs menu and the program panel share: which programs there are, once each, and which of them a
-// typed search finds.
+// The two rules of the Programs menu: which programs there are, once each, and which of them a typed search finds.
 
 using System;
 using System.Collections.Generic;
