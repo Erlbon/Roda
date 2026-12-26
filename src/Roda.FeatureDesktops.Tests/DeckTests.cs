@@ -80,6 +80,31 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void FullBandDialMapsPositionsAndDirectoriesCleanly()
+        {
+            Assert.Equal(0.005, DeckRules.BandPosition(0, 100), 3);
+            Assert.Equal(0.995, DeckRules.BandPosition(99, 100), 3);
+            Assert.Equal(0.25, DeckRules.BandPosition(0, 2), 3);
+            Assert.Equal(0.75, DeckRules.BandPosition(1, 2), 3);
+            Assert.Equal(0.5, DeckRules.BandPosition(0, 1));
+            Assert.Equal(0, DeckRules.BandIndex(0.0, 100));
+            Assert.Equal(99, DeckRules.BandIndex(1.0, 100));
+            Assert.Equal(0, DeckRules.BandIndex(0.25, 2));
+            Assert.Equal(1, DeckRules.BandIndex(0.75, 2));
+            Assert.Equal(-1, DeckRules.BandIndex(0.5, 0));
+
+            var combined = DeckRules.CombineStations(
+                new[] { new DeckItem("Custom", "http://example.test/a") },
+                new[] { new DeckItem("Dup", "http://example.test/a"), new DeckItem("Dir", "http://example.test/b") });
+            Assert.Equal(new[] { "Custom", "Dir" }, combined.Select(i => i.Name));
+
+            Assert.EndsWith("/countries/no.m3u", DeckRules.DefaultTvDirectory("NO"));
+            Assert.EndsWith("/countries/uk.m3u", DeckRules.DefaultTvDirectory("GB"));
+            Assert.EndsWith("/streams/gb/gb.m3u", DeckRules.DefaultRadioDirectory("GB"));
+            Assert.EndsWith("/streams/no/no.m3u", DeckRules.DefaultRadioDirectory("NO"));
+        }
+
+        [Fact]
         public void TheDecksSoundsAreWavData()
         {
             byte[] wav = DeckSounds.Knock((0, 0.05, 200, 1));

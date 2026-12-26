@@ -121,6 +121,28 @@ namespace Roda.FeatureDesktops.Deck
         /// <summary>Where station <paramref name="index"/> stands along the dial: the middle of its share.</summary>
         public static double StationAt(int index, int count) => count <= 0 ? 0 : (Math.Clamp(index, 0, count - 1) + 0.5) / count;
 
+        /// <summary>Centered zone position (0 to 1) of <paramref name="index"/> across an entire station/channel band.</summary>
+        public static double BandPosition(int index, int count) =>
+            count <= 0 ? 0 : (Math.Clamp(index, 0, count - 1) + 0.5) / count;
+
+        /// <summary>Which item of <paramref name="count"/> stands at <paramref name="along"/> (0 to 1) along the full band.</summary>
+        public static int BandIndex(double along, int count) =>
+            count <= 0 ? -1 : Math.Clamp((int)(Math.Clamp(along, 0, 1) * count), 0, count - 1);
+
+        /// <summary>Combines user-added stations with a fetched directory, deduplicating by stream address.</summary>
+        public static List<DeckItem> CombineStations(IReadOnlyList<DeckItem> custom, IReadOnlyList<DeckItem> directory)
+        {
+            var result = new List<DeckItem>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (custom != null)
+                foreach (DeckItem item in custom)
+                    if (seen.Add(item.Source)) result.Add(item);
+            if (directory != null)
+                foreach (DeckItem item in directory)
+                    if (seen.Add(item.Source)) result.Add(item);
+            return result;
+        }
+
         /// <summary>"3:42", "1:02:05".</summary>
         public static string Clock(double seconds)
         {
@@ -128,7 +150,7 @@ namespace Roda.FeatureDesktops.Deck
             return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
         }
 
-        /// <summary>Starter public internet radio stations so the RADIO dial is ready out of the box.</summary>
+        /// <summary>Starter public internet radio stations so the RADIO dial works immediately even offline.</summary>
         public static readonly IReadOnlyList<DeckItem> StarterStations = new[]
         {
             new DeckItem("NRK P1", "https://lyd.nrk.no/nrk_radio_p1_ostlandssendingen_mp3_h"),
@@ -139,6 +161,55 @@ namespace Roda.FeatureDesktops.Deck
             new DeckItem("Radio Paradise", "https://stream.radioparadise.com/aac-320"),
             new DeckItem("SomaFM Groove", "https://ice1.somafm.com/groovesalad-128-mp3"),
         };
+
+        /// <summary>Open IPTV channel directories from iptv-org/iptv (standard M3U playlists).</summary>
+        public static readonly IReadOnlyList<DeckItem> TvDirectories = new[]
+        {
+            new DeckItem("Open IPTV — Norway", "https://iptv-org.github.io/iptv/countries/no.m3u"),
+            new DeckItem("Open IPTV — All channels", "https://iptv-org.github.io/iptv/index.m3u"),
+            new DeckItem("Open IPTV — News", "https://iptv-org.github.io/iptv/categories/news.m3u"),
+            new DeckItem("Open IPTV — Music", "https://iptv-org.github.io/iptv/categories/music.m3u"),
+            new DeckItem("Open IPTV — Documentary", "https://iptv-org.github.io/iptv/categories/documentary.m3u"),
+            new DeckItem("Open IPTV — Classic", "https://iptv-org.github.io/iptv/categories/classic.m3u"),
+            new DeckItem("Open IPTV — Movies", "https://iptv-org.github.io/iptv/categories/movies.m3u"),
+            new DeckItem("Open IPTV — United Kingdom", "https://iptv-org.github.io/iptv/countries/uk.m3u"),
+            new DeckItem("Open IPTV — United States", "https://iptv-org.github.io/iptv/countries/us.m3u"),
+            new DeckItem("Open IPTV — Sweden", "https://iptv-org.github.io/iptv/countries/se.m3u"),
+            new DeckItem("Open IPTV — Denmark", "https://iptv-org.github.io/iptv/countries/dk.m3u"),
+            new DeckItem("Open IPTV — Germany", "https://iptv-org.github.io/iptv/countries/de.m3u"),
+        };
+
+        /// <summary>Open public radio directories from iprd-org/IPRD (standard M3U playlists).</summary>
+        public static readonly IReadOnlyList<DeckItem> RadioDirectories = new[]
+        {
+            new DeckItem("IPRD — Norway", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/no/no.m3u"),
+            new DeckItem("IPRD — United Kingdom", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/gb/gb.m3u"),
+            new DeckItem("IPRD — United States", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/us/us.m3u"),
+            new DeckItem("IPRD — Sweden", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/se/se.m3u"),
+            new DeckItem("IPRD — Denmark", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/dk/dk.m3u"),
+            new DeckItem("IPRD — Germany", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/de/de.m3u"),
+            new DeckItem("IPRD — France", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/fr/fr.m3u"),
+        };
+
+        /// <summary>Default iptv-org directory URL matching a two-letter ISO region code (falls back to all open channels).</summary>
+        public static string DefaultTvDirectory(string regionCode)
+        {
+            string cc = (regionCode ?? "").Trim().ToLowerInvariant();
+            if (cc == "gb") cc = "uk";
+            string url = $"https://iptv-org.github.io/iptv/countries/{cc}.m3u";
+            return TvDirectories.Any(d => string.Equals(d.Source, url, StringComparison.OrdinalIgnoreCase))
+                ? url : TvDirectories[1].Source;
+        }
+
+        /// <summary>Default IPRD radio directory URL matching a two-letter ISO region code (falls back to Norway/US).</summary>
+        public static string DefaultRadioDirectory(string regionCode)
+        {
+            string cc = (regionCode ?? "").Trim().ToLowerInvariant();
+            if (cc == "uk") cc = "gb";
+            string url = $"https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/{cc}/{cc}.m3u";
+            return RadioDirectories.Any(d => string.Equals(d.Source, url, StringComparison.OrdinalIgnoreCase))
+                ? url : RadioDirectories[0].Source;
+        }
     }
 
     /// <summary>What the deck remembers: one small file in the Roda folder.</summary>
@@ -155,6 +226,8 @@ namespace Roda.FeatureDesktops.Deck
         public string Disc { get; set; }
         /// <summary>The TV channel list: an M3U file or an http(s) address of one.</summary>
         public string Channels { get; set; }
+        /// <summary>The open radio station directory (IPRD or custom M3U address; empty string = custom stations only).</summary>
+        public string RadioDirectory { get; set; }
         public List<DeckItem> Stations { get; set; } = new List<DeckItem>();
         public bool StationsSeeded { get; set; }
         public int Station { get; set; }

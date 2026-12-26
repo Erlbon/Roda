@@ -4,6 +4,7 @@
 #if !RODAPE
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -25,6 +26,9 @@ namespace Roda.FeatureDesktops.Deck
         private DialBand _listBand;
         private List<DeckItem> _channels = new List<DeckItem>();
         private string _channelsRead;
+        private List<DeckItem> _radioDirectory = new List<DeckItem>();
+        private string _radioRead;
+        private List<DeckItem> _radioCombined;
 
         private static string Folder => Path.Combine(Roda.Places.RodaFolder.Root, "Deck");
         private static string MemoryFile => Path.Combine(Folder, "deck.json");
@@ -43,9 +47,20 @@ namespace Roda.FeatureDesktops.Deck
                 Memory.Stations.AddRange(DeckRules.StarterStations);
                 Memory.StationsSeeded = true;
             }
+            string region = RegionInfo.CurrentRegion.TwoLetterISORegionName;
+            if (Memory.RadioDirectory == null)
+                Memory.RadioDirectory = DeckRules.DefaultRadioDirectory(region);
+            if (string.IsNullOrWhiteSpace(Memory.Channels))
+                Memory.Channels = DeckRules.DefaultTvDirectory(region);
+            RebuildRadio();
             _player.State += state => _ui.BeginInvoke(new Action(() => OnState(state)));
             _player.Error += text => _ui.BeginInvoke(new Action(() => { Problem = text; Changed?.Invoke(); }));
         }
+
+        public bool LoadingChannels { get; private set; }
+        public bool LoadingRadio { get; private set; }
+
+        private void RebuildRadio() => _radioCombined = DeckRules.CombineStations(Memory.Stations, _radioDirectory);
 
         public DeckMemory Memory { get; }
         public FruorState State { get; private set; } = FruorState.Idle;
@@ -73,7 +88,7 @@ namespace Roda.FeatureDesktops.Deck
         public DialBand Band => Memory.Band;
 
         /// <summary>The names on the dial for this band.</summary>
-        public IReadOnlyList<DeckItem> Names => Band == DialBand.Radio ? Memory.Stations : Band == DialBand.Tv ? _channels : _list;
+        public IReadOnlyList<DeckItem> Names => Band == DialBand.Radio ? _radioCombined : Band == DialBand.Tv ? _channels : _list;
 
         public int Tuned => Band == DialBand.Radio ? Memory.Station : Band == DialBand.Tv ? Memory.Channel : State.Index;
 
@@ -157,6 +172,8 @@ namespace Roda.FeatureDesktops.Deck
         public void PlayPause()
         {
             Problem = null;
+            // If the user switched to a different band while another band was playing, start the newly selected band
+            if (State.Active && _listBand != Band) { Start(); return; }
             if (State.Playing) _player.Say("pause");
             else if (State.Paused) _player.Say("play");
             else if (Other is MediaSession other) Tell?.Invoke(other.AppId, other.Playing ? MediaCommand.Pause : MediaCommand.Play, 0);
@@ -169,6 +186,7 @@ namespace Roda.FeatureDesktops.Deck
             if (Band == DialBand.Radio) Tune(Memory.Station);
             else if (Band == DialBand.Tv) Tune(Memory.Channel);
             else if (Memory.Tape != null) PutIn(Memory.Tape);
+            else if (Memory.Disc != null) PutInDisc(Memory.Disc);
         }
 
         public void Stop()
@@ -179,8 +197,15 @@ namespace Roda.FeatureDesktops.Deck
 
         public void Skip(bool forward)
         {
+            if (State.Active && _listBand != Band)
+            {
+                if (Band == DialBand.Radio || Band == DialBand.Tv) Tune(Tuned + (forward ? 1 : -1));
+                else Start();
+                return;
+            }
             if (State.Active) _player.Say(forward ? "next" : "previous");
             else if (Other != null) Tell?.Invoke(Other.AppId, forward ? MediaCommand.Next : MediaCommand.Previous, 0);
+            else if ((Band == DialBand.Radio || Band == DialBand.Tv) && Names.Count > 0) Tune(Tuned + (forward ? 1 : -1));
         }
 
         /// <summary>Where what is shown stands, how long it is, and whether it can be wound.</summary>
@@ -206,6 +231,7 @@ namespace Roda.FeatureDesktops.Deck
             Memory.Band = band;
             Save();
             if (band == DialBand.Tv) _ = ReadChannels();
+            else if (band == DialBand.Radio) _ = ReadRadioDirectory();
             Changed?.Invoke();
         }
 
@@ -224,7 +250,8 @@ namespace Roda.FeatureDesktops.Deck
         public void AddStation(string name, string address)
         {
             Memory.Stations.Add(new DeckItem(name, address));
-            Memory.Station = Memory.Stations.Count - 1;
+            RebuildRadio();
+            Memory.Station = Math.Max(0, Memory.Stations.Count - 1);
             Save();
             Changed?.Invoke();
         }
@@ -234,8 +261,59 @@ namespace Roda.FeatureDesktops.Deck
             if (index < 0 || index >= Memory.Stations.Count) return;
             Memory.Stations.RemoveAt(index);
             Memory.StationsSeeded = true;
-            Memory.Station = Math.Clamp(Memory.Station, 0, Math.Max(0, Memory.Stations.Count - 1));
+            RebuildRadio();
+            Memory.Station = Math.Clamp(Memory.Station, 0, Math.Max(0, _radioCombined.Count - 1));
             Save();
+            Changed?.Invoke();
+        }
+
+        /// <summary>The open radio station directory (IPRD or custom M3U address; empty = custom stations only).</summary>
+        public Task SetRadioDirectory(string source)
+        {
+            Memory.RadioDirectory = source ?? "";
+            Memory.Station = 0;
+            Save();
+            if (string.IsNullOrWhiteSpace(Memory.RadioDirectory))
+            {
+                _radioDirectory = new List<DeckItem>();
+                _radioRead = "";
+                RebuildRadio();
+                Changed?.Invoke();
+                return Task.CompletedTask;
+            }
+            return ReadRadioDirectory();
+        }
+
+        public async Task ReadRadioDirectory()
+        {
+            string source = Memory.RadioDirectory;
+            if (string.IsNullOrWhiteSpace(source) || source == _radioRead) return;
+            LoadingRadio = true;
+            Changed?.Invoke();
+            try
+            {
+                bool remote = source.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+                string text = remote ? await Web.GetStringAsync(source) : await File.ReadAllTextAsync(source);
+                List<DeckItem> parsed = DeckRules.ParseList(text, remote ? null : Path.GetDirectoryName(source));
+                if (remote) parsed.Sort((a, b) => DeckRules.CompareNames(a.Name, b.Name));
+                _radioDirectory = parsed;
+                _radioRead = source;
+                RebuildRadio();
+                Problem = _radioCombined.Count == 0 ? "No stations in that list." : null;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is IOException || ex is TaskCanceledException
+                                       || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is UriFormatException
+                                       || ex is ArgumentException || ex is NotSupportedException)
+            {
+                _radioDirectory = new List<DeckItem>();
+                RebuildRadio();
+                Problem = $"The station list could not be read: {ex.Message}";
+                ShellLogger.Warning("Deck: " + Problem);
+            }
+            finally
+            {
+                LoadingRadio = false;
+            }
             Changed?.Invoke();
         }
 
@@ -251,20 +329,30 @@ namespace Roda.FeatureDesktops.Deck
         public async Task ReadChannels()
         {
             string source = Memory.Channels;
-            if (source == null || source == _channelsRead) return;
+            if (string.IsNullOrWhiteSpace(source) || source == _channelsRead) return;
+            LoadingChannels = true;
+            Changed?.Invoke();
             try
             {
-                string text = source.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? await Web.GetStringAsync(source) : await File.ReadAllTextAsync(source);
-                _channels = DeckRules.ParseList(text, source.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? null : Path.GetDirectoryName(source));
+                bool remote = source.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+                string text = remote ? await Web.GetStringAsync(source) : await File.ReadAllTextAsync(source);
+                List<DeckItem> parsed = DeckRules.ParseList(text, remote ? null : Path.GetDirectoryName(source));
+                if (remote) parsed.Sort((a, b) => DeckRules.CompareNames(a.Name, b.Name));
+                _channels = parsed;
                 _channelsRead = source;
                 Problem = _channels.Count == 0 ? "No channels in that list." : null;
             }
             catch (Exception ex) when (ex is HttpRequestException || ex is IOException || ex is TaskCanceledException
-                                       || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is UriFormatException)
+                                       || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is UriFormatException
+                                       || ex is ArgumentException || ex is NotSupportedException)
             {
                 _channels = new List<DeckItem>();
                 Problem = $"The channel list could not be read: {ex.Message}";
                 ShellLogger.Warning("Deck: " + Problem);
+            }
+            finally
+            {
+                LoadingChannels = false;
             }
             Changed?.Invoke();
         }

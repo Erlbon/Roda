@@ -97,13 +97,14 @@ namespace Roda.FeatureDesktops.Deck
 
         public static readonly Brush BrushedPlate = MakeBrushedPlate();
         public static readonly Brush SilverTopOverlay = Gradient(90, ("#28FFFFFF", 0), ("#08FFFFFF", 0.5), ("#16000000", 1));
-        public static readonly Brush SilverChinOverlay = Gradient(90, ("#14FFFFFF", 0), ("#12000000", 0.65), ("#34000000", 1));
+        public static readonly Brush SilverChinOverlay = Gradient(90, ("#20FFFFFF", 0), ("#08FFFFFF", 0.35), ("#10000000", 0.72), ("#2E000000", 1));
         public static readonly Brush WoodTopLip = Gradient(90, ("#6D3E1F", 0), ("#4D2A13", 0.65), ("#2A1407", 1));
         public static readonly Brush GlassBack = Gradient(90, ("#06090B", 0), ("#0B1217", 0.52), ("#070A0D", 1));
         public static readonly Brush GlassSheen = Gradient(90, ("#18FFFFFF", 0), ("#06FFFFFF", 0.55), ("#00FFFFFF", 1));
         public static readonly Brush GlassChrome = Gradient(90, ("#F6F5F0", 0), ("#CECCC5", 0.45), ("#929089", 1));
         public static readonly Brush GlassBezel = Solid("#111417");
-        public static readonly Brush StripBack = Gradient(90, ("#22262B", 0), ("#171A1E", 0.55), ("#101215", 1));
+        public static readonly Brush StripLegend = Gradient(90, ("#3A3E44", 0), ("#2B2F34", 0.52), ("#202328", 1));
+        public static readonly Brush StripBack = Gradient(90, ("#191C20", 0), ("#13161A", 0.55), ("#0E1013", 1));
         public static readonly Brush ChassisBottom = Solid("#2A2926");
         public static readonly Brush Blue = Solid("#9CF2FF");
         public static readonly Brush BlueSoft = Solid("#66CEE9");
@@ -137,6 +138,65 @@ namespace Roda.FeatureDesktops.Deck
                 : align == TextAlignment.Right ? new Point(at.X - maxWidth, at.Y) : at);
         }
 
+        /// <summary>Crisp silkscreened 1970s hi-fi stereo transport glyphs drawn as pixel-sharp vector geometry (never font emoji).</summary>
+        public static Geometry TransportGlyph(string kind)
+        {
+            var g = new StreamGeometry();
+            using (StreamGeometryContext c = g.Open())
+            {
+                void TriLeft(double tipX, double baseX)
+                {
+                    c.BeginFigure(new Point(tipX, 4), true, true);
+                    c.LineTo(new Point(baseX, 0.5), true, false);
+                    c.LineTo(new Point(baseX, 7.5), true, false);
+                }
+                void TriRight(double baseX, double tipX)
+                {
+                    c.BeginFigure(new Point(baseX, 0.5), true, true);
+                    c.LineTo(new Point(tipX, 4), true, false);
+                    c.LineTo(new Point(baseX, 7.5), true, false);
+                }
+                void Rect(double x, double y, double w, double h)
+                {
+                    c.BeginFigure(new Point(x, y), true, true);
+                    c.LineTo(new Point(x + w, y), true, false);
+                    c.LineTo(new Point(x + w, y + h), true, false);
+                    c.LineTo(new Point(x, y + h), true, false);
+                }
+                switch (kind)
+                {
+                    case "prev":
+                        Rect(0, 0.5, 1.8, 7);
+                        TriLeft(2.4, 7.8);
+                        TriLeft(8.2, 13.6);
+                        break;
+                    case "rew":
+                        TriLeft(0, 5.8);
+                        TriLeft(6.2, 12.0);
+                        break;
+                    case "stop":
+                        Rect(0.5, 0.5, 7, 7);
+                        break;
+                    case "playpause":
+                        TriRight(0, 6.2);
+                        Rect(8.4, 0.5, 2.0, 7);
+                        Rect(11.6, 0.5, 2.0, 7);
+                        break;
+                    case "ff":
+                        TriRight(0, 5.8);
+                        TriRight(6.2, 12.0);
+                        break;
+                    case "next":
+                        TriRight(0, 5.4);
+                        TriRight(5.8, 11.2);
+                        Rect(11.8, 0.5, 1.8, 7);
+                        break;
+                }
+            }
+            g.Freeze();
+            return g;
+        }
+
         /// <summary>A downward arrow pointing onto a base shelf: unmistakably "fold down / stow away", never a drop-down.</summary>
         public static Geometry FoldIcon()
         {
@@ -166,8 +226,8 @@ namespace Roda.FeatureDesktops.Deck
         public static readonly Style FoldKey = BuildFoldKey();
         public static readonly Style GlassAction = BuildGlassAction();
 
-        /// <summary>1970s sleek under-glass dark-anodized horizontal push-bar: silkscreen label above, chamfered low-profile
-        /// mechanical bar below (straight from the classic receiver strip under the dial glass).</summary>
+        /// <summary>1970s sleek under-glass dark-anodized horizontal push-bar: silkscreen legend on the upper brushed
+        /// gunmetal shelf, chamfered low-profile key bar recessed below, and clean dark breathing apron beneath.</summary>
         private static Style BuildPushBar(bool loadAccent)
         {
             var style = new Style(typeof(Button));
@@ -180,41 +240,51 @@ namespace Roda.FeatureDesktops.Deck
 
             var template = new ControlTemplate(typeof(Button));
             var root = new FrameworkElementFactory(typeof(DockPanel));
-            root.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 0, 2, 0));
+            root.SetValue(FrameworkElement.MarginProperty, new Thickness(0.5, 0, 0.5, 0));
 
-            // Top silkscreen legend sitting cleanly on the dark brushed strip above the physical key
+            // Top silkscreen legend centered vertically inside the 18 DIP upper gunmetal legend shelf
+            var legendBand = new FrameworkElementFactory(typeof(Border));
+            legendBand.SetValue(DockPanel.DockProperty, Dock.Top);
+            legendBand.SetValue(FrameworkElement.HeightProperty, 18.0);
             var labelHost = new FrameworkElementFactory(typeof(ContentPresenter)) { Name = "label" };
-            labelHost.SetValue(DockPanel.DockProperty, Dock.Top);
             labelHost.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            labelHost.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 1, 0, 3));
-            root.AppendChild(labelHost);
+            labelHost.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+            legendBand.AppendChild(labelHost);
+            root.AppendChild(legendBand);
 
-            // Recessed key slot + protruding chamfered dark anodized push-bar
+            // Recessed key well + protruding chamfered dark anodized push-bar (sits cleanly above the 10 DIP lower breathing apron)
             var slot = new FrameworkElementFactory(typeof(Border));
-            slot.SetValue(Border.BackgroundProperty, DeckPaint.Solid("#07080A"));
-            slot.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
+            slot.SetValue(DockPanel.DockProperty, Dock.Top);
+            slot.SetValue(Border.BackgroundProperty, DeckPaint.Solid("#060709"));
+            slot.SetValue(Border.CornerRadiusProperty, new CornerRadius(1.5));
             slot.SetValue(Border.PaddingProperty, new Thickness(1));
-            slot.SetValue(FrameworkElement.HeightProperty, 12.0);
+            slot.SetValue(FrameworkElement.HeightProperty, 15.0);
+            slot.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 1, 0, 0));
 
             var bar = new FrameworkElementFactory(typeof(Border)) { Name = "bar" };
-            bar.SetValue(Border.CornerRadiusProperty, new CornerRadius(1.2));
+            bar.SetValue(Border.CornerRadiusProperty, new CornerRadius(1.0));
             bar.SetValue(Border.BorderThicknessProperty, new Thickness(0.8, 1, 0.8, 1.5));
             bar.SetValue(Border.BorderBrushProperty, loadAccent
                 ? DeckPaint.Gradient(90, ("#8AA2B0", 0), ("#2D3840", 0.55), ("#0E1216", 1))
-                : DeckPaint.Gradient(90, ("#666D75", 0), ("#2B2F34", 0.55), ("#0D0F11", 1)));
+                : DeckPaint.Gradient(90, ("#707780", 0), ("#2E3238", 0.55), ("#0C0E10", 1)));
             bar.SetValue(Border.BackgroundProperty, loadAccent
                 ? DeckPaint.Gradient(90, ("#434E57", 0), ("#2E363D", 0.45), ("#1B2126", 1))
-                : DeckPaint.Gradient(90, ("#3B3F45", 0), ("#282C30", 0.45), ("#181B1E", 1)));
+                : DeckPaint.Gradient(90, ("#3E434A", 0), ("#2A2E33", 0.48), ("#181B1E", 1)));
             slot.AppendChild(bar);
             root.AppendChild(slot);
+
+            // Transparent filler so the whole 44 DIP column (including breathing room below) stays cleanly clickable
+            var apron = new FrameworkElementFactory(typeof(Border));
+            apron.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+            root.AppendChild(apron);
             template.VisualTree = root;
 
             var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
             hover.Setters.Add(new Setter(Control.ForegroundProperty, DeckPaint.Solid("#F4F8FA")));
             hover.Setters.Add(new Setter(Border.BackgroundProperty, loadAccent
                 ? DeckPaint.Gradient(90, ("#566672", 0), ("#3D4852", 0.5), ("#273038", 1))
-                : DeckPaint.Gradient(90, ("#4D535B", 0), ("#373C42", 0.5), ("#24282D", 1)), "bar"));
-            hover.Setters.Add(new Setter(Border.BorderBrushProperty, DeckPaint.Solid("#8D97A2"), "bar"));
+                : DeckPaint.Gradient(90, ("#50565E", 0), ("#393E45", 0.5), ("#25292E", 1)), "bar"));
+            hover.Setters.Add(new Setter(Border.BorderBrushProperty, DeckPaint.Solid("#959FA9"), "bar"));
             template.Triggers.Add(hover);
 
             var pressed = new Trigger { Property = ButtonBase.IsPressedProperty, Value = true };
@@ -227,8 +297,8 @@ namespace Roda.FeatureDesktops.Deck
             return style;
         }
 
-        /// <summary>Illuminated 1970s RadioButton push-bar for RADIO / FILE / TV: silkscreen label + emerald pilot dot
-        /// above, chamfered dark push-bar below (sunk in slightly with bright top glow when selected). Reacts to Checked.</summary>
+        /// <summary>Illuminated 1970s RadioButton push-bar for RADIO / FILE / TV: silkscreen label + jewel emerald pilot
+        /// lamp on the upper gunmetal shelf, chamfered dark push-bar below, and breathing space underneath. Reacts to Checked.</summary>
         private static Style BuildBandPushBar()
         {
             var style = new Style(typeof(RadioButton));
@@ -241,60 +311,73 @@ namespace Roda.FeatureDesktops.Deck
 
             var template = new ControlTemplate(typeof(RadioButton));
             var root = new FrameworkElementFactory(typeof(DockPanel));
-            root.SetValue(FrameworkElement.MarginProperty, new Thickness(2.5, 0, 2.5, 0));
+            root.SetValue(FrameworkElement.MarginProperty, new Thickness(0.5, 0, 0.5, 0));
 
-            // Top row: tiny circular emerald pilot lamp + crisp silkscreen label
+            // Top row inside the 18 DIP upper gunmetal legend shelf: circular bezel pilot lamp + crisp silkscreen label
+            var legendBand = new FrameworkElementFactory(typeof(Border));
+            legendBand.SetValue(DockPanel.DockProperty, Dock.Top);
+            legendBand.SetValue(FrameworkElement.HeightProperty, 18.0);
+
             var topRow = new FrameworkElementFactory(typeof(StackPanel));
-            topRow.SetValue(DockPanel.DockProperty, Dock.Top);
             topRow.SetValue(StackPanel.OrientationProperty, Orientation.Horizontal);
             topRow.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-            topRow.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 1, 0, 3));
+            topRow.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
 
             var halo = new FrameworkElementFactory(typeof(Border)) { Name = "ledHalo" };
             halo.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            halo.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 4, 0));
-            halo.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
+            halo.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 5, 0));
+            halo.SetValue(Border.CornerRadiusProperty, new CornerRadius(4.5));
             halo.SetValue(Border.PaddingProperty, new Thickness(1));
             halo.SetValue(Border.BackgroundProperty, Brushes.Transparent);
 
             var dot = new FrameworkElementFactory(typeof(Border)) { Name = "led" };
-            dot.SetValue(FrameworkElement.WidthProperty, 5.0);
-            dot.SetValue(FrameworkElement.HeightProperty, 5.0);
-            dot.SetValue(Border.CornerRadiusProperty, new CornerRadius(2.5));
-            dot.SetValue(Border.BackgroundProperty, DeckPaint.Solid("#2C343B"));
+            dot.SetValue(FrameworkElement.WidthProperty, 5.5);
+            dot.SetValue(FrameworkElement.HeightProperty, 5.5);
+            dot.SetValue(Border.CornerRadiusProperty, new CornerRadius(2.75));
+            dot.SetValue(Border.BorderThicknessProperty, new Thickness(0.7));
+            dot.SetValue(Border.BorderBrushProperty, DeckPaint.Solid("#555D66"));
+            dot.SetValue(Border.BackgroundProperty, DeckPaint.Solid("#23282D"));
             halo.AppendChild(dot);
             topRow.AppendChild(halo);
 
             var labelHost = new FrameworkElementFactory(typeof(ContentPresenter));
             labelHost.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
             topRow.AppendChild(labelHost);
-            root.AppendChild(topRow);
+            legendBand.AppendChild(topRow);
+            root.AppendChild(legendBand);
 
-            // Recessed slot + dark anodized push-bar (latches subtly inward with cyan-emerald edge when active)
+            // Recessed slot + dark anodized push-bar (latches subtly inward with emerald/cyan edge when active)
             var slot = new FrameworkElementFactory(typeof(Border));
-            slot.SetValue(Border.BackgroundProperty, DeckPaint.Solid("#07080A"));
-            slot.SetValue(Border.CornerRadiusProperty, new CornerRadius(2));
+            slot.SetValue(DockPanel.DockProperty, Dock.Top);
+            slot.SetValue(Border.BackgroundProperty, DeckPaint.Solid("#060709"));
+            slot.SetValue(Border.CornerRadiusProperty, new CornerRadius(1.5));
             slot.SetValue(Border.PaddingProperty, new Thickness(1));
-            slot.SetValue(FrameworkElement.HeightProperty, 12.0);
+            slot.SetValue(FrameworkElement.HeightProperty, 15.0);
+            slot.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 1, 0, 0));
 
             var bar = new FrameworkElementFactory(typeof(Border)) { Name = "bar" };
-            bar.SetValue(Border.CornerRadiusProperty, new CornerRadius(1.2));
+            bar.SetValue(Border.CornerRadiusProperty, new CornerRadius(1.0));
             bar.SetValue(Border.BorderThicknessProperty, new Thickness(0.8, 1, 0.8, 1.5));
-            bar.SetValue(Border.BorderBrushProperty, DeckPaint.Gradient(90, ("#666D75", 0), ("#2B2F34", 0.55), ("#0D0F11", 1)));
-            bar.SetValue(Border.BackgroundProperty, DeckPaint.Gradient(90, ("#3B3F45", 0), ("#282C30", 0.45), ("#181B1E", 1)));
+            bar.SetValue(Border.BorderBrushProperty, DeckPaint.Gradient(90, ("#707780", 0), ("#2E3238", 0.55), ("#0C0E10", 1)));
+            bar.SetValue(Border.BackgroundProperty, DeckPaint.Gradient(90, ("#3E434A", 0), ("#2A2E33", 0.48), ("#181B1E", 1)));
             slot.AppendChild(bar);
             root.AppendChild(slot);
+
+            var apron = new FrameworkElementFactory(typeof(Border));
+            apron.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+            root.AppendChild(apron);
             template.VisualTree = root;
 
             var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
             hover.Setters.Add(new Setter(Control.ForegroundProperty, DeckPaint.Solid("#E6F2F8")));
-            hover.Setters.Add(new Setter(Border.BackgroundProperty, DeckPaint.Gradient(90, ("#4D535B", 0), ("#373C42", 0.5), ("#24282D", 1)), "bar"));
+            hover.Setters.Add(new Setter(Border.BackgroundProperty, DeckPaint.Gradient(90, ("#50565E", 0), ("#393E45", 0.5), ("#25292E", 1)), "bar"));
             template.Triggers.Add(hover);
 
             var active = new Trigger { Property = ToggleButton.IsCheckedProperty, Value = true };
-            active.Setters.Add(new Setter(Control.ForegroundProperty, DeckPaint.Solid("#D4FAFF")));
-            active.Setters.Add(new Setter(Border.BackgroundProperty, DeckPaint.Solid("#4A50F088"), "ledHalo"));
+            active.Setters.Add(new Setter(Control.ForegroundProperty, DeckPaint.Solid("#E2FAFF")));
+            active.Setters.Add(new Setter(Border.BackgroundProperty, DeckPaint.Solid("#5550F088"), "ledHalo"));
             active.Setters.Add(new Setter(Border.BackgroundProperty, DeckPaint.Solid("#5CF28E"), "led"));
+            active.Setters.Add(new Setter(Border.BorderBrushProperty, DeckPaint.Solid("#9CFFB9"), "led"));
             active.Setters.Add(new Setter(Border.BackgroundProperty, DeckPaint.Gradient(90, ("#1B2B33", 0), ("#24353E", 0.55), ("#19252C", 1)), "bar"));
             active.Setters.Add(new Setter(Border.BorderThicknessProperty, new Thickness(0.8, 1.6, 0.8, 0.8), "bar"));
             active.Setters.Add(new Setter(Border.BorderBrushProperty, DeckPaint.Solid("#49A8C6"), "bar"));
@@ -453,14 +536,24 @@ namespace Roda.FeatureDesktops.Deck
         protected override void OnRender(DrawingContext dc)
         {
             double w = Width, h = Height;
+            var dotCenter = new Point(5.5, h / 2);
             if (_lit)
             {
-                var glow = new RadialGradientBrush(Color.FromArgb(0x55, _onColor.R, _onColor.G, _onColor.B), Color.FromArgb(0, _onColor.R, _onColor.G, _onColor.B));
-                dc.DrawRoundedRectangle(glow, null, new Rect(-2, -1, w + 4, h + 2), 6, 6);
+                var dotGlow = new RadialGradientBrush(Color.FromArgb(0x88, _onColor.R, _onColor.G, _onColor.B), Color.FromArgb(0, _onColor.R, _onColor.G, _onColor.B));
+                dc.DrawEllipse(dotGlow, null, dotCenter, 6.0, 6.0);
+                var dotFill = new SolidColorBrush(_onColor);
+                dotFill.Freeze();
+                dc.DrawEllipse(dotFill, null, dotCenter, 2.4, 2.4);
             }
-            var brush = new SolidColorBrush(_lit ? _onColor : _offColor);
+            else
+            {
+                var dotOff = new SolidColorBrush(_offColor);
+                dotOff.Freeze();
+                dc.DrawEllipse(dotOff, DeckPaint.Pen("#263038", 0.6), dotCenter, 2.2, 2.2);
+            }
+            var brush = new SolidColorBrush(_lit ? Color.FromRgb(0xD4, 0xE6, 0xEE) : _offColor);
             brush.Freeze();
-            DeckPaint.Text(dc, this, _text, RodaFonts.SmallSize, brush, new Point(w / 2, 1), w, TextAlignment.Center, bold: true);
+            DeckPaint.Text(dc, this, _text, RodaFonts.SmallSize, brush, new Point(12, 1), Math.Max(1, w - 12), TextAlignment.Left, bold: true);
         }
     }
 
@@ -574,30 +667,35 @@ namespace Roda.FeatureDesktops.Deck
         {
             double r = Width / 2;
             var c = new Point(r, r);
+            double angleDeg = -135 + 270 * _value;
 
-            // Multi-layered studio cast shadow onto the blackout glass
+            // Multi-layered stationary studio cast shadow onto the blackout glass / panel
             var softShadow = new SolidColorBrush(Color.FromArgb(OnGlass ? (byte)0xB0 : (byte)0x44, 0, 0, 0));
             var tightShadow = new SolidColorBrush(Color.FromArgb(OnGlass ? (byte)0xD8 : (byte)0x68, 0, 0, 0));
             dc.DrawEllipse(softShadow, null, new Point(c.X + 2.4, c.Y + 3.4), r - 0.6, r - 0.6);
             dc.DrawEllipse(tightShadow, null, new Point(c.X + 0.9, c.Y + 1.4), r - 1.0, r - 1.0);
 
+            // Rotate the entire knurled machined-aluminum knob cylinder + milled index groove as one rigid solid
+            dc.PushTransform(new RotateTransform(angleDeg, c.X, c.Y));
             if (DeckAssets.KnobMetal != null)
                 dc.DrawImage(DeckAssets.KnobMetal, new Rect(0.5, 0.5, Width - 1, Height - 1));
             else
                 dc.DrawEllipse(DeckPaint.Solid("#C8C6BE"), DeckPaint.Pen("#55534D", 1), c, r - 1, r - 1);
 
+            double capR = r * 0.72;
+            var p0 = new Point(c.X, c.Y - capR * 0.28);
+            var p1 = new Point(c.X, c.Y - capR * 1.02);
+            dc.DrawLine(DeckPaint.Pen("#99FFFFFF", 1.0), new Point(p0.X + 0.9, p0.Y), new Point(p1.X + 0.9, p1.Y));
+            dc.DrawLine(DeckPaint.Pen("#181714", 2.2), p0, p1);
+            dc.Pop();
+
+            // Stationary overhead studio lighting veil so light stays grounded from top-left while the knurled metal spins
+            var lightVeil = DeckPaint.DiagGradient(new Point(0.15, 0.1), new Point(0.88, 0.9),
+                ("#26FFFFFF", 0), ("#00FFFFFF", 0.45), ("#00000000", 0.58), ("#2A000000", 1));
+            dc.DrawEllipse(lightVeil, null, c, r - 0.8, r - 0.8);
+
             if (_hover)
                 dc.DrawEllipse(DeckPaint.Solid("#1AFFFFFF"), null, c, r - 2.5, r - 2.5);
-
-            // Recessed milled dark index groove rotating from -135 deg (0%) to +135 deg (100%)
-            double capR = r * 0.72;
-            double angle = (-135 + 270 * _value) * Math.PI / 180;
-            var way = new Vector(Math.Sin(angle), -Math.Cos(angle));
-            var side = new Vector(-way.Y, way.X);
-            Point p0 = c + way * (capR * 0.28);
-            Point p1 = c + way * (capR * 1.02);
-            dc.DrawLine(DeckPaint.Pen("#99FFFFFF", 1.0), p0 + side * 0.9, p1 + side * 0.9);
-            dc.DrawLine(DeckPaint.Pen("#181714", 2.2), p0, p1);
 
             if (IsKeyboardFocused)
                 dc.DrawEllipse(null, DeckPaint.Pen("#3FA4C4", 1.4), c, r - 0.5, r - 0.5);
@@ -613,8 +711,8 @@ namespace Roda.FeatureDesktops.Deck
         public Meter(string side)
         {
             _side = side;
-            Width = 114;
-            Height = 64;
+            Width = 112;
+            Height = 58;
             RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
             AutomationProperties.SetName(this, $"Sound level, {side}");
         }
@@ -642,9 +740,6 @@ namespace Roda.FeatureDesktops.Deck
 
             var inner = new Rect(6, 5, w - 12, h - 10);
             dc.PushClip(new RectangleGeometry(inner, 1.5, 1.5));
-
-            DeckPaint.Text(dc, this, _side, RodaFonts.SmallSize, DeckPaint.Solid("#072C3E"),
-                new Point(10, h - 19), 20, TextAlignment.Left, bold: true);
 
             var pivot = new Point(w * 0.5, h + 15);
             double needleDeg = -37.5 + 75.0 * _needle;
@@ -676,23 +771,26 @@ namespace Roda.FeatureDesktops.Deck
     /// names or track clock, and a warm amber vertical needle (4345C).</summary>
     internal sealed class Dial : FrameworkElement
     {
-        private const double LeftInset = 42, RightInset = 40;
-        private static readonly string[] FmMarks = { "88", "90", "92", "94", "96", "98", "100", "102", "104", "106", "108" };
-        private static readonly string[] TvMarks = { "2", "4", "6", "8", "10", "12", "20", "30", "40", "50", "60" };
+        private const double LeftInset = 44, RightInset = 56;
         private static readonly string[] FileCounter = { "000", "100", "200", "300", "400", "500", "600", "700", "800", "900", "1000" };
 
         private IReadOnlyList<string> _names = Array.Empty<string>();
         private DialBand _band = DialBand.Tape;
         private int _current = -1;
-        private double _position, _length;
-        private bool _byName, _dragging, _hasMedia;
+        private int? _dragIndex;
+        private double? _hoverAlong;
+        private double _position, _length, _signal;
+        private bool _byName, _dragging, _hasMedia, _isPlaying;
         private string _empty;
 
         /// <summary>A point of the scale was chosen on a position dial: the seconds there.</summary>
         public event Action<double> Wound;
 
-        /// <summary>A name was clicked: its index in the list.</summary>
+        /// <summary>A station or channel was tuned on the neon dial: its index in the list.</summary>
         public event Action<int> Tuned;
+
+        /// <summary>Mouse wheel fine-tuning over the neon dial: -1 or +1 step.</summary>
+        public event Action<int> Stepped;
 
         public Dial()
         {
@@ -701,10 +799,24 @@ namespace Roda.FeatureDesktops.Deck
             AutomationProperties.SetName(this, "Dial");
         }
 
+        public void FeedSignal(double level)
+        {
+            if (!_byName || !_isPlaying)
+            {
+                if (_signal > 0) { _signal = 0; InvalidateVisual(); }
+                return;
+            }
+            double target = level <= 0.002 ? 0.15 : Math.Clamp(0.2 + 0.8 * (1 + Math.Log10(level) / 2), 0.15, 1);
+            if (Math.Abs(target - _signal) < 0.04) return;
+            _signal = _signal + (target - _signal) * 0.35;
+            InvalidateVisual();
+        }
+
         public void ShowPosition(double position, double length, bool canWind, string empty, bool hasMedia = false)
         {
             _band = DialBand.Tape;
             _byName = false;
+            _isPlaying = false;
             _position = position;
             _length = length;
             _empty = empty;
@@ -714,7 +826,7 @@ namespace Roda.FeatureDesktops.Deck
             InvalidateVisual();
         }
 
-        public void ShowNames(DialBand band, IReadOnlyList<string> names, int current, string empty)
+        public void ShowNames(DialBand band, IReadOnlyList<string> names, int current, string empty, bool isPlaying = false)
         {
             _band = band;
             _byName = true;
@@ -722,7 +834,8 @@ namespace Roda.FeatureDesktops.Deck
             _current = current;
             _empty = empty;
             _hasMedia = names.Count > 0;
-            Cursor = Cursors.Hand;
+            _isPlaying = isPlaying;
+            Cursor = names.Count > 0 ? Cursors.Hand : Cursors.Arrow;
             IsHitTestVisible = names.Count > 0;
             InvalidateVisual();
         }
@@ -734,9 +847,10 @@ namespace Roda.FeatureDesktops.Deck
             e.Handled = true;
             if (_byName)
             {
-                var (first, shown) = DeckRules.DialWindow(_names.Count, _current);
-                int at = DeckRules.Station(Along(e), shown);
-                if (at >= 0) Tuned?.Invoke(first + at);
+                if (_names.Count == 0) return;
+                _dragging = CaptureMouse();
+                _dragIndex = DeckRules.BandIndex(Along(e), _names.Count);
+                InvalidateVisual();
                 return;
             }
             _dragging = CaptureMouse();
@@ -746,9 +860,26 @@ namespace Roda.FeatureDesktops.Deck
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
-            if (!_dragging) return;
-            _position = Along(e) * _length;
+            double along = Along(e);
+            if (_dragging)
+            {
+                if (_byName) _dragIndex = DeckRules.BandIndex(along, _names.Count);
+                else _position = along * _length;
+                _hoverAlong = along;
+                InvalidateVisual();
+                return;
+            }
+            _hoverAlong = along;
             InvalidateVisual();
+        }
+
+        protected override void OnMouseLeave(MouseEventArgs e)
+        {
+            if (!_dragging && _hoverAlong != null)
+            {
+                _hoverAlong = null;
+                InvalidateVisual();
+            }
         }
 
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
@@ -756,11 +887,34 @@ namespace Roda.FeatureDesktops.Deck
             if (!_dragging) return;
             _dragging = false;
             ReleaseMouseCapture();
+            if (_byName)
+            {
+                int target = _dragIndex ?? DeckRules.BandIndex(Along(e), _names.Count);
+                _dragIndex = null;
+                InvalidateVisual();
+                if (target >= 0) Tuned?.Invoke(target);
+                return;
+            }
             Wound?.Invoke(_position);
+        }
+
+        protected override void OnMouseWheel(MouseWheelEventArgs e)
+        {
+            if (!_byName && _length <= 0) return;
+            if (_byName && _names.Count == 0) return;
+            Stepped?.Invoke(e.Delta > 0 ? 1 : -1);
+            e.Handled = true;
         }
 
         /// <summary>True while the pointer is held: the song's own position does not move it then.</summary>
         public bool Held => _dragging;
+
+        private static string IndexMark(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return "·";
+            char ch = char.ToUpperInvariant(name[0]);
+            return char.IsLetter(ch) ? ch.ToString() : char.IsDigit(ch) ? "0-9" : "·";
+        }
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -772,11 +926,18 @@ namespace Roda.FeatureDesktops.Deck
             var halo = DeckPaint.Gradient(90, ("#0038D8FF", 0), ("#2038D8FF", 0.5), ("#0038D8FF", 1));
             dc.DrawRectangle(halo, null, new Rect(LeftInset - 8, railY - 12, scale + 16, 24));
 
-            string leftUnit = _band == DialBand.Radio ? "FM" : _band == DialBand.Tv ? "TV" : "FILE";
-            string rightUnit = _band == DialBand.Radio ? "MHz" : _band == DialBand.Tv ? "CH" : (_length > 0 ? "TIME" : "CNT");
-            DeckPaint.Text(dc, this, leftUnit, RodaFonts.SmallSize, DeckPaint.BlueScale, new Point(LeftInset - 8, railY - 7), LeftInset - 10, TextAlignment.Right, bold: true);
-            DeckPaint.Text(dc, this, rightUnit, RodaFonts.SmallSize, DeckPaint.BlueDim, new Point(w - RightInset + 8, railY - 7), RightInset - 10, TextAlignment.Left, bold: true);
+            int activeIndex = _byName && _names.Count > 0
+                ? Math.Clamp(_dragIndex ?? _current, 0, _names.Count - 1)
+                : -1;
 
+            string leftUnit = _band == DialBand.Radio ? "FM" : _band == DialBand.Tv ? "TV" : "FILE";
+            string rightUnit = _byName
+                ? (_names.Count > 0 ? $"{activeIndex + 1}/{_names.Count}" : (_band == DialBand.Tv ? "IPTV" : "IPRD"))
+                : (_length > 0 ? "TIME" : "CNT");
+            DeckPaint.Text(dc, this, leftUnit, RodaFonts.SmallSize, DeckPaint.BlueScale, new Point(LeftInset - 8, railY - 7), LeftInset - 10, TextAlignment.Right, bold: true);
+            DeckPaint.Text(dc, this, rightUnit, RodaFonts.SmallSize, DeckPaint.BlueSoft, new Point(w - RightInset + 8, railY - 7), RightInset - 10, TextAlignment.Left, bold: true, mono: _byName && _names.Count > 0);
+
+            // Neon cyan rail
             dc.DrawLine(DeckPaint.Pen("#3A42DCFF", 4.2), new Point(LeftInset, railY), new Point(LeftInset + scale, railY));
             dc.DrawLine(DeckPaint.Pen("#6EE8FF", 1.2), new Point(LeftInset, railY), new Point(LeftInset + scale, railY));
 
@@ -796,36 +957,53 @@ namespace Roda.FeatureDesktops.Deck
             }
 
             double? pointer = null;
-            (int First, int Shown) window = default;
-            if (_byName)
+            if (_byName && activeIndex >= 0)
             {
-                window = DeckRules.DialWindow(_names.Count, _current);
-                for (int i = 0; i < window.Shown; i++)
-                    if (window.First + i == _current) pointer = LeftInset + DeckRules.StationAt(i, window.Shown) * scale;
+                pointer = LeftInset + DeckRules.BandPosition(activeIndex, _names.Count) * scale;
             }
-            else if (_length > 0)
+            else if (!_byName && _length > 0)
             {
                 pointer = LeftInset + scale * Math.Clamp(_position / _length, 0, 1);
             }
-            else if (_hasMedia)
+            else if (!_byName && _hasMedia)
             {
                 pointer = LeftInset;
             }
 
+            // Live carrier-lock glow around the tuned spot on RADIO / TV while playing
+            if (_byName && _isPlaying && pointer is double pSig)
+            {
+                double span = 18 + 26 * _signal;
+                double x0 = Math.Max(LeftInset, pSig - span);
+                double x1 = Math.Min(LeftInset + scale, pSig + span);
+                dc.DrawLine(DeckPaint.Pen("#554EF2B8", 5.2), new Point(x0, railY), new Point(x1, railY));
+                dc.DrawLine(DeckPaint.Pen("#B096FFDC", 1.8), new Point(x0, railY), new Point(x1, railY));
+            }
+
+            // Amber vertical needle upper shaft behind scale numerals
             if (pointer is double pBack)
             {
                 dc.DrawLine(DeckPaint.Pen("#38FF7A18", 6.0), new Point(pBack, 1), new Point(pBack, railY));
                 dc.DrawLine(DeckPaint.Pen("#88FF942E", 2.2), new Point(pBack, 1), new Point(pBack, railY));
             }
 
+            // Upper scale markings: real data on every band
             int labelStep = scale < 460 ? 2 : 1;
-            if (_band == DialBand.Radio || _band == DialBand.Tv)
+            if (_byName)
             {
-                string[] marks = _band == DialBand.Radio ? FmMarks : TvMarks;
-                for (int i = 0; i < marks.Length; i += labelStep)
+                if (_names.Count > 0)
                 {
-                    double x = LeftInset + scale * i / (marks.Length - 1);
-                    DeckPaint.Text(dc, this, marks[i], RodaFonts.SmallSize, DeckPaint.Blue, new Point(x, 2), 34, TextAlignment.Center, bold: true, mono: true);
+                    int stops = Math.Min(majorDivs, Math.Max(1, _names.Count - 1));
+                    for (int i = 0; i <= stops; i += labelStep)
+                    {
+                        double frac = stops == 0 ? 0.5 : (double)i / stops;
+                        int idx = DeckRules.BandIndex(frac, _names.Count);
+                        double x = LeftInset + scale * frac;
+                        string mark = _band == DialBand.Radio && _names.Count > 12
+                            ? IndexMark(_names[idx])
+                            : (idx + 1).ToString();
+                        DeckPaint.Text(dc, this, mark, RodaFonts.SmallSize, DeckPaint.Blue, new Point(x, 2), 40, TextAlignment.Center, bold: true, mono: true);
+                    }
                 }
             }
             else if (_length > 0)
@@ -848,24 +1026,55 @@ namespace Roda.FeatureDesktops.Deck
                 }
             }
 
-            if (_byName)
+            // Hover hairline cursor when scanning along the neon line
+            if (!_dragging && _hoverAlong is double hAlong && (_byName ? _names.Count > 0 : _length > 0))
             {
-                var dropPen = DeckPaint.Pen("#46B8DA", 1.0);
-                for (int i = 0; i < window.Shown; i++)
+                double hx = LeftInset + scale * hAlong;
+                dc.DrawLine(DeckPaint.Pen("#66A8F4FF", 1.2), new Point(hx, railY - 8), new Point(hx, railY + 8));
+            }
+
+            // Lower dial readout: live drag/hover preview OR neighboring stations / elapsed & total clock
+            if (_byName && _names.Count > 0)
+            {
+                int? previewIdx = _dragging ? _dragIndex : (_hoverAlong is double ha ? DeckRules.BandIndex(ha, _names.Count) : (int?)null);
+                if (previewIdx is int pi && pi >= 0 && pi < _names.Count)
                 {
-                    double x = LeftInset + DeckRules.StationAt(i, window.Shown) * scale;
-                    bool selected = window.First + i == _current;
-                    dc.DrawLine(selected ? DeckPaint.Pen("#FFAA4C", 1.4) : dropPen, new Point(x, railY), new Point(x, railY + 6));
-                    DeckPaint.Text(dc, this, _names[window.First + i], RodaFonts.NoteSize,
-                        selected ? DeckPaint.Solid("#E2FAFF") : DeckPaint.BlueSoft,
-                        new Point(x, 31), Math.Max(20, scale / window.Shown - 8), TextAlignment.Center, bold: selected);
+                    double px = LeftInset + scale * (_dragging ? DeckRules.BandPosition(pi, _names.Count) : _hoverAlong.Value);
+                    string prefix = _band == DialBand.Tv ? $"CH {pi + 1}" : $"#{pi + 1}";
+                    string label = $"{prefix} · {_names[pi]}";
+                    double boxW = Math.Min(scale, 280);
+                    double cx = Math.Clamp(px, LeftInset + boxW / 2, LeftInset + scale - boxW / 2);
+                    dc.DrawLine(DeckPaint.Pen(_dragging ? "#FFAA4C" : "#6EE8FF", 1.2), new Point(px, railY), new Point(px, railY + 6));
+                    DeckPaint.Text(dc, this, label, RodaFonts.NoteSize,
+                        _dragging ? DeckPaint.PointerCore : DeckPaint.Solid("#E2FAFF"),
+                        new Point(cx, 31), boxW, TextAlignment.Center, bold: true);
+                }
+                else
+                {
+                    var (first, shown) = DeckRules.DialWindow(_names.Count, activeIndex);
+                    var dropPen = DeckPaint.Pen("#46B8DA", 1.0);
+                    for (int i = 0; i < shown; i++)
+                    {
+                        double x = LeftInset + DeckRules.StationAt(i, shown) * scale;
+                        bool selected = first + i == activeIndex;
+                        dc.DrawLine(selected ? DeckPaint.Pen("#FFAA4C", 1.4) : dropPen, new Point(x, railY), new Point(x, railY + 6));
+                        DeckPaint.Text(dc, this, _names[first + i], RodaFonts.NoteSize,
+                            selected ? DeckPaint.Solid("#E2FAFF") : DeckPaint.BlueSoft,
+                            new Point(x, 31), Math.Max(20, scale / shown - 8), TextAlignment.Center, bold: selected);
+                    }
                 }
             }
-            else if (_length > 0 && pointer is double pProg)
+            else if (!_byName && _length > 0 && pointer is double pProg)
             {
                 dc.DrawLine(DeckPaint.Pen("#7064ECFF", 3.2), new Point(LeftInset, railY), new Point(pProg, railY));
                 DeckPaint.Text(dc, this, DeckRules.Clock(_position), RodaFonts.NoteSize, DeckPaint.Solid("#D4F8FF"), new Point(LeftInset, 31), 90, TextAlignment.Left, bold: true, mono: true);
                 DeckPaint.Text(dc, this, DeckRules.Clock(_length), RodaFonts.NoteSize, DeckPaint.BlueSoft, new Point(LeftInset + scale, 31), 90, TextAlignment.Right, mono: true);
+                if (!_dragging && _hoverAlong is double ha)
+                {
+                    double hx = LeftInset + scale * ha;
+                    double cx = Math.Clamp(hx, LeftInset + 84, LeftInset + scale - 84);
+                    DeckPaint.Text(dc, this, DeckRules.Clock(ha * _length), RodaFonts.NoteSize, DeckPaint.PointerCore, new Point(cx, 31), 64, TextAlignment.Center, bold: true, mono: true);
+                }
             }
 
             if (_byName ? _names.Count == 0 : _length <= 0)
@@ -874,6 +1083,7 @@ namespace Roda.FeatureDesktops.Deck
                     DeckPaint.Text(dc, this, DisplayString.Translate(_empty), RodaFonts.NoteSize, DeckPaint.BlueSoft, new Point(LeftInset + scale / 2, 31), scale, TextAlignment.Center, mono: !_byName);
             }
 
+            // Glowing amber needle head on top of the neon rail
             if (pointer is double p)
             {
                 dc.DrawLine(DeckPaint.Pen("#48FF7A18", 6.5), new Point(p, railY - 6), new Point(p, railY + 8));
