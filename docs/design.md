@@ -390,6 +390,19 @@ is listed in the status panel as one of Roda's alerts, with an Open button, and 
 alert is dismissed. It counts on the bell, pops up as a toast only at Full Alert, and is held in do not disturb like any
 alert. A tray on the menu bar shows balloons beside the icon.
 
+**The status of an AI job or session (26 Dec 2026, the owner's pick of three sets: the thin lines).** Six icons, one shape each, so
+they are told apart without the colour. They are flat, since a status cannot be pressed. One class draws them, `AiStatusIcon`, in the
+Jobs list (14) and on the AI room's bar icons (10, with a stronger line on a piece of the bar's ground).
+
+| Status | Shape | Colour key |
+|---|---|---|
+| Waiting for you | Diamond with a mark | `RodaAlertYellow` |
+| Working | Double chevron | `RodaBarAmber` (running, 2903A) |
+| Done | Tick | `RodaAlertGreen` |
+| Failed (or lost) | Cross | `RodaAlertRed` |
+| Queued | Hourglass | `RodaBarMuted` |
+| Stopped (cancelled, ended) | Box with cut corners | `RodaBarMuted` |
+
 ## 7. Words
 
 - **Every visible word goes through the language tables** (`src/Roda.Common/Localization/texts.json`). A literal in XAML

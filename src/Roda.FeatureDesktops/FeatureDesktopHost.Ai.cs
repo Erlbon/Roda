@@ -216,6 +216,26 @@ namespace Roda.FeatureDesktops
             return null;
         }
 
+        private const string CompitumPart = "compitum";
+
+        /// <summary>Continues a finished Claude Code job by hand: Spoke-Compitum opens its session, in the folder it ran in.
+        /// Returns an error for the list to show, or null.</summary>
+        private string AiJobContinue(JobEntry job)
+        {
+            string exe = PartExe(CompitumPart, "Compitum.exe");
+            if (exe == null) return "Spoke-Compitum is not on this PC. Add it on the Spokes page.";
+            if (!Directory.Exists(job.SessionFolder)) return $"The job's folder is not there any more: {job.SessionFolder}";
+            try
+            {
+                var start = new ProcessStartInfo(exe) { WorkingDirectory = job.SessionFolder, UseShellExecute = false };
+                start.ArgumentList.Add("--continue");
+                start.ArgumentList.Add(job.SessionId);
+                using (Process.Start(start)) { }
+                return null;
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException) { return $"Compitum could not be started: {ex.Message}"; }
+        }
+
         /// <summary>1981C: the AI desktop's large window takes a send, or 0 without an AI desktop.</summary>
         private long AiFront()
         {
@@ -327,6 +347,7 @@ namespace Roda.FeatureDesktops
             ["copilot"] = Color.FromRgb(0x2F, 0x6F, 0xDF),
             ["gemini"] = Color.FromRgb(0x42, 0x85, 0xF4),
             ["gemini-cli"] = Color.FromRgb(0x42, 0x85, 0xF4),
+            ["agy"] = Color.FromRgb(0x4A, 0x7F, 0xD9),   // as its badge in the Jobs list
             ["lm-studio"] = Color.FromRgb(0x6B, 0x5B, 0xD6),
             ["ollama"] = Color.FromRgb(0x55, 0x5E, 0x6E),
             // 4324A: the programming tools; programs with the same first letter differ in colour
@@ -351,14 +372,7 @@ namespace Roda.FeatureDesktops
             ["mps"] = Color.FromRgb(0x00, 0x8C, 0xA8),
         };
 
-        public static Color StateColour(AiState s) => s switch
-        {
-            AiState.Waiting => Color.FromRgb(0xF2, 0xB8, 0x4B),
-            AiState.Working => Color.FromRgb(0x8A, 0xB4, 0xF8),
-            _ => Color.FromRgb(0x7B, 0xC4, 0x7F),
-        };
-
-        /// <summary>The client's mark: a rounded square in its colour with its first letter (2130B), and a state dot (2130A).</summary>
+        /// <summary>The client's mark: a rounded square in its colour with its first letter (2130B), and the icon of its state (2130A; a shape for each since 26 Dec 2026, it was a dot).</summary>
         public static FrameworkElement ClientIcon(string client, string name, AiState? state, bool dim)
         {
             var g = new Grid { Width = 20, Height = 20, Opacity = dim ? 0.45 : 1 };
@@ -377,15 +391,14 @@ namespace Roda.FeatureDesktops
             });
             if (state != null)
             {
-                var dot = new Ellipse
+                // on a piece of the bar's own ground, so that the thin lines do not run into the letter's square
+                var icon = new Border
                 {
-                    Width = 9, Height = 9, Fill = new SolidColorBrush(StateColour(state.Value)),
-                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
-                    Margin = new Thickness(0, 0, 0, 1),
+                    Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(0, 0, -2, -1), Child = AiStatusIcon.Draw(AiStatusIcon.Of(state.Value), 10),
                 };
-                dot.SetResourceReference(Shape.StrokeProperty, "RodaBarBack");
-                dot.StrokeThickness = 1;
-                g.Children.Add(dot);
+                icon.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+                g.Children.Add(icon);
             }
             return g;
         }
