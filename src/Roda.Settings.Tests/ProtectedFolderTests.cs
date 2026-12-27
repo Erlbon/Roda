@@ -222,6 +222,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Install_WithAFileOfTheEarlierCopyInUse_KeepsIt()
+        {
+            string root = Path.Combine(_temp, "Roda"), earlier = Path.Combine(root, "PEroxide", "python.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(earlier));
+            File.WriteAllText(earlier, "earlier");
+            byte[] zip = Zip(("python.exe", "new"));
+            using var inUse = File.Open(earlier, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var (exit, output) = Install(root, zip, Hash(zip));
+
+            Assert.NotEqual(0, exit);
+            Assert.Contains("in use by another program", output);
+            Assert.Equal(new[] { Path.Combine(root, "PEroxide") }, Directory.GetDirectories(root));
+            Assert.Equal("earlier", new StreamReader(inUse).ReadToEnd());
+        }
+
+        [Fact]
         public void Install_WithNoHashInTheRelease_InstallsNothing()
         {
             string root = Path.Combine(_temp, "Roda");

@@ -354,6 +354,10 @@ function Get-Hash([byte[]]$bytes) {
     try { ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant() } finally { $sha.Dispose() }
 }
 
+function Move-Away([string]$final, [string]$old) {
+    try { [System.IO.Directory]::Move($final, $old) } catch { throw "a file in $final is in use by another program" }
+}
+
 # Makes the folder from the zip's bytes: hashed once, unpacked from the same bytes, in a folder only administrators
 # can write; an earlier copy goes only when the new one is whole, and comes back if the swap fails.
 function Install-Zip([string]$root, [string]$folder, [string]$check, [string]$tag, [byte[]]$zip, [string]$want, [string]$task) {
@@ -379,7 +383,7 @@ function Install-Zip([string]$root, [string]$folder, [string]$check, [string]$ta
         if (-not [System.IO.File]::Exists([System.IO.Path]::Combine($staging, $check))) { throw "the package has no $check" }
         [System.IO.File]::WriteAllText([System.IO.Path]::Combine($staging, $TagFile), $tag)
         if ($task) { Stop-Task $task ([System.IO.Path]::Combine($final, $check)) }
-        if ([System.IO.Directory]::Exists($final)) { [System.IO.Directory]::Move($final, $old) }
+        if ([System.IO.Directory]::Exists($final)) { Move-Away $final $old }
         try { [System.IO.Directory]::Move($staging, $final) }
         catch { if ([System.IO.Directory]::Exists($old)) { [System.IO.Directory]::Move($old, $final) }; throw }
     }
@@ -444,7 +448,7 @@ function Remove-Part([string]$part) {
     $old = $final + '.old'
     if ([System.IO.Directory]::Exists($old)) { [System.IO.Directory]::Delete($old, $true) }
     Stop-Task $p.Task ([System.IO.Path]::Combine($final, $p.Check))
-    try { [System.IO.Directory]::Move($final, $old) } catch { throw "a file in $final is in use by another program" }
+    Move-Away $final $old
     Remove-Task $p.Task
     try { [System.IO.Directory]::Delete($old, $true) } catch { }   # as after an install: the next one takes it
 }
