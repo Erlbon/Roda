@@ -90,6 +90,35 @@ namespace Roda.Settings.Tests
             }
         }
 
+        [Theory]
+        [InlineData("garrio/history-key", true)]
+        [InlineData("garrio/*", true)]
+        [InlineData("garrio/account/irc/alice", false)]
+        public async Task APermissionTakenBackForTheHistoryKeyClosesGarriosHistory(string scope, bool closes)
+        {
+            string egoPipe = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            string garrioPipe = "Garrio.test." + Guid.NewGuid().ToString("N");
+            await using var mockDaemon = new MockEgoPipeDaemon(egoPipe);
+            mockDaemon.Start();
+            mockDaemon.Put(GarrioSecrets.EgoHistoryKeyId, "the key", DateTimeOffset.UtcNow);
+            using var store = new EgoSecretStore(egoPipe, allowLegacyFallback: false);
+            using var engine = new NamedPipeServerStream(garrioPipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = garrioPipe, Secrets = new GarrioSecrets(store) }, TimeSpan.FromMilliseconds(100));
+            client.Start();
+            await engine.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            using var reader = new StreamReader(engine);
+            using var writer = new StreamWriter(engine) { AutoFlush = true };
+            await writer.WriteLineAsync("{\"event\":\"ready\",\"history_close\":true}");
+            Assert.Contains("history_open", await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+
+            await mockDaemon.PushGrantRevokedAsync(scope, "user_revoked");
+
+            var sent = reader.ReadLineAsync();
+            if (closes) Assert.Contains("history_close", await sent.WaitAsync(TimeSpan.FromSeconds(5)));
+            else await Assert.ThrowsAsync<TimeoutException>(() => sent.WaitAsync(TimeSpan.FromSeconds(1)));
+        }
+
         [Fact]
         public void EgoSecretStore_FallsBackToWindowsCredentials_WhenEgoAbsent()
         {

@@ -120,15 +120,25 @@ namespace Roda.Common.Garrio
             if (_writer != null && _history == GarrioHistoryState.KeyRefused) Task.Run(OpenHistory);
         }
 
-        // The engine has no command to close an open history, so a forgotten key is left until it restarts
+        // An engine that cannot close an open history leaves a forgotten key in use until it restarts
         private void OnHistoryChanged(GarrioSecrets changed)
         {
-            if (_writer != null && _options.Secrets.Choice != HistoryChoice.None) OpenHistory();
+            if (_writer != null && (_closesHistory || _options.Secrets.Choice != HistoryChoice.None)) OpenHistory();
         }
 
-        // The engine has no command to close an open history or forget its key, so a permission that was taken back counts
-        // from its next start. The key itself is still in Ego: asking for a new one would replace it.
-        private void OnGrantRevoked(EgoGrantRevokedEvent revoked) => GrantRevoked?.Invoke(revoked);
+        // The key itself is still in Ego, so the state is KeyRefused: asking for a new key would replace it
+        private void OnGrantRevoked(EgoGrantRevokedEvent revoked)
+        {
+            // Not on this thread: it brings Ego's answers, and OpenHistory can hold the gate while it waits for one
+            if (_closesHistory && CoversHistoryKey(revoked.Scope))
+                Task.Run(() => { lock (_openHistoryGate) CloseHistory(GarrioHistoryState.KeyRefused); });
+            GrantRevoked?.Invoke(revoked);
+        }
+
+        // A scope is one secret, or "garrio/*" for all of them
+        private static bool CoversHistoryKey(string scope) => scope.EndsWith("/*", StringComparison.Ordinal)
+            ? GarrioSecrets.EgoHistoryKeyId.StartsWith(scope[..^1], StringComparison.Ordinal)
+            : scope == GarrioSecrets.EgoHistoryKeyId;
 
         /// <summary>Raised when Spoke-Ego revokes a grant affecting Garrio.</summary>
         public event Action<EgoGrantRevokedEvent> GrantRevoked;
@@ -155,8 +165,8 @@ namespace Roda.Common.Garrio
         /// and the whole object. Unknown events and fields are the caller's to ignore (INTERFACE.md, section 5).</summary>
         public event Action<string, JsonElement> EventReceived;
 
-        private volatile GarrioHistoryState _history = GarrioHistoryState.Unknown;
-        private volatile bool _changesKeys;
+        private volatile GarrioHistoryState _history = GarrioHistoryState.Unknown, _closedAs;
+        private volatile bool _changesKeys, _closesHistory;
         private readonly object _openHistoryGate = new object();
 
         public GarrioHistoryState HistoryState => _history;
@@ -165,7 +175,7 @@ namespace Roda.Common.Garrio
         public event Action<GarrioHistoryState> HistoryStateChanged;
 
         /// <summary>Sends history_open with what Credential Manager holds: the key, or a blank password when the user's
-        /// confirm for unencrypted history is recorded. With neither, nothing is sent and the state is KeyNeeded; a stored key
+        /// confirm for unencrypted history is recorded. With neither, history is closed and the state is KeyNeeded; a stored key
         /// that Spoke-Ego did not hand out gives KeyRefused, so no new key is asked for over it. It runs
         /// by itself after every "ready" (every connect), and again when the user makes or changes the key. After a change of
         /// key the old one goes with it, so that the engine moves the saved chats. An engine that cannot do that would close
@@ -179,12 +189,21 @@ namespace Roda.Common.Garrio
                 string key = _options.Secrets.HistoryKey;
                 string old = key != null ? _options.Secrets.OldHistoryKey : null;
                 bool refused = key == null ? _options.Secrets.HistoryKeyHeld : old == null && _options.Secrets.KeyChangeWaits;
-                if (refused) SetHistory(GarrioHistoryState.KeyRefused);
+                if (refused) CloseHistory(GarrioHistoryState.KeyRefused);
                 else if (old != null && _changesKeys) Send("history_open", ("password", key), ("old_password", old));
                 else if (key != null) Send("history_open", ("password", old ?? key));
                 else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
-                else SetHistory(GarrioHistoryState.KeyNeeded);
+                else CloseHistory(GarrioHistoryState.KeyNeeded);
             }
+        }
+
+        // The engine outlives Roda (3110B), so it can still have history open with a key that Roda no longer holds. The
+        // state waits for its "history_closed": an answer to an earlier history_open can still be on its way
+        private void CloseHistory(GarrioHistoryState state)
+        {
+            _closedAs = state;
+            if (_closesHistory) Send("history_close");
+            else SetHistory(state);
         }
 
         /// <summary>Sends add_account, with the account's password (if any) in the "secret" field. A password given here is
@@ -226,6 +245,7 @@ namespace Roda.Common.Garrio
             if (name == "ready")
             {
                 _changesKeys = body.TryGetProperty("history_key_change", out var can) && can.ValueKind == JsonValueKind.True;
+                _closesHistory = body.TryGetProperty("history_close", out var close) && close.ValueKind == JsonValueKind.True;
                 OpenHistory();
             }
             else if (name == "history_open" && body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True)
@@ -235,6 +255,7 @@ namespace Roda.Common.Garrio
                     _options.Secrets.ForgetOldHistoryKey();
                 SetHistory(encrypted ? GarrioHistoryState.OpenEncrypted : GarrioHistoryState.OpenPlain);
             }
+            else if (name == "history_closed") SetHistory(_closedAs);
             else if (name == "error" && body.TryGetProperty("text", out var text) && text.ValueKind == JsonValueKind.String
                      && text.GetString().StartsWith("history closed", StringComparison.Ordinal))
             {

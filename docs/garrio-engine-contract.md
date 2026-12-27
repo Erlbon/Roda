@@ -76,16 +76,17 @@ if it ends first.
   `Roda/Garrio/history-key`, `Roda/Garrio/history-plain-confirmed` (the recorded confirm for unencrypted history) and
   `Roda/Garrio/account/<protocol>/<name>`.
 - After every `ready` (each connect, reconnects too) the client calls `OpenHistory()`: key stored: `history_open` with it;
-  no key but the confirm recorded: `history_open` with a blank password and `confirm_plain`; neither: nothing is sent and
-  `HistoryState` is `KeyNeeded`. The room calls `OpenHistory()` again after the user makes, changes or forgets the key.
+  no key but the confirm recorded: `history_open` with a blank password and `confirm_plain`; neither: `history_close` is
+  sent, because the engine can still be open from before, and `HistoryState` is `KeyNeeded`. The room calls `OpenHistory()` again after the user makes, changes or forgets the key.
   A blank key never opens history without the recorded confirm.
 - `GarrioClient.HistoryState` (`HistoryStateChanged`): `Unknown` (not connected), `KeyNeeded` ("history key needed"),
   `OpenEncrypted`, `OpenPlain`, `WrongKey` ("history closed: wrong key": the engine's error "history closed, rows kept in
   memory: ..." ending in "password provided", the archive left untouched, new rows waiting in memory until the right key
   is sent), `Unreadable` (the same error for any other reason: a damaged archive with engine 0.1.2, or one in use). A newer
   engine renames a damaged archive, keeps history open and sends an `error`, which the room shows. A connected client
-  sends the key again when the user makes or changes it. Forgetting it closes nothing until the engine restarts (the
-  engine has no command for that).
+  sends the key again when the user makes or changes it. When it is forgotten, or when Spoke-Ego takes back the
+  permission for it, the client sends `history_close`. An engine whose `ready` has no `history_close:true` does not have
+  that command: it keeps history open until it restarts.
 - Account passwords (19 Dec 2026): `AddAccount` stores a password typed in the Add form and sends it in `secret`. The
   engine asks with `password_needed` (`account`, `protocol`, `name`, and `error` when the last one was rejected). Without
   `error` and with a stored password the client answers `set_password` itself; otherwise the room shows "Needs its
