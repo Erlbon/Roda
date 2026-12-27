@@ -142,6 +142,27 @@ namespace Roda.Common.Ego
             return res.TryGetProperty("caller_id", out JsonElement cid) ? cid.GetString() : null;
         }
 
+        public async Task<bool> IsWindowsHelloAvailableAsync(CancellationToken ct = default)
+        {
+            JsonElement res = await InvokeAsync("ego.ping", new { meta = NewMeta() }, ct).ConfigureAwait(false);
+            return res.TryGetProperty("windows_hello_available", out JsonElement hello) && hello.ValueKind == JsonValueKind.True;
+        }
+
+        /// <summary>Stores a secret that only Roda can read, and only after Windows Hello. The rules come first, so the secret is
+        /// never there without them; Ego refuses them on a PC without Windows Hello.</summary>
+        public async Task LockAwayAsync(string secretId, string label, string value, CancellationToken ct = default)
+        {
+            const string shell = "roda-shell";
+            await SetGrantAsync(shell, secretId, "WindowsHello", ct).ConfigureAwait(false);
+            string ns = secretId.Substring(0, secretId.IndexOf('/'));
+            var others = new HashSet<string>(StringComparer.Ordinal) { "spoke-" + ns };
+            foreach (EgoGrantInfo grant in await ListGrantsAsync(ct: ct).ConfigureAwait(false))
+                if (grant.Scope == ns + "/*" && grant.CallerId != shell) others.Add(grant.CallerId);
+            foreach (string caller in others)
+                await SetGrantAsync(caller, secretId, "Deny", ct).ConfigureAwait(false);
+            await SetSecretAsync(secretId, label, value, shell, ct: ct).ConfigureAwait(false);
+        }
+
         public async Task<string> GetSecretAsync(string secretId, string reason = null, CancellationToken ct = default)
         {
             try

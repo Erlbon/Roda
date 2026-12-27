@@ -1744,6 +1744,7 @@ namespace Roda
             if (c == null) return;
             if (c.Lines.Count == 0)
             {
+                if (!_model.HistoryOpen) return;   // what a closed history holds is not known; the strip says it is closed
                 var none = Muted(Text("No messages from this chat are saved on this PC. New ones will show here."), RodaFonts.MediumSize);
                 none.TextAlignment = TextAlignment.Center;
                 none.Margin = new Thickness(0, 24, 0, 0);

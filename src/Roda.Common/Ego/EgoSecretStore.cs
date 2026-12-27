@@ -251,6 +251,39 @@ namespace Roda.Common.Ego
             }
         }
 
+        public bool CanLockAway => InEgo(async client => await client.IsWindowsHelloAvailableAsync().ConfigureAwait(false));
+
+        public bool LockAway(string secretId, string label, string secret)
+        {
+            bool stored = InEgo(async client =>
+            {
+                await client.LockAwayAsync(secretId, label, secret).ConfigureAwait(false);
+                return true;
+            });
+            if (stored) NoteHeld(secretId, true);
+            return stored;
+        }
+
+        // False when Ego is away or refuses: there is no fallback to Credential Manager, which asks for no Windows Hello
+        private bool InEgo(Func<EgoPipeClient, Task<bool>> call)
+        {
+            EgoPipeClient client = GetClientOrTryConnect();
+            if (client == null) return false;
+            try
+            {
+                return Answer(call(client));
+            }
+            catch (EgoRpcException)
+            {
+                return false;
+            }
+            catch
+            {
+                DropClient(client);
+                return false;
+            }
+        }
+
         /// <summary>Runs a call on the connection the store keeps (the one Ego asks its questions through).</summary>
         public Task<T> UseClientAsync<T>(Func<EgoPipeClient, Task<T>> call)
         {

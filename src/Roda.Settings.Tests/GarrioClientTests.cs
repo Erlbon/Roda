@@ -216,6 +216,39 @@ namespace Roda.Settings.Tests
             finally { secrets.ForgetHistoryKey(); }
         }
 
+        [Fact]
+        public void AForgottenKeyClosesHistory_andAnEarlierAnswerDoesNotShowItOpenAgain()
+        {
+            var secrets = new GarrioSecrets("Roda/Garrio/test-" + Guid.NewGuid().ToString("N"));
+            string pipe = NewPipeName();
+            using var server = new NamedPipeServerStream(pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = pipe, Secrets = secrets }, TimeSpan.FromMilliseconds(100));
+            try
+            {
+                secrets.SetHistoryKey("the key");
+                client.Start();
+                Assert.True(server.WaitForConnectionAsync().Wait(5000));
+                using var reader = new StreamReader(server);
+                using var writer = new StreamWriter(server) { AutoFlush = true };
+                string SentAfter(Action act)
+                {
+                    var line = reader.ReadLineAsync();   // first: a write to this pipe waits for its reader
+                    act();
+                    Assert.True(line.Wait(5000));
+                    return line.Result;
+                }
+
+                Assert.Contains("\"history_open\"", SentAfter(() => writer.WriteLine("{\"event\":\"ready\",\"history_close\":true}")));
+                Assert.Contains("\"history_close\"", SentAfter(secrets.ForgetHistoryKey));
+
+                writer.WriteLine("{\"event\":\"history_open\",\"ok\":true,\"encrypted\":true}");   // to the key before it was forgotten
+                writer.WriteLine("{\"event\":\"history_closed\"}");
+                Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.KeyNeeded, 5));
+            }
+            finally { secrets.ForgetHistoryKey(); }
+        }
+
         private sealed class Engine : IDisposable
         {
             public readonly string Pipe = NewPipeName();
@@ -446,13 +479,56 @@ namespace Roda.Settings.Tests
         }
 
         [RealEngineFact]
+        public void AfterTheKeyIsForgottenSavedChatsAreNotReadUntilItIsGivenAgain()
+        {
+            using var engine = new Engine();
+            engine.Secrets.SetHistoryKey("correct horse");
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.OpenEncrypted));
+            Chat(client, events);
+            void Read() => client.Send("history_read", ("protocol", "prpl-demo"), ("conversation", "garrio-dm-echo"),
+                ("month", DateTime.UtcNow.ToString("yyyy-MM")));
+
+            engine.Secrets.ForgetHistoryKey();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.KeyNeeded));
+            Read();
+            Assert.NotNull(events.Wait("error", b => b.GetProperty("text").GetString().StartsWith("history is not open")));
+
+            engine.Secrets.SetHistoryKey("correct horse");
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.OpenEncrypted));
+            Read();
+            Assert.NotNull(events.Wait("history"));
+        }
+
+        [RealEngineFact]
+        public void ANewKeyBesideChatsLockedWithAnotherStartsANewHistoryAndKeepsThem()
+        {
+            using var engine = new Engine();
+            byte[] before = File.ReadAllBytes(MakeArchive(engine, "correct horse"));
+            engine.Secrets.ForgetHistoryKey();
+
+            engine.Secrets.SetHistoryKey("battery staple");
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.OpenEncrypted, 30));
+            Assert.True(WaitFor(() => !engine.Secrets.HistoryKeyIsNew));
+            Chat(client, events);
+            client.Send("quit");
+            Assert.True(WaitFor(() => Archives(engine).Length == 2));
+            Assert.Equal(before, File.ReadAllBytes(Assert.Single(Archives(engine), a => a.Contains("history-locked"))));
+        }
+
+        [RealEngineFact]
         public void AWrongKeyClosesHistoryAndLeavesTheArchiveUntouched()
         {
             using var engine = new Engine();
             string archive = MakeArchive(engine, "correct horse");
             byte[] before = File.ReadAllBytes(archive);
 
-            engine.Secrets.SetHistoryKey("wrong horse");
+            engine.Secrets.EnterHistoryKey("wrong horse");
             using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
             var events = new Events(client);
             client.Start();
