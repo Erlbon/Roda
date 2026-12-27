@@ -26,7 +26,7 @@ namespace Roda.Taskbar
         public bool IsPressed
         {
             get => (bool)GetValue(IsPressedProperty);
-            private set => SetValue(IsPressedProperty, value);
+            internal set => SetValue(IsPressedProperty, value);
         }
 
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
