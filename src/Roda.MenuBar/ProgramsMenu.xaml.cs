@@ -725,7 +725,7 @@ namespace Roda.MenuBar
                 if (args.NewValue is bool open && !open)
                 {
                     EndDrag();
-                    if (!_keepEditing) _foldedByHand.Clear();
+                    if (!_keepEditing) _set.MenuClosed();
                 }
                 // Roda (11 Dec 2026): opening shows what is right now, also when the start has not built the menu yet;
                 // after closing, the columns are filled anew when a category was folded (neither costs anything otherwise)
@@ -1111,11 +1111,8 @@ namespace Roda.MenuBar
             public string SpokenName => IsEditing
                 ? string.Format(AutoTranslate.Text("{0} box: Ctrl+Up or Ctrl+Down moves it, Delete takes it off the menu"), Heading) : Heading;
 
-            private string _start = "";
-            public string Start { get => _start; set { _start = value; Changed(nameof(OpenTag)); Changed(nameof(FoldedTag)); Changed(nameof(AsLeftTag)); } }
-            public string OpenTag => _start == StartsOpen ? "sel" : null;
-            public string FoldedTag => _start == StartsFolded ? "sel" : null;
-            public string AsLeftTag => _start.Length == 0 ? "sel" : null;
+            /// <summary>Where how the box starts is kept.</summary>
+            public MenuBoxSet Starts { get; set; }
 
             private DropMark _dropMark;
             public DropMark DropMark { get => _dropMark; set { if (_dropMark == value) return; _dropMark = value; Changed(nameof(DropMark)); } }

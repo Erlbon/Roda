@@ -7,9 +7,9 @@
 //     swaps one in without moving the others.
 //   The strip (2297A): live pictures (DWM thumbnails) of the windows waiting behind the large one; a click swaps one in.
 //   Windows Roda may not move (an administrator's window, tried live 7 Dec 2026: Windows answers "access denied"): one
-//     note in the action centre saying why, the kind's windows and the strip kept above it while it is not the window
-//     in use, and forgotten (the note taken away) once it is closed or moved off by hand, so it is tried again if it
-//     comes back.
+//     note in the action centre for all of them in a room, saying why (UnmovableWindows), the kind's windows and the
+//     strip kept above such a window while it is not the one in use, and forgotten (off the note) once it is closed or
+//     moved off by hand, so it is tried again if it comes back.
 
 using System;
 using System.Collections.Generic;
@@ -48,6 +48,7 @@ namespace Roda.FeatureDesktops
             for (int i = 0; i < windows.Count; i++)
             {
                 IntPtr h = windows[i];
+                if (d.Window != null && FillsScreen(h)) continue;   // a film in full screen, over the room's window too
                 int cut = TabRowCutOf(h.ToInt64());
                 Box want = Layouts.WithCutAbove(Layouts.Spread(d.Layout) ? plan.Tiles[i] : plan.Large, cut);
                 if (!_placed.TryGetValue(h, out Placed p)) _placed[h] = p = new Placed { Target = want };
@@ -55,8 +56,9 @@ namespace Roda.FeatureDesktops
                 bool off = Distance(WinApi.VisibleRect(h), want) > 4;
                 if (!off) p.Tries = 0;
                 if (!changed && !off) continue;
+                if (!WinApi.Answers(h)) continue;   // the safety scan comes back to it
                 if (!changed && off && ++p.Tries > 3) continue;   // a window that will not take the size: no fight
-                bool stack = changed && d.Layout != FeatureLayout.Grid;
+                bool stack = changed && d.Layout != FeatureLayout.Grid && d.Window == null;   // a room in a window: StackRoom
                 IntPtr after = i == 0 ? IntPtr.Zero /* HWND_TOP */ : windows[i - 1];
                 try
                 {
@@ -65,6 +67,12 @@ namespace Roda.FeatureDesktops
                 }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: could not place a window: " + ex.Message); }
             }
+        }
+
+        private static bool FillsScreen(IntPtr hwnd)
+        {
+            System.Drawing.Rectangle seen = WinApi.VisibleRect(hwnd);
+            return seen.Contains(Rect(Native.ScreenOf(hwnd).Bounds)) && !WinApi.IsZoomed(hwnd);
         }
 
         /// <summary>Forgets the places of windows no longer laid out on any feature screen.</summary>
@@ -84,7 +92,7 @@ namespace Roda.FeatureDesktops
             try
             {
                 if (!_strips.TryGetValue(d, out StripWindow strip)) _strips[d] = strip = new StripWindow(this);
-                strip.Show(Rect(plan.Strip), plan.Slots.Select(Rect).ToList(), windows.Skip(1).Select(w => w.ToInt64()).ToList());
+                strip.Show(Rect(plan.Strip), plan.Slots.Select(Rect).ToList(), windows.Skip(1).Select(w => w.ToInt64()).ToList(), raise: d.Window == null);
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: the strip: " + ex.Message); }
         }
@@ -107,60 +115,55 @@ namespace Roda.FeatureDesktops
 
         #region Windows Roda may not move
 
-        private readonly HashSet<IntPtr> _cannotMove = new HashSet<IntPtr>();
+        private readonly UnmovableWindows _cannotMove = new UnmovableWindows();
 
         /// <summary>Raised to put a note in the action centre: key, source, title, message (the shell extension posts it).</summary>
         public event Action<string, string, string, string> Note;
 
+        /// <summary>Raised when a note says something else but is not news: key, title, message.</summary>
+        public event Action<string, string, string> NoteReworded;
+
         /// <summary>Raised to take a note away again, by its key.</summary>
         public event Action<string> NoteGone;
 
-        private static string NoteKey(IntPtr h) => "feature-desktop-cannot-move:" + h.ToInt64();
-
         /// <summary>After a stranger was moved off a feature screen: if it is still there, Windows did not let Roda move
-        /// it. Says so once and keeps the kind's windows above it.</summary>
+        /// it. The kind's windows are kept above it from now on, and TellCannotMove says so.</summary>
         private void CheckMovedOff(IntPtr h, string featureMonitor)
         {
             if (!IsWindow(h) || _cannotMove.Contains(h)) return;
-            string on = MonitorIdOf(Native.ScreenOf(h).Device);
+            string on = PlaceOf(h);
             if (!string.Equals(on, featureMonitor, StringComparison.OrdinalIgnoreCase) || _set.ForMonitor(on) == null) return;
-            _cannotMove.Add(h);
-            FeatureDesktop d = _set.ForMonitor(on);
+            CannotMove(h, _set.ForMonitor(on));
+        }
+
+        private void CannotMove(IntPtr h, FeatureDesktop room)
+        {
             string title = WinApi.Title(h);
             if (string.IsNullOrWhiteSpace(title)) title = "A window";
-            string kind = FeatureKinds.DisplayName(d.Kind);
-            bool admin = Roda.Interop.WindowInterop.IsElevated(WinApi.Pid(h)) == true;
+            _cannotMove.Add(h, title, FeatureKinds.DisplayName(room.Kind), Roda.Interop.WindowInterop.IsElevated(WinApi.Pid(h)) == true);
+        }
+
+        /// <summary>Brings the notes in the status panel up to date. The safety scan calls it once at its end, so many windows
+        /// found together give one note.</summary>
+        private void TellCannotMove()
+        {
             try
             {
-                Note?.Invoke(NoteKey(h), "Rooms",
-                    string.Format(System.Globalization.CultureInfo.CurrentCulture, "\"{0}\" stays on the {1} screen", title, kind),
-                    admin
-                        ? "It runs as administrator, so Windows does not let Roda move it. Drag it to another screen or minimise it; the room's windows stay in front of it meanwhile."
-                        : "Windows did not let Roda move it. Drag it to another screen or minimise it; the room's windows stay in front of it meanwhile.");
+                _cannotMove.Tell(
+                    (key, title, message) => Note?.Invoke(key, "Rooms", title, message),
+                    (key, title, message) => NoteReworded?.Invoke(key, title, message),
+                    key => NoteGone?.Invoke(key));
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: note: " + ex.Message); }
         }
 
         /// <summary>Forgets a window Roda could not move once it is gone or off every feature screen.</summary>
-        private void ForgetLeftCannotMove()
-        {
-            foreach (IntPtr h in _cannotMove.ToList())
-            {
-                if (IsWindow(h) && IsFeatureScreen(Native.ScreenOf(h).Device)) continue;
-                ForgetCannotMove(h);
-            }
-        }
-
-        private void ForgetCannotMove(IntPtr h)
-        {
-            if (!_cannotMove.Remove(h)) return;
-            try { NoteGone?.Invoke(NoteKey(h)); }
-            catch (Exception ex) { ShellLogger.Warning("Feature desktops: note gone: " + ex.Message); }
-        }
+        private void ForgetLeftCannotMove() => _cannotMove.Keep(h => IsWindow(h) && IsFeatureScreen(Native.ScreenOf(h).Device));
 
         private void ForgetAllCannotMove()
         {
-            foreach (IntPtr h in _cannotMove.ToList()) ForgetCannotMove(h);
+            _cannotMove.Keep(_ => false);
+            TellCannotMove();
         }
 
         /// <summary>Puts the desktop's windows (the large one last, so it ends on top) and its strip back above a
@@ -174,7 +177,7 @@ namespace Roda.FeatureDesktops
             int front = windowsTopDown.IndexOf(new IntPtr(order.Front));
             bool covered = windowsTopDown.Take(front < 0 ? 0 : front)
                 .Any(w => _cannotMove.Contains(w) && !Native.IsIconic(w)
-                          && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase));
+                          && string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase));
             if (!covered) return;
             List<long> all = order.All.ToList();
             for (int i = all.Count - 1; i >= 0; i--) WinApi.RaiseFromBehind(new IntPtr(all[i]));
@@ -185,14 +188,14 @@ namespace Roda.FeatureDesktops
 
         /// <summary>11 Dec 2026, the owner: Roda Settings (and Roda's other windows with a title bar) may be on a feature
         /// desktop. One that was in front of the kind's windows before a layout is in front of them after it.</summary>
-        private static void KeepRodaWindowsInFront(FeatureDesktop d, List<IntPtr> topDownBefore, List<IntPtr> laidOut)
+        private void KeepRodaWindowsInFront(FeatureDesktop d, List<IntPtr> topDownBefore, List<IntPtr> laidOut)
         {
             if (laidOut.Count == 0) return;
             List<IntPtr> roda = topDownBefore.TakeWhile(w => !laidOut.Contains(w)).Where(w =>
                 WinApi.Pid(w) == (uint)Environment.ProcessId
                 && (Native.Style(w) & Native.WS_CAPTION) == Native.WS_CAPTION
                 && !Native.IsIconic(w)
-                && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
+                && string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
             if (roda.Count == 0) return;
             List<IntPtr> now = TopWindows();
             int firstLaidOut = now.FindIndex(laidOut.Contains);

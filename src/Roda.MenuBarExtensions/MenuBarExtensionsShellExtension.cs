@@ -347,6 +347,8 @@ namespace Roda.MenuBarExtensions
                 Roda.ActionCentre.ScreenRoles.IsFeatureScreen = host.IsFeatureScreen;
                 Roda.ActionCentre.ScreenRoles.FillScreenMenu = host.FillScreenMenu;
                 Roda.ActionCentre.ScreenRoles.FillRooms = host.FillRooms;
+                Roda.ActionCentre.ScreenRoles.DesktopRoom = host.DesktopRoom;
+                Roda.ActionCentre.ScreenRoles.FillDesktopRooms = host.FillDesktopRooms;
                 Roda.ActionCentre.ScreenRoles.Screens = host.ScreenList;
                 Roda.ActionCentre.ScreenRoles.RedockFeatureBars = host.RedockBars;
                 // Roda addition (7 Dec 2026, 2165A-2169A): the Settings page, and the desktop's right-click
@@ -367,8 +369,8 @@ namespace Roda.MenuBarExtensions
                     Message = message,
                     Colour = Roda.ActionCentre.AlertColour.Yellow,
                 });
-                // 2295A: a window Roda may not move off a feature screen (an administrator's window) gets one note,
-                // taken away once it has gone or been moved off by hand (folded from the AI desktop)
+                // 2295A: the windows Roda may not move off a feature screen (an administrator's windows) get one note,
+                // taken away once they have gone or been moved off by hand (folded from the AI desktop)
                 host.Note += (key, source, title, message) =>
                 {
                     var alert = Roda.ActionCentre.ActionCentreHost.Instance?.Center.Post(new Roda.ActionCentre.Alert
@@ -381,6 +383,7 @@ namespace Roda.MenuBarExtensions
                     });
                     if (alert != null) _featureNotes[key] = alert.Id;
                 };
+                host.NoteReworded += (key, title, message) => Roda.ActionCentre.ActionCentreHost.Instance?.Center.Reword(key, title, message);
                 host.NoteGone += key =>
                 {
                     if (_featureNotes.Remove(key, out System.Guid id)) Roda.ActionCentre.ActionCentreHost.Instance?.Center.Dismiss(id);
@@ -406,6 +409,8 @@ namespace Roda.MenuBarExtensions
             Roda.ActionCentre.ScreenRoles.IsFeatureScreen = null;
             Roda.ActionCentre.ScreenRoles.FillScreenMenu = null;
             Roda.ActionCentre.ScreenRoles.FillRooms = null;
+            Roda.ActionCentre.ScreenRoles.DesktopRoom = null;
+            Roda.ActionCentre.ScreenRoles.FillDesktopRooms = null;
             Roda.ActionCentre.ScreenRoles.Screens = null;
             Roda.ActionCentre.ScreenRoles.RedockFeatureBars = null;
             Roda.FeatureDesktops.FeatureDesktopHost.MenuBarsAside = null;

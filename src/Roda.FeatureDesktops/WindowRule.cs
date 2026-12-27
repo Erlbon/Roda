@@ -37,6 +37,9 @@ namespace Roda.FeatureDesktops
         ToLastScreen,
         /// <summary>A stranger dragged onto a feature screen: back to where the drag began (1963B).</summary>
         BackToDragStart,
+        /// <summary>A stranger on a room that is one of Windows' desktops, with no free screen: move it to the ordinary desktop
+        /// last worked on (2353A).</summary>
+        ToOrdinaryDesktop,
     }
 
     public sealed class WindowFacts
@@ -111,29 +114,31 @@ namespace Roda.FeatureDesktops
 
             if (program != null)
             {
-                FeatureDesktop home = present.FirstOrDefault(d => string.Equals(d.Kind, program.Kind, StringComparison.OrdinalIgnoreCase));
+                bool OfItsKind(FeatureDesktop d) => string.Equals(d.Kind, program.Kind, StringComparison.OrdinalIgnoreCase);
+                FeatureDesktop home = here != null && OfItsKind(here) ? here : present.FirstOrDefault(OfItsKind);   // a screen and a window may be of one kind
 
                 // its own screen, or no screen of its kind now: it may be where it is (another kind's screen is
                 // still not its place)
                 if (home == null)
-                    return here == null ? WindowDecision.Stay : Away(what, lastWorkedMonitorId, dragStartMonitorId, w.MonitorId);
+                    return here == null ? WindowDecision.Stay : Away(what, lastWorkedMonitorId, dragStartMonitorId, here);
                 if (here == home) return WindowDecision.Stay;
 
                 // 2151A: it opens on its kind's screen wherever it was started. Moving it away by hand later is
                 // allowed, unless it was dragged onto another feature screen.
                 if (what == WindowEvent.Opened)
                     return new WindowDecision { Verdict = WindowVerdict.ToFeatureScreen, TargetMonitorId = home.MonitorId };
-                return here == null ? WindowDecision.Stay : Away(what, lastWorkedMonitorId, dragStartMonitorId, w.MonitorId);
+                return here == null ? WindowDecision.Stay : Away(what, lastWorkedMonitorId, dragStartMonitorId, here);
             }
 
-            return here == null ? WindowDecision.Stay : Away(what, lastWorkedMonitorId, dragStartMonitorId, w.MonitorId);
+            return here == null ? WindowDecision.Stay : Away(what, lastWorkedMonitorId, dragStartMonitorId, here);
         }
 
-        private static WindowDecision Away(WindowEvent what, string lastWorked, string dragStart, string current)
+        private static WindowDecision Away(WindowEvent what, string lastWorked, string dragStart, FeatureDesktop here)
         {
-            if (what == WindowEvent.Moved && !string.IsNullOrEmpty(dragStart) && !Same(dragStart, current))
+            if (what == WindowEvent.Moved && !string.IsNullOrEmpty(dragStart) && !Same(dragStart, here.MonitorId))
                 return new WindowDecision { Verdict = WindowVerdict.BackToDragStart, TargetMonitorId = dragStart };
-            if (lastWorked == null) return WindowDecision.Stay;   // only rooms' screens are left
+            // only rooms' screens are left
+            if (lastWorked == null) return here.VirtualDesktop == null ? WindowDecision.Stay : new WindowDecision { Verdict = WindowVerdict.ToOrdinaryDesktop };
             return new WindowDecision { Verdict = WindowVerdict.ToLastScreen, TargetMonitorId = lastWorked };
         }
 

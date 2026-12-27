@@ -964,17 +964,21 @@
     {
       "number": "1782B (part)",
       "title": "Each Hyper-V and WSL machine on its own virtual desktop",
-      "column": "Building",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
       "link": "",
       "effort": "medium",
-      "notes": "Each Hyper-V and WSL machine on its own virtual desktop\nState: Part built\nMissing: The Machines menu and its alerts are built; src/Roda.Machines and the Machines menu never call the virtual-desktop service",
+      "notes": "Each Hyper-V and WSL machine on its own virtual desktop\nState: Built 27 Dec 2026 (4392A)\nMissing: A machine on another screen's own desktop (2354C)",
       "history": [
         {
           "when": "2026-12-16 14:00",
           "text": "Added from ROADMAP.md (Decided, not built) as Building"
+        },
+        {
+          "when": "2026-12-27 01:30",
+          "text": "Moved to Built: 4392A, Connect opens a Hyper-V or WSL machine on a desktop of its own"
         }
       ]
     },
@@ -2251,17 +2255,21 @@
     {
       "number": "2531A, 2532A",
       "title": "A room in a window",
-      "column": "Decided",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
       "link": "",
       "effort": "medium",
-      "notes": "A room in a window; on a PC with one screen that comes first\nState: Not built\nMissing: Not found",
+      "notes": "A room in a window; on a PC with one screen that comes first\nState: Built 27 Dec 2026 (4386A-4391A)\nMissing: The Hardware room has no page yet. Not tried with two screens or with a real game",
       "history": [
         {
           "when": "2026-12-16 14:00",
           "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        },
+        {
+          "when": "2026-12-27 01:15",
+          "text": "Moved to Built: 4386A-4391A, a room in a window"
         }
       ]
     },
@@ -2930,17 +2938,21 @@
     {
       "number": "GAP-6.6",
       "title": "Mobile hotspot",
-      "column": "Idea",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
-      "link": "",
+      "link": "PR 783",
       "effort": "",
-      "notes": "Gap analysis status: Missing. Not decided\nFrom docs/shell-gap-analysis.md, section 6.",
+      "notes": "Gap analysis status: Has. Card 4380A: a switch in the network menu that works Windows' own hotspot. Reading the state was tried on a PC with Wi-Fi 7 (27 Dec); turning a real hotspot on from Roda was not.\nFrom docs/shell-gap-analysis.md, section 6.",
       "history": [
         {
           "when": "2026-12-16 13:52",
           "text": "Added from the shell gap analysis as Idea"
+        },
+        {
+          "when": "2026-12-27 01:00",
+          "text": "Moved to Built: 4380A, a hotspot switch in the network menu (PR 783); not tried with a real phone"
         }
       ]
     },

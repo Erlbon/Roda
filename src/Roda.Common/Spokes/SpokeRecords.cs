@@ -156,6 +156,10 @@ namespace Roda.Common.Spokes
             return new PartPlace { Folder = rodaFolder, There = true, Carried = carried };
         }
 
+        /// <summary>Whether a Spoke's small file, which runs on the shared .NET, is the one to fetch. A Spoke that Roda carries a
+        /// starting copy of never brings .NET along by itself: for its updates alone that is more than its full file.</summary>
+        public static bool MayShare(PartEntry e, bool dotNetIsThere, string rodaFolder) => dotNetIsThere || !PartFiles.IsThere(rodaFolder, e.Check);
+
         /// <summary>What the manager records after Add or Update of a Spoke (2673A).</summary>
         public static SpokeRecord ByManager(string folder, string version) => new SpokeRecord { Folder = folder, Version = version ?? "", PutBy = PutByRoda };
 

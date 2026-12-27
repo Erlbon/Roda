@@ -41,7 +41,7 @@ namespace Roda.Common.Loading
                 roll = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(4)) { RepeatBehavior = RepeatBehavior.Forever };
                 Timeline.SetDesiredFrameRate(roll, 30);
             }
-            _turn.BeginAnimation(RotateTransform.AngleProperty, roll);
+            EndlessAnimation.Run(_turn, RotateTransform.AngleProperty, roll);
         }
 
         protected override void OnRender(DrawingContext dc)

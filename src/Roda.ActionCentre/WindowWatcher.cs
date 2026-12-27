@@ -13,6 +13,7 @@ using System.Windows.Media.Imaging;
 using ManagedShell.Common.Logging;
 using ManagedShell;
 using ManagedShell.WindowsTasks;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
@@ -76,14 +77,15 @@ namespace Roda.ActionCentre
                 string appId = PackagedAppId(mw) ?? ProcessAppId(h, exe);
                 string title = GetTitle(h);
                 if (string.IsNullOrEmpty(title) && mw != null) title = mw.Title ?? "";
+                bool linux = LinuxWindows.Is(exe);
                 list.Add(new OpenWindow
                 {
                     Handle = h,
                     Title = title,
                     ExePath = exe,
                     AppId = string.IsNullOrEmpty(appId) ? null : appId,
-                    ProgramName = ProgramName(exe, appId, mw),
-                    Icon = (object)SafeIcon(mw) ?? FileIcon(exe),
+                    ProgramName = linux ? LinuxWindows.NameOf(h) : ProgramName(exe, appId, mw),
+                    Icon = linux ? LinuxIcon(LinuxWindows.IconFileOf(h)) : (object)SafeIcon(mw) ?? FileIcon(exe),
                     DesktopId = desktops?.DesktopOf(h),                     // 2195A
                     OnEveryDesktop = desktops?.IsOnEveryDesktop(h) ?? false, // 2200A
                 });
@@ -185,6 +187,17 @@ namespace Roda.ActionCentre
                 });
             }
             return null;
+        }
+
+        /// <summary>A Linux window's small icon file, read at once: the search asks for its list a single time, so an icon that came
+        /// later would not show.</summary>
+        private ImageSource LinuxIcon(string file)
+        {
+            if (file == null) return null;
+            if (_fileIcons.TryGetValue(file, out ImageSource icon)) return icon;
+            icon = GetFileIcon(file);
+            if (icon != null) _fileIcons[file] = icon;
+            return icon;
         }
 
         /// <summary>The program file's icon.</summary>

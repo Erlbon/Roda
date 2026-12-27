@@ -113,6 +113,19 @@ namespace Roda.Settings.Tests
         });
 
         [Fact]
+        public void Boxes_too_many_for_the_columns_allowed_scroll_instead_of_running_off_the_menu() => OnSta(() =>
+        {
+            var panel = new BoxedMenuPanel { Boxed = true, Columns = 2, MaxColumns = 2, Room = 400 };
+            for (int i = 0; i < 60; i++) foreach (UIElement e in new UIElement[] { Title("Box " + i), Line(), Line(), Line(), Line(), Line(), Line() }) panel.Children.Add(e);
+            panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Assert.True(panel.DesiredSize.Height <= SystemParameters.WorkArea.Height);
+            panel.Children.Insert(9, new Border { Width = 100, Height = 5000 });
+            panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            panel.Arrange(new Rect(panel.DesiredSize));
+            Assert.Equal(0, LayoutInformation.GetLayoutSlot((FrameworkElement)panel.Children[10]).Height);   // not under a gap where the tall line should be
+        });
+
+        [Fact]
         public void In_columns_the_boxes_stand_side_by_side_and_end_on_one_line() => OnSta(() =>
         {
             Border search = Line();

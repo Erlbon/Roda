@@ -46,20 +46,7 @@ namespace Roda.FeatureDesktops
             finally { CloseHandle(p); }
         }
 
-        internal static string WindowAppId(IntPtr h)
-        {
-            var iid = typeof(IPropertyStore).GUID;
-            if (SHGetPropertyStoreForWindow(h, ref iid, out IPropertyStore store) != 0 || store == null) return null;
-            try
-            {
-                var key = new PROPERTYKEY { fmtid = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), pid = 5 };
-                if (store.GetValue(ref key, out PROPVARIANT pv) != 0) return null;
-                try { return pv.vt == VT_LPWSTR ? Marshal.PtrToStringUni(pv.p) : null; }
-                finally { PropVariantClear(ref pv); }
-            }
-            catch (Exception) { return null; }
-            finally { Marshal.ReleaseComObject(store); }
-        }
+        internal static string WindowAppId(IntPtr h) => Roda.Interop.WindowInterop.GetAppUserModelText(h, 5);
 
         /// <summary>The window's rectangle as the eye sees it (without the invisible resize borders), physical pixels.</summary>
         internal static Rectangle VisibleRect(IntPtr h)
@@ -112,6 +99,13 @@ namespace Roda.FeatureDesktops
             GetWindowRect(h, out RECT r);
             return r.ToRectangle();
         }
+
+        /// <summary>Whether the window's program takes a message now. To move the window of one that does not, or to take its frame, is
+        /// to wait for it, and Windows itself calls a program hung only after five seconds.</summary>
+        internal static bool Answers(IntPtr h) =>
+            SendMessageTimeout(h, 0 /* WM_NULL */, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 100, out _) != IntPtr.Zero;
+
+        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
 
         /// <summary>Moves a window so that what the eye sees fills the target (the invisible borders go outside it).</summary>
         internal static void Place(IntPtr h, Rectangle target, IntPtr insertAfter, bool zOrder)
@@ -185,10 +179,11 @@ namespace Roda.FeatureDesktops
         private const int DWMWA_CLOAKED = 14, DWMWA_EXTENDED_FRAME_BOUNDS = 9;
         private const int SW_RESTORE = 9;
         private static readonly IntPtr HWND_TOP = IntPtr.Zero;
-        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
+        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10;
+        internal const uint SWP_NOOWNERZORDER = 0x200, SWP_ASYNCWINDOWPOS = 0x4000, GA_ROOTOWNER = 3;
+        internal const int SW_SHOWMINNOACTIVE = 7;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
-        private const ushort VT_LPWSTR = 31;
 
 
         [StructLayout(LayoutKind.Sequential)]
@@ -209,22 +204,8 @@ namespace Roda.FeatureDesktops
             [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
         }
 
-        [StructLayout(LayoutKind.Sequential)] private struct PROPERTYKEY { public Guid fmtid; public uint pid; }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct PROPVARIANT { public ushort vt; public ushort r1, r2, r3; public IntPtr p; public IntPtr p2; }
-
-        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        private interface IPropertyStore
-        {
-            [PreserveSig] int GetCount(out uint count);
-            [PreserveSig] int GetAt(uint index, out PROPERTYKEY key);
-            [PreserveSig] int GetValue(ref PROPERTYKEY key, out PROPVARIANT value);
-            [PreserveSig] int SetValue(ref PROPERTYKEY key, ref PROPVARIANT value);
-            [PreserveSig] int Commit();
-        }
-
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] internal static extern bool ShowWindowAsync(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder sb, int max);
         [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr h);
@@ -237,7 +218,5 @@ namespace Roda.FeatureDesktops
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetApplicationUserModelId(IntPtr p, ref int len, StringBuilder sb);
-        [DllImport("shell32.dll")] private static extern int SHGetPropertyStoreForWindow(IntPtr h, ref Guid iid, out IPropertyStore store);
-        [DllImport("ole32.dll")] private static extern int PropVariantClear(ref PROPVARIANT pv);
     }
 }

@@ -853,7 +853,7 @@ namespace Roda.FeatureDesktops
         /// <summary>The Games menu's console lines: the folders (2801A) and the covers.</summary>
         private void FillConsolesMenu(FeatureDesktop d, ItemsControl menu)
         {
-            _libraries.TryGetValue(d.MonitorId, out GameLibraryWindow w);
+            _libraries.TryGetValue(d, out GameLibraryWindow w);
             var folders = new MenuItem { Header = "Console games folders" };
             foreach (string folder in ConsoleLibrary.Folders)
             {

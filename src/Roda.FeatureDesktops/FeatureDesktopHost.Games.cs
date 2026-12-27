@@ -53,7 +53,7 @@ namespace Roda.FeatureDesktops
         private string _steamSignature;
         private DispatcherTimer _gamesTimer;
         private int _gamesTicks;
-        private readonly Dictionary<string, GameLibraryWindow> _libraries = new Dictionary<string, GameLibraryWindow>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<FeatureDesktop, GameLibraryWindow> _libraries = new Dictionary<FeatureDesktop, GameLibraryWindow>();
         private readonly HashSet<string> _aside = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _peeking = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private DispatcherTimer _edgeTimer;
@@ -162,33 +162,50 @@ namespace Roda.FeatureDesktops
         private void PlaceLibraries()
         {
             var screens = Screens();
-            var wanted = _set.Present(screens.Select(s => s.MonitorId)).Where(IsGames).ToList();
-            foreach (string gone in _libraries.Keys.Where(k => !wanted.Any(d => string.Equals(d.MonitorId, k, StringComparison.OrdinalIgnoreCase))).ToList())
+            var wanted = Present().Where(IsGames).ToList();
+            foreach (FeatureDesktop gone in _libraries.Keys.Except(wanted).ToList())
             {
+                // on another desktop it only hides, with the games in its tabs: closing it would let them go
+                if (_roomWindows.ContainsKey(gone)) continue;   // it goes with the room's window
+                if (IsGames(gone) && _set.IsOutOfSight(gone))
+                {
+                    _libraries[gone].Hide();
+                    continue;
+                }
                 try { _libraries[gone].Close(); } catch (Exception ex) { ShellLogger.Warning("Games: closing the library: " + ex.Message); }
                 _libraries.Remove(gone);
-                _aside.Remove(gone);
+                _aside.Remove(gone.MonitorId);
             }
             foreach (FeatureDesktop d in wanted)
             {
-                var s = screens.First(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
-                if (!_libraries.TryGetValue(d.MonitorId, out GameLibraryWindow w) || w.Desktop != d)
+                if (!_libraries.TryGetValue(d, out GameLibraryWindow w))
                 {
-                    if (w != null) { try { w.Close(); } catch (Exception) { } }
                     w = new GameLibraryWindow(d);
                     w.ActionAsked += (g, a) => Act(g, a);
                     w.SteamAsked += store => OpenSteamLink(store ? SteamStoreLink : SteamOpenLink);
                     w.CameForward += lib => SetAside(lib.Desktop, false);
                     w.Tabs.TabEnded += _ => { if (w.Tabs.ShownName == null) SetAside(w.Desktop, false); };   // a killed game gives no foreground event
-                    _libraries[d.MonitorId] = w;
+                    _libraries[d] = w;
                     ShowGames(w);
                     SetUpConsoles(w);
 #if !RODAPE   // MuteProgram is set by the desktop build only
                     w.Tabs.MuteProgram = (pid, mute) => MuteProgram?.Invoke(pid, mute);
 #endif
-                    w.Show();
                 }
-                w.Place(d.HideBars || _aside.Contains(d.MonitorId) ? s.Screen.Bounds : s.Screen.WorkingArea);
+                if (d.Window != null)
+                {
+                    w.InRoom = true;
+                    new WindowInteropHelper(w).EnsureHandle();
+                    PutInRoom(w, d);
+                    if (!w.IsVisible && !IsDown(d)) w.Show();
+                    continue;
+                }
+                if (!w.IsVisible) w.Show();
+                var s = screens.First(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
+                // the menu bar and the room's bar step aside for a game; the window bar and the side panels stay, so it stops at them
+                System.Drawing.Rectangle room = s.Screen.WorkingArea;
+                if (d.HideBars || _aside.Contains(d.MonitorId)) room = System.Drawing.Rectangle.FromLTRB(room.Left, s.Screen.Bounds.Top, room.Right, room.Bottom);
+                w.Place(room);
             }
         }
 
@@ -256,7 +273,7 @@ namespace Roda.FeatureDesktops
         /// looking up is off).</summary>
         private async void OpenGamePage(SteamGame g)
         {
-            GameLibraryWindow library = _libraries.Values.FirstOrDefault();
+            GameLibraryWindow library = _libraries.Values.FirstOrDefault(l => l.IsVisible);
             if (library == null) return;
             bool online = library.Desktop.LookUpGameInfo;
             var page = new GamePageWindow(g.Name, library);
@@ -299,7 +316,7 @@ namespace Roda.FeatureDesktops
                 {
                     d.Sort = captured;
                     Save();
-                    if (_libraries.TryGetValue(d.MonitorId, out GameLibraryWindow w)) ShowGames(w);
+                    if (_libraries.TryGetValue(d, out GameLibraryWindow w)) ShowGames(w);
                 });
                 sort.Items.Add(item);
             }
@@ -497,6 +514,7 @@ namespace Roda.FeatureDesktops
         /// filling its screen fills the games screen; one in exclusive full screen is left alone, and told once.</summary>
         private void MoveGame(IntPtr hwnd, string monitorId)
         {
+            if (_set.ForMonitor(monitorId)?.Window != null) return;   // it runs in a tab of the library, or has the screen (2243C)
             if (ExclusiveFullScreen(hwnd))
             {
                 _held.Release(hwnd.ToInt64());   // it cannot be moved, so there is nothing to hold
@@ -523,7 +541,7 @@ namespace Roda.FeatureDesktops
         private void PutSteamGameInTab(IntPtr hwnd, string programPath)
         {
             SteamGame g = _steam?.GameOf(programPath) ?? StoreGameOf(programPath);
-            GameLibraryWindow library = _libraries.Values.FirstOrDefault();
+            GameLibraryWindow library = _libraries.Values.FirstOrDefault(l => l.IsVisible);
             if (g == null || library == null || ExclusiveFullScreen(hwnd)) return;
             Native.ProgramPath(hwnd, out uint pid);
             _ = library.Tabs.AddAsync(g.Name, (int)pid);
@@ -548,10 +566,10 @@ namespace Roda.FeatureDesktops
             }
         }
 
-        private static string ScreenToHold(long window)
+        private string ScreenToHold(long window)
         {
             var hwnd = new IntPtr(window);
-            return IsTopWindow(hwnd) && !Native.IsIconic(hwnd) ? MonitorIdOf(Native.ScreenOf(hwnd).Device) : null;
+            return IsTopWindow(hwnd) && !Native.IsIconic(hwnd) ? PlaceOf(hwnd) : null;
         }
 
         private static string WhereIs(IntPtr hwnd) =>
@@ -563,8 +581,8 @@ namespace Roda.FeatureDesktops
         {
             FeatureDesktop d = Present().FirstOrDefault(IsGames);
             SteamGame g = _steam?.GameOf(Native.ProgramPath(hwnd, out _));
-            if (d == null || g == null || d.ToldFullScreen.Contains(g.AppId)) return;
-            if (string.Equals(MonitorIdOf(Native.ScreenOf(hwnd).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)) return;
+            if (d == null || d.Window != null || g == null || d.ToldFullScreen.Contains(g.AppId)) return;
+            if (string.Equals(PlaceOf(hwnd), d.MonitorId, StringComparison.OrdinalIgnoreCase)) return;
             d.ToldFullScreen.Add(g.AppId);
             Save();
             Alert?.Invoke("games-fullscreen-" + g.AppId, string.Format(System.Globalization.CultureInfo.InvariantCulture, "{0} chose another screen", g.Name),
@@ -578,7 +596,7 @@ namespace Roda.FeatureDesktops
             if (!HasGamesDesktop) return;
             string path = Native.ProgramPath(hwnd, out _);
             bool game = IsGame(path);
-            string monitor = MonitorIdOf(Native.ScreenOf(hwnd).Device);
+            string monitor = PlaceOf(hwnd);
             FeatureDesktop here = Present().FirstOrDefault(d => IsGames(d) && string.Equals(d.MonitorId, monitor, StringComparison.OrdinalIgnoreCase));
 
             if (game && here == null && ExclusiveFullScreen(hwnd)) TellFullScreenOnce(hwnd);
@@ -591,7 +609,7 @@ namespace Roda.FeatureDesktops
 
         private void SetAside(FeatureDesktop d, bool aside)
         {
-            if (d == null || d.HideBars) return;
+            if (d == null || d.HideBars || d.Window != null) return;
             // a peek lets the bars over the room's window, which still fills the screen: ending it must place that window again
             bool wasPeeking = _peeking.Remove(d.MonitorId);
             bool was = _aside.Contains(d.MonitorId);
@@ -676,7 +694,7 @@ namespace Roda.FeatureDesktops
                 {
                     int barsBottom = s.Screen.WorkingArea.Top;
                     if (p.Y > barsBottom + 40 && IsGameWindow(Native.GetForegroundWindow())
-                        && string.Equals(MonitorIdOf(Native.ScreenOf(Native.GetForegroundWindow()).Device), s.MonitorId, StringComparison.OrdinalIgnoreCase))
+                        && string.Equals(PlaceOf(Native.GetForegroundWindow()), s.MonitorId, StringComparison.OrdinalIgnoreCase))
                     {
                         _peeking.Remove(s.MonitorId);
                         SetAside(d, true);

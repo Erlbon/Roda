@@ -266,7 +266,45 @@ namespace Roda.FeatureDesktops.Tests
             var again = new Box(300, 300, 900, 600);
             hand.Move(1, again);                             // 4311A: only that window gets the new place
             Assert.Equal(new[] { again, drawn, area }, Places(area, 1, 2, 3));
+            hand.Shift(50, 20);                              // 2531A: the room is a window and was moved
+            Assert.Equal(new Box(350, 320, 900, 600), Places(new Box(50, 60, 1920, 1000), 1).Single());
         }
+
+        // 2531A, 4386A: at 150 % the bar is 45 pixels and the edge 9
+        [Fact]
+        public void The_programs_of_a_room_in_a_window_lie_under_its_bar_and_leave_its_edges_free()
+        {
+            var work = new System.Drawing.Rectangle(0, 40, 1920, 1000);
+            Assert.Equal(new System.Drawing.Rectangle(109, 145, 882, 646), RoomWindow.RoomOf(new System.Drawing.Rectangle(100, 100, 900, 700), work, false, 1.5));
+            // maximised, Windows lays the window a little past the work area
+            Assert.Equal(new System.Drawing.Rectangle(0, 70, 1920, 970), RoomWindow.RoomOf(new System.Drawing.Rectangle(-7, 33, 1934, 1014), work, true, 1));
+        }
+
+        [Fact]
+        public void A_narrow_room_bar_shortens_the_longest_names_only()
+        {
+            Assert.Equal(double.PositiveInfinity, RoomBar.LongestName(new double[] { 40, 200 }, 240));
+            Assert.Equal(80, RoomBar.LongestName(new double[] { 200, 40, 90 }, 200));
+        }
+    }
+
+    [Collection("Application")]
+    public class RoomWindowTests
+    {
+        // 4391A: a window that swallowed the close stayed for ever, and Roda could not end
+        [Fact]
+        public void To_close_a_room_in_a_window_asks_first_and_then_its_window_goes() => DataRoomTests.OnSta(() =>
+        {
+            DataRoomTests.UseTheme();
+            var seen = new List<string>();
+            var room = new RoomWindow(new FeatureDesktop { Kind = FeatureKinds.Media }, new System.Windows.Controls.Border());
+            room.Closed += (s, e) => seen.Add("gone");
+            room.CloseAsked += x => { seen.Add("asked"); x.End(); };
+            new System.Windows.Interop.WindowInteropHelper(room).EnsureHandle();
+            room.Close();
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Assert.Equal(new[] { "asked", "gone" }, seen);
+        });
     }
 
     public class WindowRuleTests
@@ -325,6 +363,70 @@ namespace Roda.FeatureDesktops.Tests
             string free = WindowRule.FreeMonitor(new[] { "MON-B" }, Present, "MON-A");   // only the room's screen is left
             Assert.Equal(WindowVerdict.Stay, WindowRule.Decide(new WindowFacts { ProgramPath = "notepad.exe", MonitorId = "MON-B" },
                 WindowEvent.Opened, Present, Programs, free).Verdict);
+        }
+
+        [Fact]
+        public void With_one_screen_a_desktop_can_be_a_room_and_only_while_it_is_shown() // 2353A
+        {
+            Guid second = Guid.NewGuid();
+            string[] one = { "MON-A" };
+            var set = new FeatureDesktopSet();
+            FeatureDesktop room = set.MakeOnDesktop(second, "MON-A", FeatureKinds.Media);
+            WindowVerdict Opening(string program) => WindowRule.Decide(new WindowFacts { ProgramPath = program, MonitorId = "MON-A" }, WindowEvent.Opened,
+                set.Present(one).ToList(), Programs, WindowRule.FreeMonitor(one, set.Present(one).ToList(), "MON-A")).Verdict;
+
+            Assert.Null(set.ForMonitor("MON-A"));   // the first desktop is shown
+            Assert.Equal(WindowVerdict.Stay, Opening("notepad.exe"));
+
+            set.ShownDesktop = second;
+            Assert.Same(room, set.ForMonitor("MON-A"));
+            Assert.Equal(WindowVerdict.ToOrdinaryDesktop, Opening("notepad.exe"));
+            Assert.Equal(WindowVerdict.Stay, Opening("Spotify.exe"));
+
+            set.ShownDesktop = Guid.NewGuid();
+            Assert.Empty(set.Present(one));
+        }
+
+        [Fact]
+        public void Rooms_on_desktops_are_kept_with_their_desktop_and_never_take_the_main_screen() // 2353A
+        {
+            Guid second = Guid.NewGuid(), third = Guid.NewGuid();
+            var set = new FeatureDesktopSet();
+            set.Make("MON-B", "Side", FeatureKinds.Web, new[] { "MON-A", "MON-B" }, "MON-A");
+            set.MakeOnDesktop(second, "MON-A", FeatureKinds.Games);
+            set.MakeOnDesktop(third, "MON-A", FeatureKinds.Media);
+            Assert.Null(set.MakeOnDesktop(second, "MON-A", FeatureKinds.Data));
+
+            string text = set.ToText();
+            Assert.DoesNotContain("MON-A", text);   // an older Roda would make a room of the whole main screen
+            FeatureDesktopSet again = FeatureDesktopSet.FromText(text);
+            again.MainScreenIs("MON-C");
+            Assert.Equal(new[] { FeatureKinds.Web, FeatureKinds.Games, FeatureKinds.Media }, again.Desktops.Select(d => d.Kind));
+            Assert.Null(again.ForMonitor("MON-C"));
+            again.ShownDesktop = third;
+            Assert.Equal(FeatureKinds.Media, again.ForMonitor("MON-C").Kind);
+            Assert.Equal(FeatureKinds.Web, again.ForMonitor("MON-B").Kind);
+        }
+
+        [Fact]
+        public void A_room_in_a_window_takes_its_kinds_programs_and_leaves_the_others_where_they_are() // 2531A, 4389A
+        {
+            var set = new FeatureDesktopSet();
+            FeatureDesktop screen = set.Make("MON-B", "Side", FeatureKinds.Media, new[] { "MON-A", "MON-B" }, "MON-A");
+            FeatureDesktop window = set.MakeInWindow(FeatureKinds.Media, new RoomPlace { Monitor = "MON-A", Left = 10, Top = 20, Width = 800, Height = 600 });
+            Assert.Null(set.MakeInWindow(FeatureKinds.Media, new RoomPlace()));
+
+            FeatureDesktopSet again = FeatureDesktopSet.FromText(set.ToText());
+            Assert.Equal((10, 20, 800, 600), (again.InWindow("media").Window.Left, again.InWindow("media").Window.Top, again.InWindow("media").Window.Width, again.InWindow("media").Window.Height));
+            Assert.Null(again.ForMonitor("MON-A"));   // the screen it stands on is no room
+
+            WindowDecision Decide(string program, string on, WindowEvent what, params FeatureDesktop[] here) =>
+                WindowRule.Decide(new WindowFacts { ProgramPath = program, MonitorId = on }, what, here, Programs, "MON-A");
+            Assert.Equal(window.MonitorId, Decide("Spotify.exe", "MON-A", WindowEvent.Opened, window).TargetMonitorId);
+            Assert.Equal(WindowVerdict.Stay, Decide("notepad.exe", "MON-A", WindowEvent.Opened, window).Verdict);
+            // the kind has the other screen too: what is in the window stays in it
+            Assert.Equal(WindowVerdict.Stay, Decide("Spotify.exe", window.MonitorId, WindowEvent.Opened, screen, window).Verdict);
+            Assert.Equal(WindowVerdict.Stay, Decide("Spotify.exe", window.MonitorId, WindowEvent.Moved, screen, window).Verdict);
         }
 
         [Fact]
@@ -569,6 +671,54 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Null(FoldedScreens.Parse(""));
         }
 
+        /// <summary>Five administrator consoles on the Code screen gave five alerts (26 Dec 2026).</summary>
+        [Fact]
+        public void Windows_that_cannot_be_moved_share_one_note_per_room_and_reason()
+        {
+            const string code = "feature-desktop-cannot-move:Code:admin", media = "feature-desktop-cannot-move:Media:admin", refused = "feature-desktop-cannot-move:Code";
+            var windows = new UnmovableWindows();
+            var panel = new Dictionary<string, (string Title, string Message)>();
+            int news = 0;
+            void Tell() => windows.Tell((k, t, m) => { news++; panel[k] = (t, m); }, (k, t, m) => { if (panel.ContainsKey(k)) panel[k] = (t, m); }, k => panel.Remove(k));
+
+            windows.Add(new IntPtr(1), "Administrator: Windows PowerShell", "Code", true);
+            windows.Add(new IntPtr(2), "Administrator: Windows PowerShell", "Code", true);
+            windows.Add(new IntPtr(3), "Administrator: Windows PowerShell ISE", "Code", true);
+            Tell();
+            Tell();
+            Assert.Equal(1, news);
+            Assert.Equal("3 windows stay on the Code screen", panel[code].Title);
+            string[] lines = panel[code].Message.Split('\n');
+            Assert.StartsWith("They run as administrator", lines[0]);
+            Assert.Equal(new[] { "\"Administrator: Windows PowerShell\" (2)", "\"Administrator: Windows PowerShell ISE\"" }, lines.Skip(1));
+
+            // another room and another reason are different things
+            windows.Add(new IntPtr(4), "Administrator: Task Manager", "Media", true);
+            windows.Add(new IntPtr(5), "Stubborn", "Code", false);
+            Tell();
+            Assert.Equal(new[] { code, media, refused }.OrderBy(k => k), panel.Keys.OrderBy(k => k));
+            Assert.Equal("\"Stubborn\" stays on the Code screen", panel[refused].Title);
+
+            // one closed: the note names what is left, and is not news
+            news = 0;
+            windows.Keep(h => h != new IntPtr(3));
+            Tell();
+            Assert.Equal("2 windows stay on the Code screen", panel[code].Title);
+
+            // dismissed: it stays away when another closes, and comes back for a new window
+            panel.Remove(code);
+            windows.Keep(h => h != new IntPtr(2));
+            Tell();
+            Assert.False(panel.ContainsKey(code));
+            Assert.Equal(0, news);
+            windows.Add(new IntPtr(6), "Administrator: cmd", "Code", true);
+            Tell();
+            Assert.Equal("2 windows stay on the Code screen", panel[code].Title);
+
+            windows.Keep(_ => false);
+            Tell();
+            Assert.Empty(panel);
+        }
         /// <summary>Netflix and NRK TV stood on their heads in the Media room (test VM, 26 Dec 2026).</summary>
         [Theory]
         [InlineData(2)]    // from the bottom up

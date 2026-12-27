@@ -136,7 +136,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Bluetooth on/off | Has | PR #281 | 2362A |
 | Battery saver, power mode | Part | 19 Dec: a power plan item on the rail switches Windows' power plans and has a Keep awake switch (tried in the VM 18 Dec). 23 Dec: on a PC with a single plan it switches Windows' power mode (tried in the VM 23 Dec). No battery saver: a Settings link only | 899, 3830A |
 | Night light | Has | Built 24 Dec (PR #622, on main only): in the Brightness menu a switch, a slider for how warm and a slider to dim further than the screen can by itself, on Roda's own evening and night (16 to 04) or on hours set in the menu. Each screen's normal colours come back when warm ends, when the switch goes off, when Roda ends (also by `Environment.Exit`), at the next start and from the watchdog. Tried in the test VM: the Windows calls (set, read back, restore after a killed process) and the menu's controls with real clicks. The VM's screen shows no colour change, so how it looks was not seen. Not tried: a real screen, a screen in HDR (HDR and wide-colour screens are left alone and named in the menu). Windows takes a ramp only down to half, so the warmest is about 3250 K; Windows' own night light is not detected | 4273A |
-| Mobile hotspot | Missing | Not decided; only a Settings link | - |
+| Mobile hotspot | Has | Built 27 Dec: a switch in the network menu that works Windows' own hotspot. While it is on, the menu shows its name, its password and how many devices are connected, with a button to Windows' page to change the name or password. Hidden on a PC that cannot be a hotspot. Reading the state was tried on a PC with Wi-Fi 7 (27 Dec); turning a real hotspot on from Roda was not | 4380A |
 | Accessibility toggles | Missing | Not decided; only a Settings link | - |
 | Cast (Win+K), project (Win+P) | Has | Windows' own panels open (13 Dec); Roda registers neither key | 902 |
 | Media controls (now playing) | Has | `MediaSessions.cs`: the media desktop, the window bar's pictures (4265A) and, 25 Dec, the Now Playing item on the menu bar, which can be moved to the status panel (1927A), tried in the VM on one screen | 3m, 1927A |
@@ -633,7 +633,7 @@ Most used every day first.
 | 9 | Now Playing on the menu bar (built 25 Dec 2026) | 1927A, small |
 | 10 | Minimise animation into the button | 872, medium |
 
-### Stage D: needs the owner's decision first (7 rows)
+### Stage D: needs the owner's decision first (6 rows)
 
 These can be put on one decision page while A and B run.
 
@@ -643,7 +643,6 @@ These can be put on one decision page while A and B run.
 | Win+X menu | Decided and built (3986A-3992A). VM 22 Dec: Win+X and Esc tried and work; right-click, Tools line, Admin lines, tools and blur not tried |
 | Touch keyboard | Start Windows' own, build one, or go without? |
 | Battery saver, power mode | Power mode is decided and built (899). A battery saver switch in Roda, or is the Settings link enough? |
-| Mobile hotspot | A switch in Roda, or is the Settings link enough, now that it opens? |
 | Accessibility toggles | Which, if any? |
 | Wallpaper per screen, slideshow | Wanted at all? |
 

@@ -142,7 +142,9 @@ namespace Roda.Services
                         ShellLogger.Info($"Programs menu: noted {installed.Count} installed programs; programs installed from now on are placed as they come");
                     else if (added > 0)
                         ShellLogger.Info($"Programs menu: {added} newly installed program(s) placed (blue dot until first opened)");
-                    changed |= added > 0;
+                    int gone = ProgramSorter.FollowInstalled(list, installed);
+                    if (gone > 0) ShellLogger.Info($"Programs menu: {gone} Linux or Android program(s) that were removed left the list");
+                    changed |= added + gone > 0;
                 }
                 _firstFill = false;
 

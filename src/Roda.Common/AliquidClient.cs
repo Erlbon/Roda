@@ -69,8 +69,9 @@ namespace Roda.Common.Aliquid
     {
         public static readonly JsonSerializerOptions Json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-        /// <summary>Sends one request; null when the helper is not running or did not answer in time.</summary>
-        public static PipeResponse Ask(PipeRequest request, int connectTimeoutMs = 400, int readTimeoutMs = 5000)
+        /// <summary>Sends one request; null when the helper is not running or did not answer in time.
+        /// The time is long: a helper at rest has its memory taken out by Windows, and its first answer can take 20 seconds.</summary>
+        public static PipeResponse Ask(PipeRequest request, int connectTimeoutMs = 400, int readTimeoutMs = 60000)
         {
             try
             {
@@ -111,6 +112,18 @@ namespace Roda.Common.Aliquid
         {
             var args = new List<string>();
             if (!string.IsNullOrWhiteSpace(query)) args.AddRange(new[] { "--query", query });
+#if !RODAPE
+            args.AddRange(new[] { "--kept", KeptSearches.FilePath });   // 4256A: gives the window its "Keep this search" button
+#endif
+            Open(args);
+        }
+
+        /// <summary>4256A: the search window with a kept search, which it runs again; with <paramref name="edit"/> its
+        /// button saves the search back.</summary>
+        public static void OpenKept(string name, bool edit)
+        {
+            var args = new List<string> { "--kept", KeptSearches.FilePath, "--search", name };
+            if (edit) args.Add("--edit");
             Open(args);
         }
 

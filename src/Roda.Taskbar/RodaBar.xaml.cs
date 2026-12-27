@@ -43,7 +43,6 @@ namespace Roda.Taskbar
         private static readonly TimeSpan StartupGrace = TimeSpan.FromSeconds(3);
         // RodaPE change (2 Dec 2026, card 426): the sweep runs every second (was 500 ms) on the UI thread; a window
         // without an icon gets at most 3 native icon tries (each up to three 100 ms WM_GETICON calls), not for ever.
-        private static readonly TimeSpan SweepInterval = TimeSpan.FromMilliseconds(1000);
         private const int MaxIconTries = 3;
         // when each try may run, counted from the window's first sighting (a window often sets its icon a moment late)
         private static readonly TimeSpan[] IconTryAfter = { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(10) };
@@ -60,7 +59,6 @@ namespace Roda.Taskbar
         private static readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
         private static readonly List<RodaBar> Bars = new List<RodaBar>();
         private static readonly TitleNumbers TitleNumbers = new TitleNumbers();
-        private readonly DispatcherTimer _timer;
         private readonly DateTime _startedAt = DateTime.Now;
         private IntPtr _lastActive = IntPtr.Zero;
         private static IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
@@ -115,9 +113,7 @@ namespace Roda.Taskbar
                 ncc.CollectionChanged += TasksWindows_CollectionChanged;
             }
 
-            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = SweepInterval };
-            _timer.Tick += (s, e) => Refresh();
-            _timer.Start();
+            EverySecond.Start(Sweep);
 
             Loaded += RodaBar_Loaded;
             ContentRendered += (s, e) => RepaintLater();
@@ -136,9 +132,7 @@ namespace Roda.Taskbar
             listItems.ItemsSource = _entries;
             switchItems.ItemsSource = _entries;
             _entries.CollectionChanged += (s, e) => { UpdateCount(); UpdateEntryWidths(); };
-            _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = SweepInterval };
-            _timer.Tick += (s, e) => Refresh();
-            if (liveSweep) _timer.Start();
+            if (liveSweep) EverySecond.Start(Sweep);
         }
 
         /// <summary>Preview only: the Switch overlay popup.</summary>
@@ -296,7 +290,7 @@ namespace Roda.Taskbar
         {
             if (_windowManager?.IsSettingDisplays == true || AllowClose)
             {
-                _timer.Stop();
+                EverySecond.Stop(Sweep);
                 if (MsWindows is INotifyCollectionChanged ncc)
                 {
                     ncc.CollectionChanged -= TasksWindows_CollectionChanged;
@@ -334,6 +328,8 @@ namespace Roda.Taskbar
             _refreshQueued = true;
             Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(Refresh));
         }
+
+        private void Sweep(object sender, EventArgs e) => Refresh();
 
         private void Refresh()
         {
@@ -381,7 +377,7 @@ namespace Roda.Taskbar
 #if !RODAPE
                 DesktopFilter(wanted);   // Roda addition (7 Dec 2026, 2199A): Windows' "this desktop only / all desktops"
 #endif
-                wanted.RemoveAll(h => !ShowsWindow(h));
+                wanted.RemoveAll(h => !ShowsWindow(h) || RoomOf(h) is var room && room != IntPtr.Zero && room != h);   // 4390A: the room has one button
                 var wantedSet = new HashSet<IntPtr>(wanted);
 
                 for (int i = _entries.Count - 1; i >= 0; i--)
@@ -413,6 +409,7 @@ namespace Roda.Taskbar
                 IntPtr fg = RodaBarNative.GetForegroundWindow();
                 IntPtr fgRoot = fg == IntPtr.Zero ? IntPtr.Zero : GetAncestor(fg, GA_ROOTOWNER);
                 bool fgIsOurs = fg == Handle || (fg != IntPtr.Zero && RodaBarNative.GetProcessId(fg) == RodaBarNative.OwnPid);
+                if (RoomOf(fgRoot) is var frontRoom && frontRoom != IntPtr.Zero) (fg, fgRoot, fgIsOurs) = (frontRoom, frontRoom, false);
                 if (!fgIsOurs) _lastActive = fg;
 
                 foreach (var entry in _entries)
@@ -441,7 +438,7 @@ namespace Roda.Taskbar
                     if (entry.ProgramTextMode == 3 && string.IsNullOrEmpty(entry.ProgramName))
                         entry.ProgramName = ProgramNames.Resolve(entry.Handle, entry.ExePath);
 
-                    if (entry.Icon == null && mw?.Icon != null)
+                    if (entry.Icon == null && mw?.Icon != null && !LinuxWindows.Is(entry.ExePath))
                     {
                         entry.Icon = mw.Icon; // ManagedShell's icon costs nothing here: always taken when it comes
                     }
@@ -511,7 +508,9 @@ namespace Roda.Taskbar
         public static System.Threading.Tasks.Task<ImageSource> IconOf(IntPtr window) => IconOf(window, SafeExePath(window));
 
         private static System.Threading.Tasks.Task<ImageSource> IconOf(IntPtr window, string exe) =>
-            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () => RodaBarNative.GetWindowIcon(window) ?? RodaBarNative.GetFileIcon(exe));
+            Roda.Common.IconWork.Shared.Run(Roda.Common.IconWork.KindOf(exe), () => LinuxWindows.Is(exe)
+                ? RodaBarNative.GetFileIcon(LinuxWindows.IconFileOf(window))
+                : RodaBarNative.GetWindowIcon(window) ?? RodaBarNative.GetFileIcon(exe));
 
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
         private const uint MONITOR_DEFAULTTONEAREST = 2;
@@ -563,6 +562,9 @@ namespace Roda.Taskbar
                 ShellLogger.Debug($"RodaBar: no button rectangle given: {ex.Message}");
             }
         }
+
+        /// <summary>The window of the room h is in, or h itself when it is one; zero for any other window.</summary>
+        private static IntPtr RoomOf(IntPtr h) => Roda.Common.FeatureScreens.RoomWindowOf?.Invoke(h) ?? IntPtr.Zero;
 
         private static IntPtr RootOf(IntPtr h) => h == IntPtr.Zero ? IntPtr.Zero : GetAncestor(h, GA_ROOTOWNER);
 
