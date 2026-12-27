@@ -302,6 +302,10 @@ namespace Roda.FeatureDesktops.Deck
         public bool StationsSeeded { get; set; }
         public int Station { get; set; }
         public int Channel { get; set; }
+        /// <summary>Auto-persisted TV hardware preferences (flyout see-through %, Fill CRT crop, glowing vs black raster dots).</summary>
+        public int TvGlassPercent { get; set; } = 70;
+        public bool TvFillScreen { get; set; } = true;
+        public bool TvGlowRaster { get; set; } = true;
 
         public static DeckMemory Load(string file)
         {

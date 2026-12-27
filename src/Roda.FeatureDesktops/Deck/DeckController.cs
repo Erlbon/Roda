@@ -60,6 +60,7 @@ namespace Roda.FeatureDesktops.Deck
             _player.Error += text => _ui.BeginInvoke(new Action(() => { Problem = text; Changed?.Invoke(); }));
             _player.FavToggleRequested += () => _ui.BeginInvoke(new Action(ToggleCurrentTvFavourite));
             _player.FavModeRequested += () => _ui.BeginInvoke(new Action(() => _ = ToggleFavouriteChannelMode()));
+            _player.TvPrefsChanged += (glass, fill, glow) => _ui.BeginInvoke(new Action(() => SaveTvPrefs(glass, fill, glow)));
         }
 
         public bool LoadingChannels { get; private set; }
@@ -131,7 +132,10 @@ namespace Roda.FeatureDesktops.Deck
             }
             try
             {
+                bool wasRunning = _player.ProcessId != 0;
                 _player.Start(vlc);
+                if (!wasRunning)
+                    _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster);
                 if (Memory.Bass != 0 || Memory.Treble != 0) _player.Tone(Memory.Bass, Memory.Treble);
                 return true;
             }
@@ -539,6 +543,24 @@ namespace Roda.FeatureDesktops.Deck
             Memory.Treble = treble;
             Save();
             _player.Tone(bass, treble);
+        }
+
+        public void SetSilent(bool silent)
+        {
+            if (Memory.Silent == silent) return;
+            Memory.Silent = silent;
+            Save();
+            Changed?.Invoke();
+        }
+
+        private void SaveTvPrefs(int glass, bool fill, bool glow)
+        {
+            int clamped = Math.Clamp(glass, 0, 100);
+            if (Memory.TvGlassPercent == clamped && Memory.TvFillScreen == fill && Memory.TvGlowRaster == glow) return;
+            Memory.TvGlassPercent = clamped;
+            Memory.TvFillScreen = fill;
+            Memory.TvGlowRaster = glow;
+            Save();
         }
 
         public void Save()

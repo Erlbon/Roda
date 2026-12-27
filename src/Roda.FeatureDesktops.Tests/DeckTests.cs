@@ -129,13 +129,16 @@ namespace Roda.FeatureDesktops.Tests
             try
             {
                 string file = Path.Combine(dir.FullName, "Deck", "deck.json");
-                var memory = new DeckMemory { Channels = DeckRules.FavouritesSource };
+                var memory = new DeckMemory { Channels = DeckRules.FavouritesSource, TvGlassPercent = 45, TvFillScreen = false, TvGlowRaster = false };
                 memory.FavouriteChannels.Add(new DeckItem("NRK 1", "http://example.test/nrk1.m3u8", new[] { "http-user-agent=Roda/1" }));
                 memory.FavouriteChannels.Add(new DeckItem("TV 2", "http://example.test/tv2.m3u8"));
                 memory.Save(file);
 
                 var back = DeckMemory.Load(file);
                 Assert.Equal(DeckRules.FavouritesSource, back.Channels);
+                Assert.Equal(45, back.TvGlassPercent);
+                Assert.False(back.TvFillScreen);
+                Assert.False(back.TvGlowRaster);
                 Assert.Equal(new[] { "NRK 1", "TV 2" }, back.FavouriteChannels.Select(c => c.Name));
                 Assert.Equal(new[] { "http-user-agent=Roda/1" }, back.FavouriteChannels[0].Options);
                 Assert.Null(back.FavouriteChannels[1].Options);

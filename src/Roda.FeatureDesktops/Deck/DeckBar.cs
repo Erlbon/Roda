@@ -743,9 +743,25 @@ namespace Roda.FeatureDesktops.Deck
             row.Children.Add(KnobColumn("TREBLE", _treble, _trebleReadout));
             row.Children.Add(KnobColumn("BALANCE", _balance, _balanceReadout));
 
+            var rule = new Border { Height = 1, Margin = new Thickness(0, 10, 0, 8), Opacity = 0.35 };
+            rule.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
+            var soundsToggle = new CheckBox
+            {
+                Content = "Deck sounds",
+                IsChecked = !_deck.Memory.Silent,
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.SmallSize,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            soundsToggle.SetResourceReference(CheckBox.ForegroundProperty, "RodaBarText");
+            soundsToggle.Checked += (s, e) => _deck.SetSilent(false);
+            soundsToggle.Unchecked += (s, e) => _deck.SetSilent(true);
+
             var stack = new StackPanel { Width = 264 };
             stack.Children.Add(header);
             stack.Children.Add(row);
+            stack.Children.Add(rule);
+            stack.Children.Add(soundsToggle);
 
             var frame = new DecoBorder
             {

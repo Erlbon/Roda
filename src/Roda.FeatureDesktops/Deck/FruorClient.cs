@@ -39,6 +39,7 @@ namespace Roda.FeatureDesktops.Deck
         public event Action<string> Error;
         public event Action FavToggleRequested;
         public event Action FavModeRequested;
+        public event Action<int, bool, bool> TvPrefsChanged;
 
         /// <summary>fruor.exe beside Roda.exe, Roda's starting copy of Spoke-Fruor.</summary>
         public static string Exe => Path.Combine(AppContext.BaseDirectory, "fruor.exe");
@@ -105,6 +106,8 @@ namespace Roda.FeatureDesktops.Deck
 
         public void FavState(bool favMode, bool starred) => Send(new { cmd = "favstate", favMode, starred });
 
+        public void TvPrefs(int glass, bool fill, bool glow) => Send(new { cmd = "tvprefs", glass, fill, glow });
+
         private void Send(object command)
         {
             if (!Running) return;
@@ -138,6 +141,12 @@ namespace Roda.FeatureDesktops.Deck
                         break;
                     case "favmode":
                         FavModeRequested?.Invoke();
+                        break;
+                    case "tvprefs":
+                        TvPrefsChanged?.Invoke(
+                            root.GetProperty("glass").GetInt32(),
+                            root.GetProperty("fill").GetBoolean(),
+                            root.GetProperty("glow").GetBoolean());
                         break;
                 }
             }
