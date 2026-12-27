@@ -197,12 +197,12 @@ namespace Roda.FeatureDesktops
             var left = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             // a room with a launcher page: its name shows the page, and the old menu is "Settings ▾"
             bool hasLauncher = FeatureWallpaper.HasList(desktop.Kind);
-            string roomName = FeatureKinds.DisplayName(desktop.Kind);
+            var roomName = new TextBlock { Text = FeatureKinds.DisplayName(desktop.Kind) };
             if (hasLauncher)
             {
                 var name = new Button
                 {
-                    Content = $"▣ {roomName}",
+                    Content = Named(roomName),
                     ToolTip = "Show the launcher",
                     FontWeight = FontWeights.SemiBold,
                     Height = 26,
@@ -211,12 +211,13 @@ namespace Roda.FeatureDesktops
                     Focusable = false,
                 };
                 StyleFlat(name);
+                Roda.Common.Localization.AccessibleNames.Say(name, null, roomName);
                 name.Click += (s, e) => LauncherPicked?.Invoke(this);
                 left.Children.Add(name);
             }
             _menuButton = new Button
             {
-                Content = hasLauncher ? "Settings ▾" : $"▣ {roomName} ▾",
+                Content = hasLauncher ? "Settings ▾" : Named(roomName, " ▾"),
                 FontWeight = hasLauncher ? FontWeights.Normal : FontWeights.SemiBold,
                 Height = 26,
                 Padding = new Thickness(6, 0, 6, 0),
@@ -224,6 +225,7 @@ namespace Roda.FeatureDesktops
                 Focusable = false,
             };
             StyleFlat(_menuButton);
+            if (!hasLauncher) Roda.Common.Localization.AccessibleNames.Say(_menuButton, null, roomName);
             _menuButton.Click += (s, e) => OpenMenu();
             left.Children.Add(_menuButton);
             foreach (var (glyph, tip, goesBack) in new[] { ("←", "Back (Alt+Left)", true), ("⟳", "Reload (F5)", false) })
@@ -255,15 +257,31 @@ namespace Roda.FeatureDesktops
             left.Children.Add(_note);
             dock.Children.Add(left);
 
-            // a narrow bar shortens the longest names, so that every program keeps its tab
+            StyleFlat(_more);
+            _more.Click += (s, e) => OpenMore();
+            left.Children.Insert(left.Children.IndexOf(_programs) + 1, _more);
+            // a narrow bar shortens the longest names; the tabs that do not fit without one either are behind "+n", the one in front last
             _fitTabs = () =>
             {
-                double taken = dock.Children.Cast<UIElement>().Where(x => x != left).Concat(left.Children.Cast<UIElement>().Where(x => x != _programs)).Sum(x => x.DesiredSize.Width);
+                double taken = dock.Children.Cast<UIElement>().Where(x => x != left).Concat(left.Children.Cast<UIElement>().Where(x => x != _programs && x != _more)).Sum(x => x.DesiredSize.Width);
                 foreach (TextBlock name in _names) name.MaxWidth = NameWidth;
-                _programs.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                foreach (FrameworkElement tab in _programs.Children) tab.Visibility = Visibility.Visible;
+                _more.Visibility = Visibility.Collapsed;
+                var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
+                _programs.Measure(any);
                 List<double> widths = _names.Select(n => n.DesiredSize.Width).ToList();
                 double most = LongestName(widths, widths.Sum() - (_programs.DesiredSize.Width - (dock.ActualWidth - taken)));
                 foreach (TextBlock name in _names) name.MaxWidth = Math.Min(NameWidth, most);
+                int hidden = 0;
+                foreach (FrameworkElement tab in _programs.Children.Cast<FrameworkElement>().Reverse().OrderBy(x => ((BarProgram)x.Tag).Front))
+                {
+                    _programs.Measure(any);
+                    _more.Measure(any);
+                    if (_programs.DesiredSize.Width + _more.DesiredSize.Width <= dock.ActualWidth - taken + 0.5) break;
+                    tab.Visibility = Visibility.Collapsed;
+                    _more.Visibility = Visibility.Visible;
+                    _more.Content = $"+{++hidden}";
+                }
             };
             dock.SizeChanged += (s, e) => _fitTabs();
 
@@ -282,6 +300,13 @@ namespace Roda.FeatureDesktops
             return b;
         }
 
+        /// <summary>The room's name between its marks. A text of its own: in one with the marks it would not be translated.</summary>
+        private static StackPanel Named(TextBlock roomName, string after = "") => new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Children = { new TextBlock { Text = "▣ " }, roomName, new TextBlock { Text = after } },
+        };
+
         internal static void StyleFlat(Button c)
         {
             c.SetResourceReference(StyleProperty, "RodaSegment");
@@ -296,8 +321,23 @@ namespace Roda.FeatureDesktops
             var menu = new ContextMenu { PlacementTarget = _menuButton, Placement = PlacementMode.Bottom };
             MenuOpening?.Invoke(this, menu);
             bool picked = false;
-            menu.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((s, e) => picked = true));
-            Open(menu, () => !picked);   // a pick may start a program, whose window is to come to the front
+            menu.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((s, e) => picked = e.OriginalSource is not MenuItem { IsCheckable: true }));
+            Open(menu, () => !picked);   // a pick may start a program, whose window is to come to the front; a tick does not
+        }
+
+        private void OpenMore()
+        {
+            var menu = new ContextMenu { PlacementTarget = _more, Placement = PlacementMode.Bottom };
+            foreach (FrameworkElement tab in _programs.Children)
+            {
+                if (tab.IsVisible) continue;
+                var p = (BarProgram)tab.Tag;
+                var item = new MenuItem { Header = p.Name, Icon = p.Icon == null ? null : new Image { Source = p.Icon, Width = 16, Height = 16 } };
+                AutoTranslate.SetKeep(item, true);
+                item.Click += (s, e) => Pick(p);
+                menu.Items.Add(item);
+            }
+            Open(menu, () => false);
         }
 
         private void OpenLayoutMenu()
@@ -464,17 +504,23 @@ namespace Roda.FeatureDesktops
                 parts.Children.Add(b);
                 if (p.Front) b.Tag = "sel";
                 if (p.Dim) b.Opacity = 0.5;
-                IntPtr hwnd = p.Window;
-                Action click = p.Click;
-                b.Click += (s, e) => { if (click != null) click(); else ProgramPicked?.Invoke(this, hwnd); };
-                if (hwnd != IntPtr.Zero) AddClose(tab, parts, hwnd, p.Name, p.Picture == null);
+                tab.Tag = p;
+                b.Click += (s, e) => Pick(p);
+                if (p.Window != IntPtr.Zero) AddClose(tab, parts, p.Window, p.Name, p.Picture == null);
                 _programs.Children.Add(tab);
             }
             Dispatcher.BeginInvoke(_fitTabs, DispatcherPriority.Loaded);   // once the bar's other parts are measured
         }
 
+        private void Pick(BarProgram p)
+        {
+            if (p.Click != null) p.Click();
+            else ProgramPicked?.Invoke(this, p.Window);
+        }
+
         private const double NameWidth = 220;
         private readonly List<TextBlock> _names = new List<TextBlock>();
+        private readonly Button _more = new Button { Height = TabHeight, Padding = new Thickness(6, 0, 6, 0), Focusable = false, ToolTip = "More programs", Visibility = Visibility.Collapsed };
         private readonly Action _fitTabs;
 
         /// <summary>The width no name may pass for all of them to fit in <paramref name="room"/>: the short ones stay whole.</summary>

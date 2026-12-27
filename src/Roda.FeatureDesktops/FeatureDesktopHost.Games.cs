@@ -194,7 +194,8 @@ namespace Roda.FeatureDesktops
                 }
                 if (d.Window != null)
                 {
-                    if (!_inRoom.ContainsKey(new WindowInteropHelper(w).EnsureHandle())) w.Over = () => Raise(LaidOutIn(d));
+                    w.InRoom = true;
+                    new WindowInteropHelper(w).EnsureHandle();
                     PutInRoom(w, d);
                     if (!w.IsVisible && !IsDown(d)) w.Show();
                     continue;

@@ -225,9 +225,8 @@ namespace Roda.FeatureDesktops.Games
 
         #region Place and z-order (2239A)
 
-        /// <summary>For the library of a room in a window: the lowest of the programs that lie over it, or zero. Null where the
-        /// library lies just above the desktop.</summary>
-        public Func<IntPtr> Over { get; set; }
+        /// <summary>The library of a room in a window: the host keeps it over that window, not just above the desktop.</summary>
+        public bool InRoom { get; set; }
 
         /// <summary>Fills this rectangle (screen pixels: the screen's area between the bars).</summary>
         public void Place(System.Drawing.Rectangle r)
@@ -270,11 +269,9 @@ namespace Roda.FeatureDesktops.Games
             if (msg == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero)
             {
                 var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
-                if ((pos.flags & SWP_NOZORDER) == 0)
+                if (!InRoom && (pos.flags & SWP_NOZORDER) == 0)
                 {
-                    if (Over != null && pos.hwndInsertAfter != IntPtr.Zero) return IntPtr.Zero;   // the host puts it there
-                    IntPtr after = Over != null ? Over() : AboveDesktop(hwnd);
-                    if (after == IntPtr.Zero && Over != null) return IntPtr.Zero;
+                    IntPtr after = AboveDesktop(hwnd);
                     if (after == IntPtr.Zero) pos.flags |= SWP_NOZORDER;
                     else pos.hwndInsertAfter = after;
                     Marshal.StructureToPtr(pos, lParam, false);
