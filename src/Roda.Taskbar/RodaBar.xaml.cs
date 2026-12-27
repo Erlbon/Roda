@@ -59,6 +59,7 @@ namespace Roda.Taskbar
         private static readonly List<IntPtr> _hiddenByShowDesktop = new List<IntPtr>();
         private static readonly List<RodaBar> Bars = new List<RodaBar>();
         private static readonly TitleNumbers TitleNumbers = new TitleNumbers();
+        private static readonly WindowOrder WindowOrder = new WindowOrder();
         private readonly DateTime _startedAt = DateTime.Now;
         private IntPtr _lastActive = IntPtr.Zero;
         private static IntPtr _frontBeforeShowDesktop = IntPtr.Zero;
@@ -175,6 +176,7 @@ namespace Roda.Taskbar
 #if !RODAPE
             && _picture?.IsVisible != true
 #endif
+            && !_dragging
             && !_entries.Any(x => x.State == RodaBarState.Attention);   // as on Windows' own taskbar: out until that window is opened
 
         /// <summary>For the reasons to stay that ManagedShell does not follow itself (it follows the pointer and a drag).</summary>
@@ -405,6 +407,7 @@ namespace Roda.Taskbar
                     _entries.Add(entry);
                     have.Add(h);
                 }
+                Arrange();
 
                 IntPtr fg = RodaBarNative.GetForegroundWindow();
                 IntPtr fgRoot = fg == IntPtr.Zero ? IntPtr.Zero : GetAncestor(fg, GA_ROOTOWNER);
@@ -716,6 +719,73 @@ namespace Roda.Taskbar
         }
         #endregion
 
+        #region Dragging a button to another place (4381A)
+        private AccessibleBorder _held;
+        private double _heldAt;
+        private bool _dragging;
+
+        private void Arrange()
+        {
+            List<IntPtr> order = WindowOrder.For(_entries.Select(x => x.Handle).ToList(), RodaBarNative.IsWindow);
+            for (int i = 0; i < order.Count; i++)
+            {
+                int at = i;
+                while (_entries[at].Handle != order[i]) at++;
+                if (at != i) _entries.Move(at, i);
+            }
+        }
+
+        private void Entry_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            _held = (AccessibleBorder)sender;
+            _heldAt = e.GetPosition(barItems).X;
+        }
+
+        private void BarItems_MouseMove(object sender, MouseEventArgs e)
+        {
+            if (_held == null) return;
+            if (e.LeftButton != MouseButtonState.Pressed)   // let go outside the buttons
+            {
+                if (!_dragging) _held = null;
+                return;
+            }
+            var entry = EntryOf(_held);
+            if (entry == null) return;   // its window closed meanwhile
+            double x = e.GetPosition(barItems).X;
+            if (!_dragging && Math.Abs(x - _heldAt) < SystemParameters.MinimumHorizontalDragDistance) return;
+            // a drag starts at the next button's place, so a click with an unsteady hand stays a click
+            int place = Math.Max(0, Math.Min(_entries.Count - 1, (int)(x / (entry.Width + EntryMargin))));
+            if (_entries[place] == entry) return;
+            if (!_dragging)
+            {
+                // the whole row, not the button: a button is taken out and put back when it moves
+                if (!Mouse.Capture(barItems, CaptureMode.SubTree)) return;
+                _dragging = true;
+#if !RODAPE
+                HidePicture();
+#endif
+            }
+            WindowOrder.Move(entry.Handle, _entries[place].Handle);
+            foreach (RodaBar bar in Bars) bar.Arrange();
+        }
+
+        private void BarItems_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            if (!_dragging) return;
+            e.Handled = true;   // the end of a drag is not a click
+            barItems.ReleaseMouseCapture();
+        }
+
+        private void BarItems_LostMouseCapture(object sender, MouseEventArgs e)
+        {
+            if (!_dragging) return;   // a close button's own press
+            _dragging = false;
+            _held.IsPressed = false;
+            _held = null;
+            HideOrStay();
+        }
+        #endregion
+
         #region Clicks
         private static RodaBarEntry EntryOf(object sender) => (sender as FrameworkElement)?.DataContext as RodaBarEntry;
 
@@ -781,7 +851,7 @@ namespace Roda.Taskbar
 #if !RODAPE
             var button = (FrameworkElement)sender;
             var entry = EntryOf(sender);
-            if (entry == null) return;
+            if (entry == null || _dragging) return;
             ToolTipService.SetIsEnabled(button, false);   // the picture's words stand in for the text
             _pictureStay?.Stop();
             _pointed = entry;

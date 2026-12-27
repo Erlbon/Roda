@@ -157,7 +157,8 @@
             <self:AccessibleBorder x:Name="box" AutomationProperties.Name="{Binding SpokenName}" Width="{Binding Width}" Height="36" Margin="2,0" CornerRadius="{DynamicResource MenuHeaderButtonCornerRadius}"
                     Background="{DynamicResource RodaBarRise}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1"
                     Cursor="Hand" ToolTip="{Binding ToolTipText}" ToolTipService.Placement="Top"
-                    MouseLeftButtonUp="Entry_MouseLeftButtonUp" MouseRightButtonUp="Entry_MouseRightButtonUp" MouseUp="Entry_MouseUp"
+                    MouseLeftButtonDown="Entry_MouseLeftButtonDown" MouseLeftButtonUp="Entry_MouseLeftButtonUp"
+                    MouseRightButtonUp="Entry_MouseRightButtonUp" MouseUp="Entry_MouseUp"
                     MouseEnter="Entry_MouseEnter" MouseLeave="Entry_MouseLeave"
                     AllowDrop="True" DragOver="Entry_DragOver" DragLeave="DragEnded">
                 <!-- Roda change (3 Dec 2026): the attention blink fades this layer in and out, so its colour comes from
@@ -571,7 +572,9 @@
 
             <!-- Middle: the entries, equal width, shrinking together when there are many. -->
             <ItemsControl x:Name="barItems" ItemTemplate="{StaticResource RodaBarEntryTemplate}" VerticalAlignment="Center"
-                          Margin="4,0" ClipToBounds="True" SizeChanged="BarItems_SizeChanged">
+                          Margin="4,0" ClipToBounds="True" SizeChanged="BarItems_SizeChanged"
+                          MouseMove="BarItems_MouseMove" PreviewMouseLeftButtonUp="BarItems_PreviewMouseLeftButtonUp"
+                          LostMouseCapture="BarItems_LostMouseCapture">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
