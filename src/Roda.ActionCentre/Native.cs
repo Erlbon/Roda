@@ -70,6 +70,17 @@ namespace Roda.ActionCentre
         /// <summary>Makes a window the keyboard's, so a box on it can be typed in. A menu's or a pop-up's: MenuKeyboard.</summary>
         public static void TakeFocus(IntPtr hwnd) => SetForegroundWindow(hwnd);
 
+        /// <summary>Places strips and panels, and leaves the keyboard with the window that has it: WPF brings a window to the front
+        /// when it comes to a screen of another scale, also one that is never to be activated.</summary>
+        public static void KeepKeyboard(Action place)
+        {
+            IntPtr front = GetForegroundWindow();
+            place();
+            if (front != IntPtr.Zero && GetForegroundWindow() != front) SetForegroundWindow(front);
+        }
+
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int cmd);
 
