@@ -127,6 +127,11 @@ namespace Roda
             {
                 return 0;
             }
+            // 4279A: "/swipes-back" (the uninstaller) gives Windows its own touchpad swipes back and starts nothing
+            if (TouchpadSwipeService.TryRunFromCommandLine(args))
+            {
+                return 0;
+            }
             // 4276A: "/screens-back <process> <note>" (the Screens window, before each change) puts the screens back when that Roda is gone or stands still
             if (Roda.ActionCentre.ScreenChange.TryRunFromCommandLine(args))
             {
@@ -243,6 +248,9 @@ namespace Roda
                         services.AddHostedService<MenuExtraHotKeyService>();
                     }
                     services.AddHostedService<ShellHotKeyService>();
+#if !RODAPE
+                    services.AddHostedService<TouchpadSwipeService>();   // Roda addition (27 Dec 2026, 4279A)
+#endif
 
                     services.AddSingleton<IThemeService, RodaApplicationThemeService>();
 

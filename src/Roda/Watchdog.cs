@@ -434,6 +434,8 @@ namespace Roda
         {
             if (TaskbarNote.PutBackAfterCrash()) Log("Explorer's taskbar setting put back after Roda's unexpected end.");
             if (Roda.ActionCentre.NightLightService.PutBackAfterCrash()) Log("Night light: the screens' normal colours put back after Roda's unexpected end.");
+            // 4279A: it asks Explorer, which may hang: at most three seconds
+            if (System.Threading.Tasks.Task.Run(Roda.Services.TouchpadSwipeService.PutBackAfterCrash) is var swipes && swipes.Wait(3000) && swipes.Result) Log("Windows' own touchpad swipes put back after Roda's unexpected end.");
         }
 
         internal static bool SessionIsEnding => GetSystemMetrics(SM_SHUTTINGDOWN) != 0;

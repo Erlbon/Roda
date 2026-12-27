@@ -108,6 +108,9 @@ namespace Roda
 #if !RODAPE
             Step("box colours", () => pnlBoxColours.Children.Add(Roda.MenuBar.BoxColoursPanel.Create()));   // 2980A
 #endif
+#if !RODAPE
+            Step("swipes", loadSwipes);   // Roda addition (27 Dec 2026, 4279A): SettingsSwipesPanel.cs
+#endif
             Step("roda folder", loadRodaFolder);   // Roda addition (13 Dec 2026, 2772A 2773): SettingsRodaFolderPanel.cs
             Step("spokes", loadSpokes);          // Roda addition (10 Dec 2026, 2621A): SettingsSpokesPanel.cs, before Updates
             Step("hot keys", loadHotKeys);

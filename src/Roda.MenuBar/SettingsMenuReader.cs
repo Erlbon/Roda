@@ -13,7 +13,7 @@ using Roda.Common.WindowsSettings;
 
 namespace Roda.MenuBar
 {
-    internal static class SettingsMenuReader
+    public static class SettingsMenuReader
     {
         #region Hardware (2044A)
 
@@ -62,7 +62,7 @@ namespace Roda.MenuBar
         }
 
         // a precision touchpad is a HID device on the digitizer page (0x0D) with usage 0x05
-        private static bool HasTouchpad()
+        public static bool HasTouchpad()
         {
             uint count = 0;
             uint size = (uint)Marshal.SizeOf<RAWINPUTDEVICELIST>();

@@ -185,7 +185,7 @@ Windows 11's Quick Settings, notification centre and flyouts run in ShellExperie
 | Emoji panel (Win+.) | Has | Built 24 Dec (PR #626, on main only): Roda's own panel (`EmojiPanelWindow`) opens on Win+. under the text cursor of the program in front, or in the middle of the screen. A search in Norwegian and English, a Recent tab and nine group tabs; the pick is typed into the program in front with Unicode keyboard input. Tried in the test VM with Roda as the shell, in Notepad and in Windows Terminal: the key, search, a pick with Enter, a click and the arrow keys, a joined emoji and a flag, Esc and a click outside. Left out: GIFs, kaomoji, stickers, a skin tone picker and six joined emoji the font has no picture for. Not tried: the owner's own screens (several screens, scaling), a program run as administrator, programs that ignore Unicode keyboard input. Before this: 13 Dec the key opened the Programs menu; 19 Dec, evening, no panel with the app host either | 4270A |
 | Screen grab (Win+Shift+S) | Has | Roda's screen grabber; Win+Shift+T is a text extractor | 3d |
 | Touch keyboard | Missing ⚠ | Explorer's tray button starts it; nothing in Roda. 13 Dec: starting TabTip opened no window the test could see | - |
-| Touch and touchpad gestures | Untested ⚠ | Three- and four-finger gestures are Explorer's | - |
+| Touch and touchpad gestures | Part ⚠ | Three- and four-finger swipes are Explorer's, and work with Roda beside it (a laptop, 27 Dec); with Roda as the shell they have not been tried. Each can be given to Roda instead (Settings, Keys; `TouchpadSwipeService.cs`). A touch screen has not been tried | 4279A |
 | Screen reader names on Roda's own controls | Part | `AccessibleNames.cs` names a button or a menu line by the words it shows, and one with only a drawing by its tooltip (cb13e285, 25 Dec). Not tried with a screen reader | - |
 | Narrator, Magnifier keys | Has | Windows' own | - |
 
@@ -603,7 +603,7 @@ the same run.
 | Safely remove hardware | A USB stick | Real PC |
 | AutoPlay | A new drive | Real PC |
 | Volume and brightness pop-up | Keys, with a working sound device | Real PC |
-| Touch and touchpad gestures | Three and four fingers | Real touchpad |
+| Touch and touchpad gestures | Windows' swipes and those given to Roda, with Roda as the shell; a touch screen | Real touchpad |
 | Screen reader names | Narrator over the bars and menus | VM |
 | Screen added, removed, DPI | Unplug a real monitor, a docking station | Real PC |
 

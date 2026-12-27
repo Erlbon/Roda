@@ -614,6 +614,9 @@
                                   SelectionChanged="cboDesktopOverlayHotKey_OnSelectionChanged"
                                   SelectedValue="{Binding Mode=OneWay, Path=DesktopOverlayHotKey[2], UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
+                    <!-- Roda addition (27 Dec 2026, 4279A): swipes with three and four fingers, built in code (SettingsSwipesPanel.cs);
+                         desktop build only -->
+                    <StackPanel Orientation="Vertical" Name="pnlSwipes" />
                 </StackPanel>
             </TabItem>
 

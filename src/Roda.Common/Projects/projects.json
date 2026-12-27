@@ -71,7 +71,11 @@
     { "name": "LibreHardwareMonitor", "by": "the LibreHardwareMonitor contributors", "licence": "MPL-2.0", "url": "https://github.com/LibreHardwareMonitor/LibreHardwareMonitor",
       "what": "Reads temperatures and fans for Sincere." },
     { "name": "wireless-regdb", "by": "the Linux wireless developers", "licence": "ISC", "url": "https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git",
-      "what": "Knows which Wi-Fi channels are allowed in Europe and the US." }
+      "what": "Knows which Wi-Fi channels are allowed in Europe and the US." },
+    { "name": "ThreeFingerDragOnWindows", "by": "Clément Grennerat", "licence": "MIT", "url": "https://github.com/ClementGre/ThreeFingerDragOnWindows",
+      "what": "Roda reads the fingers on a touchpad the way it does." },
+    { "name": "WinRust", "by": "Lemxy", "licence": "MIT or Apache-2.0", "url": "https://github.com/HuhDept/WinRust",
+      "what": "Showed Roda how Windows' own swipes are set aside and put back." }
   ] },
   { "title": "Games, music and TV", "projects": [
     { "name": "ares", "by": "the ares team", "licence": "ISC", "url": "https://ares-emu.net",
