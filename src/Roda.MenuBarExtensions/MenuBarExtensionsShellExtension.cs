@@ -47,6 +47,7 @@ namespace Roda.MenuBarExtensions
             {
                 // the rooms are off, so what a crashed Roda had hidden on the screens' desktops comes back here
                 Roda.FeatureDesktops.ScreenDesktopManager.GiveBack(ScreenDesktopPath);
+                Roda.FeatureDesktops.FeatureDesktopHost.GiveLeftoversBack();
                 MenuExtras.AddRange(new ClockMenuBarExtension(_commandService, _settings, FullscreenWindows),
                                     new SafeModeMenuBarExtension(_rodaApplication));
                 MenuExtras.AddTo(_rodaApplication.MenuBarExtensions);

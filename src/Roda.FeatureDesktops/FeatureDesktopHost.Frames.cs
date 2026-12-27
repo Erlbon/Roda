@@ -20,6 +20,38 @@ namespace Roda.FeatureDesktops
 
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hwnd);
 
+        // What Roda took is also noted on the window itself (a window property): Windows keeps it for as long as the window
+        // lives, so the next Roda, or the watchdog, can give it back after a Roda that was ended by force.
+        internal const string FrameNote = "Roda.FrameTaken", TabRowNote = "Roda.TabRowCut", SpeedNote = "Roda.Slowed";
+
+        /// <summary>What a Roda that was ended by force had taken is this one's from now on: it stays taken in a room, and is
+        /// given back everywhere else.</summary>
+        private void TakeOverLeftovers()
+        {
+            EnumWindows((w, p) =>
+            {
+                if (Native.GetProp(w, FrameNote) is var style && style != IntPtr.Zero) _framesTaken[w] = style.ToInt64();
+                if (Native.GetProp(w, TabRowNote) is var cut && cut != IntPtr.Zero) _cuts[w] = cut.ToInt32();
+                if (Native.GetProp(w, SpeedNote) is var before && before != IntPtr.Zero) _slowed[ProcessOf(w)] = (uint)before.ToInt64();
+                return true;
+            }, IntPtr.Zero);
+            if (_framesTaken.Count + _cuts.Count + _slowed.Count > 0) ArrangeSoon();
+        }
+
+        /// <summary>For safe mode and the watchdog, where no rooms start: every program gets back what a Roda that was ended by
+        /// force had taken.</summary>
+        public static void GiveLeftoversBack() => EnumWindows((w, p) => { GiveLeftoversBack(w); return true; }, IntPtr.Zero);
+
+        internal static void GiveLeftoversBack(IntPtr w)
+        {
+            if (Native.GetProp(w, SpeedNote) is var before && before != IntPtr.Zero) PutSpeedBack(ProcessOf(w), (uint)before.ToInt64());
+            bool cut = Native.GetProp(w, TabRowNote) != IntPtr.Zero;
+            IntPtr style = Native.GetProp(w, FrameNote);
+            if ((!cut && style == IntPtr.Zero) || !WinApi.Answers(w)) return;
+            if (cut) PutTabRowBack(w);
+            if (style != IntPtr.Zero) PutFrameBack(w, style.ToInt64());
+        }
+
         /// <summary>Classes left alone: their frame is drawn by a host window, and taking it off breaks them.</summary>
         private static readonly HashSet<string> KeepFrameClasses = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -34,6 +66,7 @@ namespace Roda.FeatureDesktops
                 if (!_cuts.ContainsKey(w) && Native.ClassOf(w) == WinApi.TerminalClass)
                 {
                     _cuts[w] = WinApi.TabRowCut(w);
+                    if (_cuts[w] > 0) Native.SetProp(w, TabRowNote, new IntPtr(_cuts[w]));
                     ShellLogger.Debug("Feature desktops: tab row of a terminal clipped: " + _cuts[w] + " px");
                 }
                 if (_framesTaken.ContainsKey(w) || KeepFrameClasses.Contains(Native.ClassOf(w))) continue;
@@ -42,6 +75,7 @@ namespace Roda.FeatureDesktops
                 if (without == style) continue;   // draws its own frame (Spotify, browsers): nothing to take
                 if (!WinApi.Answers(w)) continue;
                 _framesTaken[w] = style;
+                Native.SetProp(w, FrameNote, new IntPtr(style));
                 Native.SetWindowLongPtr(w, Native.GWL_STYLE, new IntPtr(without));
                 Native.SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, SWP_FRAMEONLY);
             }
@@ -62,6 +96,11 @@ namespace Roda.FeatureDesktops
         {
             if (!_framesTaken.TryGetValue(w, out long style)) return;
             _framesTaken.Remove(w);
+            PutFrameBack(w, style);
+        }
+
+        private static void PutFrameBack(IntPtr w, long style)
+        {
             if (!IsWindow(w)) return;
             try
             {
@@ -69,6 +108,7 @@ namespace Roda.FeatureDesktops
                 long now = Native.Style(w);
                 long back = now | (style & (Native.WS_CAPTION | Native.WS_THICKFRAME));
                 Native.SetWindowLongPtr(w, Native.GWL_STYLE, new IntPtr(back));
+                Native.RemoveProp(w, FrameNote);
                 Native.SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, SWP_FRAMEONLY);
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: giving a frame back: " + ex.Message); }
@@ -83,7 +123,16 @@ namespace Roda.FeatureDesktops
         private void GiveTabRowBack(IntPtr w)
         {
             if (!_cuts.Remove(w, out int cut) || cut <= 0 || !IsWindow(w)) return;
-            try { WinApi.ClipTop(w, 0); }
+            PutTabRowBack(w);
+        }
+
+        private static void PutTabRowBack(IntPtr w)
+        {
+            try
+            {
+                WinApi.ClipTop(w, 0);
+                Native.RemoveProp(w, TabRowNote);
+            }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: giving a tab row back: " + ex.Message); }
         }
 

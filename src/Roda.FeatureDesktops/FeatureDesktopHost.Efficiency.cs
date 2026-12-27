@@ -52,6 +52,8 @@ namespace Roda.FeatureDesktops
             var visible = top.Where(w => !Native.IsIconic(w)).Select(w => ((int)ProcessOf(w), w.ToInt64())).ToList();
             HashSet<int> plan = Throttle.Plan(visible, behind.ToList(), Environment.ProcessId);
             SetEfficiency(new HashSet<uint>(plan.Select(p => (uint)p)));
+            foreach (var (pid, window) in visible)
+                if (_slowed.TryGetValue((uint)pid, out uint before)) Native.SetProp(new IntPtr(window), SpeedNote, new IntPtr(before));
         }
 
         /// <summary>Sets efficiency mode on the processes in <paramref name="slow"/> and gives full speed back to every
@@ -85,6 +87,12 @@ namespace Roda.FeatureDesktops
         {
             if (!_slowed.TryGetValue(pid, out uint before)) return;
             _slowed.Remove(pid);
+            PutSpeedBack(pid, before);
+        }
+
+        private static void PutSpeedBack(uint pid, uint before)
+        {
+            EnumWindows((w, p) => { if (ProcessOf(w) == pid) Native.RemoveProp(w, SpeedNote); return true; }, IntPtr.Zero);
             IntPtr h = Native.OpenProcess(Native.PROCESS_SET_INFORMATION | Native.PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
             if (h == IntPtr.Zero) return;   // gone
             try

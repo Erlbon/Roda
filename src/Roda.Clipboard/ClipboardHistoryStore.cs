@@ -610,7 +610,11 @@ namespace Roda.Clipboard
                 sb.Append(CsvCodec.FormatRow(row)).Append("\r\n");
             }
 
-            File.WriteAllText(TempPath, sb.ToString(), Utf8NoBom);
+            using (FileStream file = File.Create(TempPath))
+            {
+                file.Write(Utf8NoBom.GetBytes(sb.ToString()));
+                file.Flush(flushToDisk: true);   // on the disk before the swap, or a power cut can leave an empty history
+            }
 
             if (File.Exists(CsvPath))
             {

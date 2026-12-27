@@ -305,6 +305,21 @@ namespace Roda.FeatureDesktops.Tests
                 theme[style] = new Style();
         }
 
+        [Fact]
+        public void A_window_that_a_Roda_ended_by_force_left_without_its_frame_gets_it_back() => OnSta(() =>
+        {
+            const int frame = 0x00C00000 | 0x00040000;   // a title bar and a border that resizes
+            using var window = new HwndSource(new HwndSourceParameters("left behind") { WindowStyle = frame, Width = 100, Height = 100 });   // never shown
+            long before = Native.Style(window.Handle);
+            Native.SetProp(window.Handle, FeatureDesktopHost.FrameNote, new IntPtr(before));
+            Native.SetWindowLongPtr(window.Handle, Native.GWL_STYLE, new IntPtr(before & ~(long)frame));
+
+            FeatureDesktopHost.GiveLeftoversBack(window.Handle);
+
+            Assert.Equal(before, Native.Style(window.Handle));
+            Assert.Equal(IntPtr.Zero, Native.GetProp(window.Handle, FeatureDesktopHost.FrameNote));
+        });
+
         internal static void OnSta(Action test)
         {
             Exception failed = null;

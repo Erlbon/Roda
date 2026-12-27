@@ -389,6 +389,7 @@ namespace Roda
             }
 #endif
 #if !RODAPE
+            if (Settings.StartedOver) Roda.ActionCentre.ActionCentreHost.Started += PostSettingsStartedOver;
             EgoRuntime.UseStore();   // also in safe mode: its notes of held keys keep Settings from offering a new chat key over Spoke-Ego's (Ego itself starts below, not in safe mode)
             if (!SafeMode.On)
             {
@@ -502,6 +503,22 @@ namespace Roda
                 Urgency = Roda.ActionCentre.AlertUrgency.Urgent,
                 ActionText = "Show what happened",
                 Act = () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder),
+            });
+        }
+
+        private static void PostSettingsStartedOver(object sender, EventArgs e)
+        {
+            Roda.ActionCentre.ActionCentreHost.Started -= PostSettingsStartedOver;
+            ((Roda.ActionCentre.ActionCentreHost)sender).Center.Post(new Roda.ActionCentre.Alert
+            {
+                Key = "SettingsStartedOver",
+                Source = "Roda",
+                Title = "Roda's settings could not be read",
+                Message = "The file was damaged, so Roda started with its standard settings. The damaged file is kept: its name ends in .bad.",
+                Colour = Roda.ActionCentre.AlertColour.Red,
+                Urgency = Roda.ActionCentre.AlertUrgency.Urgent,
+                ActionText = "Open the folder",
+                Act = () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(RodaPaths.DataFolder) { UseShellExecute = true }),
             });
         }
 

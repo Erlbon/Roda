@@ -270,8 +270,7 @@ namespace Roda.ActionCentre
                     File.Delete(_errorFile);
                     return;
                 }
-                Directory.CreateDirectory(Path.GetDirectoryName(_errorFile));
-                File.WriteAllText(_errorFile, JsonSerializer.Serialize(unseen, ErrorJson));
+                Roda.Common.Helpers.AtomicFile.WriteAllText(_errorFile, JsonSerializer.Serialize(unseen, ErrorJson));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

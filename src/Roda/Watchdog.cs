@@ -219,6 +219,7 @@ namespace Roda
                     if (besideExplorer)
                     {
                         Log($"Could not start Roda again ({ex.Message}) beside Explorer.");
+                        GiveWindowsBack();
                         TellStopped();
                         return false;
                     }
@@ -258,7 +259,7 @@ namespace Roda
                     }
                     PutBackAfterRoda();
                     RecordWell();
-                    if (WindowsAppsHost.AnotherShell() || StartExplorer())
+                    if (AnotherShellTookOver() || StartExplorer())
                     {
                         if (_keep == KeepAnswer.Explorer) ExplorerFromNowOn();
                         return 0;
@@ -280,7 +281,7 @@ namespace Roda
                     if (leavingAtOnce || onPurpose) RecordWell();
                     WaitUntilCalledOff();
                     Log("The sign-out or shutdown was called off: starting Roda again.");
-                    if (!besideExplorer && WindowsAppsHost.AnotherShell()) return 0;
+                    if (!besideExplorer && AnotherShellTookOver()) return 0;
                     if (!StartRoda("/restart=true")) return 0;
                     continue;
                 }
@@ -312,15 +313,20 @@ namespace Roda
                 {
                     // 2828: an end on purpose leaves Explorer alone; the first unexpected end starts Roda once more; a second
                     // within five minutes (the rule's safe mode or last step) is told in one message and the watchdog stops
-                    if (onPurpose) return 0;
+                    if (onPurpose)
+                    {
+                        GiveWindowsBack();
+                        return 0;
+                    }
                     if (step != WatchdogStep.Start)
                     {
+                        GiveWindowsBack();
                         Log($"Roda ended again soon after (exit code 0x{code:X8}) beside Explorer: not started again.");
                         TellStopped();
                         return 0;
                     }
                 }
-                else if (WindowsAppsHost.AnotherShell()) return 0;   // another shell (Explorer) is running
+                else if (AnotherShellTookOver()) return 0;   // another shell (Explorer) is running
 
                 if (step == WatchdogStep.Explorer)
                 {
@@ -539,18 +545,28 @@ namespace Roda
             CloseHandle(process);
         }
 
-        /// <summary>The windows that a Roda ended by force left hidden on the screens' desktops come back. Before Explorer starts,
-        /// while Windows' app host still answers for them; on a thread of its own, so that nothing here can keep Explorer waiting.</summary>
+        /// <summary>The windows that a Roda ended by force left hidden on the screens' desktops come back, and those in its rooms get
+        /// their title bars and full speed. Called wherever no Roda follows: before Explorer starts, while Windows' app host
+        /// still answers for them, and when another shell is there already. On a thread of its own, so that nothing here can keep
+        /// Explorer waiting.</summary>
         private static void GiveWindowsBack()
         {
             var giving = new Thread(() =>
             {
                 try { Roda.FeatureDesktops.ScreenDesktopManager.GiveBack(Roda.MenuBarExtensions.MenuBarExtensionsShellExtension.ScreenDesktopPath); }
                 catch (Exception ex) { Log($"Hidden windows could not be given back: {ex.Message}"); }
+                Roda.FeatureDesktops.FeatureDesktopHost.GiveLeftoversBack();
             }) { IsBackground = true };
             giving.SetApartmentState(ApartmentState.STA);
             giving.Start();
             giving.Join(TakeOverWait);
+        }
+
+        private static bool AnotherShellTookOver()
+        {
+            if (!WindowsAppsHost.AnotherShell()) return false;
+            GiveWindowsBack();
+            return true;
         }
 
         /// <summary>True when Explorer is the desktop afterwards.</summary>

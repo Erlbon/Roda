@@ -445,11 +445,11 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void Spoke_Ego_names_its_data_folder_so_the_removal_question_can_say_what_stays()
+        public void Spoke_Ego_says_where_the_vault_stays_and_names_no_folder_that_Remove_may_take()
         {
             PartEntry ego = SpokeList.BuiltInList().Single(p => p.Id == "ego");
-            var places = new PartPlaces { DataRoot = @"C:\L\Roda" };
-            Assert.Equal(@"C:\L\Roda\Spoke-Ego", SpokeList.ResolveFolder(ego.Data, places, data: true));
+            Assert.Equal(Roda.Common.Ego.EgoCallerManifest.DefaultDataDirectory, ego.DataStays);
+            Assert.Null(ego.Data);
         }
 
         [Fact]

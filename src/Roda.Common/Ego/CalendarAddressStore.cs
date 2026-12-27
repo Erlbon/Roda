@@ -40,8 +40,18 @@ namespace Roda.Common.Ego
                 address = WindowsCredentials.Read(target);
                 if (address != null)
                 {
-                    store.Write(id, "Calendar address at " + Host(entry), address);
-                    WindowsCredentials.Delete(target);
+                    try
+                    {
+                        // asked of Ego itself: the store's own Write puts it back in Credential Manager when Ego goes away
+                        // meanwhile, and the Delete here would then take the only copy
+                        EgoSecretStore.Await(ego.UseClientAsync(c => c.SetSecretAsync(id, "Calendar address at " + Host(entry), address)));
+                        WindowsCredentials.Delete(target);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Ego refused it or went away: it stays where it is, and is tried again at the next read
+                        ManagedShell.Common.Logging.ShellLogger.Warning($"Calendar address: not moved into Spoke-Ego ({ex.GetType().Name})");
+                    }
                 }
             }
             return address;
