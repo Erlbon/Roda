@@ -31,7 +31,7 @@ namespace Roda.MenuBar
             {
                 case MachineKind.HyperV:
                     Add("Connect", () => Svc.Connect(m));
-                    if (MachineDesktops.CanOpen(m)) Add("Open in a window here", () => Svc.ConnectHere(m));
+                    if (MachineDesktops.CanOpen(m)) Add("Open in a window here", () => MachineDesktops.OpenHere(m));
                     if (m.State == MachineState.Starting)
                     {
                         Add("Stop", () => Svc.StopStarting(m));

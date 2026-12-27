@@ -71,6 +71,7 @@ namespace Roda.Machines
         private readonly object _lock = new object();
         private Timer _timer;
         private int _refreshing;
+        private volatile bool _again;
 
         public MachinesService(MachinesStore store)
         {
@@ -128,12 +129,17 @@ namespace Roda.Machines
 
         private volatile bool _fullDone;
 
-        /// <summary>Reads everything again now, in the background. Overlapping calls are dropped.</summary>
+        /// <summary>Reads everything again now, in the background. A call during a reading gives one more after it, since that
+        /// one may have missed what just changed.</summary>
         public void Refresh() => Task.Run(() => RefreshNow(true));
 
         public void RefreshNow(bool full)
         {
-            if (Interlocked.Exchange(ref _refreshing, 1) == 1) return;
+            if (Interlocked.Exchange(ref _refreshing, 1) == 1)
+            {
+                if (full) _again = true;
+                return;
+            }
             try
             {
                 var old = Current;
@@ -206,6 +212,11 @@ namespace Roda.Machines
             finally
             {
                 Interlocked.Exchange(ref _refreshing, 0);
+                if (_again)
+                {
+                    _again = false;
+                    Refresh();
+                }
             }
         }
 
