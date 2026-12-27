@@ -700,6 +700,38 @@ namespace Roda.Settings.Tests
             }
         }
 
+        // A look at Windows' picture can come after the setting has changed and before the service has heard of it (settings are saved
+        // first). That look ends the slideshow itself: it used to start the next one, and that one the next, until Roda fell over.
+        [Fact]
+        public async Task A_look_at_the_picture_while_the_slideshow_is_being_switched_off_ends_it()
+        {
+            var windows = new FakeWindows { File = Mine, Named = Mine };
+            var settings = new RodaSettings { WheelWallpaper = true, SlideshowFolder = "x" };
+            settings.WheelPictures = DayCycle.WithChoice(null, settings.Theme, NoSuchPicture, false);
+            WheelWallpaperService service = null;
+            settings.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(RodaSettings.DesktopBackgroundType) && settings.DesktopBackgroundType == RodaSettings.WindowsBackground)
+                    service.CheckPicked();
+            };
+            using (service = windows.Start(settings, asShell: false))
+            {
+                service.Screens = () => 1;
+                service.ListPictures = _ => Three;
+                service.CanRead = _ => true;
+                service.SetOnScreens = p => windows.File = windows.Named = p[0];
+                settings.DesktopBackgroundType = RodaSettings.SlideshowType;
+                await service.SlidesChanging;
+
+                windows.File = windows.Named = Mine;
+                service.CheckPicked();
+
+                Assert.Equal(RodaSettings.WindowsBackground, settings.DesktopBackgroundType);
+                Assert.False(settings.WheelWallpaper);
+                Assert.Equal(Mine, windows.Named);
+            }
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

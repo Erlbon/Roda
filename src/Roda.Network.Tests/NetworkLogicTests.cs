@@ -815,6 +815,38 @@ namespace Roda.Network.Tests
             Assert.Equal(new[] { "Bluetooth True", "airplane mode True", "airplane mode False" }, worked);
         });
 
+        /// <summary>4380A: showing the hotspot's state never switches it. A flip does, and when Windows refuses, the switch goes back and the menu says why.</summary>
+        [Fact]
+        public void Only_a_flip_works_the_hotspot_and_a_refusal_puts_the_switch_back() => RailTrayTests.OnSta(() =>
+        {
+            System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());   // the menu's awaits come back to this thread
+            Roda.Common.Localization.AutoTranslate.LanguageShown = "en_US";
+            MakeMenuStyles();
+            const string refusal = "Wi-Fi is off, and Windows would not turn it on.";
+            var asked = new List<bool>();   // counted here: this PC's hotspot is left alone
+            var off = new Roda.ActionCentre.HotspotState(false, "Nile", "papyrus1", 0, 8, null);
+            var network = new NetworkMenu { ReadHotspot = () => off, SetHotspot = on => { asked.Add(on); return Task.FromResult(refusal); } };
+
+            network.ShowHotspot(off with { On = true, Connected = 2 });
+            Assert.Equal("Name: Nile\nPassword: papyrus1\n2 of 8 devices connected", network.hotspotText.Text);
+            network.ShowHotspot(off);
+            Assert.Equal("", network.hotspotText.Text);
+            Assert.Empty(asked);
+
+            ((IToggleProvider)UIElementAutomationPeer.CreatePeerForElement(network.hotspotSwitch).GetPattern(PatternInterface.Toggle)).Toggle();
+            for (int i = 0; i < 500 && network.statusText.Visibility != Visibility.Visible; i++)
+            {
+                System.Threading.Thread.Sleep(10);
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            }
+            Assert.Equal(new[] { true }, asked);
+            Assert.Equal(refusal, network.statusText.Text);
+            Assert.False(network.hotspotSwitch.IsChecked);
+
+            network.ShowHotspot(null);   // a PC that cannot be a hotspot
+            Assert.Equal(Visibility.Collapsed, network.hotspotSection.Visibility);
+        });
+
         /// <summary>The Settings menu's search line and pins, in a menu of the test's own: its popup would show on the screen. No pin is pressed.</summary>
         [Fact]
         public void Tab_reaches_the_Settings_menus_pins_and_its_choices_say_which_one_is_on() => RailTrayTests.OnSta(() =>

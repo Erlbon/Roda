@@ -360,7 +360,7 @@ namespace Roda.ActionCentre
         public static string Problem(string code, string message) => code switch
         {
             "offline" => "No connection.",
-            "server" or "gone" or "truncated" => "F-Droid did not answer as it should. Try again later.",
+            "server" or "gone" or "truncated" => "F-Droid gave an answer that Roda could not use. Try again later.",
             "index_signature" or "index_rollback" or "index_format" or "hash_mismatch" or "apk_mismatch" =>
                 "What came was not what F-Droid put its signature on, so Roda did not use it.",
             "index_stale" => "F-Droid's own list is too old to be trusted. Try again later.",

@@ -50,6 +50,9 @@
                                    Foreground="{DynamicResource RodaBarMuted}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                     </Grid>
                 </deco:FlyoutFrame.Foot>
+                <deco:FlyoutFrame.Credit>
+                    <deco:CreditLine Credit="Noto Emoji, Emojibase" />
+                </deco:FlyoutFrame.Credit>
 
                 <StackPanel Margin="8,8,8,4">
                     <deco:DecoBorder CornerRadius="4"

@@ -20,7 +20,7 @@ namespace Roda.Machines
         /// <summary>The running QEMU processes that are not one of Roda's own machines.</summary>
         public static List<Machine> Read(IEnumerable<string> addedFolders)
         {
-            var own = new HashSet<int>(Qemu.Folders(addedFolders).Select(f => QemuProcess.ReadPid(Path.Combine(f.folder, QemuMachineConfig.PidName))));
+            var own = new HashSet<int>(Qemu.Folders(addedFolders).Select(f => Qemu.RunningPid(f.folder)));
             var list = new List<Machine>();
             foreach (var p in Process.GetProcesses())
             {

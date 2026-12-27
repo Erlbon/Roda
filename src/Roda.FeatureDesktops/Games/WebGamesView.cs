@@ -15,7 +15,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using ManagedShell.Common.Logging;
 using Roda.Common.Localization;
-using static Roda.FeatureDesktops.FeatureBar;
+using static Roda.FeatureDesktops.RoomBar;
 using static Roda.FeatureDesktops.Games.ConsoleLibraryView;
 
 namespace Roda.FeatureDesktops.Games

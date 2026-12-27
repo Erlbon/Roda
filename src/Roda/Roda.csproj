@@ -61,6 +61,8 @@
     <!-- Roda change (6 Dec 2026, 2003 2012): also "What is where" and its Roda-menu command; Cairo's three tour
          pictures are deleted -->
     <Compile Remove="Welcome.xaml.cs;WhatIsWhere.xaml.cs;Commands\ShowWhatIsWhereCommand.cs;Commands\CheckThisPcCommand.cs;Services\FirstRunService.cs" />
+    <!-- Roda addition (27 Dec 2026, 4401A): the projects behind the desktop build; most are not in RodaPE -->
+    <Compile Remove="BuiltOnWindow.cs;Commands\ShowBuiltOnCommand.cs" />
     <!-- Roda addition (16 Dec 2026, 3220A): the Startup list reads with Spoke-Vigil, which RodaPE does not carry -->
     <Compile Remove="StartupWindow.xaml.cs;StartupAdminLauncher.cs;Commands\OpenStartupListCommand.cs" />
     <!-- Roda addition (24 Dec 2026, 4277A): the Printers window needs Windows' print service, which the rescue build does not have -->
@@ -178,6 +180,12 @@
     <ProjectReference Include="..\..\Spokes\Spoke-Fanum\src\Fanum.Cli\Fanum.Cli.csproj" PrivateAssets="compile" />
   </ItemGroup>
 
+  <!-- 26 Dec 2026, 4342B: fruor.exe, the player behind the Media room's deck (FruorClient). Roda loads none of its code;
+       VLC's engine is its own part. Never in RodaPE. -->
+  <ItemGroup Condition="'$(RodaPE)'!='true'">
+    <ProjectReference Include="..\..\Spokes\Spoke-Fruor\src\Fruor\Fruor.csproj" PrivateAssets="compile" />
+  </ItemGroup>
+
   <!-- Roda addition (7 Dec 2026, 1977A, 1985C): the AI pieces and their client profiles (AiClients beside Roda.exe);
        never in RodaPE -->
   <ItemGroup Condition="'$(RodaPE)'!='true'">
@@ -236,15 +244,17 @@
     </ItemGroup>
   </Target>
 
-  <!-- the same for RodaPrograms.exe, capio.exe, vigil.exe, otium.exe and aedilis.exe (desktop build only) -->
+  <!-- the same for RodaPrograms.exe, capio.exe, vigil.exe, otium.exe, aedilis.exe and fruor.exe (desktop build only) -->
   <Target Name="RodaPublishProgramsDepsJson" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(RodaPE)'!='true'">
     <Error Condition="!Exists('$(OutDir)RodaPrograms.deps.json')" Text="RodaPrograms.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)capio.deps.json')" Text="capio.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)vigil.deps.json')" Text="vigil.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)otium.deps.json')" Text="otium.deps.json is missing in $(OutDir)" />
     <Error Condition="!Exists('$(OutDir)aedilis.deps.json')" Text="aedilis.deps.json is missing in $(OutDir)" />
+    <Error Condition="!Exists('$(OutDir)fruor.deps.json')" Text="fruor.deps.json is missing in $(OutDir)" />
     <ItemGroup>
-      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='capio.deps.json' or '%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json' or '%(Filename)%(Extension)'=='aedilis.deps.json'" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Filename)%(Extension)'=='capio.deps.json' or '%(Filename)%(Extension)'=='vigil.deps.json' or '%(Filename)%(Extension)'=='otium.deps.json' or '%(Filename)%(Extension)'=='aedilis.deps.json' or '%(Filename)%(Extension)'=='fruor.deps.json'" />
+      <ResolvedFileToPublish Include="$(OutDir)fruor.deps.json" RelativePath="fruor.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)capio.deps.json" RelativePath="capio.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)vigil.deps.json" RelativePath="vigil.deps.json" CopyToPublishDirectory="PreserveNewest" />
       <ResolvedFileToPublish Include="$(OutDir)otium.deps.json" RelativePath="otium.deps.json" CopyToPublishDirectory="PreserveNewest" />

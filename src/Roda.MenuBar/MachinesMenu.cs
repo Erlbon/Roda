@@ -28,6 +28,7 @@ namespace Roda.MenuBar
             get
             {
                 var svc = MachinesHost.Start(RodaPaths.DataFolder, PostAlert);
+                if (svc.OnOwnDesktop == null) MachineDesktops.Start(svc);
                 svc.QuadrumTheme ??= () => Settings.Instance.Theme;
                 svc.ConfirmSignOutIncoming ??= ConfirmSignOutIncoming;
                 svc.ShowIncoming ??= () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(IncomingConnectionsWindow.ShowFor));

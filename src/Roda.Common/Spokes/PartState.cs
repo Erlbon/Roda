@@ -290,6 +290,7 @@ namespace Roda.Common.Spokes
                     foreach (var entry in Directory.GetFileSystemEntries(target))
                     {
                         if (string.Equals(entry, unpack, StringComparison.OrdinalIgnoreCase) || string.Equals(entry, old, StringComparison.OrdinalIgnoreCase)) continue;
+                        if (System.IO.Path.GetFileName(entry).StartsWith(".old-", StringComparison.Ordinal)) { DeleteOld(entry); continue; }
                         try { MoveEntry(entry, System.IO.Path.Combine(old, System.IO.Path.GetFileName(entry))); }
                         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                         {
@@ -312,14 +313,19 @@ namespace Roda.Common.Spokes
                         MoveEntry(System.IO.Path.Combine(old, System.IO.Path.GetFileName(entry)), entry);
                     throw;
                 }
-                try { Directory.Delete(old, true); }
-                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }   // a running old exe: the folder is cleared by the next update
+                DeleteOld(old);
             }
             finally
             {
                 if (Directory.Exists(unpack)) Directory.Delete(unpack, true);
                 if (Directory.Exists(old) && !Directory.EnumerateFileSystemEntries(old).Any()) Directory.Delete(old);
             }
+        }
+
+        private static void DeleteOld(string folder)
+        {
+            try { Directory.Delete(folder, true); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { }   // a running old exe: the folder is cleared by the next update
         }
 
         /// <summary>Unpacks a .7z (ImageMagick's, 4354A) with Windows' own tar, which refuses entries that would land outside

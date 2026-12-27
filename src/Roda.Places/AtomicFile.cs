@@ -1,7 +1,8 @@
 // Roda addition (2 Dec 2026, card 425). Licensed under the Apache License 2.0, like the rest of this tree.
 // Saves a file without ever leaving it half-written: the new content goes to <file>.tmp, which then replaces the file
 // in one step (File.Replace), keeping the previous version as <file>.bak. A power cut mid-save (the usual way a PE
-// ends) leaves either the old file or the new one, never a broken one.
+// ends) leaves either the old file or the new one, never a broken one. In Roda.Places since 27 Dec 2026, so that
+// Roda.Machines, which knows nothing of Roda.Common, can use it too; its name stayed.
 
 using System;
 using System.IO;

@@ -25,6 +25,9 @@ namespace Roda.Machines
         /// <summary>Machine id to Roda name.</summary>
         public Dictionary<string, string> RodaNames { get; set; } = new Dictionary<string, string>();
 
+        /// <summary>Machine id to the virtual desktop Connect made for it (4392A).</summary>
+        public Dictionary<string, MachineDesktop> Desktops { get; set; } = new Dictionary<string, MachineDesktop>();
+
         /// <summary>Container id to the address of its web page, where he set one.</summary>
         public Dictionary<string, string> WebAddresses { get; set; } = new Dictionary<string, string>();
 
@@ -170,10 +173,7 @@ namespace Roda.Machines
                 }
                 if (_file != null && !_unreadable)
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(_file));
-                    string temp = _file + ".new";
-                    File.WriteAllText(temp, JsonSerializer.Serialize(Data, Options));
-                    File.Move(temp, _file, true);
+                    Roda.Common.Helpers.AtomicFile.WriteAllText(_file, JsonSerializer.Serialize(Data, Options));
                 }
             }
             if (notify) Changed?.Invoke(this, EventArgs.Empty);

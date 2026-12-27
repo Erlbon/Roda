@@ -151,7 +151,7 @@ namespace Roda
                     string error = await manager.InstallAsync(part, progress);
                     if (error != null)
                     {
-                        status.Text = string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error));
+                        status.Text = string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error).TrimEnd('.'));
                         return;
                     }
                     Roda.DynamicDesktop.Wallpaper.WheelPictureFiles.Reset();

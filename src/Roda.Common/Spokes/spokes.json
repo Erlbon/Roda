@@ -8,6 +8,7 @@
       "about": "Gets other people's programs from Pinget, winget and Chocolatey.",
       "repository": "Erlbon/Spoke-Capio",
       "asset": "Spoke-Capio-*-win-x64.zip",
+      "shared": "Spoke-Capio-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Capio",
       "check": "capio.exe",
       "minRoda": "0.4.1619",
@@ -25,6 +26,7 @@
       ],
       "repository": "Erlbon/Spoke-Fanum",
       "asset": "Spoke-Fanum-*-win-x64.zip",
+      "shared": "Spoke-Fanum-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Fanum",
       "check": "fanum.exe",
       "minRoda": "0.4.1613",
@@ -54,6 +56,7 @@
       "about": "Finds your console games and starts them, each with the keys, settings and system files it needs.",
       "repository": "Erlbon/Spoke-Otium",
       "asset": "Spoke-Otium-*-win-x64.zip",
+      "shared": "Spoke-Otium-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Otium",
       "check": "otium.exe",
       "minRoda": "0.4.1596",
@@ -71,6 +74,7 @@
       ],
       "repository": "Erlbon/Spoke-Vigil",
       "asset": "Spoke-Vigil-*-win-x64.zip",
+      "shared": "Spoke-Vigil-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Vigil",
       "check": "vigil.exe",
       "minRoda": "0.4.1584",
@@ -181,7 +185,7 @@
       "asset": "Spoke-Ego-*-win-x64.zip",
       "shared": "Spoke-Ego-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Ego",
-      "data": "data:Spoke-Ego",
+      "dataStays": "%LOCALAPPDATA%\\Roda\\Spoke-Ego",
       "check": "ego-daemon.exe",
       "licence": "Apache-2.0, like Roda",
       "neededBy": "You (the status panel), Chat (Spoke-Garrio), Databases (Spoke-Quaero) and Machines"
@@ -191,13 +195,17 @@
       "name": "Spoke-Garrio",
       "kind": "spoke",
       "about": "The chat engine: social media and messaging accounts, conversations and messages.",
+      "jobs": [
+        { "text": "Open your chats", "words": "messages messaging whatsapp messenger discord social meldinger samtaler prat", "command": "OpenSoMe" }
+      ],
       "repository": "Erlbon/Spoke-Garrio-releases",
       "asset": "Spoke-Garrio-*-win-x64.zip",
       "folder": "programs:Spoke-Garrio",
       "dataStays": "%LOCALAPPDATA%\\purple",
       "check": "garrio-host.exe",
+      "needs": "ffmpeg",
       "licence": "GPL-2.0-or-later for the engine; GPL-3.0 with parts under AGPL-3.0 for the package as a whole, since its WhatsApp and Messenger plugin carries libsignal (GPL-3.0), mautrix-meta and AstraCalls (AGPL-3.0); ffmpeg in it is LGPL. A program of its own; its source is beside it on the release",
-      "neededBy": "Garrio (the Roda menu)"
+      "neededBy": "Garrio (the Programs menu and the search)"
     },
     {
       "id": "sincere",
@@ -361,6 +369,7 @@
       "about": "The administration tools of Windows in one window: Services, Events, Tasks, Devices and the Registry. Windows asks for permission before a change, except in your own part of the registry.",
       "repository": "Erlbon/Spoke-Aedilis",
       "asset": "Spoke-Aedilis-*-win-x64.zip",
+      "shared": "Spoke-Aedilis-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Aedilis",
       "check": "aedilis.exe",
       "opens": true,
@@ -428,8 +437,22 @@
       "asset": "ImageMagick-*-portable-Q16-x64.7z",
       "folder": "drive:ImageMagick",
       "check": "magick.exe",
-      "licence": "ImageMagick License, a program of its own by ImageMagick Studio LLC, fetched from ImageMagick's own releases and checked against GitHub's fingerprint; Roda never ships it",
+      "licence": "ImageMagick License. A separate program by ImageMagick Studio LLC. Roda downloads it from ImageMagick's own releases and checks it against GitHub's fingerprint. It is not part of Roda.",
       "neededBy": "Spoke-Imaguncula"
+    },
+    {
+      "id": "ffmpeg",
+      "name": "ffmpeg",
+      "kind": "program",
+      "about": "Plays videos and handles the camera in calls. By the FFmpeg developers, built by BtbN. It has no window of its own; Garrio uses it.",
+      "repository": "BtbN/FFmpeg-Builds",
+      "download": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip",
+      "sha256": "6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7",
+      "version": "9.1",
+      "folder": "drive:ffmpeg",
+      "check": "bin\\ffmpeg.exe",
+      "licence": "LGPL-3.0 as built here (FFmpeg itself LGPL-2.1-or-later), a program of its own by the FFmpeg developers, built by BtbN, fetched from BtbN's releases and checked against the fingerprint in this list; Roda never ships it",
+      "neededBy": "Garrio: videos, and the camera in calls"
     },
     {
       "id": "imaguncula",
@@ -462,6 +485,20 @@
       "check": "dotnet.exe",
       "licence": "MIT, by Microsoft and the .NET contributors; Roda never ships this copy",
       "neededBy": "Spokes that share it; it comes with the first of them"
+    },
+    {
+      "id": "vlc",
+      "name": "VLC",
+      "kind": "program",
+      "about": "The engine of VLC media player. The deck in the Media room plays tapes, CDs, radio, TV channels and films through it.",
+      "repository": "videolan/vlc",
+      "download": "https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.zip",
+      "sha256": "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323",
+      "version": "3.0.24",
+      "folder": "drive:VLC",
+      "check": "libvlc.dll",
+      "licence": "GPL-2.0 (its engine, libVLC, LGPL-2.1), a program of its own, fetched from videolan.org and checked against the checksum in Roda's list; Roda never ships it",
+      "neededBy": "The tape and CD deck in the Media room"
     }
   ]
 }

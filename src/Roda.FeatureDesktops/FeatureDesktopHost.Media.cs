@@ -43,7 +43,7 @@ namespace Roda.FeatureDesktops
         /// minimised window still belongs to the screen it was on).</summary>
         private List<string> PathsOn(FeatureDesktop d) =>
             WindowsOfDesktopAnywhere(d)
-                .Where(w => string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase))
+                .Where(w => string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase))
                 .Select(w => Native.ProgramPath(w, out _)).Where(p => p != null).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         private bool BelongsTo(MediaSession s, List<string> paths) => paths.Any(p => OnePlayer.Belongs(s.AppId, p, _programs));
@@ -71,6 +71,9 @@ namespace Roda.FeatureDesktops
                 foreach (PlayerFacts f in facts) if (f.SourceAppId != null) _wasPlaying[f.SourceAppId] = f.Playing && f.OnMediaScreen;
 
                 ShowPlaying(sessions, media);
+#if !RODAPE
+                DeckHears(all, started != null);
+#endif
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: media: " + ex.Message); }
         }
@@ -86,7 +89,7 @@ namespace Roda.FeatureDesktops
             foreach (FeatureDesktop d in media)
             {
                 IntPtr w = WindowsOfDesktopAnywhere(d).FirstOrDefault(x => !Native.IsIconic(x)
-                    && string.Equals(MonitorIdOf(Native.ScreenOf(x).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(PlaceOf(x), d.MonitorId, StringComparison.OrdinalIgnoreCase)
                     && OnePlayer.Belongs(appId, Native.ProgramPath(x, out _), _programs));
                 if (w == IntPtr.Zero) continue;
                 ToLarge(d, w);
@@ -100,10 +103,15 @@ namespace Roda.FeatureDesktops
         /// <summary>Each media bar shows the player of its own screen.</summary>
         private void ShowPlaying(IReadOnlyList<MediaSession> sessions, List<FeatureDesktop> media)
         {
+            foreach (RoomWindow w in _roomWindows.Values.Where(w => media.Contains(w.Desktop)))
+            {
+                List<string> its = PathsOn(w.Desktop);
+                w.Bar.SetPlaying(NowPlaying.Find(sessions.Where(s => BelongsTo(s, its)).ToList()), null);
+            }
             List<FeatureBar> bars = _bars.Where(b => media.Contains(b.Desktop)).ToList();
             FeatureScreens.MediaScreen = bars.FirstOrDefault()?.Screen.DeviceName;
             List<NowPlaying> players = NowPlaying.Find(sessions);
-            foreach (FeatureBar bar in bars) bar.SetPlaying(players);
+            foreach (FeatureBar bar in bars) bar.Bar.SetPlaying(players, bar.Screen.DeviceName);
         }
 
         /// <summary>Called after the bars are rebuilt or the windows moved: the titles follow at once.</summary>

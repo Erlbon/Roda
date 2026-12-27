@@ -71,6 +71,7 @@ namespace Roda.Machines
         private readonly object _lock = new object();
         private Timer _timer;
         private int _refreshing;
+        private volatile bool _again;
 
         public MachinesService(MachinesStore store)
         {
@@ -90,6 +91,9 @@ namespace Roda.Machines
 
         /// <summary>Returns Roda's active theme name so Quadrum.exe matches Metal Light or Dark (2913A).</summary>
         public Func<string> QuadrumTheme { get; set; }
+
+        /// <summary>4392A: takes a Hyper-V or WSL machine to a desktop of its own and connects there, by calling what it is given.</summary>
+        public Action<Machine, Action> OnOwnDesktop { get; set; }
 
         /// <summary>UI callback for confirming and signing out an incoming RDP session (2573A).</summary>
         public Action<int, string> ConfirmSignOutIncoming { get; set; }
@@ -125,12 +129,17 @@ namespace Roda.Machines
 
         private volatile bool _fullDone;
 
-        /// <summary>Reads everything again now, in the background. Overlapping calls are dropped.</summary>
+        /// <summary>Reads everything again now, in the background. A call during a reading gives one more after it, since that
+        /// one may have missed what just changed.</summary>
         public void Refresh() => Task.Run(() => RefreshNow(true));
 
         public void RefreshNow(bool full)
         {
-            if (Interlocked.Exchange(ref _refreshing, 1) == 1) return;
+            if (Interlocked.Exchange(ref _refreshing, 1) == 1)
+            {
+                if (full) _again = true;
+                return;
+            }
             try
             {
                 var old = Current;
@@ -203,6 +212,11 @@ namespace Roda.Machines
             finally
             {
                 Interlocked.Exchange(ref _refreshing, 0);
+                if (_again)
+                {
+                    _again = false;
+                    Refresh();
+                }
             }
         }
 
@@ -363,8 +377,16 @@ namespace Roda.Machines
 
         // ---- actions (each runs off the UI thread) ----
 
-        /// <summary>1931A: a plain click. Connects, starting the machine first if it is off or saved.</summary>
-        public void Connect(Machine m) => Task.Run(() =>
+        /// <summary>1931A: a plain click. Connects, starting the machine first if it is off or saved; a Hyper-V or WSL machine on a
+        /// desktop of its own (4392A).</summary>
+        public void Connect(Machine m)
+        {
+            if (OnOwnDesktop != null && m.Kind is (MachineKind.HyperV or MachineKind.Wsl)) OnOwnDesktop(m, () => ConnectHere(m));
+            else ConnectHere(m);
+        }
+
+        /// <summary>Connects in a window on the desktop one is on.</summary>
+        public void ConnectHere(Machine m) => Task.Run(() =>
         {
             try
             {
@@ -705,7 +727,7 @@ namespace Roda.Machines
         private Machine Reread(Machine m)
         {
             // a machine still starting may have no process id in the menu's copy yet
-            if (m.ProcessId == 0) m.ProcessId = QemuProcess.ReadPid(System.IO.Path.Combine(m.QemuFolder, QemuMachineConfig.PidName));
+            if (m.ProcessId == 0) m.ProcessId = Qemu.RunningPid(m.QemuFolder);
             return m;
         }
 
@@ -724,12 +746,15 @@ namespace Roda.Machines
             MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(3));
             try
             {
-                string failed = Qemu.Start(m, install, out bool restoreFailed);
+                string failed = Qemu.Start(m, install, out bool restoreFailed, out bool stateUsed);
                 if (failed == null) return;
                 if (restoreFailed)
                 {
-                    // 2635A: the saved state is kept; "Start fresh" in the machine's menu starts without it (asks first)
-                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not come back from its saved state", m.DisplayName), Message = failed + " " + MachinesText.L("The saved state is kept: Start tries it again, and Start fresh, in the machine's menu, starts without it."), IsFailure = true });
+                    // 2635A: the saved state is kept; "Start fresh" in the machine's menu starts without it (asks first). One that
+                    // had already run and written to its disks is gone (27 Dec 2026): the machine starts as after a power cut
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not come back from its saved state", m.DisplayName), Message = failed + " " + (stateUsed
+                        ? MachinesText.L("It ran for a moment, so its disk may have changed and the saved state cannot be used again. Start it again: it starts as after a power cut.")
+                        : MachinesText.L("The saved state is kept: Start tries it again, and Start fresh, in the machine's menu, starts without it.")), IsFailure = true });
                 }
                 else
                 {

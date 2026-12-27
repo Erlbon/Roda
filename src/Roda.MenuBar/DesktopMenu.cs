@@ -390,7 +390,7 @@ namespace Roda.MenuBar
             UIElement rooms = null;
             if (fillRooms != null)
             {
-                rooms = RoomButton("Rooms for this screen", null, menu => fillRooms(menu, device));
+                rooms = RoomButton("Rooms for this screen", menu => fillRooms(menu, device));
                 DockPanel.SetDock(rooms, Dock.Right);
                 row.Children.Add(rooms);
             }
@@ -423,8 +423,8 @@ namespace Roda.MenuBar
             RowButton("M1,1.5 H11 V10.5 H1 Z M8,1.5 V10.5", hidden ? "Restore desktop" : "Show desktop", Fore,
                 Roda.Taskbar.RodaBar.HasBars ? null : "The window bar is off.", () => _commands.InvokeCommand("ShowDesktop", ("Screen", device)));
 
-        private UIElement RoomButton(string tip, string blocked, Action<ContextMenu> fill) =>
-            RowButton("M1,1.5 H11 V8 H1 Z M4,11 H8", tip, Fore, blocked, () =>
+        private UIElement RoomButton(string tip, Action<ContextMenu> fill) =>
+            RowButton("M1,1.5 H11 V8 H1 Z M4,11 H8", tip, Fore, null, () =>
             {
                 var menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
                 fill(menu);
@@ -453,8 +453,8 @@ namespace Roda.MenuBar
             string room = null;
             if (rooms && Roda.ActionCentre.ScreenRoles.DesktopRoom is { } roomOf)
             {
-                (room, string noRoom) = roomOf(d.Id);
-                buttons.Add(RoomButton("Room on this desktop", noRoom, menu => Roda.ActionCentre.ScreenRoles.FillDesktopRooms(menu, d.Id)));
+                room = roomOf(d.Id);
+                buttons.Add(RoomButton("Room on this desktop", menu => Roda.ActionCentre.ScreenRoles.FillDesktopRooms(menu, d.Id)));
                 DockPanel.SetDock(buttons[^1], Dock.Right);
                 row.Children.Add(buttons[^1]);
             }

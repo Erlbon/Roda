@@ -1,6 +1,7 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
 // Code for the menu-bar network item. The Windows calls are in NetworkService and DriverFinder, the rules in NetworkLogic.
 
+using Roda.ActionCentre;
 using Roda.Common;
 using Roda.Common.Localization;
 using ManagedShell.Common.Logging;
@@ -33,6 +34,8 @@ namespace Roda.MenuBarExtensions
         private bool _pendingHidden;
         private bool _checkingInternet;
         private bool _refreshing, _refreshAgain, _busy, _detailsOpen, _filling;
+        private bool _hotspotReading, _hotspotSwitching;
+        private DateTime _hotspotSince;   // when the switch was flipped, for the seconds beside the wheel
         private bool _listBlocked;   // the last list read was refused (location is off); kept over header-only refreshes
 
         public NetworkMenu()
@@ -41,8 +44,11 @@ namespace Roda.MenuBarExtensions
             Roda.Common.PanelColumn.Follow(NetworkMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
             airplaneSwitch.Checked += airplaneSwitch_Changed;
             airplaneSwitch.Unchecked += airplaneSwitch_Changed;
+            hotspotSwitch.Checked += hotspotSwitch_Changed;
+            hotspotSwitch.Unchecked += hotspotSwitch_Changed;
 #if !RODAPE
             airplaneSwitch.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
+            hotspotSwitch.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
 #endif
         }
 
@@ -55,6 +61,7 @@ namespace Roda.MenuBarExtensions
             _coalesce = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, Coalesce_Tick, Dispatcher);
             _coalesce.Stop();
             Roda.Common.EverySecond.Start(LedTick_Tick);
+            Roda.Common.EverySecond.Start(HotspotTick_Tick);
 
             btnMore.Visibility = RodaShellRole.IsPE && File.Exists(WifiWindowScript) ? Visibility.Visible : Visibility.Collapsed;
             btnSettings.Visibility = RodaShellRole.IsPE ? Visibility.Collapsed : Visibility.Visible;
@@ -66,6 +73,7 @@ namespace Roda.MenuBarExtensions
             _coalesce?.Stop();
             _coalesce = null;
             Roda.Common.EverySecond.Stop(LedTick_Tick);
+            Roda.Common.EverySecond.Stop(HotspotTick_Tick);
             PutLedsOut();
             if (_svc != null)
             {
@@ -401,6 +409,7 @@ namespace Roda.MenuBarExtensions
             Refresh(true);
             CheckInternet();
             ShowAirplane(Roda.ActionCentre.AirplaneMode.IsOn() == true);
+            UpdateHotspot();
         }
 
         /// <summary>Puts the switch where airplane mode is; the radios are left alone.</summary>
@@ -424,6 +433,73 @@ namespace Roda.MenuBarExtensions
                 ShowAirplane(!wanted);
                 try { Process.Start(new ProcessStartInfo("ms-settings:network-airplanemode") { UseShellExecute = true }); }
                 catch (Exception ex) { ShowStatus($"Could not open Windows' airplane mode page: {ex.Message}"); }
+            }
+        }
+
+        /// <summary>While the dropdown is open: a phone that joins shows at once, and so does Windows turning an unused hotspot off.</summary>
+        private void HotspotTick_Tick(object sender, EventArgs e)
+        {
+            if (_hotspotSwitching) ShowHotspotSeconds();
+            else if (NetworkMenuItem.IsSubmenuOpen && hotspotSection.Visibility == Visibility.Visible) UpdateHotspot();
+        }
+
+        private void ShowHotspotSeconds() => hotspotSeconds.Text = $"{(int)(DateTime.Now - _hotspotSince).TotalSeconds} s";
+
+        private async void UpdateHotspot()
+        {
+            if (_hotspotReading || _hotspotSwitching) return;
+            _hotspotReading = true;
+            HotspotState state = await Task.Run(ReadHotspot);
+            _hotspotReading = false;
+            if (!_hotspotSwitching) ShowHotspot(state);   // flipped while it was read: the flip shows the state itself
+        }
+
+        /// <summary>Puts the switch where the hotspot is, with its name, password and devices; the hotspot is left alone.</summary>
+        internal void ShowHotspot(HotspotState state)
+        {
+            hotspotSection.Visibility = state == null ? Visibility.Collapsed : Visibility.Visible;
+            if (state == null) return;
+            _filling = true;
+            hotspotSwitch.IsChecked = state.On;
+            _filling = false;
+            hotspotSwitch.IsEnabled = state.On || state.Problem == null;
+            hotspotText.Text = state.On
+                ? AutoTranslate.Text($"Name: {state.Name}") + "\n" + AutoTranslate.Text($"Password: {state.Password}") + "\n"
+                  + AutoTranslate.Text($"{state.Connected} of {state.Most} devices connected")
+                : AutoTranslate.Text(state.Problem ?? "");
+            hotspotText.Visibility = hotspotText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            btnHotspotSettings.Visibility = state.On ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Read and work the hotspot; a test puts its own here.</summary>
+        internal Func<HotspotState> ReadHotspot = Hotspot.Read;
+        internal Func<bool, Task<string>> SetHotspot = Hotspot.SetAsync;
+
+        private async void hotspotSwitch_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_filling || _hotspotSwitching) return;
+            _hotspotSwitching = true;
+            _hotspotSince = DateTime.Now;
+            ShowHotspotSeconds();
+            hotspotWait.Visibility = Visibility.Visible;
+            string problem = await SetHotspot(hotspotSwitch.IsChecked == true);
+            HotspotState state = await Task.Run(ReadHotspot);
+            _hotspotSwitching = false;
+            hotspotWait.Visibility = Visibility.Collapsed;
+            ShowHotspot(state);
+            ShowStatus(problem);
+        }
+
+        private void btnHotspotSettings_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("ms-settings:network-mobilehotspot") { UseShellExecute = true });
+                NetworkMenuItem.IsSubmenuOpen = false;
+            }
+            catch (Exception ex)
+            {
+                ShowStatus($"Could not open Windows' network settings: {ex.Message}");
             }
         }
 

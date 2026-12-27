@@ -17,7 +17,7 @@ using ManagedShell.Common.Logging;
 using Roda.Ai;
 using Roda.Common;
 using Roda.Common.Localization;
-using static Roda.FeatureDesktops.FeatureBar;
+using static Roda.FeatureDesktops.RoomBar;
 
 namespace Roda.FeatureDesktops
 {

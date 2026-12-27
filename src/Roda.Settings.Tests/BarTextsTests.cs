@@ -202,25 +202,48 @@ namespace Roda.Settings.Tests
         [Fact]
         public void A_credit_line_names_the_project_and_its_author_in_the_languages_order()
         {
-            var entry = CreditLine.Entries["Monitorian"];
-            Assert.Equal(new[] { ("Based on ", false), ("Monitorian", true), (" by ", false), ("emoacht", false) },
-                CreditLine.Pieces("Based on {0} by {1}", entry).ToArray());
-            Assert.Equal("Basert på {0} av {1}", TextsFile.Translate("nb_NO", "Based on {0} by {1}"));
+            var entry = Project.Named("Monitorian");
+            (string, string)[] holes = { (entry.Name, entry.Url), (entry.By, null) };
+            Assert.Equal(new[] { ("Built on ", null), ("Monitorian", entry.Url), (" by ", null), ("emoacht", null) },
+                CreditLine.Pieces("Built on {0} by {1}", holes).ToArray());
+            Assert.Equal("Bygd på {0} av {1}", TextsFile.Translate("nb_NO", "Built on {0} by {1}"));
             // a language may put the author first; the link stays on the project
-            Assert.Equal(new[] { ("emoacht", false), (" sitt ", false), ("Monitorian", true) },
-                CreditLine.Pieces("{1} sitt {0}", entry).ToArray());
+            Assert.Equal(new[] { ("emoacht", null), (" sitt ", null), ("Monitorian", entry.Url) },
+                CreditLine.Pieces("{1} sitt {0}", holes).ToArray());
         }
 
         [Fact]
-        public void Every_credit_line_matches_the_third_party_notices()
+        public void Everyone_in_the_notices_and_the_list_of_parts_is_named_in_the_window()   // 4401A
         {
+            var projects = Project.Groups.SelectMany(g => g.Projects).ToList();
+            var names = projects.Select(p => p.Name).ToList();
+            Assert.Equal(names.Distinct().Count(), names.Count);
             string notices = File.ReadAllText(Path.Combine(SourceFolder(), "..", "THIRD-PARTY-NOTICES.md"));
-            foreach (var entry in CreditLine.Entries.Values)
+            foreach (Match m in Regex.Matches(notices, @"(?m)^## (?!Spoke-)(.+?) \("))
             {
-                Assert.Contains("Source: " + entry.Url, notices);
-                foreach (string owner in entry.Owner.Split(", "))
-                    Assert.Matches(@"Copyright \(c\) [\d-]+ " + Regex.Escape(owner), notices);
+                string name = m.Groups[1].Value;
+                if (name.StartsWith("Wood textures")) name = "Poly Haven";
+                // "SDL3", "Devolutions.MsRdpEx" and "Microsoft.Web.WebView2" are the packages' names
+                Assert.True(projects.Any(p => name.Contains(p.Name)), name + " is in the notices, but not in projects.json");
             }
+            string[] own = { "dossier", "east-delta", "wallpapers" };
+            foreach (var part in Roda.Common.Spokes.SpokeList.BuiltInList().Where(p => p.Kind != Roda.Common.Spokes.PartKind.Spoke && !own.Contains(p.Id)))
+                Assert.True(projects.Any(p => p.Part == part.Id), part.Id + " is a part, but no project in projects.json has it");
+            foreach (string text in Project.Groups.Select(g => g.Title).Concat(projects.Select(p => p.What)).Concat(projects.Select(p => p.By).Where(by => by.StartsWith("the "))))
+                Assert.True(TextsFile.Lookup("nb_NO", text) != null, text + " has no Norwegian");
+        }
+
+        [Fact]
+        public void Every_credit_line_names_a_project_on_the_list()   // 4400A
+        {
+            string src = SourceFolder();
+            var rx = new Regex(@"(?:Credit\s?=\s?|LibraryArea\.\w+ => )(.*?)(?=, [A-Z]\w+ = |[;}\r\n])");
+            var lines = Directory.EnumerateFiles(src, "*.*", SearchOption.AllDirectories)
+                .Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml")).Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(".Tests"))
+                .Select(File.ReadAllText).Where(t => t.Contains("CreditLine"))
+                .SelectMany(t => rx.Matches(t)).SelectMany(m => Regex.Matches(m.Groups[1].Value, "\"([^\"]+)\"").Take(m.Value.StartsWith("Credit=") ? 1 : 9)).Select(m => m.Groups[1].Value).ToList();
+            Assert.True(lines.Count > 15, $"only {lines.Count} credit lines found");
+            foreach (string name in lines.SelectMany(l => l.Split(", "))) Assert.Equal(name, Project.Named(name).Name);
         }
 
         internal static IEnumerable<(string File, string[] Lines)> BarSources()
