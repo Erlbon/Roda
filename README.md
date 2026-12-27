@@ -82,11 +82,10 @@ Everything is in the folder you chose:
 
 ## Why Roda
 
-Windows 11 is, to be charitable, a mixed bag. It builds on almost forty years of history and testing, but the last ten years have not been favourable for its users. Are we now users of a program we own, or have we become the products that someone else can buy as behavioural data? Consent, if it is there at all, is left as the bare minimum legal requirement.
+Your PC is yours, and your desktop must work for you. Windows 11 often works for someone else. Roda goes one step back,
+to a simpler desktop, and from there two steps forward.
 
-**That is not okay.**
-
-Roda aims to take one step back to a simpler shell design, and from there take two steps forward. We have skimmed across many other open-source shell projects and tried to bring in the best ideas, while fully acknowledging the originators.
+[The Roda manifesto](MANIFESTO.md) says what Roda is, why it exists and how it is made.
 
 ## For developers
 

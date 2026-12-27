@@ -214,7 +214,7 @@ namespace Roda.ActionCentre
                     Say("F-Droid has thousands of free apps with open source code. Roda needs its list of them first.");
                     if (store.ListProblem != null) Say(store.ListProblem);
                     if (fetching) break;
-                    Say("The list is about 80 MB. After that, only what is new is fetched.", muted: true);
+                    Say("The list is about 80 MB. After that, Roda downloads only what is new.", muted: true);
                     Offer("Get the list (about 80 MB)", true, _android.FetchStoreList);
                     break;
             }
