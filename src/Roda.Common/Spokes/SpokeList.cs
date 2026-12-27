@@ -20,7 +20,8 @@
 //         "folder": "roda:Wallpapers",     where it goes (see PartPlaces): roda:<name> next to Roda.exe, drive:<name>
 //                                          in C:\Roda (QEMU, 2642B), programs:Spoke-<name> in the Roda folder's
 //                                          Spokes\<name> (2771B; was %LOCALAPPDATA%\Programs\Spoke-<name>, 2625B)
-//         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
+//         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold);
+//                                          it may be in one folder in there, "bin\\ffmpeg.exe"
 //         "opens": true,                   optional: "check" is a program with a window of its own that starts without
 //                                          options; its row then has an Open button (24 Dec 2026)
 //         "asksFolder": "Choose the ...",  optional, with "opens": the program works in the folder it starts from, so Open
@@ -31,7 +32,8 @@
 //                                          with "arguments" when there are some
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
 //         "dataStays": "%LOCALAPPDATA%\\purple",   optional, instead of "data": a data folder that is not the part's own
-//                                          alone (Garrio's is libpurple's): Remove says where it is and never takes it
+//                                          alone (Garrio's is libpurple's), or that other parts keep their secrets in (Spoke-Ego's
+//                                          vault): Remove says where it is and never takes it
 //         "needs": "scrcpy",               optional: the id of a part it cannot work without; its Add adds that first (3664A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
 //         "minRoda": "0.4.770", "maxRoda": "0.9.0",    optional: which Roda versions it fits (2623B)
@@ -44,7 +46,9 @@
 //         "sha256": "<64 hex>", "version": "2.0.3",   optional, with "download" (3381C, 17 Dec 2026): a project with no
 //                                          release or tag at all (GeneralUser GS): "download" is one fixed https file (no
 //                                          "{version}", any kind of file), checked against this SHA-256 and copied into the
-//                                          folder as it is; its name is the "check"; a newer file needs a new list
+//                                          folder as it is; its name is the "check"; a newer file needs a new list. A .zip
+//                                          whose name is not the "check" is unpacked (VLC 4342B, ffmpeg 4402A); a Roda
+//                                          from before that leaves the part out
 //         "packages": [ { "url": "https://...zip", "sha512": "<128 hex>", "size": 1 } ], "version": "10.0.16",
 //                                          optional, instead of "asset" (26 Dec 2026): .NET, whose zips come from Microsoft,
 //                                          checked against the SHA-512 Microsoft publishes; a newer one needs a new list
@@ -97,7 +101,7 @@ namespace Roda.Common.Spokes
         /// <summary>4259A: what the part can be started straight into; never null.</summary>
         public IReadOnlyList<PartJob> Jobs { get; init; } = Array.Empty<PartJob>();
         public string Data { get; init; }
-        /// <summary>A data folder Remove only names: other programs may use it too, so there is no tick to take it.</summary>
+        /// <summary>A data folder Remove only names: other programs use it or keep their secrets in it, so there is no tick to take it.</summary>
         public string DataStays { get; init; }
         /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
         public string Needs { get; init; }
@@ -125,6 +129,10 @@ namespace Roda.Common.Spokes
 
         /// <summary>True for a part whose one fixed file and its SHA-256 are in the list itself.</summary>
         public bool IsPinned => Sha256 != null;
+
+        /// <summary>A fixed file that is the part itself, copied as it is; a fixed zip is unpacked, and holds
+        /// <see cref="Check"/>.</summary>
+        public bool IsOneFile => IsPinned && ReleaseRules.PinnedName(Download) == Check;
     }
 
     /// <summary>The folders a part's "folder" and "data" may name, one root per kind of place.</summary>
@@ -180,6 +188,9 @@ namespace Roda.Common.Spokes
         private static readonly Regex Sha256Rx = new Regex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
         private static readonly Regex Sha512Rx = new Regex("^[0-9a-f]{128}$", RegexOptions.CultureInvariant);
         private static readonly Regex FolderNameRx = new Regex(@"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$", RegexOptions.CultureInvariant);
+
+        // a file name, or one folder and a file name
+        private static readonly Regex CheckRx = new Regex(@"^([^\\/:]+\\)?[^\\/:]+$", RegexOptions.CultureInvariant);
 
         /// <summary>
         /// Reads spokes.json. Null when it cannot be read or is in a newer format than this Roda knows. A line that
@@ -295,7 +306,7 @@ namespace Roda.Common.Spokes
             else if (e.IsPinned)
             {
                 if (e.Setup != null || e.Asset != null || !Sha256Rx.IsMatch(e.Sha256) || UpdateRules.ParseVersion(e.PinnedVersion) == null) return null;
-                if (ReleaseRules.PinnedName(e.Download) != e.Check) return null;
+                if (!e.IsOneFile && ReleaseRules.PinnedName(e.Download)?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) != true) return null;
             }
             else if (e.PinnedVersion != null) return null;
             else if (e.Download != null)
@@ -308,7 +319,7 @@ namespace Roda.Common.Spokes
             if (!FolderTokenOk(e.Folder, data: false)) return null;
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;
             if (e.Needs != null && (!IdRx.IsMatch(e.Needs) || e.Needs == e.Id)) return null;
-            if (string.IsNullOrWhiteSpace(e.Check) || e.Check != Path.GetFileName(e.Check)) return null;
+            if (string.IsNullOrWhiteSpace(e.Check) || !CheckRx.IsMatch(e.Check) || e.Check.Contains("..")) return null;
             if (e.Opens && !e.Check.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
             return e;
         }

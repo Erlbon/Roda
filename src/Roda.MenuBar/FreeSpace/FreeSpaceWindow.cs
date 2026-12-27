@@ -118,7 +118,10 @@ namespace Roda.MenuBar.FreeSpace
             var root = new DockPanel { Margin = new Thickness(14) };
             DockPanel.SetDock(_free, Dock.Top);
             DockPanel.SetDock(buttons, Dock.Bottom);
+            var credit = new CreditLine { Credit = "BleachBit, gdu", Margin = new Thickness(0, 8, 0, 0) };
+            DockPanel.SetDock(credit, Dock.Bottom);
             root.Children.Add(_free);
+            root.Children.Add(credit);
             root.Children.Add(buttons);
             root.Children.Add(cols);
             Content = root;

@@ -126,6 +126,32 @@ namespace Roda.Settings.Tests
             finally { secrets.ForgetAccountSecret("prpl-ircv3", "anna"); }
         }
 
+        [Fact]
+        public void ASignInThatCannotBeStoredKeepsTheConnection_AndIsUsedWhileRodaRuns()
+        {
+            var secrets = new GarrioSecrets("Roda/Garrio/test-" + Guid.NewGuid().ToString("N"));
+            string pipe = NewPipeName();
+            using var server = new NamedPipeServerStream(pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = pipe, Secrets = secrets }, TimeSpan.FromMilliseconds(100));
+            string told = null;
+            client.SignInNotStored += name => told = name;
+            client.Start();
+            Assert.True(server.WaitForConnectionAsync().Wait(5000));
+            using var reader = new StreamReader(server);
+            using var writer = new StreamWriter(server) { AutoFlush = true };
+
+            string token = new string('t', 5000);   // Credential Manager takes 1280 characters
+            writer.WriteLine("{\"event\":\"password_changed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\",\"password\":\"" + token + "\"}");
+            writer.WriteLine("{\"event\":\"password_needed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\"}");
+
+            var answer = reader.ReadLineAsync();
+            Assert.True(answer.Wait(5000));
+            Assert.Contains(token, answer.Result);
+            Assert.Equal("anna", told);
+            Assert.Null(secrets.AccountSecret("prpl-ircv3", "anna"));
+        }
+
         [Theory]
         [InlineData("history closed, rows kept in memory: Wrong password provided", GarrioHistoryState.WrongKey)]
         [InlineData("history closed, rows kept in memory: Not a zip archive", GarrioHistoryState.Unreadable)]   // engine 0.1.2, damaged file

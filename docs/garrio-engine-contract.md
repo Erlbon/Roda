@@ -41,7 +41,8 @@ installed", "Garrio is starting", "Garrio did not start"); `StateChanged` tells 
 the engine; what needs it greys out (ROADMAP section 5, 2628A "Get it..." belongs to a greyed item). No item in Roda
 needs it yet, so nothing is greyed yet.
 
-Since 16 Dec 2026 the Garrio line in the Roda menu is greyed this way, and "Get Spoke-Garrio..." sits under it while the
+Garrio is opened from the Programs menu and from the launcher ("Open your chats"; 27 Dec 2026), not from the Roda menu. A menu
+line for it is greyed this way (16 Dec 2026), and "Get Spoke-Garrio..." sits under it while the
 engine is not on the PC (3251A); it opens the Spokes page at Garrio and starts the Add. The manager's row is `garrio` in
 `spokes.json`: releases of `Erlbon/Spoke-Garrio-releases` (public; the engine's own repository stays private, 3250B), the
 zip `Spoke-Garrio-<version>-win-x64.zip` with `garrio-host.exe` and its DLLs at the top, SHA256SUMS, `part.json` and the
@@ -155,7 +156,7 @@ its chat list and tells it after every `ready`, so the list is no longer for the
 
 Code: the rules are in `Roda.Common/Garrio/SomeRoomModel.cs` (no window code; tested in `SomeRoomModelTests`), the window in
 `src/Roda/SomeWindow.xaml(.cs)`, the one client and model for the whole run in `SomeRoomHost.cs`, the menu line is
-`OpenSomeRoomCommand` ("Garrio" in the Roda menu's Tools box). A command may implement `IRodaCommandGreyed` to grey its menu line
+`OpenSomeRoomCommand` (run by the launcher's "Open your chats", and by the Start menu shortcut `GarrioShortcut` through `GarrioSignal`). A command may implement `IRodaCommandGreyed` to grey its menu line
 with a reason beside it. The client starts when SoMe is first opened, not with Roda (the owner, 16 Dec 2026, 3B: resource-light, services
 are not started before they are needed). Before that, the menu line only checks that the engine's program or its pipe exists
 (two file checks) and greys with "Garrio is not installed" when neither does; after the first open it follows the engine's state.

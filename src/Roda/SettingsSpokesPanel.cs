@@ -382,12 +382,11 @@ namespace Roda
         }
 
         // Add and Update (2621A): looked up first when no check has run, then one question with the size (411)
-        private async Task<bool> addOrUpdatePart(PartEntry part)
+        private async Task<bool> addOrUpdatePart(PartEntry part, PartEntry neededBy = null)
         {
             var manager = SpokeManager.Instance;
             // 3664A: a part that needs another (PhoneBox needs scrcpy's adb) adds that one first, with its own question
-            PartEntry needed = part.Needs == null ? null : manager.Find(part.Needs);
-            if (needed != null && !manager.IsThere(needed) && !await addOrUpdatePart(needed)) return false;
+            if (manager.MissingFor(part) is { } needed && !await addOrUpdatePart(needed, part)) return false;
             if (!_busyParts.Add(part.Id)) return false;
             showSpokes();
             try
@@ -412,6 +411,7 @@ namespace Roda
                 }
                 string folder = manager.FolderOf(part);
                 bool yes = await askAsync(
+                    (neededBy == null ? "" : string.Format(DisplayString.Translate("{0} needs {1}."), neededBy.ShownName, part.ShownName) + " ") +
                     string.Format(DisplayString.Translate(part.Packages.Count > 0 ? "Download {0} {1} ({2}) from {3} and put it in {4}?" : "Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
                         part.ShownName, state.AvailableName ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size),
                         part.Packages.Count > 0 ? new Uri(part.Packages[0].Url).Host : lookup.Release.Repository, folder) + dotNetToo(new[] { part }),
@@ -439,14 +439,14 @@ namespace Roda
             showSpokes();
             showSpokeProgress(part.Id, what + "...");
             var progress = new Progress<double>(p => showSpokePercent(part.Id, $"{what}... {Math.Round(p * 100)} %", p));
-            void onStage(string s) => Dispatcher.BeginInvoke(new Action(() =>
-                showSpokeProgress(part.Id, s == "Downloading" ? what + "..." : DisplayString.Translate(s))));
+            // a Progress, as above: BeginInvoke can put the last stage after the result, and the row then says "Installing..." for good
+            IProgress<string> stage = new Progress<string>(s => showSpokeProgress(part.Id, s == "Downloading" ? what + "..." : DisplayString.Translate(s)));
             try
             {
-                string error = await SpokeManager.Instance.InstallAsync(part, progress, cts.Token, onStage);
+                string error = await SpokeManager.Instance.InstallAsync(part, progress, cts.Token, stage.Report);
                 if (error != null)
                 {
-                    showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error)));
+                    showSpokeProgress(part.Id, string.Format(DisplayString.Translate("Not put in place: {0}."), DisplayString.Translate(error).TrimEnd('.')));
                     return false;
                 }
                 showSpokeProgress(part.Id, string.Format(DisplayString.Translate("{0} is verified and ready."), part.ShownName));
@@ -531,8 +531,12 @@ namespace Roda
             showUpdateAll();
             try
             {
-                var results = await Task.WhenAll(parts.Select(async part => (part, ok: await installPart(part))));
-                foreach (var r in results) if (!r.ok) failed.Add(r.part.ShownName);
+                // what another part needs goes first
+                foreach (var together in parts.GroupBy(p => parts.Any(q => q.Needs == p.Id)).OrderByDescending(g => g.Key))
+                {
+                    var results = await Task.WhenAll(together.Select(async part => (part, ok: await installPart(part))));
+                    foreach (var r in results) if (!r.ok) failed.Add(r.part.ShownName);
+                }
                 if (apps.Count > 0) await Roda.MenuBar.AndroidRoomService.Instance.UpdateAllAsync();
             }
             finally

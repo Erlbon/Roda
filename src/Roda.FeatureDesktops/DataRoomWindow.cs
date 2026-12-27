@@ -274,7 +274,7 @@ namespace Roda.FeatureDesktops
                     _views[env.Id] = view;
                     _content.Children.Add(view);
                     // 3688B: its own folder is its own sign-in store, so Test and Prod can be different users at once
-                    string folder = Path.Combine(WebPageWindow.DataFolder, "Data", env.Id);
+                    string folder = StoreOf(env);
                     CoreWebView2Environment engine = await CoreWebView2Environment.CreateAsync(null, folder, new CoreWebView2EnvironmentOptions());
                     await view.EnsureCoreWebView2Async(engine);
                 }
@@ -296,11 +296,34 @@ namespace Roda.FeatureDesktops
 
         private void DropView(DataEnvironment env)
         {
-            if (!_views.Remove(env.Id, out WebView2 view)) return;
-            _content.Children.Remove(view);
-            try { view.Dispose(); } catch { }
-            try { Directory.Delete(Path.Combine(WebPageWindow.DataFolder, "Data", env.Id), true); } catch { }   // the store holds sign-ins: removed with the environment where the engine lets go of it
+            DropViewKeepStore(env);
+            string store = StoreOf(env);
+            _ = Task.Run(async () =>
+            {
+                // the page's engine holds the store for a few seconds after the page is gone
+                for (int attempt = 1; Directory.Exists(store); attempt++)
+                {
+                    try { Directory.Delete(store, true); }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        if (attempt == 30)
+                        {
+                            ShellLogger.Warning("Data room: a removed page's sign-in could not be deleted: " + ex.Message);
+                            return;
+                        }
+                        await Task.Delay(1000);
+                    }
+                }
+            });
         }
+
+        private static string StoreOf(DataEnvironment env) => Path.Combine(WebPageWindow.DataFolder, "Data", env.Id);
+
+        /// <summary>Asks only when there is something to lose: a page that was opened here has its own sign-in on this PC.</summary>
+        private Task<bool> MayRemove(string name, IEnumerable<DataEnvironment> environments) =>
+            !environments.Any(e => Directory.Exists(StoreOf(e))) ? Task.FromResult(true)
+                : RodaMessage.AskAsync(this, string.Format(AutoTranslate.Text("Remove {0}? What you signed in to there is signed out on this PC."), name),
+                    AutoTranslate.Text("Data"), RodaMessageImage.Warning, AutoTranslate.Text("Remove"));
 
         #endregion
 
@@ -331,8 +354,9 @@ namespace Roda.FeatureDesktops
             Build();
         }
 
-        private void RemoveTab(DataTab tab)
+        private async void RemoveTab(DataTab tab)
         {
+            if (!await MayRemove(NameOf(tab), tab.Environments)) return;
             foreach (DataEnvironment e in tab.Environments) DropView(e);
             _desktop.DataTabs.Remove(tab);
             if (_tab == tab) { _tab = _desktop.DataTabs.FirstOrDefault(); _env = _tab?.Environments.FirstOrDefault(); }
@@ -387,11 +411,13 @@ namespace Roda.FeatureDesktops
             Build();
         }
 
-        private void RemoveEnvironment(DataEnvironment env)
+        private async void RemoveEnvironment(DataEnvironment env)
         {
+            DataTab tab = _tab;
+            if (!await MayRemove(env.Shown, new[] { env })) return;
             DropView(env);
-            _tab.Environments.Remove(env);
-            if (_env == env) _env = _tab.Environments.FirstOrDefault();
+            tab.Environments.Remove(env);
+            if (_env == env) _env = tab.Environments.FirstOrDefault();
             Changed();
             Build();
             Show(false);

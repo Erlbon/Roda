@@ -22,9 +22,8 @@ namespace Roda.ActionCentre
         /// device name says which screen. The room button on the screen's line in the desktop button's list opens it.</summary>
         public static Action<ItemsControl, string> FillRooms { get; set; }
 
-        /// <summary>2353A: for one of Windows' desktops (its id), the kind of the room it is, or null; and why it cannot be a
-        /// room, or null.</summary>
-        public static Func<Guid, (string Room, string Blocked)> DesktopRoom { get; set; }
+        /// <summary>2353A: for one of Windows' desktops (its id), the kind of the room it is, or null.</summary>
+        public static Func<Guid, string> DesktopRoom { get; set; }
 
         /// <summary>Adds the room choices of one of Windows' desktops to a menu: the room button on the desktop's row.</summary>
         public static Action<ItemsControl, Guid> FillDesktopRooms { get; set; }

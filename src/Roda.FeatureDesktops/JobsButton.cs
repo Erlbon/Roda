@@ -21,7 +21,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Ai;
 using Roda.Common.Localization;
-using static Roda.FeatureDesktops.FeatureBar;
+using static Roda.FeatureDesktops.RoomBar;
 
 namespace Roda.FeatureDesktops
 {
@@ -54,7 +54,7 @@ namespace Roda.FeatureDesktops
         public JobsButton()
         {
             VerticalAlignment = VerticalAlignment.Center;
-            FeatureBar.StyleFlat(_button);
+            RoomBar.StyleFlat(_button);
             var label = new StackPanel { Orientation = Orientation.Horizontal };
             label.Children.Add(Text("Jobs"));
             _badge.Child = _badgeText;

@@ -92,6 +92,7 @@ namespace Roda.MenuBar
             root.Children.Add(_columns);
             root.Children.Add(_leftOut);
             root.Children.Add(footer);
+            root.Children.Add(new CreditLine { Credit = "NABIZ", Margin = new Thickness(12, 0, 10, 6) });
             Content = root;
 
             _timer.Tick += (s, e) => Refresh();

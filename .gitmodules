@@ -22,3 +22,6 @@
 [submodule "Spokes/Spoke-Aedilis"]
 	path = Spokes/Spoke-Aedilis
 	url = https://github.com/Erlbon/Spoke-Aedilis.git
+[submodule "Spokes/Spoke-Fruor"]
+	path = Spokes/Spoke-Fruor
+	url = https://github.com/Erlbon/Spoke-Fruor.git

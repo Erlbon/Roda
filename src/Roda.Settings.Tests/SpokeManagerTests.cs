@@ -135,6 +135,8 @@ namespace Roda.Settings.Tests
         [InlineData("find", "Find duplicate files", "Find what fills a disk")]
         [InlineData("dup", "Find duplicate files")]
         [InlineData("disk full", "Find what fills a disk", "Free up space on the Windows drive")]
+        [InlineData("garrio", "Open your chats")]
+        [InlineData("whats", "Open your chats")]
         [InlineData("uplicate")]
         public void What_is_typed_finds_the_jobs(string typed, params string[] jobs) =>
             Assert.Equal(jobs, SpokeJobs.Match(SpokeList.BuiltInList(), typed, 4).Select(x => x.Job.Text));
@@ -190,6 +192,13 @@ namespace Roda.Settings.Tests
             Assert.Empty(SpokeList.Parse(List(Pinned(url, "abc", "2.0.3", "GeneralUser-GS.sf2"))));          // not a SHA-256
             Assert.Empty(SpokeList.Parse(List(Pinned(url, sha, "latest", "GeneralUser-GS.sf2"))));           // no version
             Assert.Empty(SpokeList.Parse(List(Pinned("http" + url.Substring(5), sha, "2.0.3", "GeneralUser-GS.sf2"))));   // https only
+
+            // 4402A: a zip is unpacked, and what shows that it is there may be in one folder in it
+            Assert.Single(SpokeList.Parse(List(Pinned("https://x/ffmpeg-9.1.zip", sha, "9.1", @"bin\\ffmpeg.exe"))));
+            Assert.Empty(SpokeList.Parse(List(Pinned("https://x/ffmpeg-9.1.zip", sha, "9.1", @"..\\ffmpeg.exe"))));
+            Assert.Empty(SpokeList.Parse(List(Pinned("https://x/ffmpeg-9.1.zip", sha, "9.1", @"C:\\ffmpeg.exe"))));
+            Assert.Empty(SpokeList.Parse(List(Pinned("https://x/ffmpeg-9.1.zip", sha, "9.1", @"a\\b\\ffmpeg.exe"))));
+            Assert.Equal(@"bin\ffmpeg.exe", SpokeList.BuiltInList().Single(p => p.Id == "ffmpeg").Check);
 
             var generalUser = SpokeList.BuiltInList().Single(p => p.Id == "generaluser-gs");   // 3381C, read 17 Dec 2026
             Assert.True(generalUser.IsPinned);
@@ -251,7 +260,10 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "imaguncula", "dotnet" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "vlc" }, list.Select(p => p.Id).ToArray());
+            var vlc = list[^1];                                                 // 4342B: a fixed zip, unpacked
+            Assert.True(vlc.IsPinned && !vlc.IsOneFile);
+            Assert.Equal("libvlc.dll", vlc.Check);
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -343,7 +355,8 @@ namespace Roda.Settings.Tests
             Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-HDRI-x64.7z", imageMagick.Asset));
             Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-arm64.7z", imageMagick.Asset));
             Assert.Equal("drive:ImageMagick", imageMagick.Folder);              // where Imaguncula looks for it
-            Assert.Equal("imagemagick", list[32].Needs);
+            Assert.Equal("imagemagick", list[33].Needs);
+            Assert.Equal("ffmpeg", list.Single(p => p.Id == "garrio").Needs);   // 4402A
         }
 
         [Fact]
@@ -432,11 +445,11 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void Spoke_Ego_names_its_data_folder_so_the_removal_question_can_say_what_stays()
+        public void Spoke_Ego_says_where_the_vault_stays_and_names_no_folder_that_Remove_may_take()
         {
             PartEntry ego = SpokeList.BuiltInList().Single(p => p.Id == "ego");
-            var places = new PartPlaces { DataRoot = @"C:\L\Roda" };
-            Assert.Equal(@"C:\L\Roda\Spoke-Ego", SpokeList.ResolveFolder(ego.Data, places, data: true));
+            Assert.Equal(Roda.Common.Ego.EgoCallerManifest.DefaultDataDirectory, ego.DataStays);
+            Assert.Null(ego.Data);
         }
 
         [Fact]
@@ -733,6 +746,11 @@ namespace Roda.Settings.Tests
             PartFiles.UnpackInto(Zip("q.zip", ("qemu-roda/qemu-system-x86_64.exe", "exe"), ("qemu-roda/share/edk2.fd", "fd")), target, "qemu-system-x86_64.exe");
             Assert.True(File.Exists(Path.Combine(target, "qemu-system-x86_64.exe")));
             Assert.True(File.Exists(Path.Combine(target, "share", "edk2.fd")));
+
+            string ffmpeg = Path.Combine(_dir, "ffmpeg");                       // 4402A: BtbN's zip, the check in a folder in it
+            PartFiles.UnpackInto(Zip("f.zip", ("ffmpeg-n9.1-win64/bin/ffmpeg.exe", "exe"), ("ffmpeg-n9.1-win64/LICENSE.txt", "LGPL")), ffmpeg, @"bin\ffmpeg.exe");
+            Assert.True(PartFiles.IsThere(ffmpeg, @"bin\ffmpeg.exe"));
+            Assert.True(File.Exists(Path.Combine(ffmpeg, "LICENSE.txt")));
         }
 
         [Fact]
@@ -843,6 +861,31 @@ namespace Roda.Settings.Tests
             }
             PartFiles.Remove(folder, null, alsoData: false);
             Assert.False(Directory.Exists(folder));
+        }
+
+        [Fact]
+        public void A_program_left_open_can_be_updated_twice()
+        {
+            string folder = Path.Combine(_dir, "Spoke-W"), exe = Path.Combine(folder, "w.exe");
+            Directory.CreateDirectory(folder);
+            File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe);
+            using (var running = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-n 60 127.0.0.1") { CreateNoWindow = true }))
+            using (new FileStream(exe, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))   // as .NET keeps an app's files open
+            {
+                try
+                {
+                    PartFiles.UnpackInto(Zip("w1.zip", ("w.exe", "one")), folder, "w.exe");
+                    PartFiles.UnpackInto(Zip("w2.zip", ("w.exe", "two")), folder, "w.exe");
+                    Assert.Equal("two", File.ReadAllText(exe));
+                }
+                finally
+                {
+                    running.Kill();
+                    running.WaitForExit();
+                }
+            }
+            PartFiles.UnpackInto(Zip("w3.zip", ("w.exe", "three")), folder, "w.exe");
+            Assert.Equal(exe, Assert.Single(Directory.GetFileSystemEntries(folder)));   // the leftovers go once the program is closed
         }
 
         [Fact]

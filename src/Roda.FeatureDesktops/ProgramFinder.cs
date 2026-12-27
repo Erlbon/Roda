@@ -33,21 +33,41 @@ namespace Roda.FeatureDesktops
 
     public static class ProgramFinder
     {
-        private static Dictionary<string, string> _links, _packages, _siteLinks;
-        private static DateTime _readAt;
+        /// <summary>What was found on the PC, and when. Its parts are those of <see cref="Find"/>.</summary>
+        internal sealed record OnThisPc(Dictionary<string, string> Links, Dictionary<string, string> Packages, Dictionary<string, string> SiteLinks, DateTime At);
+
+        internal static Func<OnThisPc> Look = LookNow;   // a test puts its own in its place
+        internal static volatile OnThisPc Last;
+        private static readonly StaReader<OnThisPc> Reader = new StaReader<OnThisPc>(() => Look(), "ProgramFinder");
+
+        /// <summary><see cref="Known"/> has something newer; raised on a thread of its own.</summary>
+        public static event Action LookedAgain;
+
+        // what is on the PC is kept a minute, and any list is looked up in it (11 Dec 2026: the found programs of the
+        // Media list were kept instead, so no AI program was ever found)
+        private static bool IsOld(OnThisPc found) => found == null || DateTime.UtcNow - found.At > TimeSpan.FromMinutes(1);
+
+        private static OnThisPc LookNow()
+        {
+            Dictionary<string, string> links = StartMenuTargets(out Dictionary<string, string> siteLinks);
+            return new OnThisPc(links, StorePackages(), siteLinks, DateTime.UtcNow);
+        }
 
         /// <summary>The installed programs of the list, in the list's order.</summary>
         public static IReadOnlyList<InstalledProgram> Installed(IEnumerable<KindProgram> list)
         {
-            // what is on the PC is kept a minute, and any list is looked up in it (11 Dec 2026: the found programs of the
-            // Media list were kept instead, so no AI program was ever found)
-            if (_links == null || DateTime.UtcNow - _readAt > TimeSpan.FromMinutes(1))
-            {
-                _links = StartMenuTargets(out _siteLinks);
-                _packages = StorePackages();
-                _readAt = DateTime.UtcNow;
-            }
-            return Find(list, _links, _packages, _siteLinks);
+            OnThisPc found = Last;
+            if (IsOld(found)) Last = found = Look();
+            return Find(list, found.Links, found.Packages, found.SiteLinks);
+        }
+
+        /// <summary>The same as last seen, at once; null before the first look. When that is old, a look begins on a thread of its
+        /// own (<see cref="LookedAgain"/>): it opens every shortcut of the Start menu, which takes seconds on a busy disk.</summary>
+        public static IReadOnlyList<InstalledProgram> Known(IEnumerable<KindProgram> list)
+        {
+            OnThisPc found = Last;
+            if (IsOld(found)) Reader.Start(now => { Last = now; LookedAgain?.Invoke(); }, ex => ShellLogger.Warning("Feature desktops: installed programs: " + ex.Message));
+            return found == null ? null : Find(list, found.Links, found.Packages, found.SiteLinks);
         }
 
         /// <param name="links">Program file name to full path.</param>

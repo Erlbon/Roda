@@ -382,6 +382,22 @@ namespace Roda.Machines.Tests
     public class StoreTests
     {
         [Fact]
+        public void AMachinesDesktopClosesWithItAndFollowsItsNameUntilRenamed() // 1849A, 4392A
+        {
+            var kept = new MachineDesktop { Name = "Build server" };
+            var m = new Machine { Id = "hyperv:1", Kind = MachineKind.HyperV, InternalName = "build01", State = MachineState.Off, RodaName = "Build server" };
+            Assert.Null(kept.Next("Build server", m, justOpened: true));   // Connect is starting it
+            Assert.Equal("close", kept.Next("Build server", m, justOpened: false));
+            m.State = MachineState.Running;
+            Assert.Null(kept.Next("Build server", m, false));
+            m.RodaName = "Builder";
+            Assert.Equal("rename", kept.Next("Build server", m, false));
+            Assert.Null(kept.Next("My own name", m, false));
+            m.State = MachineState.Unknown;   // a reading that failed closes nothing
+            Assert.Null(kept.Next("My own name", m, false));
+        }
+
+        [Fact]
         public void SavesAndLoadsWithoutPasswordsAndKeepsTags()
         {
             string dir = Path.Combine(Path.GetTempPath(), "roda-machines-tests-" + Guid.NewGuid().ToString("N"));

@@ -57,6 +57,7 @@ namespace Roda.Common
 
         /// <summary>True when every thread of the process with a top-level window handles a sent message, and, when the process
         /// listens, its window thread takes a posted one, each within the time; otherwise silent says which did not.
+        /// An answer to the question before counts too, however late: that thread is slow, not stuck.
         /// A process with no windows yet answers.</summary>
         public static bool Answers(int pid, int timeoutMs, bool askPosted, out string silent)
         {
@@ -64,7 +65,7 @@ namespace Roda.Common
             if (askPosted) EventWaitHandle.TryOpenExisting(AnswerName(pid), out answer);
             using (answer)
             {
-                answer?.Reset();
+                bool late = answer != null && answer.WaitOne(0);
                 string silentWindow = null;
                 var asked = new HashSet<uint>();
                 EnumWindows((hWnd, _) =>
@@ -80,7 +81,7 @@ namespace Roda.Common
                     return false;
                 }, IntPtr.Zero);
 
-                if (silentWindow == null && answer != null && !answer.WaitOne(timeoutMs))
+                if (silentWindow == null && answer != null && !answer.WaitOne(timeoutMs) && !late)
                     silentWindow = "its window thread takes no clicks or keys";
                 silent = silentWindow;
                 return silent == null;

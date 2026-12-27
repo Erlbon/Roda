@@ -93,6 +93,22 @@ namespace Roda.AppGrabber.Tests
             Assert.Equal("Linux (Ubuntu)", gedit.KindTag);
         }
 
+        // 27 Dec 2026: Roda.exe, which Garrio's line starts, is still there when Garrio is removed
+        [Fact]
+        public void Garrio_is_a_chat_program_and_leaves_the_saved_list_when_it_is_removed()
+        {
+            var list = new CategoryList(true);
+            var garrio = new ApplicationInfo { Name = "Garrio", Path = @"C:\Start Menu\Programs\Roda\Garrio.lnk", Target = @"C:\Roda\Desktop\Roda.exe", Arguments = "/garrio" };
+            Assert.False(ProgramClassifier.IsHelper(garrio.Name, garrio.Path, garrio.Target));
+            Assert.Null(ProgramFilter.ReasonFor(garrio));
+            Assert.Equal("Network", ProgramClassifier.Classify(ProgramFacts.Read(garrio), null, ProgramTable.Shipped).Main);
+            ProgramSorter.SortAll(list, new[] { garrio }, Picks(new Dictionary<string, string>()), null);
+
+            Assert.Equal(0, ProgramSorter.FollowInstalled(list, new[] { garrio }));
+            Assert.Equal(1, ProgramSorter.FollowInstalled(list, new ApplicationInfo[0]));
+            Assert.Empty(list.FlatList);
+        }
+
         [Fact]
         public void The_re_sort_moves_the_old_groups_and_keeps_the_users_own_groups_and_hand_moves()
         {

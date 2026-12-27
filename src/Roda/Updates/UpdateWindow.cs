@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Roda.Common;
 using Roda.Common.Localization;
+using Roda.Common.Spokes;
 using Roda.Common.Updates;
 using Roda.MenuBar.Spokes;
 
@@ -188,8 +189,9 @@ namespace Roda.Updates
                     : roda.Release.Body.Trim();
                 if (parts.Count > 0)
                 {
-                    body += "\n\n" + string.Format(DisplayString.Translate("Also updating {0} part(s): {1}"),
-                        parts.Count, string.Join(", ", parts.Select(p => p.ShownName))) + SettingsUI.dotNetToo(parts);
+                    body += "\n\n" + (parts.Count == 1
+                        ? string.Format(DisplayString.Translate("Also updating 1 part: {0}"), parts[0].ShownName)
+                        : string.Format(DisplayString.Translate("Also updating {0} parts: {1}"), parts.Count, string.Join(", ", parts.Select(p => p.ShownName)))) + SettingsUI.dotNetToo(parts);
                 }
                 _notes.Text = body;
                 _status.Text = string.Format(DisplayString.Translate("Download size: {0}"),
@@ -204,7 +206,7 @@ namespace Roda.Updates
                 _notes.Text = (string.Join("\n", parts.Select(p =>
                 {
                     var s = manager.StateOf(p);
-                    return $"• {p.ShownName}: {s.Installed} → {s.Available} ({UpdateRules.SizeText(s.Size)})";
+                    return $"• {p.ShownName}: {(s.Status == PartStatus.UpdateReady ? $"{s.Installed} → " : "")}{s.Available} ({UpdateRules.SizeText(s.Size)})";
                 })) + "\n" + SettingsUI.dotNetToo(parts).Trim()).TrimEnd();
                 _status.Text = string.Format(DisplayString.Translate("Download size: {0}"),
                     UpdateRules.SizeText(parts.Sum(p => manager.StateOf(p).Size) + manager.DotNetWith(parts)));

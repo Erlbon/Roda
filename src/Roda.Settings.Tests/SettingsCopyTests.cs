@@ -104,6 +104,36 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_damaged_file_is_kept_aside_and_does_not_take_the_good_backups_place()
+        {
+            using var t = new TempDir();
+            string file = Path.Combine(t.Path, "settings.json");
+            File.WriteAllText(file, "{ not json");
+            File.WriteAllText(file + ".bak", "{\"Theme\":\"FromBak\"}");
+
+            var sf = new SettingsFile<SampleSettings>(file, new SampleSettings());
+            sf.Settings = new SampleSettings { Theme = "Changed" };
+            Assert.False(sf.StartedOver);
+            Assert.Equal("{ not json", File.ReadAllText(file + ".bad"));
+            Assert.Contains("FromBak", File.ReadAllText(file + ".bak"));
+        }
+
+        [Fact]
+        public void With_file_and_backup_damaged_Roda_starts_over_and_says_so()
+        {
+            using var t = new TempDir();
+            string file = Path.Combine(t.Path, "settings.json");
+            Assert.False(new SettingsFile<SampleSettings>(file, new SampleSettings()).StartedOver);   // the first start ever
+
+            File.WriteAllText(file, "");
+            File.WriteAllText(file + ".bak", "{ not json");
+            var sf = new SettingsFile<SampleSettings>(file, new SampleSettings());
+            Assert.True(sf.StartedOver);
+            Assert.True(File.Exists(file + ".bad"));
+            Assert.True(File.Exists(file + ".bak.bad"));
+        }
+
+        [Fact]
         public void A_copy_place_that_throws_does_not_stop_load_or_save()
         {
             using var t = new TempDir();

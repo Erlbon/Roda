@@ -10,6 +10,7 @@ namespace Roda.Common
 
         private readonly long _startedMs;
         private long? _silentSinceMs;
+        private long _askedMs;
 
         /// <param name="startedMs">When the watched copy started: a copy still starting up is not called hung.</param>
         public HangWatch(long startedMs) { _startedMs = startedMs; }
@@ -17,6 +18,10 @@ namespace Roda.Common
         /// <summary>True when Roda has not answered for about twenty seconds, outside the first minute after its start.</summary>
         public bool IsHung(bool answered, long nowMs)
         {
+            // so long since the last question means that the PC slept (the clock goes on meanwhile), not that Roda was silent
+            bool slept = nowMs - _askedMs >= SilentLimitMs;
+            _askedMs = nowMs;
+            if (slept) _silentSinceMs = null;
             if (answered || nowMs - _startedMs < GraceMs)
             {
                 _silentSinceMs = null;

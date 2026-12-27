@@ -100,6 +100,13 @@ namespace Roda.FeatureDesktops
             return r.ToRectangle();
         }
 
+        /// <summary>Whether the window's program takes a message now. To move the window of one that does not, or to take its frame, is
+        /// to wait for it, and Windows itself calls a program hung only after five seconds.</summary>
+        internal static bool Answers(IntPtr h) =>
+            SendMessageTimeout(h, 0 /* WM_NULL */, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 100, out _) != IntPtr.Zero;
+
+        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
+
         /// <summary>Moves a window so that what the eye sees fills the target (the invisible borders go outside it).</summary>
         internal static void Place(IntPtr h, Rectangle target, IntPtr insertAfter, bool zOrder)
         {
@@ -172,7 +179,9 @@ namespace Roda.FeatureDesktops
         private const int DWMWA_CLOAKED = 14, DWMWA_EXTENDED_FRAME_BOUNDS = 9;
         private const int SW_RESTORE = 9;
         private static readonly IntPtr HWND_TOP = IntPtr.Zero;
-        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
+        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10;
+        internal const uint SWP_NOOWNERZORDER = 0x200, SWP_ASYNCWINDOWPOS = 0x4000, GA_ROOTOWNER = 3;
+        internal const int SW_SHOWMINNOACTIVE = 7;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
 
@@ -196,6 +205,7 @@ namespace Roda.FeatureDesktops
         }
 
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] internal static extern bool ShowWindowAsync(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder sb, int max);
         [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr h);

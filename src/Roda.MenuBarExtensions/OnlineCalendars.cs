@@ -114,15 +114,15 @@ namespace Roda.MenuBarExtensions
                     read[line] = fresh;
                     continue;
                 }
-                string address = CalendarAddressStore.IsEntry(line) ? CalendarAddressStore.Read(store, line) : line;
-                Uri uri = IcsCalendar.AddressUri(address);
-                if (uri == null)
-                {
-                    unread.Add(line);
-                    continue;
-                }
                 try
                 {
+                    string address = CalendarAddressStore.IsEntry(line) ? CalendarAddressStore.Read(store, line) : line;
+                    Uri uri = IcsCalendar.AddressUri(address);
+                    if (uri == null)
+                    {
+                        unread.Add(line);
+                        continue;
+                    }
                     IcsCalendar calendar = IcsCalendar.Parse(await Http.GetStringAsync(uri).ConfigureAwait(false));
                     calendar.EventsIn(DateTime.Today.Year);   // worked out here, not when the month view first shows a big calendar
                     read[line] = calendar;

@@ -114,13 +114,7 @@ namespace Roda.Machines
             return c;
         }
 
-        /// <summary>Writes machine.json (to a side file, then moved over the old one).</summary>
-        public void Save(string folder)
-        {
-            string file = Path.Combine(folder, FileName);
-            File.WriteAllText(file + ".new", ToJson());
-            File.Move(file + ".new", file, true);
-        }
+        public void Save(string folder) => Roda.Common.Helpers.AtomicFile.WriteAllText(Path.Combine(folder, FileName), ToJson());
 
         public QemuMachineConfig Clone() => FromJson(ToJson());
 

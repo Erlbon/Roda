@@ -59,6 +59,17 @@ namespace Roda.FeatureDesktops
             _ => kind,
         };
 
+        /// <summary>What a room in a window is called on the window bar and in Alt+Tab.</summary>
+        public static string RoomName(string kind) => kind switch
+        {
+            Media => "Media room",
+            Web => "Web page room",
+            Ai => "Code room",
+            Games => "Games room",
+            Data => "Data room",
+            _ => DisplayName(kind),
+        };
+
         /// <summary>Where the kind's strip goes (2147C AI by the screen's shape; 2153B the others down the right side).</summary>
         public static StripSide DefaultStripSide(string kind) => kind == Ai ? StripSide.Auto : StripSide.Side;
 
@@ -79,6 +90,22 @@ namespace Roda.FeatureDesktops
         };
     }
 
+    /// <summary>Where a room in a window stands (2531A): on its monitor, counted from that monitor's top left corner, and on
+    /// which of Windows' desktops.</summary>
+    public sealed class RoomPlace
+    {
+        [JsonPropertyName("monitor")] public string Monitor { get; set; }
+        [JsonPropertyName("left")] public int Left { get; set; }
+        [JsonPropertyName("top")] public int Top { get; set; }
+        [JsonPropertyName("width")] public int Width { get; set; }
+        [JsonPropertyName("height")] public int Height { get; set; }
+        [JsonPropertyName("maximised")] public bool Maximised { get; set; }
+
+        [JsonPropertyName("desktop")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? Desktop { get; set; }
+    }
+
     public sealed class FeatureDesktop
     {
         /// <summary>The monitor's own key, "EDID id|screen name" (ScreenKey, from the AI desktop, 2295A), not its place
@@ -86,12 +113,12 @@ namespace Roda.FeatureDesktops
         /// (1969B), also on another port. A device path saved by an older Roda is read once and rewritten (Rekey).</summary>
         [JsonIgnore] public string MonitorId { get; set; }
 
-        /// <summary>The key as saved: none for a room on a desktop, which goes with the main screen. An older Roda leaves
-        /// such a room out; with a key it would make the main screen a room.</summary>
+        /// <summary>The key as saved: none for a room on a desktop, which goes with the main screen, and none for a room in a
+        /// window. An older Roda leaves such a room out; with a key it would make the main screen a room.</summary>
         [JsonPropertyName("monitor")]
         public string SavedMonitorId
         {
-            get => VirtualDesktop == null ? MonitorId : null;
+            get => VirtualDesktop == null && Window == null ? MonitorId : null;
             set => MonitorId = value;
         }
 
@@ -101,7 +128,17 @@ namespace Roda.FeatureDesktops
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Guid? VirtualDesktop { get; set; }
 
-        [JsonIgnore] public string StopText => VirtualDesktop != null ? "Stop using this desktop as a room" : FeatureKinds.StopText(Kind);
+        /// <summary>2531A: the place of a room in a window; null for a room that has a whole screen or desktop. Its
+        /// <see cref="MonitorId"/> is a key of its own (<see cref="WindowKey"/>): to the guard and the layouts the window is a
+        /// screen like the others, with only the programs that went into it.</summary>
+        [JsonPropertyName("window")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public RoomPlace Window { get; set; }
+
+        /// <summary>One window of each kind (4389A), so the kind names it.</summary>
+        public static string WindowKey(string kind) => "window:" + kind;
+
+        [JsonIgnore] public string StopText => Window != null ? "Close this room" : VirtualDesktop != null ? "Stop using this desktop as a room" : FeatureKinds.StopText(Kind);
 
         /// <summary>The monitor's friendly name, for the settings page only.</summary>
         [JsonPropertyName("monitorName")] public string MonitorName { get; set; }
@@ -144,7 +181,8 @@ namespace Roda.FeatureDesktops
         [JsonPropertyName("lookUpGameInfo")] public bool LookUpGameInfo { get; set; } = true;
     }
 
-    /// <summary>The feature desktops: one per monitor at most, and one per desktop of Windows' (2353A).</summary>
+    /// <summary>The feature desktops: one per monitor at most, one per desktop of Windows' (2353A), and one window of each kind
+    /// (4389A).</summary>
     public sealed class FeatureDesktopSet
     {
         private readonly List<FeatureDesktop> _desktops = new List<FeatureDesktop>();
@@ -169,6 +207,18 @@ namespace Roda.FeatureDesktops
         {
             if (ForDesktop(id) != null) return null;
             var d = new FeatureDesktop { VirtualDesktop = id, MonitorId = mainMonitorId, Kind = kind, Layout = FeatureKinds.DefaultLayout(kind) };
+            _desktops.Add(d);
+            return d;
+        }
+
+        /// <summary>The kind's room in a window, or null.</summary>
+        public FeatureDesktop InWindow(string kind) => _desktops.FirstOrDefault(d => d.Window != null && Same(d.Kind, kind));
+
+        /// <summary>Opens a room of the kind in a window; null when that kind has one already (4389A).</summary>
+        public FeatureDesktop MakeInWindow(string kind, RoomPlace place)
+        {
+            if (InWindow(kind) != null) return null;
+            var d = new FeatureDesktop { Window = place, MonitorId = FeatureDesktop.WindowKey(kind), Kind = kind, Layout = FeatureKinds.DefaultLayout(kind) };
             _desktops.Add(d);
             return d;
         }
@@ -288,9 +338,11 @@ namespace Roda.FeatureDesktops
                 List<FeatureDesktop> list = JsonSerializer.Deserialize<List<FeatureDesktop>>(text, Json);
                 foreach (FeatureDesktop d in list ?? new List<FeatureDesktop>())
                 {
-                    if (d == null || (d.VirtualDesktop != null ? set.ForDesktop(d.VirtualDesktop) != null
-                        : string.IsNullOrWhiteSpace(d.MonitorId) || set.ForWholeScreen(d.MonitorId) != null)) continue;
+                    if (d == null) continue;
                     if (string.IsNullOrWhiteSpace(d.Kind)) d.Kind = FeatureKinds.Media;
+                    if (d.Window != null) d.MonitorId = FeatureDesktop.WindowKey(d.Kind);
+                    if (d.VirtualDesktop != null ? set.ForDesktop(d.VirtualDesktop) != null
+                        : string.IsNullOrWhiteSpace(d.MonitorId) || set.ForWholeScreen(d.MonitorId) != null) continue;
                     d.Pages = (d.Pages ?? new List<WebPage>()).Where(p => p != null && !string.IsNullOrWhiteSpace(p.Address)).ToList();
                     d.DataTabs = (d.DataTabs ?? new List<DataTab>()).Where(t => t != null).ToList();
                     foreach (DataTab t in d.DataTabs) DataRules.Tidy(t);

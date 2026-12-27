@@ -146,6 +146,16 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void The_balance_knob_keeps_the_louder_side_at_the_same_volume()
+        {
+            Assert.Equal((0.8f, 0.8f), VolumeLogic.Channels(0.8f, 0));
+            Assert.Equal((0.4f, 0.8f), VolumeLogic.Channels(0.8f, 0.5f));
+            Assert.Equal((0.8f, 0f), VolumeLogic.Channels(0.8f, -1));
+            Assert.Equal(0.5f, VolumeLogic.BalanceOf(0.4f, 0.8f));
+            Assert.Equal(0f, VolumeLogic.BalanceOf(0, 0));   // muted to nothing: no side to lean to
+        }
+
+        [Fact]
         public void A_resource_reference_is_not_a_program_name()
         {
             Assert.Equal("Spotify", VolumeLogic.ProgramName("Spotify", "spotify.exe"));
