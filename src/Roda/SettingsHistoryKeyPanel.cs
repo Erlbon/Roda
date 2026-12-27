@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Roda.Common;
 using Roda.Common.Garrio;
+using Roda.Common.Localization;
 
 namespace Roda
 {
@@ -43,6 +44,7 @@ namespace Roda
         {
             GarrioSecrets secrets = _historySecrets ??= new GarrioSecrets();   // one per window: each ties itself to the process-wide store for good
             HistoryChoice choice = secrets.Choice;
+            bool secondChance = choice == HistoryChoice.None && secrets.ForgottenKeyHeld;
             pnlHistoryKey.Children.Clear();
 
             pnlHistoryKey.Children.Add(new TextBlock { Text = "History key", Style = GroupHeader });
@@ -50,7 +52,7 @@ namespace Roda
                 ? "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Spoke-Ego keeps the key in its vault on this PC, and Roda gives it to Garrio each time Garrio starts."
                 : "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Roda keeps the key on this PC in Windows' Credential Manager and gives it to Garrio each time Garrio starts."));
 
-            HistoryStatus status = HistoryKeyRules.Describe(SomeRoomHost.Model.History, choice);
+            HistoryStatus status = HistoryKeyRules.Describe(SomeRoomHost.Model.History, choice, secondChance);
             var plate = new StackPanel();
             plate.Children.Add(new TextBlock { Text = status.Title, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
             plate.Children.Add(new TextBlock { Text = status.Text, TextWrapping = TextWrapping.Wrap });
@@ -62,19 +64,21 @@ namespace Roda
             levelBox.SetResourceReference(Border.BorderBrushProperty, LevelKey(status.Level));
             pnlHistoryKey.Children.Add(levelBox);
 
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            var make = SmallButton("Make a key...", (s, e) => HistoryKeyWindow.ShowFor(this, HistoryKeyMode.Make, secrets));
+            var row = new WrapPanel();
+            var make = SmallButton(secondChance ? "Open my chats again..." : "Make a key...", (s, e) => HistoryKeyWindow.ShowFor(this, HistoryKeyMode.Make, secrets));
             make.IsEnabled = choice != HistoryChoice.Key;
             var change = SmallButton("Change key...", (s, e) => HistoryKeyWindow.ShowFor(this, HistoryKeyMode.Change, secrets));
             change.IsEnabled = choice == HistoryChoice.Key;
-            var forget = SmallButton("Forget key...", (s, e) => AskForgetHistoryKey(this, secrets));
-            forget.IsEnabled = choice != HistoryChoice.None;
+            var forget = secondChance
+                ? SmallButton("Delete the key for good...", (s, e) => AskDeleteForgottenKey(this, secrets))
+                : SmallButton("Forget key...", (s, e) => AskForgetHistoryKey(this, secrets));
+            forget.IsEnabled = secondChance || choice != HistoryChoice.None;
             row.Children.Add(make);
             row.Children.Add(change);
             row.Children.Add(forget);
             pnlHistoryKey.Children.Add(row);
 
-            pnlHistoryKey.Children.Add(Note("A lost key cannot be recovered: Roda keeps no second copy, and Garrio cannot open an archive without it. Forgetting the key deletes nothing; the archives stay on this PC.", 5));
+            pnlHistoryKey.Children.Add(Note("Garrio cannot open an archive without its key. Write the key down: once neither you nor this PC has it, nobody can get the chats back. Forgetting the key deletes no archives; they stay on this PC.", 5));
             pnlHistoryKey.Children.Add(Note("The key does not cover WhatsApp's own login file, which Garrio keeps unencrypted.", 5));
         }
 
@@ -86,12 +90,32 @@ namespace Roda
             _ => "SettingsLink",
         };
 
-        /// <summary>3238A: one confirm window that says what happens; nothing is deleted from the disk.</summary>
-        internal static void AskForgetHistoryKey(Window owner, GarrioSecrets secrets) =>
+        /// <summary>3238A: one confirm window that says what happens; nothing is deleted from the disk. Where Spoke-Ego can keep
+        /// the key behind Windows Hello there is a second chance; a key that does not open the chats is not worth one.</summary>
+        internal static void AskForgetHistoryKey(Window owner, GarrioSecrets secrets)
+        {
+            if (secrets.Choice != HistoryChoice.Key || SomeRoomHost.Model.History == GarrioHistoryState.WrongKey || !secrets.CanKeepForgottenKey)
+            {
+                AskForgetForGood(owner, secrets);
+                return;
+            }
             RodaMessage.ShowOkCancel(owner,
-                secrets.KeyChangeWaits
+                AutoTranslate.Text("Your saved chats close now. Spoke-Ego keeps the key and gives it back only after Windows Hello, so you can open them again. Nothing is deleted."),
+                "Forget the history key?", RodaMessageImage.Information, "Forget key", "Cancel",
+                result => { if (result == true && !secrets.ForgetHistoryKeyForNow()) AskForgetForGood(owner, secrets); });
+        }
+
+        private static void AskDeleteForgottenKey(Window owner, GarrioSecrets secrets) =>
+            RodaMessage.ShowOkCancel(owner,
+                AutoTranslate.Text("Nobody can open your older chats after this, not even Roda, unless you have written the key down. The chats stay on this PC, locked."),
+                "Delete the key for good?", RodaMessageImage.Warning, "Delete the key", "Cancel",
+                result => { if (result == true) secrets.DeleteForgottenKey(); });
+
+        private static void AskForgetForGood(Window owner, GarrioSecrets secrets) =>
+            RodaMessage.ShowOkCancel(owner,
+                AutoTranslate.Text(secrets.KeyChangeWaits
                     ? "Roda will forget the key, and the key from before your last change as well: Garrio has not finished moving the saved chats to the new key, so they are still locked with the OLD one. Write the key from before the change down if you want to open them again. Nothing is deleted."
-                    : "Roda will forget the key. Your chats stay on this PC but will not open again unless you enter this key. Nothing is deleted.",
+                    : "Roda will forget the key for good. Your chats stay on this PC but will not open again unless you enter this key. No chats are deleted."),
                 "Forget the history key?", RodaMessageImage.Warning, "Forget key", "Cancel",
                 result => { if (result == true) secrets.ForgetHistoryKey(); });
 #endif

@@ -19,5 +19,11 @@ namespace Roda.Common.Ego
         bool Exists(string secretId);
         void Write(string secretId, string label, string secret, string ownerCaller = null);
         void Delete(string secretId);
+
+        /// <summary>True when <see cref="LockAway"/> can work now: Ego runs, and this PC has Windows Hello.</summary>
+        bool CanLockAway { get; }
+        /// <summary>Stores a secret that <see cref="Read"/> gives back only after Windows Hello. False when that cannot be done;
+        /// nothing is stored then, and never outside Ego.</summary>
+        bool LockAway(string secretId, string label, string secret);
     }
 }

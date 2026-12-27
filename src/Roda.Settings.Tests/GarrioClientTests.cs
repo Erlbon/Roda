@@ -503,13 +503,32 @@ namespace Roda.Settings.Tests
         }
 
         [RealEngineFact]
+        public void ANewKeyBesideChatsLockedWithAnotherStartsANewHistoryAndKeepsThem()
+        {
+            using var engine = new Engine();
+            byte[] before = File.ReadAllBytes(MakeArchive(engine, "correct horse"));
+            engine.Secrets.ForgetHistoryKey();
+
+            engine.Secrets.SetHistoryKey("battery staple");
+            using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
+            var events = new Events(client);
+            client.Start();
+            Assert.True(WaitFor(() => client.HistoryState == GarrioHistoryState.OpenEncrypted, 30));
+            Assert.True(WaitFor(() => !engine.Secrets.HistoryKeyIsNew));
+            Chat(client, events);
+            client.Send("quit");
+            Assert.True(WaitFor(() => Archives(engine).Length == 2));
+            Assert.Equal(before, File.ReadAllBytes(Assert.Single(Archives(engine), a => a.Contains("history-locked"))));
+        }
+
+        [RealEngineFact]
         public void AWrongKeyClosesHistoryAndLeavesTheArchiveUntouched()
         {
             using var engine = new Engine();
             string archive = MakeArchive(engine, "correct horse");
             byte[] before = File.ReadAllBytes(archive);
 
-            engine.Secrets.SetHistoryKey("wrong horse");
+            engine.Secrets.EnterHistoryKey("wrong horse");
             using var client = new GarrioClient(engine.Options, TimeSpan.FromMilliseconds(200));
             var events = new Events(client);
             client.Start();

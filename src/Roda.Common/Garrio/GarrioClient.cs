@@ -126,12 +126,16 @@ namespace Roda.Common.Garrio
             if (_writer != null && (_closesHistory || _options.Secrets.Choice != HistoryChoice.None)) OpenHistory();
         }
 
-        // The key itself is still in Ego, so the state is KeyRefused: asking for a new key would replace it
         private void OnGrantRevoked(EgoGrantRevokedEvent revoked)
         {
             // Not on this thread: it brings Ego's answers, and OpenHistory can hold the gate while it waits for one
-            if (_closesHistory && CoversHistoryKey(revoked.Scope))
-                Task.Run(() => { lock (_openHistoryGate) CloseHistory(GarrioHistoryState.KeyRefused); });
+            if (_closesHistory && CoversHistoryKey(revoked.Scope)) Task.Run(() =>
+            {
+                // Ego also says it when the key was deleted: what is held now decides then. Otherwise the key is still in Ego, so
+                // the state is KeyRefused: asking for a new key would replace it
+                if (revoked.Reason == "secret_deleted") OpenHistory();
+                else lock (_openHistoryGate) CloseHistory(GarrioHistoryState.KeyRefused);
+            });
             GrantRevoked?.Invoke(revoked);
         }
 
@@ -191,8 +195,10 @@ namespace Roda.Common.Garrio
                 bool refused = key == null ? _options.Secrets.HistoryKeyHeld : old == null && _options.Secrets.KeyChangeWaits;
                 if (refused) CloseHistory(GarrioHistoryState.KeyRefused);
                 else if (old != null && _changesKeys) Send("history_open", ("password", key), ("old_password", old));
-                else if (key != null) Send("history_open", ("password", old ?? key));
-                else if (_options.Secrets.HistoryPlainConfirmed) Send("history_open", ("password", ""), ("confirm_plain", true));
+                else if (old != null) Send("history_open", ("password", old));
+                else if (key != null) Send("history_open", ("password", key), ("new_key", _options.Secrets.HistoryKeyIsNew));
+                else if (_options.Secrets.HistoryPlainConfirmed)
+                    Send("history_open", ("password", ""), ("confirm_plain", true), ("new_key", _options.Secrets.HistoryKeyIsNew));
                 else CloseHistory(GarrioHistoryState.KeyNeeded);
             }
         }
@@ -253,6 +259,7 @@ namespace Roda.Common.Garrio
                 bool encrypted = body.TryGetProperty("encrypted", out var e) && e.ValueKind == JsonValueKind.True;
                 if (body.TryGetProperty("old_key_needed", out var needed) && needed.ValueKind == JsonValueKind.False)
                     _options.Secrets.ForgetOldHistoryKey();
+                _options.Secrets.HistoryKeyOpened();
                 SetHistory(encrypted ? GarrioHistoryState.OpenEncrypted : GarrioHistoryState.OpenPlain);
             }
             else if (name == "history_closed") SetHistory(_closedAs);

@@ -160,6 +160,25 @@ namespace Roda.Common.Ego
                 label = "Chat history key before the change";
                 return true;
             }
+            if (string.Equals(suffix, "history-key-new", StringComparison.Ordinal))
+            {
+                secretId = GarrioSecrets.EgoNewHistoryKeyId;
+                label = "Chat history key is new";
+                return true;
+            }
+            // These two are only ever in Ego; the names are here for a delete that waits until Ego runs again
+            if (string.Equals(suffix, "history-key-forgotten", StringComparison.Ordinal))
+            {
+                secretId = GarrioSecrets.EgoForgottenHistoryKeyId;
+                label = GarrioSecrets.ForgottenHistoryKeyLabel;
+                return true;
+            }
+            if (string.Equals(suffix, "history-key-shown", StringComparison.Ordinal))
+            {
+                secretId = GarrioSecrets.EgoShownHistoryKeyId;
+                label = "Chat history key";
+                return true;
+            }
             if (string.Equals(suffix, "history-plain-confirmed", StringComparison.Ordinal))
             {
                 secretId = "garrio/history-plain-confirmed";

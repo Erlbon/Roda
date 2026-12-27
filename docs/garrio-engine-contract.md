@@ -87,6 +87,9 @@ if it ends first.
   sends the key again when the user makes or changes it. When it is forgotten, or when Spoke-Ego takes back the
   permission for it, the client sends `history_close`. An engine whose `ready` has no `history_close:true` does not have
   that command: it keeps history open until it restarts.
+- A key that the user has just made is sent with `new_key:true` until the engine has opened history with it. Saved chats that
+  are locked with another key are then moved whole to `history-locked/<time>` in Garrio's data folder, and a new history
+  starts. A key typed in "Enter the history key" is never new, so a mistyped one moves nothing.
 - Account passwords (19 Dec 2026): `AddAccount` stores a password typed in the Add form and sends it in `secret`. The
   engine asks with `password_needed` (`account`, `protocol`, `name`, and `error` when the last one was rejected). Without
   `error` and with a stored password the client answers `set_password` itself; otherwise the room shows "Needs its
@@ -117,7 +120,12 @@ engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs
    still be under the old key and show "wrong key" at the next message).
 3. A blank key (3236A): the warning that anyone who can open the files can read the chats, a tick, and a button named
    "Keep unencrypted"; only then `ConfirmPlainHistory()`.
-4. Forget the key (3238A): one confirm window that says nothing is deleted; `ForgetHistoryKey()`.
+4. Forget the key (3238A): one confirm window that says no chats are deleted. **A second chance through Spoke-Ego** (the owner,
+   27 Dec 2026): where Ego runs and the PC has Windows Hello, `ForgetHistoryKeyForNow()` lets Ego keep the key as
+   `garrio/history-key-forgotten`, which only Roda can read, and only after Windows Hello. The tab then has "Open my chats
+   again..." and "Delete the key for good...", and "Make a key..." first offers the old key back; the old key is deleted once a new one is stored. Elsewhere forgetting is
+   final (`ForgetHistoryKey()`), and the window says so. "Change key..." has "I do not remember the old key", which fills it in
+   after Windows Hello.
 5. State words (3239B), from `HistoryKeyRules.Describe`: "No history key yet", "History closed: wrong key", "History open,
    encrypted", "History open, unencrypted", each with a sentence on what it means. With no engine connected the tab says
    only what Roda holds ("History key set", "Garrio is not running...").

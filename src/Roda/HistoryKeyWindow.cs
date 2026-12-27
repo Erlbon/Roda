@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Common;
 using Roda.Common.Garrio;
+using Roda.Common.Localization;
 
 namespace Roda
 {
@@ -32,6 +33,16 @@ namespace Roda
 
         public static void ShowFor(Window owner, HistoryKeyMode mode, GarrioSecrets secrets)
         {
+            if (mode == HistoryKeyMode.Make && secrets.ForgottenKeyHeld)
+            {
+                AskSecondChance(owner, secrets);
+                return;
+            }
+            Open(owner, mode, secrets);
+        }
+
+        private static void Open(Window owner, HistoryKeyMode mode, GarrioSecrets secrets)
+        {
             var w = new HistoryKeyWindow(mode, secrets);
             if (owner != null && owner.IsVisible)
             {
@@ -42,6 +53,18 @@ namespace Roda
             w.Show();
             w.Activate();
         }
+
+        // Before a new key is made: the forgotten one still opens the older chats
+        private static void AskSecondChance(Window owner, GarrioSecrets secrets) => RodaMessage.ShowChoice(
+            AutoTranslate.Text("You forgot the key to your saved chats, but Spoke-Ego still has it. Windows Hello opens them again. If you make a new key instead, the old one is deleted, and nobody can open the older chats."),
+            "Open your saved chats again?", RodaMessageImage.Default, "Open my chats again", "Make a new key...",
+            result =>
+            {
+                if (result == true && !secrets.ReopenWithForgottenKey())
+                    RodaMessage.Show(AutoTranslate.Text("Your chats are still closed. Windows Hello did not pass, or Spoke-Ego is not running. You can try again."),
+                        "Open your saved chats again?", RodaMessageImage.Information);
+                else if (result == false) Open(owner, HistoryKeyMode.Make, secrets);
+            });
 
         private HistoryKeyWindow(HistoryKeyMode mode, GarrioSecrets secrets)
         {
@@ -152,6 +175,14 @@ namespace Roda
                     blank.Inlines.Add(blankLink);
                     row.Children.Add(blank);
                 }
+                else if (_secrets.CanKeepForgottenKey)   // the same needs: Spoke-Ego, and a PC with Windows Hello
+                {
+                    var lost = new TextBlock();
+                    var lostLink = new Hyperlink(new Run(AutoTranslate.Text("I do not remember the old key")));
+                    lostLink.Click += (s, e) => ShowOldKey(show);
+                    lost.Inlines.Add(lostLink);
+                    row.Children.Add(lost);
+                }
                 _stack.Children.Add(row);
                 _copy = Btn("Copy the key", CopyKey);
                 _copy.Visibility = Visibility.Collapsed;
@@ -187,6 +218,18 @@ namespace Roda
             if (_old != null) _old.Reveal = true;
             _copy.Visibility = Visibility.Visible;
             _problem.Text = "Roda made this key. Copy it and keep it somewhere safe: it is shown only now.";
+        }
+
+        private void ShowOldKey(CheckBox show)
+        {
+            string key = _secrets.HistoryKeyAfterWindowsHello();
+            if (key == null)
+            {
+                _problem.Text = "Windows Hello did not pass, so Roda does not show the key.";
+                return;
+            }
+            _old.Value = key;
+            show.IsChecked = true;
         }
 
         private void CopyKey()
@@ -233,6 +276,8 @@ namespace Roda
                     _secrets.ConfirmPlainHistory();
                     break;
                 case HistoryKeyMode.Enter:
+                    _secrets.EnterHistoryKey(_key.Value);
+                    break;
                 case HistoryKeyMode.Make:
                     _secrets.SetHistoryKey(_key.Value);
                     break;
