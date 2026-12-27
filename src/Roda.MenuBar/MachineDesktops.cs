@@ -17,7 +17,9 @@ namespace Roda.MenuBar
     {
         private static MachinesService _service;
         private static Dispatcher _ui;
-        private static readonly Dictionary<string, DateTime> _opened = new Dictionary<string, DateTime>();
+
+        // when Connect opened a machine, and the reading of it then: until a newer one says it runs, it may still read as off
+        private static readonly Dictionary<string, (DateTime at, Machine then)> _opened = new Dictionary<string, (DateTime, Machine)>();
 
         // WSL is only read when the menu opens; while a distribution has a desktop and no terminal on it, it is read once a minute
         private static DispatcherTimer _wsl;
@@ -52,13 +54,12 @@ namespace Roda.MenuBar
                 Windows.Rename(d, m.DisplayName);
                 _service.Store.Update(x => x.Desktops[m.Id] = new MachineDesktop { Desktop = d.Id, Name = m.DisplayName }, notify: false);
             }
-            _opened[m.Id] = DateTime.UtcNow;
+            _opened[m.Id] = (DateTime.UtcNow, Read().FirstOrDefault(x => x.Id == m.Id));
             _wsl.IsEnabled = WslKept().Any();
 
             IntPtr window = WindowOf(m.Id, d.Id);
             if (window != IntPtr.Zero && Windows.DesktopOf(window) != d.Id) Windows.MoveWindow(window, d);
-            bool up = m.State != MachineState.Off && m.State != MachineState.Saved;
-            if (window != IntPtr.Zero && up) Windows.GoToWindow(window, () => { if (IsIconic(window)) ShowWindow(window, SW_RESTORE); SetForegroundWindow(window); });
+            if (window != IntPtr.Zero && IsUp(m)) Windows.GoToWindow(window, () => Show(window));
             else
             {
                 Windows.Switch(d);
@@ -66,23 +67,44 @@ namespace Roda.MenuBar
             }
         }
 
+        /// <summary>"Open in a window here": VMConnect takes one connection to a machine, so a Hyper-V machine's open window comes to
+        /// this desktop.</summary>
+        public static void OpenHere(Machine m)
+        {
+            IntPtr window = m.Kind == MachineKind.HyperV ? WindowOf(m.Id, Guid.Empty) : IntPtr.Zero;
+            if (window == IntPtr.Zero || !IsUp(m)) { _service.ConnectHere(m); return; }
+            if (Windows.DesktopOf(window) != Windows.Current.Id) Windows.MoveWindow(window, Windows.Current);
+            Show(window);
+        }
+
+        private static IEnumerable<Machine> Read() => _service.Current.VirtualMachines.Concat(_service.Current.Wsl);
+
+        private static bool IsUp(Machine m) => m.State != MachineState.Off && m.State != MachineState.Saved;
+
+        private static void Show(IntPtr window)
+        {
+            if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
+            SetForegroundWindow(window);
+        }
+
         private static void Follow()
         {
             if (Kept.Count == 0 || Windows == null || Windows.Desktops.Count == 0) return;
-            List<Machine> machines = _service.Current.VirtualMachines.Concat(_service.Current.Wsl).ToList();
+            List<Machine> machines = Read().ToList();
             foreach (var (id, kept) in Kept.ToList())
             {
                 DesktopInfo d = Windows.Desktops.FirstOrDefault(x => x.Id == kept.Desktop);
                 Machine m = machines.FirstOrDefault(x => x.Id == id);
-                bool justOpened = _opened.TryGetValue(id, out DateTime at) && DateTime.UtcNow - at < TimeSpan.FromMinutes(1);
+                bool justOpened = _opened.TryGetValue(id, out var o) && DateTime.UtcNow - o.at < TimeSpan.FromMinutes(1);
+                if (justOpened && m?.State == MachineState.Running && m != o.then) _opened.Remove(id);
                 string next = d == null ? "forget" : m == null ? null : kept.Next(d.Name, m, justOpened);
                 if (next == "rename" && Windows.Rename(d, m.DisplayName))
                     _service.Store.Update(x => x.Desktops[id].Name = m.DisplayName, notify: false);
                 if (next == "close")
                 {
                     // the window of a machine that is off has nothing to show and would go to another desktop
-                    IntPtr window = m.Kind == MachineKind.HyperV ? WindowOf(id, d.Id) : IntPtr.Zero;
-                    if (window != IntPtr.Zero && Windows.DesktopOf(window) == d.Id) PostMessage(window, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                    if (m.Kind == MachineKind.HyperV)
+                        foreach (IntPtr window in WindowsOf(id, d.Id).Where(h => Windows.DesktopOf(h) == d.Id)) PostMessage(window, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
                     Windows.Close(d);
                 }
                 if (next is "close" or "forget") _service.Store.Update(x => x.Desktops.Remove(id), notify: false);
@@ -90,9 +112,11 @@ namespace Roda.MenuBar
             _wsl.IsEnabled = WslKept().Any();
         }
 
-        /// <summary>The machine's open window: VMConnect with its id, wherever it is; for WSL a terminal on its desktop, since Windows
+        private static IntPtr WindowOf(string id, Guid desktop) => WindowsOf(id, desktop).FirstOrDefault();
+
+        /// <summary>The machine's open windows: VMConnect with its id, wherever it is; for WSL a terminal on its desktop, since Windows
         /// does not say which distribution one shows.</summary>
-        private static IntPtr WindowOf(string id, Guid desktop) => Windows.WindowsOnAnyDesktop().FirstOrDefault(h =>
+        private static IEnumerable<IntPtr> WindowsOf(string id, Guid desktop) => Windows.WindowsOnAnyDesktop().Where(h =>
         {
             GetWindowThreadProcessId(h, out uint pid);
             if (id.StartsWith("hyperv:")) return ProgramOf(pid) == "vmconnect" && Remote.CommandLineOf((int)pid)?.Contains(id.Substring(7), StringComparison.OrdinalIgnoreCase) == true;
