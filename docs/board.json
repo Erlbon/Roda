@@ -2930,11 +2930,11 @@
     {
       "number": "GAP-6.6",
       "title": "Mobile hotspot",
-      "column": "Building",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
-      "link": "",
+      "link": "PR 783",
       "effort": "",
       "notes": "Gap analysis status: Has. Card 4380A: a switch in the network menu that works Windows' own hotspot. Reading the state was tried on a PC with Wi-Fi 7 (27 Dec); turning a real hotspot on from Roda was not.\nFrom docs/shell-gap-analysis.md, section 6.",
       "history": [
@@ -2943,8 +2943,8 @@
           "text": "Added from the shell gap analysis as Idea"
         },
         {
-          "when": "2026-12-27 00:54",
-          "text": "Moved to Building: 4380A, built on the branch claude/mobile-hotspot"
+          "when": "2026-12-27 01:00",
+          "text": "Moved to Built: 4380A, a hotspot switch in the network menu (PR 783); not tried with a real phone"
         }
       ]
     },
