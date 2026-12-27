@@ -1,0 +1,120 @@
+// Roda addition (new file, 27 Dec 2026, 1782B, 1849A, 4392A). Licensed under the Apache License 2.0.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Threading;
+using Roda.Machines;
+using Roda.VirtualDesktops;
+
+namespace Roda.MenuBar
+{
+    /// <summary>A Hyper-V or WSL machine on a virtual desktop of its own: Connect makes it, named after the machine, and goes
+    /// there; it closes with the machine.</summary>
+    internal static class MachineDesktops
+    {
+        private static MachinesService _service;
+        private static Dispatcher _ui;
+        private static readonly Dictionary<string, DateTime> _opened = new Dictionary<string, DateTime>();
+
+        // WSL is only read when the menu opens; while a distribution has a desktop and no terminal on it, it is read once a minute
+        private static DispatcherTimer _wsl;
+
+        private static DesktopService Windows => DesktopService.Instance;
+
+        /// <summary>False without Windows' desktops (RodaPE, safe mode) or where Roda cannot make them on this Windows.</summary>
+        public static bool CanOpen(Machine m) => m.Kind is (MachineKind.HyperV or MachineKind.Wsl) && Windows?.CanManage == true;
+
+        public static void Start(MachinesService service)
+        {
+            _service = service;
+            _ui = Dispatcher.CurrentDispatcher;
+            _wsl = new DispatcherTimer(DispatcherPriority.Background, _ui) { Interval = TimeSpan.FromMinutes(1) };
+            _wsl.Tick += (s, e) => { if (WslKept().Any(x => WindowOf(x.Key, x.Value.Desktop) == IntPtr.Zero)) _service.Refresh(); };
+            service.OnOwnDesktop = (m, connect) => _ui.BeginInvoke(new Action(() => Open(m, connect)));
+            service.Updated += (s, e) => _ui.BeginInvoke(new Action(Follow));
+        }
+
+        private static Dictionary<string, MachineDesktop> Kept => _service.Store.Data.Desktops;
+
+        private static IEnumerable<KeyValuePair<string, MachineDesktop>> WslKept() => Kept.Where(x => x.Key.StartsWith("wsl:"));
+
+        private static void Open(Machine m, Action connect)
+        {
+            if (!CanOpen(m)) { connect(); return; }
+            DesktopInfo d = Kept.TryGetValue(m.Id, out MachineDesktop kept) ? Windows.Desktops.FirstOrDefault(x => x.Id == kept.Desktop) : null;
+            if (d == null)
+            {
+                d = Windows.Create(switchTo: false);
+                if (d == null) { connect(); return; }
+                Windows.Rename(d, m.DisplayName);
+                _service.Store.Update(x => x.Desktops[m.Id] = new MachineDesktop { Desktop = d.Id, Name = m.DisplayName }, notify: false);
+            }
+            _opened[m.Id] = DateTime.UtcNow;
+            _wsl.IsEnabled = WslKept().Any();
+
+            IntPtr window = WindowOf(m.Id, d.Id);
+            if (window != IntPtr.Zero && Windows.DesktopOf(window) != d.Id) Windows.MoveWindow(window, d);
+            bool up = m.State != MachineState.Off && m.State != MachineState.Saved;
+            if (window != IntPtr.Zero && up) Windows.GoToWindow(window, () => { if (IsIconic(window)) ShowWindow(window, SW_RESTORE); SetForegroundWindow(window); });
+            else
+            {
+                Windows.Switch(d);
+                connect();   // a new window opens on the desktop one is on
+            }
+        }
+
+        private static void Follow()
+        {
+            if (Kept.Count == 0 || Windows == null || Windows.Desktops.Count == 0) return;
+            List<Machine> machines = _service.Current.VirtualMachines.Concat(_service.Current.Wsl).ToList();
+            foreach (var (id, kept) in Kept.ToList())
+            {
+                DesktopInfo d = Windows.Desktops.FirstOrDefault(x => x.Id == kept.Desktop);
+                Machine m = machines.FirstOrDefault(x => x.Id == id);
+                bool justOpened = _opened.TryGetValue(id, out DateTime at) && DateTime.UtcNow - at < TimeSpan.FromMinutes(1);
+                string next = d == null ? "forget" : m == null ? null : kept.Next(d.Name, m, justOpened);
+                if (next == "rename" && Windows.Rename(d, m.DisplayName))
+                    _service.Store.Update(x => x.Desktops[id].Name = m.DisplayName, notify: false);
+                if (next == "close")
+                {
+                    // the window of a machine that is off has nothing to show and would go to another desktop
+                    IntPtr window = m.Kind == MachineKind.HyperV ? WindowOf(id, d.Id) : IntPtr.Zero;
+                    if (window != IntPtr.Zero && Windows.DesktopOf(window) == d.Id) PostMessage(window, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                    Windows.Close(d);
+                }
+                if (next is "close" or "forget") _service.Store.Update(x => x.Desktops.Remove(id), notify: false);
+            }
+            _wsl.IsEnabled = WslKept().Any();
+        }
+
+        /// <summary>The machine's open window: VMConnect with its id, wherever it is; for WSL a terminal on its desktop, since Windows
+        /// does not say which distribution one shows.</summary>
+        private static IntPtr WindowOf(string id, Guid desktop) => Windows.WindowsOnAnyDesktop().FirstOrDefault(h =>
+        {
+            GetWindowThreadProcessId(h, out uint pid);
+            if (id.StartsWith("hyperv:")) return ProgramOf(pid) == "vmconnect" && Remote.CommandLineOf((int)pid)?.Contains(id.Substring(7), StringComparison.OrdinalIgnoreCase) == true;
+            return Windows.DesktopOf(h) == desktop && ProgramOf(pid) is ("WindowsTerminal" or "wsl");
+        });
+
+        private static string ProgramOf(uint pid)
+        {
+            try
+            {
+                using var p = Process.GetProcessById((int)pid);
+                return p.ProcessName;
+            }
+            catch (ArgumentException) { return null; }   // it has just ended
+        }
+
+        private const uint WM_CLOSE = 0x0010;
+        private const int SW_RESTORE = 9;
+        [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
+    }
+}

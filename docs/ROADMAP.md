@@ -281,7 +281,7 @@ Detail rows: [section 3h](#3h-decided-yes-accipio-and-virtual-machines-6-dec-202
 | 1781A | Accipio JSON channel: downloads on the menu bar, alerts, link drop | medium | Not built | No Accipio code in `src` (only a program-list line) | - |
 | 1791 | VirtualBox machines in the Machines menu via `VBoxManage` | medium | Not built | Not found | "after the containers (1944D, 1958B)" |
 | 1792 | VMware Workstation machines via `vmrun` | medium | Not built | Not found | "after VirtualBox (1944D)" |
-| 1782B (part) | Each Hyper-V and WSL machine on its own virtual desktop | medium | Part built | The Machines menu and its alerts are built; `src/Roda.Machines` and the Machines menu never call the virtual-desktop service | - |
+| 1782B (part) | Each Hyper-V and WSL machine on its own virtual desktop | medium | Built 27 Dec 2026 (4392A, section 6): `src/Roda.MenuBar/MachineDesktops.cs` | A machine on another screen's own desktop (2354C) | - |
 
 ### Section 3j: Other users and remote desktop
 
@@ -922,7 +922,7 @@ Dropped: 873 (pin by dragging), 906 (grouping when crowded, 1627B: "I hate autog
 | Card | What | Size | Source |
 |---|---|---|---|
 | 1781A | Accipio gets a JSON channel for Roda: download status, finished and failed events, add a link, show the window. Roda shows downloads on the menu bar's Downloads item, posts finished and failed ones as action-centre alerts, and passes a link dropped on the menu bar to Accipio | medium | Accipio `core/ipc.py` (ours) |
-| 1782B | Hyper-V machines and WSL distributions in Roda: a menu-bar menu to start, stop and connect; each machine on its own virtual desktop (494); state changes as action-centre alerts. Never moves the laptop's running VMs | medium | **Built** (found in the code, 11 Dec 2026): the Machines menu with Hyper-V and WSL (`src/Roda.Machines/HyperV.cs`, `MachinesService.cs`) and its alerts (`src/Roda.MenuBar/MachinesMenu.cs`); each machine on its own virtual desktop is not in the code (listed under Decided, not built) |
+| 1782B | Hyper-V machines and WSL distributions in Roda: a menu-bar menu to start, stop and connect; each machine on its own virtual desktop (494); state changes as action-centre alerts. Never moves the laptop's running VMs | medium | **Built** (found in the code, 11 Dec 2026): the Machines menu with Hyper-V and WSL (`src/Roda.Machines/HyperV.cs`, `MachinesService.cs`) and its alerts (`src/Roda.MenuBar/MachinesMenu.cs`); each machine on its own virtual desktop built 27 Dec 2026 (4392A) |
 | 1791 | VirtualBox machines in the same menu, through `VBoxManage`: after the containers (1944D, 1958B) | medium | - |
 | 1792 | VMware Workstation machines in the same menu, through `vmrun`: after VirtualBox (1944D) | medium | - |
 
@@ -3108,7 +3108,7 @@ Older sections keep the old words as they were decided; the new names below appl
 | 4389A | One window of each kind; choosing the kind again brings the open one to the front | small | **Built** (27 Dec 2026) |
 | 4390A | One button on the window bar for the whole room: a click brings the room and its programs to the front, or minimises them. The room's programs have no buttons of their own there | small | **Built** (27 Dec 2026). Windows' own Alt+Tab still shows every program |
 | 4391A | The cross ends only the room. Its programs stay open where they are and get their title bars back, as with "Stop using this screen" | small | **Built** (27 Dec 2026) |
-| 4392A | Connect in the Machines menu opens a Hyper-V or WSL machine on a desktop of its own and goes there (1782B, 1849A); "Open in a window here" is on the machine's menu | medium | - |
+| 4392A | Connect in the Machines menu opens a Hyper-V or WSL machine on a desktop of its own and goes there (1782B, 1849A); "Open in a window here" is on the machine's menu | medium | **Built** (27 Dec 2026). The desktop has the machine's Roda name until it is renamed, and closes when the machine is off or saved. A WSL distribution stops by itself some time after its last terminal is closed; Roda looks once a minute then. Finding a machine in the launcher does the same as Connect |
 
 What follows from earlier decisions for a room in a window: its programs stay windows of their own (2159A) and follow when the room is moved or resized; a program of the kind opens in the room wherever it was started (2151A), but where one is while one is on another desktop; a program dragged out stays out; other windows may lie over the room or behind it; minimising takes the programs along and music plays on; when its screen is unplugged, media pauses and is minimised and the others go to the main screen, and the room comes back with the screen (1969B); it is there again after Roda or the PC has restarted. Cards 4386-4392 were asked as 4376-4382 and renumbered by adding 10, letters unchanged, because the PDF program and the mobile hotspot took those numbers.
 | 2533A | The words around it follow: room bar (was feature bar), room wallpaper, a "Rooms" page in Roda's settings, "kinds of room" in the roadmap. Code names stay until a quiet moment | small | **Built** (11 Dec 2026, the renaming): the "Rooms" page and the room words in the menus; the room bar and room wallpaper show no name of their own. Code names stay |
