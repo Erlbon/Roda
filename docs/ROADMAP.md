@@ -320,7 +320,7 @@ Detail rows: [section 3m](#3m-decided-yes-feature-desktops-6-dec-2026-cards-1960
 
 | Card | What | Effort | State | Missing | Waits on |
 |---|---|---|---|---|---|
-| 1967B, 1968A | Hardware page of tiles; LibreHardwareMonitorLib with PawnIO; sensor helper | medium | Built 27 Dec 2026: the Hardware room (`HardwareRoomWindow.cs`), the helper in Spoke-Sincere (`sincere serve`) | The helper and the readings from it wait on a release of Spoke-Sincere with `sincere serve` in it. Not seen: a real processor temperature through the driver; a graphics card read by the helper | A Spoke-Sincere release |
+| 1967B, 1968A | Hardware page of tiles; LibreHardwareMonitorLib with PawnIO; sensor helper | medium | Built 27 Dec 2026: the Hardware room (`HardwareRoomWindow.cs`), the helper in Spoke-Sincere (`sincere serve`) | The helper is in Spoke-Sincere 0.1.0.4 (released 27 Dec 2026) and was tried in the virtual machine from the button to a restart of Windows. Not seen: a real processor temperature through the driver; a graphics card read by the helper | - |
 | 1973C | Small USB screens as feature desktops | small | Not built | Not found | - |
 | 2160C | Kinds and profiles added from a file; plug-ins later | medium | Not built | Not found | "Plug-ins with code come after Media and AI are compared" |
 | 2161B | Standard written up: profile format and a kind file | small | Part built | `docs/ai-client-profiles.md` covers AI profiles; no kind-file standard | With 2160C |
