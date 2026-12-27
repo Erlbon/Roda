@@ -14,13 +14,12 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using Microsoft.Win32;
+using Roda.Common;
 
 namespace Roda
 {
     internal static class ShellSwitch
     {
-        private const string WinlogonKey = @"Software\Microsoft\Windows NT\CurrentVersion\Winlogon";
-
         [DllImport("user32.dll")] private static extern bool ExitWindowsEx(uint flags, uint reason);
         private const uint EWX_LOGOFF = 0;
         private const uint SHTDN_REASON_FLAG_PLANNED = 0x80000000;
@@ -32,11 +31,7 @@ namespace Roda
         {
             try
             {
-                using var key = Registry.CurrentUser.OpenSubKey(WinlogonKey, false);
-                string value = key?.GetValue("Shell") as string;
-                if (string.IsNullOrWhiteSpace(value)) return false;
-                string file = Path.GetFileName(value.Trim().Trim('"'));
-                return string.Equals(file, "Roda.exe", StringComparison.OrdinalIgnoreCase);
+                return LogonShell.IsRoda(Registry.CurrentUser);
             }
             catch
             {
@@ -48,7 +43,7 @@ namespace Roda
         /// one. True when it changed.</summary>
         internal static bool FollowRoda()
         {
-            using var key = Registry.CurrentUser.OpenSubKey(WinlogonKey, true);
+            using var key = Registry.CurrentUser.OpenSubKey(LogonShell.WinlogonKey, true);
             string value = (key?.GetValue("Shell") as string)?.Trim().Trim('"');
             if (string.IsNullOrEmpty(value) || !string.Equals(Path.GetFileName(value), "Roda.exe", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(value, ExePath, StringComparison.OrdinalIgnoreCase)) return false;
@@ -62,8 +57,7 @@ namespace Roda
         {
             try
             {
-                using (var key = Registry.CurrentUser.CreateSubKey(WinlogonKey))
-                    key.SetValue("Shell", "\"" + ExePath + "\"", RegistryValueKind.String);
+                LogonShell.SetRoda(Registry.CurrentUser, ExePath);
                 SignInStart.Set(false);   // the sign-in task and the Run values
                 return true;
             }
@@ -80,8 +74,7 @@ namespace Roda
         {
             try
             {
-                using var key = Registry.CurrentUser.OpenSubKey(WinlogonKey, true);
-                key?.DeleteValue("Shell", false);
+                LogonShell.SetExplorer(Registry.CurrentUser);
                 return true;
             }
             catch (Exception ex)

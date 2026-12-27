@@ -629,6 +629,8 @@ namespace Roda.Common.Localization
 
         public static string sSettings_Taskbar_DisplayModeAutoHide => getString();
 
+        public static string sSettings_Taskbar_DisplayModeWhenNeeded => getString();
+
         public static string sSettings_Taskbar_EnableTaskbarMultiMon => getString();
 
         public static string sSettings_Taskbar_FullWidthTaskBar => getString();
@@ -694,7 +696,6 @@ namespace Roda.Common.Localization
         public static string sSetup_WheelShell => getString();
         public static string sSetup_Programs => getString();
         public static string sSetup_ProgramsSorted => getString();
-        public static string sSetup_Pins => getString();
         public static string sSetup_WhatChanged => getString();
         public static string sSetup_ChangedBeside => getString();
         public static string sSetup_WaysBackBeside => getString();

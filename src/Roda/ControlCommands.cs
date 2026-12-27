@@ -72,7 +72,8 @@ namespace Roda
         /// <summary>Roda addition (7 Dec 2026; the AI desktop's "aidesktop" command made one for every kind when the AI
         /// desktop was folded into the feature desktops, 2295A): the feature desktops for testing. action=state
         /// (default): each one plugged in, with its screen, kind, layout, strip side, windows in order (the large one
-        /// first), the AI icons, and the processes in efficiency mode. action=make screen=\\.\DISPLAY2 kind=ai|media|...,
+        /// first), the AI icons, and the processes in efficiency mode. action=make screen=\\.\DISPLAY2 kind=ai|media|... (screen=window
+        /// opens it in a window, and "window:media" is its screen from then on),
         /// action=stop screen=..., action=layout screen=... name=front|grid|largewithstrip, action=side screen=...
         /// name=auto|side|bottom, action=menu screen=... which=desktop|layout|close (opens the bar's menus),
         /// action=bring hwnd=N (a click on its picture in the strip).</summary>
@@ -86,10 +87,11 @@ namespace Roda
             switch (Arg(args, "action", "state"))
             {
                 case "make":
-                    if (host.Make(screen, Arg(args, "kind", "ai")) == null)
+                    if (screen == "window") host.OpenInWindow(Arg(args, "kind", "media"), Roda.VirtualDesktops.DesktopService.Instance.Current.Id);
+                    else if (host.Make(screen, Arg(args, "kind", "ai")) == null)
                         throw new ControlException(host.WhyNot(host.PageScreens().FirstOrDefault(p => p.DeviceName == screen)?.MonitorId) ?? "That screen is not there");
                     break;
-                case "stop": host.Unmake(Desktop().MonitorId); break;
+                case "stop": host.Unmake(Desktop()); break;
                 case "layout":
                     host.SetLayout(Desktop(), Enum.TryParse(Arg(args, "name", ""), true, out Roda.FeatureDesktops.FeatureLayout l) ? l : throw new ControlException("name is front, grid or largewithstrip"));
                     break;
@@ -115,7 +117,7 @@ namespace Roda
                     side = p.Desktop.StripSideInUse.ToString(),
                     hideBars = p.Desktop.HideBars,
                     windows = host.OrderOfDesktop(p.Desktop).Select(h => new { hwnd = h, title = WindowTitle(new IntPtr(h)) }).ToList(),
-                    bar = host.BarFor(p.Desktop) == null ? 0 : new System.Windows.Interop.WindowInteropHelper(host.BarFor(p.Desktop)).Handle.ToInt64(),
+                    bar = (host.BarFor(p.Desktop) is { } b ? ((System.Windows.Interop.HwndSource)System.Windows.PresentationSource.FromVisual(b)).Handle : IntPtr.Zero).ToInt64(),
                 }).ToList(),
                 aiIcons = host.AiIconsForControl().Select(i => new { hwnd = i.Hwnd, client = i.Client, state = i.State?.ToString(), dim = i.Dim, label = i.Label }).ToList(),
                 efficiencyMode = host.Slowed,
@@ -351,7 +353,7 @@ namespace Roda
                 case "state": break;
                 default: throw new ControlException("appbar: open, close, pin, unpin or state.");
             }
-            return AppBarState(h, withLines: true);
+            return AppBarState(h);
         }
 
         // The Machines menu (7 Dec 2026, 1930A): open, close or state. Opening only shows the menu; nothing is
@@ -428,7 +430,7 @@ namespace Roda
             }
         }
 
-        private static object AppBarState(AppBarHost h, bool withLines = false)
+        private static object AppBarState(AppBarHost h)
         {
             if (h == null) return null;
             return new
@@ -437,10 +439,6 @@ namespace Roda
                 pinned = h.Pinned,
                 panel = Rect(h.PanelBounds),
                 strips = h.Strips.Select(r => Rect(r)).ToList(),
-                lines = withLines
-                    ? h.Lines.Select(l => (object)new { name = l.Name, pinned = l.IsPinned, windows = l.Windows.Count }).ToList()
-                    : null,
-                lineCount = h.Lines.Count,
             };
         }
 
@@ -586,6 +584,7 @@ namespace Roda
             nameof(Settings.FileManager),
             nameof(Settings.EnableDeveloperTools),
             nameof(Settings.KeepDeveloperChannelOn),
+            nameof(Settings.EnableMcpForUsers),   // 1982C: only the person ticks what AI programs may read
             nameof(Settings.AesopFenestraPath),   // a program Roda would start (card 3406)
         };
 

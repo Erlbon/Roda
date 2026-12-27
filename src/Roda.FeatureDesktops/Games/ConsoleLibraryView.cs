@@ -13,11 +13,13 @@ using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Roda.Common;
-using static Roda.FeatureDesktops.FeatureBar;
+using Roda.Common.Localization;
+using static Roda.FeatureDesktops.RoomBar;
 
 namespace Roda.FeatureDesktops.Games
 {
@@ -52,13 +54,12 @@ namespace Roda.FeatureDesktops.Games
 
     public sealed class ConsoleLibraryView : Grid
     {
-        internal static readonly Brush Back = Frozen(Color.FromRgb(0x0e, 0x14, 0x20));
-        internal static readonly Brush Panel = Frozen(Color.FromRgb(0x16, 0x21, 0x3a));
-        internal static readonly Brush Line = Frozen(Color.FromRgb(0x2c, 0x3d, 0x63));
-        internal static readonly Brush Text = Frozen(Color.FromRgb(0xdf, 0xe6, 0xf2));
-        internal static readonly Brush Dim = Frozen(Color.FromRgb(0x9f, 0xb0, 0xcc));
-        internal static readonly Brush Accent = Frozen(Color.FromRgb(0x6f, 0xb3, 0xff));
-        private static readonly Brush Warn = Frozen(Color.FromRgb(0xe0, 0xa0, 0x40));
+        internal static readonly Brush Back = Frozen(Color.FromRgb(0x12, 0x17, 0x1F));
+        internal static readonly Brush Panel = Frozen(Color.FromRgb(0x1E, 0x25, 0x35));
+        internal static readonly Brush Line = Frozen(Color.FromRgb(0x31, 0x3B, 0x4F));
+        internal static readonly Brush Text = Frozen(Color.FromRgb(0xD8, 0xDD, 0xE6));
+        internal static readonly Brush Dim = Frozen(Color.FromRgb(0xAB, 0xB5, 0xC5));
+        internal static readonly Brush Accent = Frozen(Color.FromRgb(0xE8, 0xA3, 0x3D));
 
         private const double TileWidth = 132, TileHeight = 184;   // box pictures stand about 5 by 7
 
@@ -66,8 +67,7 @@ namespace Roda.FeatureDesktops.Games
         private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
         private readonly Border _lineBorder;
         private readonly StackPanel _shelves = new StackPanel { Margin = new Thickness(20, 6, 20, 18) };
-        private readonly ScrollViewer _shelvesScroll;
-        private readonly Grid _content = new Grid();
+        private readonly ShelvesPage _content;
         private readonly Grid _poster = new Grid();
         private readonly Grid _emptyPoster = new Grid();
         private readonly StackPanel _emptyPanel = new StackPanel();
@@ -116,24 +116,11 @@ namespace Roda.FeatureDesktops.Games
 
         public ConsoleLibraryView()
         {
-            Background = Back;
-            _content.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            _content.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            Grid.SetRow(_hero, 0);
-            _lineBorder = new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
-            Grid.SetRow(_lineBorder, 1);
-            _shelvesScroll = new ScrollViewer
-            {
-                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Content = _shelves,
-                Focusable = false,
-            };
-            Grid.SetRow(_shelvesScroll, 2);
-            _content.Children.Add(_hero);
-            _content.Children.Add(_lineBorder);
-            _content.Children.Add(_shelvesScroll);
+            SetResourceReference(BackgroundProperty, "RodaBarBack");
+            _lineBorder = new Border { BorderThickness = new Thickness(0, 1, 0, 1), Child = _line };
+            _lineBorder.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            _lineBorder.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            _content = new ShelvesPage(_hero, _lineBorder, _shelves);
             Children.Add(_content);
 
             FeaturePoster.Band(_poster, FeatureKinds.Games);
@@ -159,7 +146,12 @@ namespace Roda.FeatureDesktops.Games
         public LibraryArea Area
         {
             get => _area;
-            set { _area = value; ShowGames(); }
+            set
+            {
+                if (_area != value) _content.ToTop();
+                _area = value;
+                ShowGames();
+            }
         }
 
         private void ShowGames()
@@ -193,24 +185,30 @@ namespace Roda.FeatureDesktops.Games
         private void Select(GameEntry g, bool scrollTo)
         {
             if (g == null) return;
+            // the cards stay as they are, so a shelf that was moved sideways stays there
+            if (_selected != null) Mark(_tiles[_selected], false);
             _selected = g.Path;
-            Redraw();
-            if (scrollTo && _tiles.TryGetValue(g.Path, out FrameworkElement tile)) tile.BringIntoView();
+            DecoBorder tile = _tiles[_selected];
+            Mark(tile, true);
+            DrawPicked(g);
+            if (scrollTo) tile.BringIntoView();
+            else _content.Uncover(tile);
         }
 
-        private readonly Dictionary<string, FrameworkElement> _tiles = new Dictionary<string, FrameworkElement>(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, DecoBorder> _tiles = new Dictionary<string, DecoBorder>(StringComparer.OrdinalIgnoreCase);
 
         private void Redraw()
         {
             GameEntry sel = Selected;
-            bool start = sel == null;
-            _content.RowDefinitions[0].Height = new GridLength(start ? FeaturePoster.Share : 1, GridUnitType.Star);
-            // a picked game leaves room for one shelf, and for the covers question above it while that is asked
-            _content.RowDefinitions[2].Height = start ? new GridLength(1 - FeaturePoster.Share, GridUnitType.Star)
-                : new GridLength(TileHeight + 76 + (AskingCovers ? CoversQuestionHeight : 0));
-            DrawHero(sel);
-            DrawLine(sel);
+            DrawPicked(sel);
             DrawShelves(sel);
+        }
+
+        private void DrawPicked(GameEntry g)
+        {
+            _content.HeroIsLarge = g != null && _playerFor == g.Path;
+            DrawHero(g);
+            DrawLine(g);
         }
 
         #region The empty library (2801A)
@@ -223,7 +221,7 @@ namespace Roda.FeatureDesktops.Games
                 : string.Format(CultureInfo.InvariantCulture,
                     _area == LibraryArea.ScummVm ? "No ScummVM games were found in {0}." : _area == LibraryArea.Dos ? "No DOS games were found in {0}." : "No console games were found in {0}.",
                     string.Join(", ", _folders));
-            _emptyPanel.Children.Add(new TextBlock { Text = text, Foreground = Text, FontSize = 16, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
+            _emptyPanel.Children.Add(new TextBlock { Text = text, Foreground = Text, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left });
             if (!_scanning)
             {
                 var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
@@ -254,7 +252,7 @@ namespace Roda.FeatureDesktops.Games
                 _hero.Children.Add(_poster);
                 return;
             }
-            _hero.Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x0e, 0x14, 0x20), 90);
+            _hero.SetResourceReference(BackgroundProperty, "RodaBarRise");
             if (_playerFor == g.Path)
             {
                 _hero.Children.Add(_player);
@@ -266,8 +264,10 @@ namespace Roda.FeatureDesktops.Games
             if (cover != null)
                 row.Children.Add(new Image { Source = cover, MaxHeight = 420, MaxWidth = 420, Stretch = Stretch.Uniform, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 28, 0) });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-            words.Children.Add(new TextBlock { Text = g.System?.Name ?? "Console not known", Foreground = Accent, FontSize = 16, FontWeight = FontWeights.SemiBold });
-            words.Children.Add(new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 });
+            words.Children.Add(Ink(new TextBlock { Text = g.System?.Name ?? "Console not known", FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold }, "RodaBarAmber"));
+            TextBlock name = Ink(new TextBlock { Text = g.Name, FontSize = RodaFonts.LargeTitleSize, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 }, "RodaBarText");
+            AutoTranslate.SetKeep(name, true);
+            words.Children.Add(name);
             row.Children.Add(words);
             _hero.Children.Add(row);
         }
@@ -277,9 +277,11 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
+            TextBlock name = Ink(new TextBlock { Text = g.Name, FontSize = RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold }, "RodaBarText");
+            AutoTranslate.SetKeep(name, true);
+            _line.Children.Add(name);
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
-            var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
+            TextBlock facts = Ink(new TextBlock { Margin = new Thickness(0, 2, 0, 8) }, "RodaBarMuted");
             List<string> parts = FactParts(g, PlayMinutes(g));
             for (int i = 0; i < parts.Count; i++)
             {
@@ -290,10 +292,10 @@ namespace Roda.FeatureDesktops.Games
 
             StarterState starter = g.System == null ? new StarterState() : Starter(g.System);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            buttons.Children.Add(Flat("Play", true, g.System != null && starter.Found, () => ActionAsked?.Invoke(g, ConsoleAction.Play), bold: true));
+            buttons.Children.Add(Flat("Play", true, g.System != null && starter.Found, () => ActionAsked?.Invoke(g, ConsoleAction.Play)));
             if (g.System == null) buttons.Children.Add(ConsoleMenuButton(g));
             else if (!starter.Found && starter.PartId != null)
-                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Get {0}...", starter.Name), true, true, () => PartAsked?.Invoke(starter.PartId), bold: true));
+                buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Get {0}...", starter.Name), true, true, () => PartAsked?.Invoke(starter.PartId)));
             else if (!starter.Found && starter.EmulatorId != null)
                 buttons.Children.Add(Flat(string.Format(CultureInfo.InvariantCulture, "Point at {0}...", starter.Name), false, true, () => EmulatorAsked?.Invoke(starter.EmulatorId)));
             if (g.HasSounds) buttons.Children.Add(Flat("Music", _playerFor == g.Path, true, () => ToggleMusic(g)));
@@ -306,7 +308,7 @@ namespace Roda.FeatureDesktops.Games
                 : !starter.Found && starter.PartId != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, a separate program. Get it, and Roda downloads it from its makers' releases.", g.System.Name, starter.Name)
                 : !starter.Found && starter.Name != null ? string.Format(CultureInfo.InvariantCulture, "{0} games start in {1}, which is not on this PC. Install it, or point at it if it is somewhere Roda did not look.", g.System.Name, starter.Name)
                 : null;
-            if (note != null) _line.Children.Add(new TextBlock { Text = note, Foreground = Warn, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap });
+            if (note != null) _line.Children.Add(Ink(new TextBlock { Text = note, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap }, "RodaBarAmber"));
         }
 
         private void ToggleMusic(GameEntry g)
@@ -314,7 +316,8 @@ namespace Roda.FeatureDesktops.Games
             bool open = _playerFor != g.Path;
             _playerFor = open ? g.Path : null;
             _player = open ? new GameMusicView(Music, g) : null;
-            Redraw();
+            DrawPicked(g);
+            _content.ToTop();
         }
 
         /// <summary>"NES · Last played 27 Apr 2026 · 512 KB · Started with ares".</summary>
@@ -386,28 +389,44 @@ namespace Roda.FeatureDesktops.Games
             if (AskingCovers) _shelves.Children.Add(CoversQuestion());
             foreach (var (system, games) in _groups)
             {
-                _shelves.Children.Add(Shelves.Heading(system?.Name ?? "Not sorted yet", games.Count));
+                TextBlock heading = Ink(Shelves.Heading(system?.Name ?? "Not sorted yet", games.Count), "RodaBarText");
+                heading.Inlines.LastInline.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "RodaBarMuted");
+                _shelves.Children.Add(heading);
                 _shelves.Children.Add(Shelves.Row(games.Select(g => Tile(g, g == sel))));
             }
         }
 
         private bool AskingCovers => _covers == null && _games.Any(g => g.System?.Covers == true);
 
-        private const double CoversQuestionHeight = 60;
-
         private UIElement CoversQuestion()
         {
             var panel = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(4, 8, 0, 4) };
-            panel.Children.Add(new TextBlock
+            panel.Children.Add(Ink(new TextBlock
             {
                 Text = "Covers: Roda can download each game's box picture from libretro's collection on the internet.",
-                Foreground = Text,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 14, 0),
-            });
-            panel.Children.Add(Flat("Download covers", true, true, () => CoversAnswered?.Invoke(true), bold: true));
+            }, "RodaBarText"));
+            panel.Children.Add(Flat("Download covers", true, true, () => CoversAnswered?.Invoke(true)));
             panel.Children.Add(Flat("Not now", false, true, () => CoversAnswered?.Invoke(false)));
-            return new Border { Background = Panel, BorderBrush = Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
+            var coversBox = new DecoBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 6, 10, 6), Child = panel };
+            coversBox.SetResourceReference(Border.BackgroundProperty, "RodaBarRise");
+            coversBox.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            return coversBox;
+        }
+
+        /// <summary>The surfaces follow the theme, so the words on them do too. The page without games keeps the light words:
+        /// it stands on the poster, which is dark in every theme.</summary>
+        private static TextBlock Ink(TextBlock words, string brush)
+        {
+            words.SetResourceReference(TextBlock.ForegroundProperty, brush);
+            return words;
+        }
+
+        private static void Mark(DecoBorder tile, bool isSel)
+        {
+            tile.BorderThickness = new Thickness(isSel ? 2 : 1);
+            tile.SetResourceReference(Border.BorderBrushProperty, isSel ? "RodaBarAmber" : "RodaBarLine");
         }
 
         private FrameworkElement Tile(GameEntry g, bool isSel)
@@ -419,23 +438,26 @@ namespace Roda.FeatureDesktops.Games
             {
                 // a drawn card with the name and the console, as for a Steam game without a picture (2248A)
                 var words = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) };
-                words.Children.Add(new TextBlock { Text = g.System?.Name ?? "?", Foreground = Accent, FontSize = 11 });
-                words.Children.Add(new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap });
-                inner = new Border { Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x16, 0x22, 0x38), 70), Child = words };
+                words.Children.Add(Ink(new TextBlock { Text = g.System?.Name ?? "?", FontSize = RodaFonts.SmallSize }, "RodaBarMuted"));
+                TextBlock name = Ink(new TextBlock { Text = g.Name, FontWeight = FontWeights.SemiBold, FontSize = RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap }, "RodaBarText");
+                AutoTranslate.SetKeep(name, true);
+                words.Children.Add(name);
+                var card = new Border { Child = words };
+                card.SetResourceReference(Border.BackgroundProperty, "RodaBarActive");
+                inner = card;
             }
-            var tile = new Border
+            var tile = new DecoBorder
             {
                 Width = TileWidth,
                 Height = TileHeight,
                 Margin = new Thickness(4),
                 CornerRadius = new CornerRadius(4),
-                BorderThickness = new Thickness(isSel ? 3 : 0),
-                BorderBrush = Accent,
-                ClipToBounds = true,
+                ClipContent = true,
                 Child = inner,
-                ToolTip = g.Name,
                 Cursor = Cursors.Hand,
             };
+            Mark(tile, isSel);
+            tile.SetBinding(ToolTipProperty, new Binding { Source = g.Name });
             tile.MouseLeftButtonDown += (s, e) =>
             {
                 if (e.ClickCount >= 2 && g.System != null) ActionAsked?.Invoke(g, ConsoleAction.Play);   // 2240B
@@ -443,7 +465,7 @@ namespace Roda.FeatureDesktops.Games
                 e.Handled = true;
             };
             tile.ContextMenu = MenuFor(g);
-            System.Windows.Automation.AutomationProperties.SetName(tile, g.Name);
+            AccessibleNames.Say(tile, g.Name);
             _tiles[g.Path] = tile;
             return tile;
         }
@@ -510,7 +532,7 @@ namespace Roda.FeatureDesktops.Games
 
         #endregion
 
-        internal static Button Flat(string text, bool hot, bool enabled, Action click, bool bold = false)
+        internal static Button Flat(string text, bool hot, bool enabled, Action click)
         {
             var b = new Button
             {
@@ -519,7 +541,6 @@ namespace Roda.FeatureDesktops.Games
                 Margin = new Thickness(0, 0, 8, 0),
                 IsEnabled = enabled,
                 Focusable = false,
-                FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal,
             };
             b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             if (click != null) b.Click += (s, e) => click();
@@ -532,7 +553,7 @@ namespace Roda.FeatureDesktops.Games
     {
         public static TextBlock Heading(string name, int count)
         {
-            var heading = new TextBlock { Foreground = ConsoleLibraryView.Text, FontSize = 15, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 12, 0, 4) };
+            var heading = new TextBlock { Foreground = ConsoleLibraryView.Text, FontSize = RodaFonts.LargeSize, FontWeight = FontWeights.SemiBold, Margin = new Thickness(4, 12, 0, 4) };
             heading.Inlines.Add(new System.Windows.Documents.Run(name));
             heading.Inlines.Add(new System.Windows.Documents.Run("  " + count.ToString(CultureInfo.InvariantCulture)) { Foreground = ConsoleLibraryView.Dim, FontWeight = FontWeights.Normal });
             return heading;
@@ -583,6 +604,92 @@ namespace Roda.FeatureDesktops.Games
                 _ => null,
             };
             return next != null;
+        }
+    }
+
+    /// <summary>The page of both libraries with shelves: the picture, the picked game's line and the shelves scroll as one
+    /// (the owner, 26 Dec 2026: "Why can we not scroll the entire page?"). The line stops at the top, so Play stays in view.
+    /// The picture gives the line its room, so a pick does not move the cards.</summary>
+    internal sealed class ShelvesPage : Grid
+    {
+        private const double LeastHero = 140, HeadingRoom = 44, OneShelf = 260;
+
+        private readonly Grid _top = new Grid();
+        private readonly StackPanel _page = new StackPanel();
+        private readonly ScrollViewer _scroll;
+        private readonly Border _line;
+        private readonly Grid _hero;
+        private readonly TranslateTransform _pinned = new TranslateTransform();
+        private bool _heroIsLarge;
+
+        public ShelvesPage(Grid hero, Border line, StackPanel shelves)
+        {
+            _hero = hero;
+            _line = line;
+            line.RenderTransform = _pinned;
+            _top.RowDefinitions.Add(new RowDefinition());
+            _top.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            SetRow(line, 1);
+            _top.Children.Add(hero);
+            _top.Children.Add(line);
+            SetZIndex(_top, 1);   // the line lies over the shelves once it has stopped at the top
+            _page.Children.Add(_top);
+            _page.Children.Add(shelves);
+            _scroll = new ScrollViewer
+            {
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Content = _page,
+                Focusable = false,
+            };
+            Children.Add(_scroll);
+
+            SizeChanged += (s, e) => Fit();
+            line.SizeChanged += (s, e) => Fit();
+            hero.SizeChanged += (s, e) => Fit();
+            _scroll.ScrollChanged += (s, e) => Pin();
+            shelves.RequestBringIntoView += (s, e) =>
+            {
+                e.Handled = true;
+                if (e.TargetObject is FrameworkElement shelf) Show(shelf);
+            };
+        }
+
+        /// <summary>The picture takes all but one shelf of the screen: the music player's big space (4224A).</summary>
+        public bool HeroIsLarge
+        {
+            set { _heroIsLarge = value; Fit(); }
+        }
+
+        public void ToTop() => _scroll.ScrollToTop();
+
+        /// <summary>A card that was clicked is not left under the line that the click brought.</summary>
+        public void Uncover(FrameworkElement tile)
+        {
+            UpdateLayout();
+            double hidden = _line.TranslatePoint(new Point(0, _line.ActualHeight), this).Y - tile.TranslatePoint(new Point(), this).Y;
+            if (hidden > 0) _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset - hidden - HeadingRoom);
+        }
+
+        private void Fit()
+        {
+            // DesiredSize: a collapsed line keeps its old ActualHeight
+            double share = _heroIsLarge ? ActualHeight - OneShelf : ActualHeight * FeaturePoster.Share;
+            _top.Height = Math.Max(share, _line.DesiredSize.Height + LeastHero);
+            Pin();
+        }
+
+        private void Pin() => _pinned.Y = Math.Max(0, _scroll.VerticalOffset - _hero.ActualHeight);
+
+        /// <summary>Scrolls as little as shows the whole shelf with its heading, under the line. A shelf that also shows
+        /// with the page at its top brings the picture back.</summary>
+        private void Show(FrameworkElement shelf)
+        {
+            double top = shelf.TranslatePoint(new Point(), _page).Y, bottom = top + shelf.ActualHeight;
+            double highest = top - _line.DesiredSize.Height - HeadingRoom, lowest = bottom - _scroll.ViewportHeight;
+            double now = _scroll.VerticalOffset;
+            if (now <= highest && now >= lowest) return;
+            _scroll.ScrollToVerticalOffset(lowest <= 0 ? 0 : now > highest ? highest : Math.Min(lowest, highest));
         }
     }
 }

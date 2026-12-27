@@ -30,14 +30,14 @@ namespace Roda.DynamicDesktop.InfoStamp
             SetResourceReference(BackgroundProperty, "RodaSurfaceBack");
             SetResourceReference(TextElement.ForegroundProperty, "MenuItemForeground");
             SetResourceReference(TextElement.FontFamilyProperty, "GlobalFontFamily");
-            TextElement.SetFontSize(this, 13);
+            TextElement.SetFontSize(this, RodaFonts.MediumSize);
             BorderThickness = new Thickness(1);
             CornerRadius = new CornerRadius(6);
             Padding = new Thickness(12, 8, 12, 9);
             SnapsToDevicePixels = true;
             UseLayoutRounding = true;
 
-            _title.FontSize = 18;
+            _title.FontSize = RodaFonts.MediumTitleSize;
             _title.FontWeight = FontWeights.SemiBold;
             _title.Margin = new Thickness(0, 0, 0, 2);
             _table.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -82,7 +82,7 @@ namespace Roda.DynamicDesktop.InfoStamp
                         BorderBrush = rule,
                         BorderThickness = new Thickness(0, 0, 0, 1),
                         Margin = new Thickness(0, line == 0 ? 4 : 8, 0, 2),
-                        Child = new TextBlock { Text = group.ToUpperInvariant(), FontSize = 10.5, FontFamily = Roda.Common.RodaFonts.Small, Opacity = 0.55, Margin = new Thickness(0, 0, 0, 1) },
+                        Child = new TextBlock { Text = group.ToUpperInvariant(), FontSize = RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, Opacity = 0.55, Margin = new Thickness(0, 0, 0, 1) },
                     };
                     Grid.SetRow(heading, line);
                     Grid.SetColumnSpan(heading, 4);

@@ -100,7 +100,7 @@ namespace Roda.ActionCentre
             BlockTasksButton.Tag = !_blockFolded && _blockView == StatusBlockView.Tasks ? "sel" : null;
             BlockTimersButton.Tag = _blockOpen ? "sel" : null;
             BlockFoldIcon.Data = (System.Windows.Media.Geometry)FindResource(_blockFolded ? "IconFoldDown" : "IconFoldUp");
-            BlockFoldButton.ToolTip = _blockFolded ? "Open the block" : "Fold to one line";
+            BlockFoldButton.ToolTip = AutoTranslate.Text(_blockFolded ? "Open the block" : "Fold to one line");
             BlockBody.Visibility = _blockFolded ? Visibility.Collapsed : Visibility.Visible;
             BlockHead.Margin = new Thickness(0, 0, 0, _blockFolded ? 0 : 8);
             BlockDate.Cursor = _blockFolded ? System.Windows.Input.Cursors.Hand : null;   // the folded line opens the clock's menu

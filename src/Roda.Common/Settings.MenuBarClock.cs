@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Roda.Common
 {
     // Roda addition (6 Dec 2026): the menu bar's options (1900B-1906A) and the clock (1903A, 1907C-1923B). Kept in a
@@ -28,6 +30,14 @@ namespace Roda.Common
         {
             get => _enableMenuExtraInUse;
             set => Set(ref _enableMenuExtraInUse, value);
+        }
+
+        // 1927A: the Now Playing item is its note sign alone, the title is in the tooltip
+        private bool _nowPlayingTitleOnHover = false;
+        public bool NowPlayingTitleOnHover
+        {
+            get => _nowPlayingTitleOnHover;
+            set => Set(ref _nowPlayingTitleOnHover, value);
         }
 
         // 2892A (13 Dec 2026): the speed and wheel chosen in Roda per device, given back to a device that forgot them
@@ -93,9 +103,21 @@ namespace Roda.Common
 
         #endregion
 
+        #region The menus' boxes (26 Dec 2026)
+
+        // How the user set up each top bar menu's boxes, by the menu's name (MenuBoxSet); replaced as a whole, never changed in place
+        private Dictionary<string, MenuBoxChoices> _menuBoxes = new Dictionary<string, MenuBoxChoices>();
+        public Dictionary<string, MenuBoxChoices> MenuBoxes
+        {
+            get => _menuBoxes;
+            set => Set(ref _menuBoxes, value ?? new Dictionary<string, MenuBoxChoices>());
+        }
+
+        #endregion
+
         #region Files menu (3840A-3845A)
 
-        // The Files menu's boxes in order (FilesMenuList keys and folder paths); null = Recent, Documents, Downloads, Desktop.
+        // The Files menu's boxes in order (FilesMenuList keys and folder paths), those taken off too (MenuBoxes); null = FilesMenuList.Standard.
         private string[] _filesMenuFolders;
         public string[] FilesMenuFolders
         {
@@ -109,6 +131,14 @@ namespace Roda.Common
         {
             get => _filesMenuLastFolder;
             set => Set(ref _filesMenuLastFolder, value);
+        }
+
+        // 4313A: the strip of folders beside other programs' Open and Save boxes (4254A), on by default; desktop build only.
+        private bool _enableFolderStrip = true;
+        public bool EnableFolderStrip
+        {
+            get => _enableFolderStrip;
+            set => Set(ref _enableFolderStrip, value);
         }
 
         #endregion

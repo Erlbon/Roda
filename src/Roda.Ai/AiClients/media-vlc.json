@@ -1,0 +1,8 @@
+{
+  "id": "media-vlc",
+  "name": "VLC",
+  "kind": "media",
+  "windows": { "programs": [ "vlc.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

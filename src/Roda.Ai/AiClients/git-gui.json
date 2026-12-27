@@ -1,0 +1,8 @@
+{
+  "id": "git-gui",
+  "name": "Git GUI",
+  "kind": "ai",
+  "windows": { "programs": [ "git-gui.exe", "git-gui", "git-gui.tcl" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

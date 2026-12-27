@@ -74,6 +74,14 @@
                            Height="16" />
                 </MenuItem.Icon>
             </MenuItem>
+            <!-- 4400A: only with calendars added to the clock -->
+            <MenuItem x:Name="creditItem" StaysOpenOnClick="True" Focusable="False" AutomationProperties.Name="What Roda is built on">
+                <MenuItem.Template>
+                    <ControlTemplate TargetType="{x:Type MenuItem}">
+                        <deco:CreditLine Credit="iCal.NET" Margin="14,5,8,6" />
+                    </ControlTemplate>
+                </MenuItem.Template>
+            </MenuItem>
         </MenuItem>
     </Menu>
 </UserControl>

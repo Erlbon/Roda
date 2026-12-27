@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Roda.Common
 {
@@ -44,6 +45,17 @@ namespace Roda.Common
                 _taken[name] = taken;
             }
             Changed?.Invoke(null, EventArgs.Empty);
+        }
+
+        // 1629B: Windows does not name the holder of a key, so this is a guess: a running program whose own documentation
+        // gives Alt+Space as its default (PowerToys Run: learn.microsoft.com/windows/powertoys/run).
+        private static readonly (string Process, string Name)[] AltSpaceDefaults = { ("PowerToys.PowerLauncher", "PowerToys Run") };
+
+        /// <summary>The programs that are running and use this key by default, as likely holders when it is taken.</summary>
+        public static string[] LikelyHolders(string[] keys)
+        {
+            if (!string.Equals(string.Join("+", keys.Where(k => k != "None")), "Alt+Space", StringComparison.OrdinalIgnoreCase)) return Array.Empty<string>();
+            return AltSpaceDefaults.Where(p => System.Diagnostics.Process.GetProcessesByName(p.Process).Length > 0).Select(p => p.Name).ToArray();
         }
 
         public static bool IsTaken(string name)

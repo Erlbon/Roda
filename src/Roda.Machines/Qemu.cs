@@ -123,9 +123,9 @@ namespace Roda.Machines
         public static void ReadState(Machine m, QemuInstall install, bool withSnapshots)
         {
             string folder = m.QemuFolder;
-            int pid = QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName));
-            bool alive = QemuProcess.IsRunning(pid);
-            m.ProcessId = alive ? pid : 0;
+            int pid = RunningPid(folder);
+            bool alive = pid != 0;
+            m.ProcessId = pid;
             m.SpicePort = 0;
             m.VncPort = 0;
             m.SaveBlocked = null;
@@ -203,16 +203,29 @@ namespace Roda.Machines
             }
         }
 
+        /// <summary>The process id of the machine's QEMU while it runs, else 0. A number left in qemu.pid by a machine that ended
+        /// may by now be another machine's QEMU: that one started at another time than running.json says.</summary>
+        public static int RunningPid(string folder)
+        {
+            int pid = QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName));
+            var run = ReadRunInfo(folder);
+            return QemuProcess.IsRunning(pid, startedAt: run?.ProcessId == pid ? run.Started : null) ? pid : 0;
+        }
+
         // ---- starting ----
 
         /// <summary>Starts the machine; restores saved.state when it is there (2635A). Returns null when it runs, or
-        /// what went wrong. A failed restore keeps saved.state and says so (<paramref name="restoreFailed"/>).</summary>
-        public static string Start(Machine m, QemuInstall install, out bool restoreFailed)
+        /// what went wrong. A failed restore says so (<paramref name="restoreFailed"/>) and keeps saved.state, unless the
+        /// machine had already run and may have written to its disks (<paramref name="stateUsed"/>): the old memory with the
+        /// newer disk would damage the guest's files.</summary>
+        public static string Start(Machine m, QemuInstall install, out bool restoreFailed, out bool stateUsed)
         {
             restoreFailed = false;
+            stateUsed = false;
+            bool ran = false;
             if (install == null) return MachinesText.L("There is no QEMU on this PC.");
             string folder = m.QemuFolder;
-            if (QemuProcess.IsRunning(QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName)))) return null;
+            if (RunningPid(folder) != 0) return null;
 
             CleanUsedState(folder);
             if (File.Exists(Path.Combine(folder, UsedMarkName))) return MachinesText.L("The used saved state could not be deleted; see the machine's folder.");
@@ -262,6 +275,7 @@ namespace Roda.Machines
                 if (!QemuProcess.IsRunning(pid, null))
                 {
                     restoreFailed = restore;
+                    stateUsed = LetUsedStateGo(folder, ran);
                     return LastLogError(log) ?? MachinesText.L("QEMU ended at once; see qemu.log in the machine's folder.");
                 }
                 try
@@ -284,15 +298,22 @@ namespace Roda.Machines
                     }
                     string status = (string)qmp.Execute("query-status")?["status"];
                     if (status == "inmigrate") { Thread.Sleep(300); continue; }
-                    if (status == "paused" || status == "postmigrate" || status == "prelaunch") qmp.Execute("cont");
+                    bool waits = !ran && (status == "paused" || status == "postmigrate" || status == "prelaunch");
+                    ran = true;
+                    if (waits)
+                    {
+                        try { qmp.Execute("cont"); }
+                        catch (QmpException) { ran = false; throw; }   // refused: the guest has not run
+                    }
                     // WHPX can refuse a restored processor a moment after it runs again ("Unexpected VP exit code 5",
-                    // about 1 start in 10 with 2 processors, 9 and 10 Dec 2026): the machine is watched for a few
-                    // seconds before the saved state is let go, so a failed restore keeps it to try again (2635A)
+                    // about 1 start in 10 with 2 processors, 9 and 10 Dec 2026): the machine is watched for a few seconds
                     string stopped = WatchRunning(qmp, pid, TimeSpan.FromSeconds(6));
                     if (stopped != null)
                     {
                         restoreFailed = true;
+                        ran = !WroteNothing(qmp);   // what WHPX refuses mostly stops before it writes: the state is then as good as before
                         EndAfterFailedRestore(qmp, pid);
+                        stateUsed = LetUsedStateGo(folder, ran);
                         return LastLogError(log) ?? stopped;
                     }
                     // restored: the state is used once (2635A)
@@ -303,6 +324,7 @@ namespace Roda.Machines
                 {
                     restoreFailed = restore;
                     if (restore) EndAfterFailedRestore(null, pid);
+                    stateUsed = LetUsedStateGo(folder, ran);
                     return ex.Message;
                 }
                 catch
@@ -313,6 +335,7 @@ namespace Roda.Machines
             if (!restore) return null;
             restoreFailed = true;
             EndAfterFailedRestore(null, pid);
+            stateUsed = LetUsedStateGo(folder, ran);
             return MachinesText.L("The saved machine did not come back within 2 minutes.");
         }
 
@@ -333,7 +356,24 @@ namespace Roda.Machines
             return null;
         }
 
-        /// <summary>A restore that failed: QEMU is ended (it holds the saved state open), and the state is kept.</summary>
+        private static bool WroteNothing(QmpClient qmp)
+        {
+            try { return WroteNothing(qmp.Execute("query-blockstats")); }
+            catch { return false; }   // no answer: it may have written
+        }
+
+        /// <summary>True when the answer to query-blockstats says that the guest has changed none of its disks since QEMU started.</summary>
+        public static bool WroteNothing(JsonNode blockStats) =>
+            blockStats is JsonArray { Count: > 0 } disks && disks.All(d => new[] { "wr_operations", "failed_wr_operations", "unmap_operations", "failed_unmap_operations" }
+                .All(count => (long?)d["stats"]?[count] == 0));
+
+        private static bool LetUsedStateGo(string folder, bool ran)
+        {
+            if (ran) ForgetSavedState(folder);
+            return ran;
+        }
+
+        /// <summary>A restore that failed: QEMU is ended (it holds the saved state open).</summary>
         private static void EndAfterFailedRestore(QmpClient qmp, int pid)
         {
             try { qmp?.Execute("quit"); } catch { }
@@ -402,11 +442,11 @@ namespace Roda.Machines
         public static string TurnOff(Machine m)
         {
             string failed = Qmp(m, q => q.Execute("quit"));
-            // no answer on QMP: end the process itself, only when that process id is still a QEMU (an old qemu.pid may
-            // name a process that is now something else; other QEMUs on the PC are never touched)
-            if (failed != null && QemuProcess.IsRunning(m.ProcessId))
+            // no answer on QMP: end the process itself, only when that process id is still this machine's QEMU (an old qemu.pid
+            // may name a process that is now something else; other QEMUs on the PC are never touched)
+            if (failed != null && RunningPid(m.QemuFolder) is int pid && pid != 0)
             {
-                try { using var p = Process.GetProcessById(m.ProcessId); p.Kill(); return null; } catch { }
+                try { using var p = Process.GetProcessById(pid); p.Kill(); return null; } catch { }
             }
             return failed;
         }
@@ -684,7 +724,7 @@ namespace Roda.Machines
 
         // The state the menu was built with can be old: a question that waited while the machine was started must not end
         // with qemu-img or a delete on the disk of a running machine (our QEMU opens its disks shared, so Windows would allow it)
-        private static bool RunningNow(string folder) => QemuProcess.IsRunning(QemuProcess.ReadPid(Path.Combine(folder, QemuMachineConfig.PidName)));
+        private static bool RunningNow(string folder) => RunningPid(folder) != 0;
 
         private static string StillRunning => MachinesText.L("The machine is running now. Shut it down first.");
 

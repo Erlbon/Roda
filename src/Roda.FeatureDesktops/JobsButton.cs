@@ -20,7 +20,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using Roda.Ai;
-using static Roda.FeatureDesktops.FeatureBar;
+using Roda.Common.Localization;
+using static Roda.FeatureDesktops.RoomBar;
 
 namespace Roda.FeatureDesktops
 {
@@ -38,9 +39,8 @@ namespace Roda.FeatureDesktops
         private readonly Border _panel = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), Width = 540, Margin = new Thickness(0, 2, 0, 8) };
         private readonly StackPanel _body = new StackPanel();
         private readonly Border _badge = new Border { Background = Amber, CornerRadius = new CornerRadius(8), Padding = new Thickness(5, 0, 5, 0), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-        private readonly TextBlock _badgeText = new TextBlock { Foreground = AmberText, FontSize = 10.5, FontWeight = FontWeights.SemiBold };
+        private readonly TextBlock _badgeText = new TextBlock { Foreground = AmberText, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, FontWeight = FontWeights.SemiBold };
         private JobQueueSnapshot _shown;
-        private DateTime _closedAt = DateTime.MinValue;
 
         /// <summary>Set by the host: Allow (true) or Cancel (false) for a job id; the host changes the file and calls Show again.</summary>
         public Action<string, bool> JobAction { get; set; }
@@ -54,7 +54,7 @@ namespace Roda.FeatureDesktops
         public JobsButton()
         {
             VerticalAlignment = VerticalAlignment.Center;
-            FeatureBar.StyleFlat(_button);
+            RoomBar.StyleFlat(_button);
             var label = new StackPanel { Orientation = Orientation.Horizontal };
             label.Children.Add(Text("Jobs"));
             _badge.Child = _badgeText;
@@ -66,22 +66,30 @@ namespace Roda.FeatureDesktops
             Roda.Common.ButtonLook.Use(_panel);
             _panel.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
             _panel.BorderBrush = Edge;
-            _panel.Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 460, Content = _body };
+            _panel.Child = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 460, Content = _body, Focusable = false };
+            _panel.KeyDown += (s, e) =>
+            {
+                if (e.Key != System.Windows.Input.Key.Escape || !_inForm) return;
+                e.Handled = true;   // out of the form or the open question, as their Cancel; the next Esc closes the list
+                _askInstall = null;
+                Build();
+            };
             _popup.Child = _panel;
+            Roda.Common.MenuKeyboard.Follow(_popup);
             _popup.PlacementTarget = _button;
-            _popup.Closed += (s, e) => _closedAt = DateTime.UtcNow;
             Children.Add(_popup);   // in the tree, so the bar's colours reach the list
         }
 
         private void Toggle()
         {
-            if (_popup.IsOpen) { _popup.IsOpen = false; return; }
-            if (DateTime.UtcNow - _closedAt < TimeSpan.FromMilliseconds(250)) return;   // the click that closed it
-            Opening?.Invoke();
-            _askInstall = null;
-            _footNote = null;
-            Build();
-            _popup.IsOpen = true;
+            if (!_popup.IsOpen)
+            {
+                Opening?.Invoke();
+                _askInstall = null;
+                if (!_installing) { _footNote = null; _offerPowerShell = false; }
+                Build();
+            }
+            Roda.Common.MenuKeyboard.Toggle(_popup);
         }
 
         public bool IsListOpen => _popup.IsOpen;
@@ -95,10 +103,10 @@ namespace Roda.FeatureDesktops
             if (key == _key) return;   // nothing changed: an open list is not drawn again under the mouse
             _key = key;
             _shown = s;
-            int waiting = s.Waiting.Count;
+            int stopped = s.Running.Count(j => j.WaitingForSite != null), waiting = s.Waiting.Count + stopped;
             _badge.Visibility = waiting > 0 ? Visibility.Visible : Visibility.Collapsed;
             _badgeText.Text = waiting.ToString(CultureInfo.InvariantCulture);
-            _button.ToolTip = waiting > 0 ? (waiting == 1 ? "1 job is waiting for your OK" : $"{waiting} jobs are waiting for your OK") : "Jobs";
+            _button.ToolTip = stopped > 0 ? (waiting == 1 ? "1 job is waiting for you" : $"{waiting} jobs are waiting for you") : waiting > 0 ? (waiting == 1 ? "1 job is waiting for your OK" : $"{waiting} jobs are waiting for your OK") : "Jobs";
             if (_popup.IsOpen && !_inForm) Build();   // never under a form being typed in
         }
 
@@ -107,6 +115,12 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Set by the host: queues the job the New job form describes; returns an error to show, or null when it is queued.</summary>
         public Func<NewJob, string> JobCreate { get; set; }
+
+        /// <summary>Set by the host: opens a finished Claude Code job's session in Spoke-Compitum; returns an error to show, or null.</summary>
+        public Func<JobEntry, string> JobContinue { get; set; }
+
+        /// <summary>Set by the host: true when Spoke-Compitum is on this PC.</summary>
+        public Func<bool> CanContinue { get; set; }
 
         /// <summary>The quota as the form shows it beside the tool ("5 h 45%  ·  Week 27%"), by the quota file it was read from
         /// ("claude-code-cli", "agy-gemini", "agy-claude"); a source with no reading is not in it.</summary>
@@ -118,7 +132,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The New job form in the list's place: tool, model, name, prompt, work folder, when it starts, the quota
         /// limit, and whether it may start without a second OK. Queue job asks the host (JobCreate), then shows the list.</summary>
-        private void ShowForm()
+        private void ShowForm() => Roda.Common.IconFrame.KeepKeyboard(_body, DrawForm);
+
+        private void DrawForm()
         {
             _inForm = true;
             _body.Children.Clear();
@@ -248,6 +264,10 @@ namespace Roda.FeatureDesktops
             stop.Text = "120";
             Add("Stop after", Inline(stop, Text("minutes (empty: never stopped)")));
 
+            // Off unless ticked: it lets the job open pages that the AI tool chooses (Spoke-Struo's web tool, 26 Dec 2026)
+            var web = new CheckBox { Content = Text("May read public web pages"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 4, 0, 2) };
+            Add("Web", web);
+
             var allow = new CheckBox { Content = Text("Allow it to start (no second OK)"), IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
             var error = new Border { Margin = new Thickness(12, 2, 12, 0) };
 
@@ -265,6 +285,7 @@ namespace Roda.FeatureDesktops
                     FilePath = path.Text,
                     Limit = five.IsChecked == true ? JobQuotaLimit.FiveHour : reset.IsChecked == true ? JobQuotaLimit.WaitForReset : JobQuotaLimit.None,
                     AllowNow = allow.IsChecked == true,
+                    AllowWeb = web.IsChecked == true,
                 };
                 string problem = null;
                 if (job.Start == JobStart.After)
@@ -343,11 +364,13 @@ namespace Roda.FeatureDesktops
         private static string Key(JobQueueSnapshot s) =>
             (s.FolderMissing ? "m" : "") + (s.DispatcherRunning ? "r" : "s") + Clock(s.Heartbeat) +
             "|" + string.Join(",", s.Waiting.Select(j => j.Id)) + "|" + string.Join(",", s.Queued.Select(j => j.Id)) +
-            "|" + string.Join(",", s.Running.Select(j => j.Id)) + "|" + string.Join(",", s.Today.Select(j => j.Id + j.State));
+            "|" + string.Join(",", s.Running.Select(j => j.Id + j.WaitingForSite)) + "|" + string.Join(",", s.Today.Select(j => j.Id + j.State));
 
         // ------------------------------------------------------------------------------------------------ the list
 
-        private void Build()
+        internal void Build() => Roda.Common.IconFrame.KeepKeyboard(_body, DrawList);
+
+        private void DrawList()
         {
             _inForm = false;
             _body.Children.Clear();
@@ -384,13 +407,14 @@ namespace Roda.FeatureDesktops
             if (_askInstall != null)
                 foot = _askInstall.Value ? "Register the Spoke-Struo dispatcher in Task Scheduler?" : "Remove the Spoke-Struo dispatcher from Task Scheduler? Jobs in the queue will not start.";
             var f = Line(foot, _askInstall == null ? 0.7 : 0.9, new Thickness(12, 6, 12, 6));
-            f.FontSize = 11;
+            f.FontSize = Roda.Common.RodaFonts.SmallSize;
             f.VerticalAlignment = VerticalAlignment.Center;
             f.TextWrapping = TextWrapping.Wrap;
             var footRow = new DockPanel { LastChildFill = true };
-            if (DispatcherChange != null)
+            if (DispatcherChange != null && !_installing)
             {
-                UIElement ask = _askInstall == null
+                UIElement ask = _offerPowerShell ? Action("Install PowerShell 7", true, InstallPowerShellAndStart)
+                    : _askInstall == null
                     ? Action(s.DispatcherRunning ? "Remove" : "Start it", !s.DispatcherRunning, () => { _askInstall = !s.DispatcherRunning; _footNote = null; Build(); })
                     : DispatcherAnswer(_askInstall.Value);
                 DockPanel.SetDock(ask, Dock.Right);
@@ -403,7 +427,7 @@ namespace Roda.FeatureDesktops
             if (_footNote != null)
             {
                 var n = Line(_footNote, 0.85, new Thickness(12, 0, 12, 6));
-                n.FontSize = 11;
+                n.FontSize = Roda.Common.RodaFonts.SmallSize;
                 n.TextWrapping = TextWrapping.Wrap;
                 _body.Children.Add(n);
             }
@@ -416,6 +440,35 @@ namespace Roda.FeatureDesktops
         /// <summary>Set by the host: registers (true) or removes (false) the dispatcher's scheduled task; returns an error to show, or null.</summary>
         public Func<bool, Task<string>> DispatcherChange { get; set; }
 
+        /// <summary>What DispatcherChange answers when the jobs have no PowerShell to run in: the foot then offers to install it.</summary>
+        public const string NeedsPowerShell = "The jobs need PowerShell 7.5 or newer, which is not on this PC.";
+
+        /// <summary>Set by the host: installs PowerShell 7; false when it was not installed.</summary>
+        public Func<Task<bool>> InstallPowerShell { get; set; }
+
+        private bool _offerPowerShell, _installing;
+
+        /// <summary>Installs PowerShell 7, then starts the dispatcher, which the person has said yes to already. The list stays
+        /// open under the install's own window, as for the folder dialog, so that it can say how it went.</summary>
+        private async void InstallPowerShellAndStart()
+        {
+            _offerPowerShell = false;
+            _installing = true;
+            _footNote = "Installing PowerShell 7...";
+            Build();
+            _popup.StaysOpen = true;
+            bool installed = await InstallPowerShell();
+            string error = installed ? await DispatcherChange(true) : "PowerShell 7 was not installed.";
+            _popup.StaysOpen = false;
+            _installing = false;
+            _offerPowerShell = !installed;
+            _footNote = error == NeedsPowerShell ? "No PowerShell 7.5 or newer was found after the install. Get it from aka.ms/powershell."
+                : error ?? Registered;
+            if (!_inForm) Build();   // a New job form opened meanwhile keeps what is typed in it
+        }
+
+        private const string Registered = "The dispatcher is registered. The first check comes within a minute.";
+
         private UIElement DispatcherAnswer(bool install)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -423,7 +476,8 @@ namespace Roda.FeatureDesktops
             {
                 _askInstall = null;
                 string error = await DispatcherChange(install);
-                _footNote = error != null ? error : install ? "The dispatcher is registered. The first check comes within a minute." : "The dispatcher is removed.";
+                _offerPowerShell = error == NeedsPowerShell;
+                _footNote = error != null ? error : install ? Registered : "The dispatcher is removed.";
                 Build();
             }));
             row.Children.Add(Action("Cancel", false, () => { _askInstall = null; Build(); }));
@@ -436,7 +490,7 @@ namespace Roda.FeatureDesktops
         {
             if (jobs.Count == 0) return;
             var h = Line(title, 0.7, new Thickness(12, 8, 12, 2));
-            h.FontSize = 11;
+            h.FontSize = Roda.Common.RodaFonts.SmallSize;
             _body.Children.Add(h);
             foreach (JobEntry j in jobs) _body.Children.Add(Row(j, allow, cancel));
         }
@@ -450,7 +504,7 @@ namespace Roda.FeatureDesktops
 
             if (j.IsClaude || j.IsAgy)
             {
-                var mark = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(4), Background = j.IsAgy ? AgyBadge : ClaudeBadge, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 8, 0), Child = new TextBlock { Text = j.IsAgy ? "A" : "C", Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                var mark = new Border { Width = 16, Height = 16, CornerRadius = new CornerRadius(4), Background = j.IsAgy ? AgyBadge : ClaudeBadge, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 8, 0), Child = new TextBlock { Text = j.IsAgy ? "A" : "C", Foreground = Brushes.White, FontSize = Roda.Common.RodaFonts.SmallSize, FontFamily = Roda.Common.RodaFonts.Small, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
                 Grid.SetColumn(mark, 0);
                 grid.Children.Add(mark);
             }
@@ -458,10 +512,14 @@ namespace Roda.FeatureDesktops
 
             var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var title = Line(j.Name, 1, new Thickness(0));
+            AutoTranslate.SetKeep(title, true);
             title.FontWeight = FontWeights.SemiBold;
             title.ToolTip = j.Id;
             text.Children.Add(title);
             var parts = new WrapPanel { Orientation = Orientation.Horizontal };
+            FrameworkElement status = AiStatusIcon.Draw(AiStatusIcon.Of(j), 14);
+            status.Margin = new Thickness(0, 1, 6, 0);
+            parts.Children.Add(status);
             for (int i = 0; i < j.Parts.Count; i++)
             {
                 if (i > 0) parts.Children.Add(Line("  ·  ", 0.5, new Thickness(0)));
@@ -471,6 +529,7 @@ namespace Roda.FeatureDesktops
             if (!string.IsNullOrEmpty(j.Prompt))
             {
                 var p = Line(j.Prompt, 0.75, new Thickness(0, 1, 0, 0));
+                AutoTranslate.SetKeep(p, true);
                 p.FontStyle = FontStyles.Italic;
                 p.TextTrimming = TextTrimming.CharacterEllipsis;
                 p.ToolTip = j.Prompt;
@@ -480,7 +539,11 @@ namespace Roda.FeatureDesktops
             {
                 var a = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 1, 0, 0), Opacity = 0.85, ToolTip = j.Answer };
                 a.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
-                if (j.State == JobState.Done) a.Inlines.Add(new System.Windows.Documents.Run("Answer: "));
+                if (j.State == JobState.Done)
+                {
+                    AutoTranslate.SetKeep(a, true);
+                    a.Inlines.Add(new System.Windows.Documents.Run(AutoTranslate.Text("Answer: ")));
+                }
                 a.Inlines.Add(new System.Windows.Documents.Run(j.Answer));
                 if (j.State == JobState.Done && !string.IsNullOrWhiteSpace(j.AnswerText))
                 {
@@ -488,6 +551,8 @@ namespace Roda.FeatureDesktops
                     a.Cursor = Cursors.Hand;
                     a.TextDecorations = System.Windows.TextDecorations.Underline;
                     a.MouseLeftButtonUp += (s, e) => new AnswerWindow(j).Show();
+                    Roda.Common.IconFrame.MakeKeyboardButton(a, () => new AnswerWindow(j).Show(), "Answer: " + j.Answer,
+                        focused => a.SetResourceReference(TextBlock.ForegroundProperty, focused ? "RodaBarAmber" : "RodaBarText"));
                 }
                 text.Children.Add(a);
             }
@@ -498,6 +563,8 @@ namespace Roda.FeatureDesktops
             string id = j.Id;
             if (allow) buttons.Children.Add(Action("Allow", true, () => JobAction?.Invoke(id, true)));
             if (cancel) buttons.Children.Add(Action("Cancel", false, () => JobAction?.Invoke(id, false)));
+            if (j.SessionId != null && CanContinue?.Invoke() == true)
+                buttons.Children.Add(Action("Continue in Compitum", false, () => { _footNote = JobContinue?.Invoke(j); Build(); }));
             if (j.CanRerun) buttons.Children.Add(Action("Run again", false, () => JobRerun?.Invoke(id)));
             Grid.SetColumn(buttons, 2);
             grid.Children.Add(buttons);
@@ -507,7 +574,7 @@ namespace Roda.FeatureDesktops
 
         private static UIElement Action(string label, bool primary, Action click)
         {
-            var b = new Button { Content = new TextBlock { Text = label, FontSize = 12 }, Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(4, 0, 0, 0), Focusable = false };
+            var b = new Button { Content = new TextBlock { Text = label, FontSize = Roda.Common.RodaFonts.NoteSize }, Padding = new Thickness(9, 1, 9, 1), Margin = new Thickness(4, 0, 0, 0) };
             b.SetResourceReference(FrameworkElement.StyleProperty, primary ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => click();
             return b;

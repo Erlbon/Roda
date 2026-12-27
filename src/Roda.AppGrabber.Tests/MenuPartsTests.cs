@@ -168,6 +168,35 @@ namespace Roda.AppGrabber.Tests
             Assert.Equal(2, lines.Length);
         }
 
+        // ---- 1629B: what was picked for the letters typed ----
+
+        [Fact]
+        public void A_pick_is_found_again_for_related_letters_and_the_latest_pick_comes_first()
+        {
+            var pad = App("Notepad", @"C:\Windows\notepad.exe");
+            var plus = App("Notepad++", @"C:\Npp\npp.exe");
+            SearchPicks.Record(" No ", pad);
+            Assert.Equal(new[] { ProgramSorter.KeyOf(pad) }, SearchPicks.PickedFor("n"));
+            Assert.Equal(new[] { ProgramSorter.KeyOf(pad) }, SearchPicks.PickedFor("NO"));
+            Assert.Equal(new[] { ProgramSorter.KeyOf(pad) }, SearchPicks.PickedFor("not"));
+            Assert.Empty(SearchPicks.PickedFor("x"));
+            SearchPicks.Record("no", plus);
+            Assert.Equal(new[] { ProgramSorter.KeyOf(plus), }, SearchPicks.PickedFor("n"));   // same letters: the new pick replaces the old
+            SearchPicks.Record("notep", pad);
+            Assert.Equal(new[] { ProgramSorter.KeyOf(pad), ProgramSorter.KeyOf(plus) }, SearchPicks.PickedFor("no"));
+            Assert.Equal("notep\t" + ProgramSorter.KeyOf(pad), File.ReadAllLines(Path.Combine(_dir, "search-picks.txt"))[0]);   // kept for the next start
+        }
+
+        [Fact]
+        public void Only_the_newest_picks_are_kept()
+        {
+            for (int i = 0; i < SearchPicks.Max + 5; i++) SearchPicks.Record("a" + i, App("P" + i, @"C:\p\p" + i + ".exe"));
+            string[] lines = File.ReadAllLines(Path.Combine(_dir, "search-picks.txt"));
+            Assert.Equal(SearchPicks.Max, lines.Length);
+            Assert.StartsWith("a" + (SearchPicks.Max + 4) + "\t", lines[0]);
+            Assert.DoesNotContain(lines, l => l.StartsWith("a0\t"));
+        }
+
         [Fact]
         public void A_Windows_count_is_read_from_the_value_name_and_data_with_the_known_folder_filled_in()
         {
@@ -181,6 +210,33 @@ namespace Roda.AppGrabber.Tests
             // a Store app is named by its id, no folder
             Assert.True(UserAssistCounts.TryParse(UserAssistCounts.Rot13("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), data, id => null, out path, out runs));
             Assert.Equal("microsoft.windowscalculator_8wekyb3d8bbwe!app", path);
+        }
+
+        [Fact]
+        public void Windows_count_of_a_file_many_entries_share_is_not_counted_for_each_of_them()
+        {
+            var counts = new Dictionary<string, int> { [@"c:\roda\roda.exe"] = 40, [@"c:\fox\fox.exe"] = 3 };
+            Assert.Equal(0, UserAssistCounts.CountFor(App("Notes", @"C:\Roda\Roda.exe"), counts));   // a web app
+            Assert.Equal(3, UserAssistCounts.CountFor(App("Fox", @"C:\Fox\fox.exe"), counts));
+        }
+
+        // ---- 4320A: Most used ----
+
+        [Fact]
+        public void Most_used_holds_six_programs_most_started_first_and_none_never_started_or_uninstalled()
+        {
+            ApplicationInfo Installed(string name)
+            {
+                string file = Path.Combine(_dir, name + ".exe");
+                File.WriteAllText(file, "");
+                return new ApplicationInfo { Name = name, Path = file, Target = file };
+            }
+            var apps = new[] { "A2", "B9", "C1", "D0", "E5", "F2", "G7", "H3", "Gone8" }.Select(Installed).ToList();
+            File.Delete(apps[8].Path);
+
+            List<ApplicationInfo> used = TopPrograms.MostUsed(apps, a => a.Name[^1] - '0');
+            Assert.Equal(new[] { "B9", "G7", "E5", "H3", "A2", "F2" }, used.Select(a => a.Name));
+            Assert.Empty(TopPrograms.MostUsed(apps, a => 0));
         }
 
         [Fact]

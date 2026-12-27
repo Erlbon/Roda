@@ -1,0 +1,8 @@
+{
+  "id": "webstorm",
+  "name": "WebStorm",
+  "kind": "ai",
+  "windows": { "programs": [ "webstorm64.exe", "webstorm.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

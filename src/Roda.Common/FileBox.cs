@@ -28,21 +28,16 @@ namespace Roda.Common
             _name = name;
         }
 
-        /// <summary>Whether the window is one of Windows' boxes for files or folders. Asks the program nothing, so it is quick.</summary>
-        public static bool IsOne(IntPtr window)
+        /// <summary>The Open or Save box at <paramref name="window"/>. Null when it is no dialog, when it asks for a folder
+        /// (there the same answer would choose the folder and close the box), and when Windows lets nothing through to it, as
+        /// with a program run as administrator. An Open box can come to the front before its folder view is made, and looks like
+        /// any other dialog until then, so a dialog is looked at for five seconds, for as long as it is
+        /// <paramref name="wanted"/>. Call it off the UI thread.</summary>
+        public static FileBox At(IntPtr window, Func<bool> wanted)
         {
-            var name = new StringBuilder(16);
-            return GetClassName(window, name, name.Capacity) > 0 && name.ToString() == "#32770" && View(window) != IntPtr.Zero;
-        }
-
-        /// <summary>The Open or Save box at <paramref name="window"/>. Null when it asks for a folder (there the same answer
-        /// would choose the folder and close the box), when it is not laid out within two seconds, and when Windows lets nothing
-        /// through to it, as with a program run as administrator. Call it off the UI thread.</summary>
-        public static FileBox At(IntPtr window)
-        {
-            for (int tries = 0; tries < 20 && IsOne(window); tries++)
+            for (int tries = 0; tries < 50 && IsDialog(window) && wanted(); tries++)
             {
-                IntPtr name = NameLine(window);
+                IntPtr name = View(window) == IntPtr.Zero ? IntPtr.Zero : NameLine(window);
                 if (name != IntPtr.Zero) return Ask(name, EM_GETLIMITTEXT, 0, 0) > 0 ? new FileBox(window, name) : null;
                 Thread.Sleep(100);
             }
@@ -89,6 +84,12 @@ namespace Roda.Common
 
         private static long? Ask(IntPtr window, uint message, int w, int l) =>
             SendMessageTimeout(window, message, new IntPtr(w), new IntPtr(l), SMTO_ABORTIFHUNG, AnswerMs, out IntPtr answer) == IntPtr.Zero ? null : answer.ToInt64();
+
+        private static bool IsDialog(IntPtr window)
+        {
+            var name = new StringBuilder(16);
+            return GetClassName(window, name, name.Capacity) > 0 && name.ToString() == "#32770";
+        }
 
         // the part with the folder view, which no other dialog has
         private static IntPtr View(IntPtr window) => FindWindowEx(window, IntPtr.Zero, "DUIViewWndClassName", null);

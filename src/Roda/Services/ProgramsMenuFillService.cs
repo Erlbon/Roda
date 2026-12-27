@@ -137,12 +137,17 @@ namespace Roda.Services
                     if (seen != null && resorting)
                         foreach (ApplicationInfo app in installed.Where(ProgramClassifier.WasTakenForLink)) seen.Remove(ProgramSorter.KeyOf(app));
 
+                    // Garrio, removed and later added again, is new again
+                    if (!installed.Any(a => a.IsGarrio)) seen?.RemoveWhere(ApplicationInfo.IsGarrioShortcut);
+
                     int added = ProgramSorter.PlaceNew(list, installed, seen, PickFor, moves);
                     if (seen == null)
                         ShellLogger.Info($"Programs menu: noted {installed.Count} installed programs; programs installed from now on are placed as they come");
                     else if (added > 0)
                         ShellLogger.Info($"Programs menu: {added} newly installed program(s) placed (blue dot until first opened)");
-                    changed |= added > 0;
+                    int gone = ProgramSorter.FollowInstalled(list, installed);
+                    if (gone > 0) ShellLogger.Info($"Programs menu: {gone} removed program(s) (Linux, Android, Garrio) left the list");
+                    changed |= added + gone > 0;
                 }
                 _firstFill = false;
 

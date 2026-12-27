@@ -65,6 +65,11 @@ namespace Roda.MenuBarExtensions
             {
                 _listening = false;
                 PrivacyUse.Changed -= Changed;
+                foreach (var sign in _signs)
+                {
+                    sign.Button.Visibility = Visibility.Collapsed;   // so that Update lights it again
+                    Pulse((UIElement)sign.Button.Content, false);
+                }
             };
         }
 
@@ -107,7 +112,7 @@ namespace Roda.MenuBarExtensions
                 };
                 Timeline.SetDesiredFrameRate(pulse, 20);
             }
-            icon.BeginAnimation(OpacityProperty, pulse);
+            EndlessAnimation.Run(icon, OpacityProperty, pulse);
         }
 
         private static Button Sign(string settingsPage, string body, string rest)

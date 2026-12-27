@@ -206,6 +206,7 @@ namespace Roda.ActionCentre
             var dial24 = new FaceLine { Header = "24-hour dial", IsCheckable = true, IsChecked = _options.ClockDial24 };
             dial24.OnTick(() => { _options.ClockDial24 = dial24.IsChecked; Update(DateTime.Now); });
             menu.Items.Add(dial24);
+            MenuKeyboard.Take(this);
             menu.IsOpen = true;
         }
 

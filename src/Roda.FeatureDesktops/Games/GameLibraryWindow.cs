@@ -15,12 +15,15 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ManagedShell.Common.Logging;
-using static Roda.FeatureDesktops.FeatureBar;
+using Roda.Common;
+using Roda.Common.Localization;
+using static Roda.FeatureDesktops.RoomBar;
 
 namespace Roda.FeatureDesktops.Games
 {
@@ -47,7 +50,7 @@ namespace Roda.FeatureDesktops.Games
         private readonly StackPanel _line = new StackPanel { Margin = new Thickness(28, 14, 28, 14) };
         private readonly WrapPanel _row = new WrapPanel { Margin = new Thickness(24, 8, 24, 18) };
         private readonly ScrollViewer _rowScroll;
-        private readonly TextBlock _empty = new TextBlock { Foreground = Text, FontSize = 16, TextWrapping = TextWrapping.Wrap };
+        private readonly TextBlock _empty = new TextBlock { Foreground = Text, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap };
         private readonly StackPanel _emptyButtons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 0) };
         private readonly StackPanel _emptyPanel = new StackPanel();
         private readonly Grid _content;
@@ -89,6 +92,17 @@ namespace Roda.FeatureDesktops.Games
             (LibraryArea.WebGames, "Web Games"),
         };
 
+        /// <summary>4400A: whose work the tab leans on.</summary>
+        private static string CreditOf(LibraryArea area) => area switch
+        {
+            LibraryArea.Consoles => "ares",
+            LibraryArea.ScummVm => "ScummVM, GeneralUser GS",
+            LibraryArea.Dos => "DOSBox Staging",
+            LibraryArea.WebGames => "LittleJS, Puzzles",
+            _ => null,
+        };
+
+        private readonly Border _credit = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(20, 5, 20, 6) };
         private readonly List<Button> _areaButtons = new List<Button>();
         private LibraryArea _area = LibraryArea.Steam;
         private (IReadOnlyList<SteamGame> Games, string Empty, bool Found)? _steamList;
@@ -108,6 +122,8 @@ namespace Roda.FeatureDesktops.Games
         public void ShowArea(LibraryArea area)
         {
             _area = area;
+            _credit.Child = CreditOf(area) is { } credit ? new CreditLine { Credit = credit } : null;
+            _credit.Visibility = _credit.Child == null ? Visibility.Collapsed : Visibility.Visible;
             Consoles.Visibility = ShowingConsoles ? Visibility.Visible : Visibility.Collapsed;
             if (ShowingConsoles) Consoles.Area = area;
             WebGames.Visibility = area == LibraryArea.WebGames ? Visibility.Visible : Visibility.Collapsed;
@@ -168,7 +184,7 @@ namespace Roda.FeatureDesktops.Games
             ShowActivated = false;
             Background = Back;
             Foreground = Text;
-            FontSize = 13;
+            FontSize = Roda.Common.RodaFonts.MediumSize;
             Focusable = true;
 
             var root = new Grid();
@@ -208,6 +224,13 @@ namespace Roda.FeatureDesktops.Games
             WebGames.Visibility = Visibility.Collapsed;
             outer.Children.Add(WebGames);
             outer.Children.Add(Switch());
+            outer.RowDefinitions.Add(new RowDefinition());
+            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _credit.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+            _credit.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            Grid.SetRow(_credit, 1);
+            Grid.SetRowSpan(Tabs, 2);
+            outer.Children.Add(_credit);
 #endif
             outer.Children.Add(Tabs);   // 3703A: on top of the library; its strip shows only while a game has a tab
             Content = outer;
@@ -222,6 +245,9 @@ namespace Roda.FeatureDesktops.Games
         }
 
         #region Place and z-order (2239A)
+
+        /// <summary>The library of a room in a window: the host keeps it over that window, not just above the desktop.</summary>
+        public bool InRoom { get; set; }
 
         /// <summary>Fills this rectangle (screen pixels: the screen's area between the bars).</summary>
         public void Place(System.Drawing.Rectangle r)
@@ -264,7 +290,7 @@ namespace Roda.FeatureDesktops.Games
             if (msg == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero)
             {
                 var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
-                if ((pos.flags & SWP_NOZORDER) == 0)
+                if (!InRoom && (pos.flags & SWP_NOZORDER) == 0)
                 {
                     IntPtr after = AboveDesktop(hwnd);
                     if (after == IntPtr.Zero) pos.flags |= SWP_NOZORDER;
@@ -356,7 +382,11 @@ namespace Roda.FeatureDesktops.Games
             if (logo != null)
                 _hero.Children.Add(new Image { Source = logo, MaxHeight = 140, MaxWidth = 520, Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) });
             else
-                _hero.Children.Add(new TextBlock { Text = g.Name, FontSize = 38, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) });
+            {
+                var name = new TextBlock { Text = g.Name, FontSize = Roda.Common.RodaFonts.LargeTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, TextWrapping = TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(36, 0, 0, 26) };
+                AutoTranslate.SetKeep(name, true);
+                _hero.Children.Add(name);
+            }
         }
 
         private void DrawLine(SteamGame g)
@@ -364,7 +394,9 @@ namespace Roda.FeatureDesktops.Games
             _line.Children.Clear();
             _lineBorder.Visibility = g == null ? Visibility.Collapsed : Visibility.Visible;
             if (g == null) return;
-            _line.Children.Add(new TextBlock { Text = g.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Text });
+            var name = new TextBlock { Text = g.Name, FontSize = Roda.Common.RodaFonts.MediumTitleSize, FontWeight = FontWeights.SemiBold, Foreground = Text };
+            AutoTranslate.SetKeep(name, true);
+            _line.Children.Add(name);
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
             var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
             List<string> parts = FactParts(g);
@@ -425,7 +457,6 @@ namespace Roda.FeatureDesktops.Games
                 Margin = new Thickness(0, 0, 8, 0),
                 IsEnabled = enabled,
                 Focusable = false,
-                FontWeight = action == GameAction.Play ? FontWeights.SemiBold : FontWeights.Normal,
             };
             b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => ActionAsked?.Invoke(g, action);
@@ -440,7 +471,6 @@ namespace Roda.FeatureDesktops.Games
                 Padding = new Thickness(14, 5, 14, 5),
                 Margin = new Thickness(0, 0, 8, 0),
                 Focusable = false,
-                FontWeight = store ? FontWeights.Normal : FontWeights.SemiBold,
             };
             b.SetResourceReference(StyleProperty, hot ? "RodaButtonHot" : "RodaButton");
             b.Click += (s, e) => SteamAsked?.Invoke(store);
@@ -463,8 +493,9 @@ namespace Roda.FeatureDesktops.Games
                     inner = new Border
                     {
                         Background = new LinearGradientBrush(Color.FromRgb(0x2b, 0x3f, 0x66), Color.FromRgb(0x16, 0x22, 0x38), 70),
-                        Child = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = 14, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) },
+                        Child = new TextBlock { Text = g.Name, Foreground = Text, FontWeight = FontWeights.SemiBold, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(10, 0, 10, 10) },
                     };
+                    AutoTranslate.SetKeep(inner, true);
                 }
                 bool isSel = g == sel;
                 var tile = new Border
@@ -477,10 +508,10 @@ namespace Roda.FeatureDesktops.Games
                     BorderBrush = Accent,
                     ClipToBounds = true,
                     Child = inner,
-                    ToolTip = g.Name,
                     Cursor = Cursors.Hand,
                     Opacity = g.FullyInstalled ? 1 : 0.5,
                 };
+                tile.SetBinding(ToolTipProperty, new Binding { Source = g.Name });
                 tile.MouseLeftButtonDown += (s, e) =>
                 {
                     if (e.ClickCount >= 2) ActionAsked?.Invoke(g, GameAction.Play);   // 2240B
@@ -488,7 +519,7 @@ namespace Roda.FeatureDesktops.Games
                     e.Handled = true;
                 };
                 tile.ContextMenu = MenuFor(g);
-                System.Windows.Automation.AutomationProperties.SetName(tile, g.Name);
+                AccessibleNames.Say(tile, g.Name);
                 _row.Children.Add(tile);
             }
         }

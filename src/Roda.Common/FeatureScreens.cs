@@ -21,6 +21,14 @@ namespace Roda.Common
         /// <summary>Opens the feature desktop's own menu (as "Media ▾" on its bar) at the point (2169A).</summary>
         public static Action<int, int> OpenDesktopMenuAt { get; set; }
 
+        /// <summary>4390A: the window of the room this window is in, for a room that is a window; zero for none. The window bar shows
+        /// one button for the room and none for its programs.</summary>
+        public static Func<IntPtr, IntPtr> RoomWindowOf { get; set; }
+
+        /// <summary>1927A: the device name of the screen that has the media room's bar, null while there is none. A player
+        /// without a window counts for it.</summary>
+        public static string MediaScreen { get; set; }
+
         /// <summary>True when the feature desktops run (not in RodaPE, and started).</summary>
         public static bool Available => OpenMakeMenuAt != null;
     }

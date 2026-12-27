@@ -1,0 +1,8 @@
+{
+  "id": "intellij-idea",
+  "name": "IntelliJ IDEA",
+  "kind": "ai",
+  "windows": { "programs": [ "idea64.exe", "idea.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

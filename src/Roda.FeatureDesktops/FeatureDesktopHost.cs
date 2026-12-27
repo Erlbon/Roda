@@ -24,6 +24,7 @@ using ManagedShell.AppBar;
 using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops
 {
@@ -63,7 +64,7 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Opens Roda Settings at the Feature desktops page; set by the shell extension.</summary>
         public Action OpenSettings { get; set; }
-        private readonly List<IFeatureProgram> _programs = KindPrograms.All.ToList();
+        private readonly List<IFeatureProgram> _programs = new List<IFeatureProgram> { new ProfilePrograms(FeatureKinds.Media) };
         private FeatureDesktopSet _set;
         private readonly Native.WinEventProc _winEvent;   // kept alive: Windows calls it
         private readonly List<IntPtr> _hooks = new List<IntPtr>();
@@ -78,6 +79,7 @@ namespace Roda.FeatureDesktops
         private readonly Dictionary<FeatureDesktop, WindowOrder> _orders = new Dictionary<FeatureDesktop, WindowOrder>();
         private readonly DispatcherTimer _arrangeSoon;
         private readonly DispatcherTimer _safetyScan;
+        private readonly DispatcherTimer _putBackSoon;
         private bool _arranging;
 
         /// <summary>Raised when a screen became or stopped being a feature desktop (the action centre and the app bar
@@ -96,7 +98,8 @@ namespace Roda.FeatureDesktops
             _set = FeatureDesktopSet.FromText(options.FeatureDesktops);
             _programs.Add(new GamePrograms(() => _steam, IsConsoleGameProgram));   // the Games list (2241A, 2242B), with the console game (E3)
 #if !RODAPE
-            _programs.Add(new AiPrograms());                  // the AI list: the client profiles of kind "ai" (1988A)
+            _programs.Add(new ProfilePrograms(FeatureKinds.Ai));   // the AI list: the client profiles of kind "ai" (1988A)
+            _programs.Add(DeckPlayer);                             // the deck's film window (4342B)
 #endif
             _winEvent = OnWinEvent;
             _arrangeSoon = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
@@ -104,6 +107,8 @@ namespace Roda.FeatureDesktops
             // a missed window event cannot leave a stranger on a feature screen (folded from the AI desktop's scan)
             _safetyScan = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(3) };
             _safetyScan.Tick += (s, e) => SafetyScan();
+            _putBackSoon = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(3) };
+            _putBackSoon.Tick += (s, e) => PutLeftBehindBack();
         }
 
         public static FeatureDesktopHost Start(IFeatureDesktopOptions options, ShellManager shell)
@@ -147,7 +152,7 @@ namespace Roda.FeatureDesktops
                     Bounds = s.Screen.Bounds,
                     WorkArea = System.Windows.Forms.Screen.AllScreens.First(x => x.DeviceName == s.Screen.DeviceName).WorkingArea,
                     Main = System.Windows.Forms.Screen.AllScreens.Any(x => x.Primary && x.DeviceName == s.Screen.DeviceName),
-                    Room = _set.ForMonitor(s.MonitorId) != null,
+                    Room = _set.ForWholeScreen(s.MonitorId) != null,
                     Number = ScreenNumber(s.Screen.DeviceName),
                 };
             }).ToList();
@@ -163,8 +168,14 @@ namespace Roda.FeatureDesktops
         {
             FoldLegacyAiScreen();
             if (_set.Rekey(ScreensNow())) Save();
+            _set.MainScreenIs(MainMonitorId());
+            ProgramFinder.LookedAgain += FillWallsSoon;
             BuildBars();
+            TakeOverLeftovers();
             StartScreenDesktops();   // 2340A
+            WatchWindowsDesktops();   // 2353A: after the screens' desktops, which start the desktop service
+            OpenRoomWindows();
+            Roda.Common.FeatureScreens.RoomWindowOf = RoomWindowOf;
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             Hook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND);
             Hook(Native.EVENT_SYSTEM_MOVESIZESTART, Native.EVENT_SYSTEM_MOVESIZEEND);
@@ -179,6 +190,7 @@ namespace Roda.FeatureDesktops
 #if !RODAPE
             SyncWebPages();   // a Web page desktop is for showing its pages: they open with Roda
             BeginAi();
+            _dispatcher.BeginInvoke(new Action(SettleNote), DispatcherPriority.Background);   // 3981A: a game that ran when Roda last ended
 #endif
             _safetyScan.Start();
             // strangers already on a feature screen when Roda starts are moved off (folded from the AI desktop)
@@ -234,9 +246,12 @@ namespace Roda.FeatureDesktops
             _hooks.Clear();
             _objectEvents?.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            ProgramFinder.LookedAgain -= FillWallsSoon;
+            StopWatchingWindowsDesktops();
             StopScreenDesktops();
             _arrangeSoon.Stop();
             _safetyScan.Stop();
+            _putBackSoon.Stop();
 #if !RODAPE
             EndAi();
 #endif
@@ -250,7 +265,12 @@ namespace Roda.FeatureDesktops
             CloseAllPages();
 #endif
             CloseLibraries();
-            CloseBars();
+            CloseBars(_ => false);
+#if !RODAPE
+            StopDeck();
+#endif
+            Roda.Common.FeatureScreens.RoomWindowOf = null;
+            foreach (FeatureDesktop d in _roomWindows.Keys.ToList()) CloseRoomWindow(d);
         }
 
         private void Hook(uint min, uint max)
@@ -300,15 +320,17 @@ namespace Roda.FeatureDesktops
         /// <summary>True when the screen (by device name) is a feature desktop now: no action-centre or app-bar strip there (1964B).</summary>
         public bool IsFeatureScreen(string deviceName) => !string.IsNullOrEmpty(deviceName) && _set.ForMonitor(MonitorIdOf(deviceName)) != null;
 
-        private List<FeatureDesktop> Present() => _set.Present(Screens().Select(s => s.MonitorId)).ToList();
+        private List<FeatureDesktop> Present() => _set.Present(Screens().Select(s => s.MonitorId).Concat(RoomWindowsHere())).ToList();
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e) => _dispatcher.BeginInvoke(new Action(() =>
         {
+            lock (_screenFacts) _screenFacts.Clear();
             CheckSessionScreens();   // 2870A: before the rooms, which fall to the main screen as they did (1969B)
             List<FeatureDesktop> before = _bars.Select(b => b.Desktop).Concat(_walls.Select(w => w.Desktop)).Distinct().ToList();
-            lock (_screenFacts) _screenFacts.Clear();
             if (_set.Rekey(ScreensNow())) Save();
-            List<FeatureDesktop> now = Present();
+            _set.MainScreenIs(MainMonitorId());
+            List<FeatureDesktop> now = Present().Where(d => d.Window == null).ToList();
+            RoomScreensChanged();
 
             // 1969B: a feature screen that went away. Media: its players are paused through Windows' media controls
             // and its programs minimised. The other kinds: Windows puts the windows on another screen, as normal
@@ -326,13 +348,10 @@ namespace Roda.FeatureDesktops
                     foreach (IntPtr w in windows)
                         if (Native.ShowWindow(w, Native.SW_MINIMIZE)) _minimisedForUnplug.Add(w);
                 }
-                else
-                {
-                    foreach (IntPtr w in windows) _awayForUnplug[w] = gone;
-                }
+                foreach (IntPtr w in windows) _awayForUnplug[w] = gone;
             }
 
-            BuildBars();
+            BuildBars(all: false);
             Changed?.Invoke(this, EventArgs.Empty);
 
             List<FeatureDesktop> back = now.Except(before).ToList();
@@ -363,46 +382,71 @@ namespace Roda.FeatureDesktops
 
         #region Bars
 
-        private void BuildBars()
+        /// <param name="all">False: a bar that stands right stays (<see cref="Roda.Common.AppBars.StandsOn"/>).</param>
+        private void BuildBars(bool all = true)
         {
-            CloseBars();
+            var screens = Screens();
+            CloseBars(b => !all && screens.Any(s => _set.ForMonitor(s.MonitorId) == b.Desktop && b.StandsOn(s.Screen)));
             if (_shell == null) return;
-            foreach (var s in Screens())
+            foreach (var s in screens)
             {
                 FeatureDesktop d = _set.ForMonitor(s.MonitorId);
-                if (d == null || d.HideBars) continue;
+                if (d == null || d.HideBars || _bars.Any(b => b.Desktop == d)) continue;
                 try
                 {
                     var bar = new FeatureBar(_shell.AppBarManager, _shell.ExplorerHelper, _shell.FullScreenHelper, s.Screen, d);
-                    bar.ProgramPicked += (b, hwnd) => BringToLarge(b.Desktop, hwnd);
-                    bar.LauncherPicked += b => ShowLauncher(b.Desktop);
-                    bar.ClosePicked += (b, hwnd) => AskToClose(hwnd);
-                    bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
-                    bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
-                    bar.HoverLines = hwnd => HoverLines(d, hwnd);
-#if !RODAPE   // RoomTray is declared in the console code, which RodaPE leaves out
-                    bar.RoomTray = RoomTray?.Invoke(d.Kind);   // 3700A
-#endif
-#if !RODAPE
-                    bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
-                    bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel
-                    bar.JobCreate = AiJobCreate;                                     // the New job form
-                    bar.JobRerun = AiJobRerun;                                       // 2984C: Run again
-                    bar.DispatcherChange = AiDispatcherChange;                       // 2986C: Start it / Remove
-                    if (IsWeb(d))
-                    {
-                        bar.ShowWebButtons(true);   // 2279A: Back and Reload for the page in front
-                        bar.BackPicked += b => WebBack(b.Desktop);
-                        bar.ReloadPicked += b => WebReload(b.Desktop);
-                    }
-#endif
+                    WireBar(bar.Bar);
                     bar.Show();
                     _bars.Add(bar);
                 }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: no bar on " + s.Screen.DeviceName + ": " + ex.Message); }
             }
+#if !RODAPE
+            BuildDecks(all);
+#endif
             BuildWalls();
         }
+
+        private void WireBar(RoomBar bar)
+        {
+            FeatureDesktop d = bar.Desktop;
+            bar.ProgramPicked += (b, hwnd) => BringToLarge(b.Desktop, hwnd);
+            bar.LauncherPicked += b => ShowLauncher(b.Desktop);
+            bar.ClosePicked += (b, hwnd) => AskToClose(hwnd);
+            bar.CanDrawAgain = hwnd => d.Layout == FeatureLayout.ByHand && !IsGameWindow(hwnd);   // the layouts never place a game
+            bar.DrawAgainPicked += (b, hwnd, name) => DrawAgain(b.Desktop, hwnd, name);
+            bar.MenuOpening += (b, menu) => FillDesktopMenu(b.Desktop, menu);
+            bar.LayoutMenuOpening += (b, menu) => FillLayoutLines(b.Desktop, menu);   // 2299A
+            bar.HoverLines = hwnd => HoverLines(d, hwnd);
+            bar.PlayerPressed += (appId, what) => _media?.Send(appId, what);   // 1927A
+#if !RODAPE   // RoomTray is declared in the console code, which RodaPE leaves out
+            bar.RoomTray = RoomTray?.Invoke(d.Kind);   // 3700A
+#endif
+#if !RODAPE
+            if (IsMedia(d))
+            {
+                bar.ShowDeckButton();   // 4343B: folds the deck away and back
+                bar.DeckPressed += _ => ToggleDeck();
+            }
+            bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
+            bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel
+            bar.JobCreate = AiJobCreate;                                     // the New job form
+            bar.CanContinueJob = () => PartExe(CompitumPart, "Compitum.exe") != null;
+            bar.JobContinue = AiJobContinue;                                 // a finished job's session, in Spoke-Compitum
+            bar.JobRerun = AiJobRerun;                                       // 2984C: Run again
+            bar.DispatcherChange = AiDispatcherChange;                       // 2986C: Start it / Remove
+            bar.InstallPowerShell = () => InstallProgram("Microsoft.PowerShell");
+            if (IsWeb(d))
+            {
+                bar.ShowWebButtons(true);   // 2279A: Back and Reload for the page in front
+                bar.BackPicked += b => WebBack(b.Desktop);
+                bar.ReloadPicked += b => WebReload(b.Desktop);
+            }
+#endif
+        }
+
+        /// <summary>The bar of every room: docked on its screen, or its window's.</summary>
+        private IEnumerable<RoomBar> AllBars => _bars.Select(b => b.Bar).Concat(_roomWindows.Values.Select(w => w.Bar));
 
         /// <summary>2192A: the feature wallpaper on each feature screen, with or without the bars. It also lies behind
         /// the 6 px gaps between the places (2301A).</summary>
@@ -422,14 +466,23 @@ namespace Roda.FeatureDesktops
                 }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: no wallpaper on " + s.Screen.DeviceName + ": " + ex.Message); }
             }
+            foreach (var (d, w) in _roomWindows) w.Fill(RoomPage(d));
         }
 
-        /// <summary>The installed programs of the kind's list, on the wallpaper (2192A Media, 2302A AI).</summary>
+        private void FillWalls()
+        {
+            foreach (FeatureWallpaper wall in _walls) wall.Fill(WallpaperPrograms(wall.Desktop));
+            foreach (var (d, w) in _roomWindows) w.Fill(RoomPage(d));
+        }
+
+        private void FillWallsSoon() => _dispatcher.BeginInvoke(new Action(FillWalls), DispatcherPriority.Background);
+
+        /// <summary>The installed programs of the kind's list, on the wallpaper (2192A Media, 2302A AI); null when they are not known yet.</summary>
         private static IReadOnlyList<InstalledProgram> WallpaperPrograms(FeatureDesktop d)
         {
-            if (string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)) return ProgramFinder.Installed(KindPrograms.Media);
+            if (string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)) return ProgramFinder.Known(new ProfilePrograms(FeatureKinds.Media).List());
 #if !RODAPE
-            if (IsAi(d)) return ProgramFinder.Installed(AiPrograms.List());
+            if (IsAi(d)) return ProgramFinder.Known(new ProfilePrograms(FeatureKinds.Ai).List());
 #endif
             return Array.Empty<InstalledProgram>();
         }
@@ -450,14 +503,14 @@ namespace Roda.FeatureDesktops
             ArrangeSoon();
         }
 
-        private void CloseBars()
+        private void CloseBars(Func<FeatureBar, bool> stays)
         {
-            foreach (FeatureBar b in _bars)
+            foreach (FeatureBar b in _bars.Where(b => !stays(b)).ToList())
             {
                 try { b.CloseBar(); }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: closing a bar: " + ex.Message); }
+                _bars.Remove(b);
             }
-            _bars.Clear();
             foreach (FeatureWallpaper w in _walls)
             {
                 try { w.CloseWallpaper(); }
@@ -488,7 +541,7 @@ namespace Roda.FeatureDesktops
             if (string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase))
             {
                 var start = new MenuItem { Header = "Start a player" };
-                foreach (InstalledProgram p in ProgramFinder.Installed(KindPrograms.Media))
+                foreach (InstalledProgram p in ProgramFinder.Installed(new ProfilePrograms(FeatureKinds.Media).List()))
                 {
                     var item = new MenuItem { Header = p.Program.Name };
                     ImageSource icon = ProgramFinder.Icon(p, 16);
@@ -510,9 +563,12 @@ namespace Roda.FeatureDesktops
             var layouts = new MenuItem { Header = "Layout" };
             FillLayoutLines(d, layouts);
             menu.Items.Add(layouts);
-            var hide = new MenuItem { Header = "Hide Roda's bars here", IsCheckable = true, IsChecked = d.HideBars };
-            hide.OnTick(() => SetHideBars(d, hide.IsChecked));
-            menu.Items.Add(hide);
+            if (d.Window == null)
+            {
+                var hide = new MenuItem { Header = "Hide Roda's bars here", IsCheckable = true, IsChecked = d.HideBars };
+                hide.OnTick(() => SetHideBars(d, hide.IsChecked));
+                menu.Items.Add(hide);
+            }
             menu.Items.Add(new Separator());
             if (OpenSettings != null)
             {
@@ -520,9 +576,14 @@ namespace Roda.FeatureDesktops
                 settings.Click += (s, e) => OpenSettings();
                 menu.Items.Add(settings);
             }
-            var stop = new MenuItem { Header = FeatureKinds.StopText(d.Kind) };
-            stop.Click += (s, e) => Unmake(d.MonitorId);
-            menu.Items.Add(stop);
+            menu.Items.Add(StopItem(d));
+        }
+
+        private MenuItem StopItem(FeatureDesktop d)
+        {
+            var stop = new MenuItem { Header = d.StopText };
+            stop.Click += (s, e) => Unmake(d);
+            return stop;
         }
 
         /// <summary>2148B, 2299A: the layouts with their pictures, the one in use ticked; then the strip's side
@@ -531,7 +592,7 @@ namespace Roda.FeatureDesktops
         {
             foreach (FeatureLayout l in Enum.GetValues<FeatureLayout>())
             {
-                var item = new MenuItem { Header = Layouts.Name(l), IsCheckable = true, IsChecked = d.Layout == l, Icon = FeatureBar.LayoutPicture(l, 12) };
+                var item = new MenuItem { Header = Layouts.Name(l), IsCheckable = true, IsChecked = d.Layout == l, Icon = RoomBar.LayoutPicture(l, 12) };
                 FeatureLayout chosen = l;
                 item.OnTick(() => SetLayout(d, chosen));
                 menu.Items.Add(item);
@@ -560,7 +621,7 @@ namespace Roda.FeatureDesktops
                 var (memory, cpu) = _figures.Read(pid);
                 string figures = "Memory " + ProgramFigures.Memory(memory) + " · Processor " + ProgramFigures.Processor(cpu);
 
-                bool here = string.Equals(MonitorIdOf(Native.ScreenOf(hwnd).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase);
+                bool here = string.Equals(PlaceOf(hwnd), d.MonitorId, StringComparison.OrdinalIgnoreCase);
                 IntPtr large = LargeOf(d);
                 bool? playing = null;
                 string path = Native.ProgramPath(hwnd, out _);
@@ -596,27 +657,25 @@ namespace Roda.FeatureDesktops
             FeatureDesktop d = _set.ForMonitor(id);
             if (d != null)
             {
-                var stop = new MenuItem { Header = FeatureKinds.StopText(d.Kind) };
-                stop.Click += (s, e) => Unmake(id);
-                menu.Items.Add(stop);
+                menu.Items.Add(StopItem(d));
                 return;
             }
 
             string why = WhyNot(id);
             var make = new MenuItem { Header = "Make this screen a room" + (why == null ? "" : " (" + why + ")"), IsEnabled = why == null };
-            foreach (MenuItem item in KindItems(deviceName)) make.Items.Add(item);
+            foreach (MenuItem item in KindItems(kind => Make(deviceName, kind))) make.Items.Add(item);
             menu.Items.Add(make);
         }
 
         /// <summary>The kinds to pick from; the ones not built yet greyed, "(later)".</summary>
-        private IEnumerable<MenuItem> KindItems(string deviceName)
+        private static IEnumerable<MenuItem> KindItems(Action<string> pick)
         {
             foreach (string kind in AllKinds)
             {
                 bool built = IsBuilt(kind);
-                var item = new MenuItem { Header = FeatureKinds.DisplayName(kind) + (built ? "" : " (later)"), IsEnabled = built };
+                var item = new MenuItem { Header = FeatureKinds.DisplayName(kind) + (built ? "" : " (later)"), IsEnabled = built, Tag = kind };
                 string captured = kind;
-                item.Click += (s, e) => Make(deviceName, captured);
+                item.Click += (s, e) => pick(captured);
                 yield return item;
             }
         }
@@ -665,7 +724,7 @@ namespace Roda.FeatureDesktops
                 return;
             }
             menu.Items.Add(new MenuItem { Header = "Make this screen a room:", IsEnabled = false });
-            foreach (MenuItem item in KindItems(deviceName)) menu.Items.Add(item);
+            foreach (MenuItem item in KindItems(kind => Make(deviceName, kind))) menu.Items.Add(item);
         }
 
         /// <summary>3931 (21 Dec 2026, the owner): one screen's room choices, or the room's own menu where it already is one;
@@ -708,27 +767,26 @@ namespace Roda.FeatureDesktops
             return d;
         }
 
-        public bool Unmake(string monitorId)
+        public void Unmake(FeatureDesktop d)
         {
-            FeatureDesktop d = _set.ForMonitor(monitorId);
-            if (d == null || !_set.Remove(monitorId)) return false;
+            if (!_set.Remove(d)) return;
             Save();
             _orders.Remove(d);
             CloseStrip(d);
 #if !RODAPE
             SyncWebPages();   // its pages close
 #endif
+            if (d.Window != null) CloseRoomWindow(d);
             BuildBars();
             Changed?.Invoke(this, EventArgs.Empty);
             ArrangeSoon();   // gives the frames back (1938D)
-            return true;
         }
 
         public void SetLayout(FeatureDesktop d, FeatureLayout layout)
         {
             d.Layout = layout;
             Save();
-            foreach (FeatureBar b in _bars.Where(b => b.Desktop == d)) b.ShowLayout(d.Layout, d.HideBars);
+            foreach (RoomBar b in AllBars.Where(b => b.Desktop == d)) b.ShowLayout(d.Layout, d.HideBars);
             ArrangeSoon();
             DesktopsChanged?.Invoke(this, EventArgs.Empty);
         }
@@ -791,12 +849,13 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>The feature desktops whose screen is plugged in now, with that screen's device name (for the
-        /// control channel's tests).</summary>
+        /// control channel's tests); a room in a window goes by its own key.</summary>
         public IReadOnlyList<(FeatureDesktop Desktop, string DeviceName)> PresentDesktops() =>
-            Screens().Select(s => (_set.ForMonitor(s.MonitorId), s.Screen.DeviceName)).Where(x => x.Item1 != null).ToList();
+            Screens().Select(s => (_set.ForMonitor(s.MonitorId), s.Screen.DeviceName)).Where(x => x.Item1 != null)
+                .Concat(_roomWindows.Keys.Select(d => (d, d.MonitorId))).ToList();
 
         /// <summary>The desktop's bar, or null (hidden bars, or its screen unplugged).</summary>
-        public FeatureBar BarFor(FeatureDesktop d) => _bars.FirstOrDefault(b => b.Desktop == d);
+        public RoomBar BarFor(FeatureDesktop d) => AllBars.FirstOrDefault(b => b.Desktop == d);
 
         /// <summary>The desktop's windows in the layouts' order, the large one first.</summary>
         public IReadOnlyList<long> OrderOfDesktop(FeatureDesktop d) => OrderOf(d).All.ToList();
@@ -824,18 +883,15 @@ namespace Roda.FeatureDesktops
                         // 2297A: alt-tab or a click on a window behind takes it to the large place
                         IntPtr root = Native.GetAncestor(hwnd, Native.GA_ROOT);
                         if (root == IntPtr.Zero) root = hwnd;
-                        bool swapped = false;
-                        foreach (WindowOrder order in _orders.Values)
-                            if (order.Bring(root.ToInt64())) swapped = true;
-                        if (swapped && !_arranging) ArrangeAll();
-                        else if (_bars.Count > 0) RefreshBarsSoon();
+                        CameToFront(root);
                         GamesOnForeground(hwnd);   // 2243C, 2245B
                         break;
                     case Native.EVENT_SYSTEM_MOVESIZESTART:
-                        _dragStart[hwnd] = MonitorIdOf(Native.ScreenOf(hwnd).Device);
+                        _dragStart[hwnd] = PlaceOf(hwnd);
                         _held.Release(hwnd.ToInt64());   // where the person puts a game is where it stays
                         break;
                     case Native.EVENT_SYSTEM_MOVESIZEEND:
+                        OnDropped(hwnd);
                         Guard(hwnd, WindowEvent.Moved);
                         _dragStart.Remove(hwnd);
                         break;
@@ -843,14 +899,15 @@ namespace Roda.FeatureDesktops
                         if (IsTopWindow(hwnd)) Guard(hwnd, WindowEvent.Opened);
                         break;
                     default:      // hide, destroy, restore: the layout closes or opens the gap
-                        if (_bars.Count > 0 || _orders.Count > 0) ArrangeSoon();
+                        if (evt == 0x0017) BringRoomUp(hwnd);
+                        if (AllBars.Any() || _orders.Count > 0) ArrangeSoon();
                         break;
                 }
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: window event: " + ex.Message); }
         }
 
-        /// <param name="arrange">False for the safety scan, which arranges once at its end.</param>
+        /// <param name="arrange">False for the safety scan, which arranges, and tells of windows it could not move, once at its end.</param>
         private void Guard(IntPtr hwnd, WindowEvent what, bool arrange = true)
         {
             List<FeatureDesktop> present = Present();
@@ -872,7 +929,10 @@ namespace Roda.FeatureDesktops
             }
             if (what == WindowEvent.Opened && IsGame(facts.ProgramPath)) { HoldGame(hwnd); PutSteamGameInTab(hwnd, facts.ProgramPath); }
             _dragStart.TryGetValue(hwnd, out string dragStart);
-            WindowDecision d = WindowRule.Decide(facts, what, present, _programs, _lastWorkedMonitor ?? FirstFreeMonitor(present), dragStart);
+            string free = WindowRule.FreeMonitor(Screens().Select(s => s.MonitorId), present, _lastWorkedMonitor);
+            WindowDecision d = WindowRule.Decide(facts, what, present, _programs, free, dragStart);
+            if (d.Verdict == WindowVerdict.ToLastScreen && Native.IsIconic(hwnd)) return;   // moving it would bring it up: the safety scan moves it once it is
+            if (d.Verdict == WindowVerdict.ToOrdinaryDesktop && what != WindowEvent.Opened && !CanLeaveDesktop(hwnd)) return;   // a new window is asked a moment later
             if (what == WindowEvent.Opened || d.Verdict != WindowVerdict.Stay)
                 ShellLogger.Info("Rooms: " + what + " " + WhereIs(hwnd) + " (app id " + (facts.AppId ?? "none") + "): " +
                     "kind=" + (WindowRule.ProgramOf(facts, _programs)?.Kind ?? "none") + ", " + d.Verdict +
@@ -882,10 +942,19 @@ namespace Roda.FeatureDesktops
                 if (arrange && present.Any(p => string.Equals(p.MonitorId, facts.MonitorId, StringComparison.OrdinalIgnoreCase))) ArrangeSoon();
                 return;
             }
+            if (d.Verdict == WindowVerdict.ToOrdinaryDesktop)
+            {
+                ToOrdinaryDesktop(hwnd, what);
+                return;
+            }
             // games keep their own size and frame (2244A); exclusive full screen is left where it is (2243C)
             if (d.Verdict == WindowVerdict.ToFeatureScreen && IsGame(facts.ProgramPath)) MoveGame(hwnd, d.TargetMonitorId);
             else MoveToMonitor(hwnd, d.TargetMonitorId);
-            if (d.Verdict != WindowVerdict.ToFeatureScreen) CheckMovedOff(hwnd, facts.MonitorId);
+            if (d.Verdict != WindowVerdict.ToFeatureScreen)
+            {
+                CheckMovedOff(hwnd, facts.MonitorId);
+                if (arrange) TellCannotMove();
+            }
             if (d.Verdict == WindowVerdict.ToFeatureScreen && arrange) ArrangeSoon();
         }
 
@@ -896,36 +965,39 @@ namespace Roda.FeatureDesktops
             CheckSessionScreens();   // 2870A
             try
             {
+                KeepRoomsTogether();
+                NoticePlaces();
                 List<FeatureDesktop> present = Present();
                 if (present.Count == 0 && _cannotMove.Count == 0) return;
                 KeepGamesThere(present);   // first, so a held game is not taken for a stranger on another room's screen
                 foreach (IntPtr w in TopWindows())
                 {
-                    string on = MonitorIdOf(Native.ScreenOf(w).Device);
-                    if (present.Any(p => string.Equals(p.MonitorId, on, StringComparison.OrdinalIgnoreCase)) && !Native.IsIconic(w))
+                    string on = PlaceOf(w);
+                    FeatureDesktop room = present.Find(p => string.Equals(p.MonitorId, on, StringComparison.OrdinalIgnoreCase));
+                    if (room != null && (room.VirtualDesktop != null || !Native.IsIconic(w)))   // to another desktop a minimised one goes too
                         Guard(w, WindowEvent.Moved, arrange: false);   // no drag start: a stranger goes to the screen last worked on
                 }
                 ForgetLeftCannotMove();
+                TellCannotMove();
                 if (!_arranging) ArrangeAll();
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: safety scan: " + ex.Message); }
         }
-
-        private string FirstFreeMonitor(List<FeatureDesktop> present) =>
-            Screens().Select(s => s.MonitorId).FirstOrDefault(id => !present.Any(p => string.Equals(p.MonitorId, id, StringComparison.OrdinalIgnoreCase)));
 
         private WindowFacts FactsOf(IntPtr hwnd)
         {
             if (!IsTopWindow(hwnd)) return null;
             string path = Native.ProgramPath(hwnd, out uint pid);
             IntPtr owner = Native.GetWindow(hwnd, Native.GW_OWNER);
+            uint ownerPid = 0;
+            string ownerPath = owner != IntPtr.Zero ? Native.ProgramPath(owner, out ownerPid) : null;
             return new WindowFacts
             {
                 ProgramPath = path,
                 AppId = pid == (uint)Environment.ProcessId ? null : WinApi.WindowAppId(hwnd) ?? WinApi.ProcessAppId(pid),
-                IsRodaWindow = pid == (uint)Environment.ProcessId,
-                MonitorId = MonitorIdOf(Native.ScreenOf(hwnd).Device),
-                OwnerProgramPath = owner != IntPtr.Zero ? Native.ProgramPath(owner, out _) : null,
+                IsRodaWindow = pid == (uint)Environment.ProcessId || ownerPid == (uint)Environment.ProcessId,   // a game in the library's tabs is the library's
+                MonitorId = PlaceOf(hwnd),
+                OwnerProgramPath = ownerPath,
 #if !RODAPE
                 SessionKind = owner == IntPtr.Zero ? SessionKindOf(hwnd) : null,
 #endif
@@ -957,8 +1029,14 @@ namespace Roda.FeatureDesktops
         /// <summary>Moves a window to the monitor's work area, keeping its size where it fits (centred).</summary>
         private void MoveToMonitor(IntPtr hwnd, string monitorId)
         {
+            if (_set.ForMonitor(monitorId) is { Window: not null } room)
+            {
+                if (!OutOfReach(hwnd)) EnterRoom(room, hwnd);
+                return;
+            }
+            LeaveRoom(hwnd);
             var target = Screens().FirstOrDefault(s => string.Equals(s.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase));
-            if (target.Screen == null) return;
+            if (target.Screen == null || !WinApi.Answers(hwnd)) return;
             System.Drawing.Rectangle wa = target.Screen.WorkingArea;
             if (Native.IsZoomed(hwnd) || Native.IsIconic(hwnd)) Native.ShowWindow(hwnd, Native.SW_RESTORE);
             Native.GetWindowRect(hwnd, out Native.RECT r);
@@ -988,22 +1066,54 @@ namespace Roda.FeatureDesktops
                 start();
                 return;
             }
-            if (_drawing != null) return;   // one program at a time
-            _drawing = new DrawPlaceWindow(AreaOf(d, Screens().First(s => string.Equals(s.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase)).Screen), name, place =>
+            DrawIn(d, string.Format(DisplayString.Translate("Draw where {0} opens"), name), "Let Roda choose", place =>
             {
-                _drawing = null;
                 HandOf(d).Draw(place, DateTime.Now);
                 start();
+            });
+        }
+
+        /// <summary>4311A: a new place for a program that is open already; without one it stays where it is.</summary>
+        private void DrawAgain(FeatureDesktop d, IntPtr hwnd, string name) =>
+            DrawIn(d, string.Format(DisplayString.Translate("Draw where {0} goes"), name), "Let it stay", place =>
+            {
+                if (place == null) return;
+                HandOf(d).Move(hwnd.ToInt64(), place.Value);
+                BringToLarge(d, hwnd);
+            });
+
+        private void DrawIn(FeatureDesktop d, string line, string skip, Action<Box?> done)
+        {
+            if (_drawing != null) return;   // one program at a time
+            _drawing = new DrawPlaceWindow(AreaOf(d), line, DisplayString.Translate(skip), place =>
+            {
+                _drawing = null;
+                done(place);
             });
             _drawing.Show();
             _drawing.Activate();
         }
 
         /// <summary>The area under the bars: the screen's work area already ends under the menu bar and the room's bar.</summary>
-        private static Box AreaOf(FeatureDesktop d, AppBarScreen screen)
+        private Box AreaOf(FeatureDesktop d)
         {
-            System.Drawing.Rectangle wa = d.HideBars ? screen.Bounds : screen.WorkingArea;
-            return new Box(wa.Left, wa.Top, wa.Width, wa.Height);
+            if (d.Window != null) return BoxOf(_roomWindows[d].Room);
+            AppBarScreen screen = ScreenOf(d);
+            return BoxOf(d.HideBars ? screen.Bounds : screen.WorkingArea);
+        }
+
+        private static AppBarScreen ScreenOf(FeatureDesktop d) => Screens().First(s => string.Equals(s.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase)).Screen;
+
+        /// <summary>Puts the room's windows in their places in its layout.</summary>
+        private void LayOut(FeatureDesktop d, List<IntPtr> windows)
+        {
+            Box area = AreaOf(d), shape = d.Window != null ? area : BoxOf(ScreenOf(d).Bounds);
+            LayoutPlan plan = Layouts.Compute(d.Layout, area, windows.Count, d.StripSideInUse, FeatureKinds.StripFraction(d.Kind), shape.Width, shape.Height);
+            if (d.Layout == FeatureLayout.ByHand)
+                plan.Tiles.AddRange(HandOf(d).For(windows.Select(w => w.ToInt64()).ToList(), area, w => BoxOf(WinApi.VisibleRect(new IntPtr(w))), w => IsWindow(new IntPtr(w)), DateTime.Now));
+            else _hand.Remove(d);
+            PlaceAll(d, windows, plan);
+            ShowStrip(d, windows, plan);
         }
 
         private void ArrangeSoon()
@@ -1042,27 +1152,29 @@ namespace Roda.FeatureDesktops
 
         private void ArrangeAll()
         {
-            List<(AppBarScreen Screen, string MonitorId, string MonitorName)> screens = Screens();
-            List<IntPtr> top = TopWindows();
+            List<IntPtr> seen = TopWindows();
             var keepFrameless = new HashSet<IntPtr>();
+            var onRoomDesktops = new HashSet<IntPtr>(FramelessOutOfSight().Concat(_inRoom.Keys));
             var behind = new HashSet<long>();
             var laidOutAll = new HashSet<IntPtr>();
             _arranging = true;
             try
             {
-                List<FeatureDesktop> present = _set.Present(screens.Select(s => s.MonitorId)).ToList();
-                foreach (FeatureDesktop gone in _orders.Keys.Where(k => !present.Contains(k)).ToList())
+                List<FeatureDesktop> here = Present(), present = here.Where(d => !IsDown(d)).ToList();
+                foreach (FeatureDesktop gone in _orders.Keys.Where(k => !here.Contains(k)).ToList())
                 {
                     _orders.Remove(gone);
-                    _hand.Remove(gone);
                     CloseStrip(gone);
                 }
+                foreach (FeatureDesktop gone in _hand.Keys.Except(_set.Desktops).ToList()) _hand.Remove(gone);   // kept while a room's screen is away
                 foreach (FeatureDesktop d in present)
                 {
-                    var s = screens.First(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
+                    List<IntPtr> top = seen.Where(w => IsOnDesktopOf(d, w)).ToList();
+                    HashSet<IntPtr> keep = d.VirtualDesktop == null && d.Window == null ? keepFrameless : onRoomDesktops;
                     bool web = false;
 #if !RODAPE
                     web = IsWeb(d) || IsData(d);
+                    if (web && d.VirtualDesktop != null) BringPagesHere(d);
 #endif
                     List<IntPtr> mine = web
 #if !RODAPE
@@ -1090,20 +1202,14 @@ namespace Roda.FeatureDesktops
                     List<IntPtr> windows = order.All.Select(k => new IntPtr(k)).ToList();
                     laidOutAll.UnionWith(windows);
 
-                    Box area = AreaOf(d, s.Screen);
-                    LayoutPlan plan = Layouts.Compute(d.Layout, area, windows.Count, d.StripSideInUse, FeatureKinds.StripFraction(d.Kind),
-                        s.Screen.Bounds.Width, s.Screen.Bounds.Height);
-                    if (d.Layout == FeatureLayout.ByHand)
-                        plan.Tiles.AddRange(HandOf(d).For(order.All, area, w => BoxOf(WinApi.VisibleRect(new IntPtr(w))), w => IsWindow(new IntPtr(w)), DateTime.Now));
-                    else _hand.Remove(d);
                     // 1938D: no title bars or edges here; before the sizes are set. On a Web page desktop Roda's windows
                     // have none, and the browser's app window keeps the title bar it draws itself (taking the style
                     // bits off left it drawn anyway, live test 7 Dec 2026)
                     if (!web) TakeFrames(windows);
-                    PlaceAll(d, windows, plan);
-                    ShowStrip(d, windows, plan);
+                    LayOut(d, windows);
                     KeepAboveUnmovable(d, top);
                     KeepRodaWindowsInFront(d, top, windows);
+                    StackRoom(d);
 
                     IntPtr large = windows.Count > 0 ? windows[0] : IntPtr.Zero;
                     if (!Layouts.Spread(d.Layout) && !web) behind.UnionWith(order.Behind);
@@ -1111,9 +1217,9 @@ namespace Roda.FeatureDesktops
                     if (web)
                     {
                         // the bar lists every page, open or not (2279A); Roda's pages not seen use less memory (1991B)
-                        foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
+                        foreach (RoomBar bar in AllBars.Where(x => x.Desktop == d))
                             bar.SetPrograms(WebBarPrograms(d, large));
-                        keepFrameless.UnionWith(mine);
+                        keep.UnionWith(mine);
                         WebSetSeen(d, new HashSet<IntPtr>(FullSpeed(d.Layout, windows, large, large)));
                         continue;
                     }
@@ -1126,7 +1232,7 @@ namespace Roda.FeatureDesktops
                         IFeatureProgram p = f == null || f.OwnerProgramPath != null ? null : WindowRule.ProgramOf(f, _programs);
                         return p != null && string.Equals(p.Kind, d.Kind, StringComparison.OrdinalIgnoreCase);
                     }).ToList();
-                    foreach (FeatureBar bar in _bars.Where(x => x.Desktop == d))
+                    foreach (RoomBar bar in AllBars.Where(x => x.Desktop == d))
                     {
 #if !RODAPE
                         if (IsAi(d)) { bar.SetPrograms(AiBarPrograms(d, windows.Concat(MinimisedOf(d)).ToList(), bar)); bar.SetQuota(AiQuota()); bar.SetJobs(AiJobs()); continue; }
@@ -1141,17 +1247,21 @@ namespace Roda.FeatureDesktops
                     }
 
                     // windows of the kind still on this screen keep their frame off, minimised ones too
-                    keepFrameless.UnionWith(onBar.Where(w => string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)));
+                    keep.UnionWith(onBar.Where(w => string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase)));
                 }
-                GiveFramesBackExcept(keepFrameless);   // left the screen, screen stopped or unplugged
+                onRoomDesktops.UnionWith(keepFrameless);
+                GiveFramesBackExcept(onRoomDesktops);   // left the screen, screen stopped or unplugged
                 KeepOnEveryDesktop(keepFrameless);     // 2202A: the feature screen stays put when the desktop changes
                 ForgetPlacesExcept(laidOutAll);
                 // 1991B, the AI desktop's rule for every kind: a process is slowed only when every window it shows, on
                 // any screen, waits behind the large one (games and the web page's browser never wait behind)
-                Efficiency(top, behind);
+                Efficiency(seen, behind);
 
                 // read while a media desktop is set up, plugged in or not (an unplug pause must still go out)
                 MediaWhenNeeded(_set.Desktops.Any(d => string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)));
+#if !RODAPE
+                if (!_set.Desktops.Any(IsMedia)) StopDeck();
+#endif
                 RefreshPlaying();
                 GamesWhenNeeded();
                 PlaceWalls();   // 2192A: back just above the desktop, over the area under the bars
@@ -1164,7 +1274,7 @@ namespace Roda.FeatureDesktops
         private void ShowLauncher(FeatureDesktop d)
         {
             foreach (IntPtr w in WindowsOfDesktopAnywhere(d).ToList())
-                if (string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase) && !Native.IsIconic(w))
+                if (string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase) && !Native.IsIconic(w))
                     Native.ShowWindow(w, Native.SW_MINIMIZE);
             ArrangeAll();
         }
@@ -1173,14 +1283,14 @@ namespace Roda.FeatureDesktops
         /// still on the bar and in the menu.</summary>
         private List<IntPtr> MinimisedOf(FeatureDesktop d) =>
             WindowsOfDesktopAnywhere(d)
-                .Where(w => Native.IsIconic(w) && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase))
+                .Where(w => Native.IsIconic(w) && string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase))
                 .ToList();
 
         private void BringToLarge(FeatureDesktop d, IntPtr hwnd)
         {
             if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return;
             if (Native.IsIconic(hwnd)) Native.ShowWindow(hwnd, Native.SW_RESTORE);
-            if (!string.Equals(MonitorIdOf(Native.ScreenOf(hwnd).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(PlaceOf(hwnd), d.MonitorId, StringComparison.OrdinalIgnoreCase))
                 MoveToMonitor(hwnd, d.MonitorId);
             ToLarge(d, hwnd);
             ArrangeAll();
@@ -1219,7 +1329,7 @@ namespace Roda.FeatureDesktops
             string path = Native.ProgramPath(hwnd, out uint pid);
             string name = path == null ? "?" : System.IO.Path.GetFileNameWithoutExtension(path);
             IFeatureProgram known = path == null ? null : _programs.FirstOrDefault(p => p.Matches(path, null));
-            if (known is KindProgram kp) name = kp.Name;
+            if (known is KindProgram kp) name = DisplayString.Translate(kp.Name);   // out of Roda's own list ("Media Player")
             else if (known is GamePrograms) name = GameNameOnBar(path, pid) ?? (_steam != null && _steam.IsSteamClient(path) ? "Steam" : name);   // 2247B
             return new BarProgram { Window = hwnd, Name = name, Icon = IconOf(path), Front = front };
         }

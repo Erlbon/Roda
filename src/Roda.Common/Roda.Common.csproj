@@ -24,6 +24,7 @@
     <ProjectReference Include="..\Roda.Places\Roda.Places.csproj" />
     <!-- Roda addition (6 Dec 2026, 1903A): the clock's pure logic, used by the settings and every bar project -->
     <ProjectReference Include="..\Roda.Clock\Roda.Clock.csproj" />
+    <ProjectReference Include="..\Roda.InfoStamp\Roda.InfoStamp.csproj" /> <!-- 918: who holds a file, and End task -->
   </ItemGroup>
 
   <ItemGroup>
@@ -62,6 +63,8 @@
     <!-- Roda addition (10 Dec 2026, 2623B): the Spoke Manager's list of parts as this Roda knows it; the copy put up
          with the latest Roda release is used once a check has read it (SpokeList.cs) -->
     <EmbeddedResource Include="Spokes\spokes.json" LogicalName="Roda.Common.Spokes.spokes.json" />
+    <!-- 4400A, 4401A: whose work Roda is built on (Project.cs) -->
+    <EmbeddedResource Include="Projects\projects.json" LogicalName="Roda.Common.Projects.projects.json" />
     <!-- Roda addition (24 Dec 2026, 4270A): the emoji panel's names and search words in Norwegian and in English, Emojibase's
          compact data as it is (MIT, THIRD-PARTY-NOTICES.md). Not in RodaPE. -->
     <EmbeddedResource Include="Emoji\nb.compact.raw.json" LogicalName="Roda.Common.Emoji.nb.compact.raw.json" Condition="'$(RodaPE)'!='true'" />

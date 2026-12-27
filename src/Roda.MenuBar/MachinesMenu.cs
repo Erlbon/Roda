@@ -28,6 +28,7 @@ namespace Roda.MenuBar
             get
             {
                 var svc = MachinesHost.Start(RodaPaths.DataFolder, PostAlert);
+                if (svc.OnOwnDesktop == null) MachineDesktops.Start(svc);
                 svc.QuadrumTheme ??= () => Settings.Instance.Theme;
                 svc.ConfirmSignOutIncoming ??= ConfirmSignOutIncoming;
                 svc.ShowIncoming ??= () => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(IncomingConnectionsWindow.ShowFor));
@@ -66,7 +67,12 @@ namespace Roda.MenuBar
             _root.Items.Add(host);
 
             _root.SubmenuOpened += (s, e) => { if (e.OriginalSource == _root) Open(); };
-            _root.SubmenuClosed += (s, e) => { if (e.OriginalSource == _root) Service.Updated -= OnUpdated; };
+            _root.SubmenuClosed += (s, e) =>
+            {
+                if (e.OriginalSource != _root) return;
+                Service.Updated -= OnUpdated;
+                _panel.MenuClosed();
+            };
         }
 
         private void Open()

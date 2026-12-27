@@ -1,7 +1,9 @@
 // Roda addition (new file, not part of Cairo Shell v0.4.434). Licensed under the Apache License 2.0.
 // Code for the menu-bar network item. The Windows calls are in NetworkService and DriverFinder, the rules in NetworkLogic.
 
+using Roda.ActionCentre;
 using Roda.Common;
+using Roda.Common.Localization;
 using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
@@ -23,7 +25,6 @@ namespace Roda.MenuBarExtensions
 
         private NetworkService _svc;
         private DispatcherTimer _coalesce;
-        private DispatcherTimer _ledTick;
         private System.Net.NetworkInformation.NetworkInterface _ledLink;
         private readonly ActivityLed _sent = new ActivityLed(), _received = new ActivityLed();
         private WifiState _wifi = new WifiState { Availability = WifiAvailability.Error };
@@ -33,6 +34,8 @@ namespace Roda.MenuBarExtensions
         private bool _pendingHidden;
         private bool _checkingInternet;
         private bool _refreshing, _refreshAgain, _busy, _detailsOpen, _filling;
+        private bool _hotspotReading, _hotspotSwitching;
+        private DateTime _hotspotSince;   // when the switch was flipped, for the seconds beside the wheel
         private bool _listBlocked;   // the last list read was refused (location is off); kept over header-only refreshes
 
         public NetworkMenu()
@@ -41,8 +44,11 @@ namespace Roda.MenuBarExtensions
             Roda.Common.PanelColumn.Follow(NetworkMenuItem);   // 2360A (7 Dec 2026): opens in the action centre's column
             airplaneSwitch.Checked += airplaneSwitch_Changed;
             airplaneSwitch.Unchecked += airplaneSwitch_Changed;
+            hotspotSwitch.Checked += hotspotSwitch_Changed;
+            hotspotSwitch.Unchecked += hotspotSwitch_Changed;
 #if !RODAPE
             airplaneSwitch.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
+            hotspotSwitch.SetResourceReference(FocusVisualStyleProperty, "RodaSwitchFocus");
 #endif
         }
 
@@ -54,7 +60,8 @@ namespace Roda.MenuBarExtensions
             // many changes come in a burst (an address, then a gateway, then a scan): read the state once after them
             _coalesce = new DispatcherTimer(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, Coalesce_Tick, Dispatcher);
             _coalesce.Stop();
-            _ledTick = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background, LedTick_Tick, Dispatcher);
+            Roda.Common.EverySecond.Start(LedTick_Tick);
+            Roda.Common.EverySecond.Start(HotspotTick_Tick);
 
             btnMore.Visibility = RodaShellRole.IsPE && File.Exists(WifiWindowScript) ? Visibility.Visible : Visibility.Collapsed;
             btnSettings.Visibility = RodaShellRole.IsPE ? Visibility.Collapsed : Visibility.Visible;
@@ -65,8 +72,9 @@ namespace Roda.MenuBarExtensions
         {
             _coalesce?.Stop();
             _coalesce = null;
-            _ledTick?.Stop();
-            _ledTick = null;
+            Roda.Common.EverySecond.Stop(LedTick_Tick);
+            Roda.Common.EverySecond.Stop(HotspotTick_Tick);
+            PutLedsOut();
             if (_svc != null)
             {
                 _svc.Changed -= Service_Changed;
@@ -138,7 +146,11 @@ namespace Roda.MenuBarExtensions
         /// 2026: held steadily lit, a line in use never moved).</summary>
         private void LedTick_Tick(object sender, EventArgs e)
         {
-            if (wiredIcon.Visibility != Visibility.Visible || _ledLink == null) return;
+            if (wiredIcon.Visibility != Visibility.Visible || _ledLink == null)
+            {
+                PutLedsOut();
+                return;
+            }
             try
             {
                 var stats = _ledLink.GetIPStatistics();
@@ -154,7 +166,13 @@ namespace Roda.MenuBarExtensions
 
         private static void Pulse(UIElement led, bool lit)
         {
-            if (led.HasAnimatedProperties != lit) led.BeginAnimation(OpacityProperty, lit ? Roda.ActionCentre.PanelWindow.SlowBlink : null);
+            if (led.HasAnimatedProperties != lit) Roda.Common.EndlessAnimation.Run(led, OpacityProperty, lit ? Roda.ActionCentre.PanelWindow.SlowBlink : null);
+        }
+
+        private void PutLedsOut()
+        {
+            Pulse(ledSent, false);
+            Pulse(ledReceived, false);
         }
 
         private WiredLink WorkingWired => _wired.Count > 0 && _wired[0].Working ? _wired[0] : null;
@@ -182,7 +200,7 @@ namespace Roda.MenuBarExtensions
                 wifiIcon.Visibility = Visibility.Collapsed;
                 string wiredTip = $"{w.Label}: {w.Address}";
                 if (_wifi.Connected) wiredTip += $"\nWi-Fi: {_wifi.Name}";
-                NetworkMenuItem.ToolTip = wiredTip + "\nClick for networks.";
+                NetworkMenuItem.ToolTip = wiredTip + AutoTranslate.Text("\nClick for networks.");
                 return;
             }
 
@@ -197,13 +215,13 @@ namespace Roda.MenuBarExtensions
                 crossLine.Visibility = Visibility.Collapsed;
                 string wifiTip = _wifi.LocationBlocked ? $"Wi-Fi: {_wifi.Name}" : $"Wi-Fi: {_wifi.Ssid} ({_wifi.Signal}%)";
                 if (_wifi.Link?.Address != null) wifiTip += "\n" + _wifi.Link.Address;
-                NetworkMenuItem.ToolTip = wifiTip + "\nClick for networks.";
+                NetworkMenuItem.ToolTip = wifiTip + AutoTranslate.Text("\nClick for networks.");
             }
             else
             {
                 arc1.Opacity = arc2.Opacity = arc3.Opacity = Unlit;
                 crossLine.Visibility = _wifi.Busy ? Visibility.Collapsed : Visibility.Visible;
-                NetworkMenuItem.ToolTip = _wifi.Busy ? "Wi-Fi: connecting..." : "Not connected.\nClick for networks.";
+                NetworkMenuItem.ToolTip = AutoTranslate.Text(_wifi.Busy ? "Wi-Fi: connecting..." : "Not connected.\nClick for networks.");
             }
         }
 
@@ -222,7 +240,7 @@ namespace Roda.MenuBarExtensions
         private static string Join(params string[] parts)
         {
             List<string> keep = new List<string>();
-            foreach (string p in parts) if (!string.IsNullOrEmpty(p)) keep.Add(p);
+            foreach (string p in parts) if (!string.IsNullOrEmpty(p)) keep.Add(AutoTranslate.Text(p));   // the line as a whole is in no language table
             return string.Join("  \u00B7  ", keep);
         }
 
@@ -232,7 +250,7 @@ namespace Roda.MenuBarExtensions
             WiredLink ww = WorkingWired;
             if (ww != null)
             {
-                titleText.Text = $"{ww.Label}: connected";
+                titleText.Text = AutoTranslate.Text($"{ww.Label}: connected");
                 detailText.Text = Join(ww.Address, $"gateway {ww.Gateway}", InternetText());
             }
             else if (_wifi.Connected)
@@ -245,12 +263,12 @@ namespace Roda.MenuBarExtensions
             else if (_wired.Count > 0)
             {
                 WiredLink f = _wired[0];
-                titleText.Text = $"{f.Label}: no address";
+                titleText.Text = AutoTranslate.Text($"{f.Label}: no address");
                 detailText.Text = Join(f.Address ?? "none", "the router did not answer", InternetText());
             }
             else
             {
-                titleText.Text = _wifi.Busy ? "Wi-Fi: connecting..." : "Not connected";
+                titleText.Text = AutoTranslate.Text(_wifi.Busy ? "Wi-Fi: connecting..." : "Not connected");
                 detailText.Text = Join("No wired link and no Wi-Fi network", InternetText());
             }
 
@@ -312,7 +330,7 @@ namespace Roda.MenuBarExtensions
             // the connected Wi-Fi's own row (1190A)
             if (ok && _wifi.Connected && _wifi.Link != null)
             {
-                wifiLinkText.Text = _wifi.Name + ": " + (_wifi.Link.Address ?? "no address") + (_wifi.Link.SelfAssigned ? " (the router did not answer)" : "");
+                wifiLinkText.Text = _wifi.Name + ": " + _wifi.Link.AddressText;
                 btnRenewWifi.Style = (Style)FindResource(_wifi.Link.NoAddress ? "FlyoutButtonHot" : "FlyoutButton");
                 wifiLinkRow.Visibility = Visibility.Visible;
             }
@@ -345,7 +363,7 @@ namespace Roda.MenuBarExtensions
 
             if (message != null)
             {
-                wifiMessage.Text = message;
+                wifiMessage.Text = AutoTranslate.Text(message);
                 wifiMessage.Visibility = Visibility.Visible;
                 wifiActions.Visibility = btnRadioOn.Visibility == Visibility.Visible || btnFindDriver.Visibility == Visibility.Visible
                                          || btnLocation.Visibility == Visibility.Visible
@@ -364,13 +382,13 @@ namespace Roda.MenuBarExtensions
             {
                 // header-only refresh: the list stays as it is; a message from an earlier state (Wi-Fi off) goes
                 if (lstNetworks.Items.Count > 0) wifiMessage.Visibility = Visibility.Collapsed;
-                else { wifiMessage.Text = "Looking for networks..."; wifiMessage.Visibility = Visibility.Visible; }
+                else { wifiMessage.Text = AutoTranslate.Text("Looking for networks..."); wifiMessage.Visibility = Visibility.Visible; }
                 return;
             }
             lstNetworks.ItemsSource = nets;
             if (nets.Count == 0)
             {
-                wifiMessage.Text = "No Wi-Fi networks found yet. Rescan looks again.";
+                wifiMessage.Text = AutoTranslate.Text("No Wi-Fi networks found yet. Rescan looks again.");
                 wifiMessage.Visibility = Visibility.Visible;
             }
             else wifiMessage.Visibility = Visibility.Collapsed;
@@ -391,6 +409,7 @@ namespace Roda.MenuBarExtensions
             Refresh(true);
             CheckInternet();
             ShowAirplane(Roda.ActionCentre.AirplaneMode.IsOn() == true);
+            UpdateHotspot();
         }
 
         /// <summary>Puts the switch where airplane mode is; the radios are left alone.</summary>
@@ -414,6 +433,73 @@ namespace Roda.MenuBarExtensions
                 ShowAirplane(!wanted);
                 try { Process.Start(new ProcessStartInfo("ms-settings:network-airplanemode") { UseShellExecute = true }); }
                 catch (Exception ex) { ShowStatus($"Could not open Windows' airplane mode page: {ex.Message}"); }
+            }
+        }
+
+        /// <summary>While the dropdown is open: a phone that joins shows at once, and so does Windows turning an unused hotspot off.</summary>
+        private void HotspotTick_Tick(object sender, EventArgs e)
+        {
+            if (_hotspotSwitching) ShowHotspotSeconds();
+            else if (NetworkMenuItem.IsSubmenuOpen && hotspotSection.Visibility == Visibility.Visible) UpdateHotspot();
+        }
+
+        private void ShowHotspotSeconds() => hotspotSeconds.Text = $"{(int)(DateTime.Now - _hotspotSince).TotalSeconds} s";
+
+        private async void UpdateHotspot()
+        {
+            if (_hotspotReading || _hotspotSwitching) return;
+            _hotspotReading = true;
+            HotspotState state = await Task.Run(ReadHotspot);
+            _hotspotReading = false;
+            if (!_hotspotSwitching) ShowHotspot(state);   // flipped while it was read: the flip shows the state itself
+        }
+
+        /// <summary>Puts the switch where the hotspot is, with its name, password and devices; the hotspot is left alone.</summary>
+        internal void ShowHotspot(HotspotState state)
+        {
+            hotspotSection.Visibility = state == null ? Visibility.Collapsed : Visibility.Visible;
+            if (state == null) return;
+            _filling = true;
+            hotspotSwitch.IsChecked = state.On;
+            _filling = false;
+            hotspotSwitch.IsEnabled = state.On || state.Problem == null;
+            hotspotText.Text = state.On
+                ? AutoTranslate.Text($"Name: {state.Name}") + "\n" + AutoTranslate.Text($"Password: {state.Password}") + "\n"
+                  + AutoTranslate.Text($"{state.Connected} of {state.Most} devices connected")
+                : AutoTranslate.Text(state.Problem ?? "");
+            hotspotText.Visibility = hotspotText.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            btnHotspotSettings.Visibility = state.On ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>Read and work the hotspot; a test puts its own here.</summary>
+        internal Func<HotspotState> ReadHotspot = Hotspot.Read;
+        internal Func<bool, Task<string>> SetHotspot = Hotspot.SetAsync;
+
+        private async void hotspotSwitch_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_filling || _hotspotSwitching) return;
+            _hotspotSwitching = true;
+            _hotspotSince = DateTime.Now;
+            ShowHotspotSeconds();
+            hotspotWait.Visibility = Visibility.Visible;
+            string problem = await SetHotspot(hotspotSwitch.IsChecked == true);
+            HotspotState state = await Task.Run(ReadHotspot);
+            _hotspotSwitching = false;
+            hotspotWait.Visibility = Visibility.Collapsed;
+            ShowHotspot(state);
+            ShowStatus(problem);
+        }
+
+        private void btnHotspotSettings_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("ms-settings:network-mobilehotspot") { UseShellExecute = true });
+                NetworkMenuItem.IsSubmenuOpen = false;
+            }
+            catch (Exception ex)
+            {
+                ShowStatus($"Could not open Windows' network settings: {ex.Message}");
             }
         }
 

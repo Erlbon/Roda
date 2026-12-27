@@ -55,11 +55,18 @@ namespace Roda.Settings.Tests
             Assert.Equal("Åpne vinduer: 8", nb("Open windows: 8"));
             Assert.Equal("Skrivebord 2", nb("Desktop 2"));
             Assert.Equal("Lukk alle 3 vinduer", nb("Close all 3 windows"));
+            // 25 Dec 2026: Roda's sentences around a name out of the user's data; the name stays as it is
+            Assert.Equal("Play (kjører)", nb("Play (running)"));
+            Assert.Equal("Lukk dette vinduet", nb("Close this window"));   // it was taken for "Close {0}"
+            Assert.Equal("Venstre skjerm 2", nb("Left screen 2"));
             Assert.Equal("Varsler (3)", nb("Alerts (3)"));
             Assert.Equal("4 holdt tilbake; hastevarsler vises fortsatt", nb("4 held back; urgent alerts still show"));
             Assert.Equal("3 Windows-oppdateringer venter", nb("3 Windows updates are waiting"));
             Assert.Equal("Gå til skrivebord 4", nb("Go to desktop 4"));
             Assert.Equal("i går", nb("yesterday"));
+            Assert.Equal("5 vinduer blir værende på Code-skjermen", nb("5 windows stay on the Code screen"));
+            Assert.Equal("Windows lot ikke Roda flytte dem. Dra dem til en annen skjerm eller minimer dem; rommets vinduer ligger foran dem så lenge.\n\"Settings\" (2)",
+                nb("Windows did not let Roda move them. Drag them to another screen or minimise them; the room's windows stay in front of them meanwhile.\n\"Settings\" (2)"));
             Assert.Equal("Skrivebord 2 (skrivebord 2 av 3). Bruk musehjulet her for å bytte skrivebord.",
                 nb("Skrivebord 2 (desktop 2 of 3). Turn the mouse wheel here to change desktop."));
             // 10 Dec 2026: the clock alert, one sentence per unit and one line per part
@@ -87,6 +94,15 @@ namespace Roda.Settings.Tests
             Assert.Equal("Nedtelling", nb("Count-down"));
             Assert.Equal("Opptelling", nb("Count-up"));
             Assert.Equal("(valgfritt)", nb("(optional)"));
+            // 25 Dec 2026: the clock's answers in the search box; their dates are in Norwegian before the look-up
+            Assert.Equal("23 dager til 24 desember 2026 (3 uker 2 dager)", nb("23 days until 24 desember 2026 (3 weeks 2 days)"));
+            Assert.Equal("6 dager siden 25 november 2026", nb("6 days since 25 november 2026"));
+            Assert.Equal("24 desember 2025 var for 342 dager siden (48 uker 6 dager)", nb("24 desember 2025 was 342 days ago (48 weeks 6 days)"));
+            Assert.Equal("2 desember 2026 er om 1 dag", nb("2 desember 2026 is in 1 day"));
+            Assert.Equal("fredag 25 desember 2026, uke 52", nb("fredag 25 desember 2026, week 52"));
+            Assert.Equal("Legg til oppgaven: kjøp melk (frist i dag)", nb("Add the task: kjøp melk (due today)"));
+            Assert.Equal("for 3 t siden", nb("3 h ago"));       // the clipboard's lines
+            Assert.Equal("én gang", nb("once"));                // under an alarm
         }
 
         private static readonly HashSet<string> Clickable = new() { "Button", "ToggleButton", "RepeatButton", "CheckBox", "RadioButton", "MenuItem" };
@@ -186,25 +202,48 @@ namespace Roda.Settings.Tests
         [Fact]
         public void A_credit_line_names_the_project_and_its_author_in_the_languages_order()
         {
-            var entry = CreditLine.Entries["Monitorian"];
-            Assert.Equal(new[] { ("Based on ", false), ("Monitorian", true), (" by ", false), ("emoacht", false) },
-                CreditLine.Pieces("Based on {0} by {1}", entry).ToArray());
-            Assert.Equal("Basert på {0} av {1}", TextsFile.Translate("nb_NO", "Based on {0} by {1}"));
+            var entry = Project.Named("Monitorian");
+            (string, string)[] holes = { (entry.Name, entry.Url), (entry.By, null) };
+            Assert.Equal(new[] { ("Built on ", null), ("Monitorian", entry.Url), (" by ", null), ("emoacht", null) },
+                CreditLine.Pieces("Built on {0} by {1}", holes).ToArray());
+            Assert.Equal("Bygd på {0} av {1}", TextsFile.Translate("nb_NO", "Built on {0} by {1}"));
             // a language may put the author first; the link stays on the project
-            Assert.Equal(new[] { ("emoacht", false), (" sitt ", false), ("Monitorian", true) },
-                CreditLine.Pieces("{1} sitt {0}", entry).ToArray());
+            Assert.Equal(new[] { ("emoacht", null), (" sitt ", null), ("Monitorian", entry.Url) },
+                CreditLine.Pieces("{1} sitt {0}", holes).ToArray());
         }
 
         [Fact]
-        public void Every_credit_line_matches_the_third_party_notices()
+        public void Everyone_in_the_notices_and_the_list_of_parts_is_named_in_the_window()   // 4401A
         {
+            var projects = Project.Groups.SelectMany(g => g.Projects).ToList();
+            var names = projects.Select(p => p.Name).ToList();
+            Assert.Equal(names.Distinct().Count(), names.Count);
             string notices = File.ReadAllText(Path.Combine(SourceFolder(), "..", "THIRD-PARTY-NOTICES.md"));
-            foreach (var entry in CreditLine.Entries.Values)
+            foreach (Match m in Regex.Matches(notices, @"(?m)^## (?!Spoke-)(.+?) \("))
             {
-                Assert.Contains("Source: " + entry.Url, notices);
-                foreach (string owner in entry.Owner.Split(", "))
-                    Assert.Matches(@"Copyright \(c\) [\d-]+ " + Regex.Escape(owner), notices);
+                string name = m.Groups[1].Value;
+                if (name.StartsWith("Wood textures")) name = "Poly Haven";
+                // "SDL3", "Devolutions.MsRdpEx" and "Microsoft.Web.WebView2" are the packages' names
+                Assert.True(projects.Any(p => name.Contains(p.Name)), name + " is in the notices, but not in projects.json");
             }
+            string[] own = { "dossier", "east-delta", "wallpapers" };
+            foreach (var part in Roda.Common.Spokes.SpokeList.BuiltInList().Where(p => p.Kind != Roda.Common.Spokes.PartKind.Spoke && !own.Contains(p.Id)))
+                Assert.True(projects.Any(p => p.Part == part.Id), part.Id + " is a part, but no project in projects.json has it");
+            foreach (string text in Project.Groups.Select(g => g.Title).Concat(projects.Select(p => p.What)).Concat(projects.Select(p => p.By).Where(by => by.StartsWith("the "))))
+                Assert.True(TextsFile.Lookup("nb_NO", text) != null, text + " has no Norwegian");
+        }
+
+        [Fact]
+        public void Every_credit_line_names_a_project_on_the_list()   // 4400A
+        {
+            string src = SourceFolder();
+            var rx = new Regex(@"(?:Credit\s?=\s?|LibraryArea\.\w+ => )(.*?)(?=, [A-Z]\w+ = |[;}\r\n])");
+            var lines = Directory.EnumerateFiles(src, "*.*", SearchOption.AllDirectories)
+                .Where(f => f.EndsWith(".cs") || f.EndsWith(".xaml")).Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(".Tests"))
+                .Select(File.ReadAllText).Where(t => t.Contains("CreditLine"))
+                .SelectMany(t => rx.Matches(t)).SelectMany(m => Regex.Matches(m.Groups[1].Value, "\"([^\"]+)\"").Take(m.Value.StartsWith("Credit=") ? 1 : 9)).Select(m => m.Groups[1].Value).ToList();
+            Assert.True(lines.Count > 15, $"only {lines.Count} credit lines found");
+            foreach (string name in lines.SelectMany(l => l.Split(", "))) Assert.Equal(name, Project.Named(name).Name);
         }
 
         internal static IEnumerable<(string File, string[] Lines)> BarSources()

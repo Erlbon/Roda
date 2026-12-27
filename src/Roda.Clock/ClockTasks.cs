@@ -227,9 +227,9 @@ namespace Roda.Clock
         public static string DoneLabel(ClockTask task, DateTime today)
             => task.Done && task.DoneOn != null ? "done " + DayLabel(task.DoneOn.Value, today) : "";
 
-        /// <summary>"Fri 11 Dec"; with the year when it is not this year's.</summary>
+        /// <summary>"Fri 11 Dec" in Roda's language; with the year when it is not this year's.</summary>
         public static string DayLabel(DateTime day, DateTime today)
-            => day.ToString(day.Year == today.Year ? "ddd d MMM" : "ddd d MMM yyyy", En);
+            => day.ToString(day.Year == today.Year ? "ddd d MMM" : "ddd d MMM yyyy", StatusClock.Culture);
 
         private static readonly Dictionary<string, DayOfWeek> Weekdays = new Dictionary<string, DayOfWeek>(StringComparer.OrdinalIgnoreCase)
         {

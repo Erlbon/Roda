@@ -101,6 +101,11 @@ namespace Roda.FeatureDesktops
         /// <summary>Puts Roda's window on the desktop's screen before the layout gives it its place.</summary>
         private void PlaceOnScreen(Window w, FeatureDesktop d)
         {
+            if (d.Window != null)
+            {
+                PutInRoom(w, d);
+                return;
+            }
             var s = Screens().FirstOrDefault(x => string.Equals(x.MonitorId, d.MonitorId, StringComparison.OrdinalIgnoreCase));
             if (s.Screen == null) return;
             System.Drawing.Rectangle wa = d.HideBars ? s.Screen.Bounds : s.Screen.WorkingArea;
@@ -205,7 +210,7 @@ namespace Roda.FeatureDesktops
                 .FirstOrDefault(x => IsBrowserWindow(hwnd, x.BrowserPath) && !x.Before.Contains(hwnd));
             if (o == null) return false;
             o.BrowserWindow = hwnd;
-            if (!string.Equals(MonitorIdOf(Native.ScreenOf(hwnd).Device), o.Desktop.MonitorId, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(PlaceOf(hwnd), o.Desktop.MonitorId, StringComparison.OrdinalIgnoreCase))
                 MoveToMonitor(hwnd, o.Desktop.MonitorId);
             ArrangeSoon();
             return true;
@@ -219,7 +224,7 @@ namespace Roda.FeatureDesktops
             OpenPage o = _open.FirstOrDefault(x => x.BrowserWindow == hwnd);
             if (o == null) return false;
             if (what == WindowEvent.Opened && Present().Contains(o.Desktop)
-                && !string.Equals(MonitorIdOf(Native.ScreenOf(hwnd).Device), o.Desktop.MonitorId, StringComparison.OrdinalIgnoreCase))
+                && !string.Equals(PlaceOf(hwnd), o.Desktop.MonitorId, StringComparison.OrdinalIgnoreCase))
                 MoveToMonitor(hwnd, o.Desktop.MonitorId);
             ArrangeSoon();
             return true;
@@ -234,7 +239,7 @@ namespace Roda.FeatureDesktops
         {
             var mine = new HashSet<IntPtr>(_open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd).Concat(DataHandles(d)));
             return top.Where(w => mine.Contains(w) && !Native.IsIconic(w)
-                && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
+                && string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
         /// <summary>1991B for Roda's windows: the ones not seen ask the engine for less memory. Never frozen. The
@@ -399,6 +404,7 @@ namespace Roda.FeatureDesktops
         public bool AskPage(WebPage p, string title, Window owner = null, FeatureDesktop on = null)
         {
             var box = new WebPageDialog(p, title);
+            if (on?.Window != null) owner = _roomWindows[on];
             if (owner != null && owner.IsVisible) box.Owner = owner;
             else if (on != null)
                 box.ContentRendered += (s, e) => MoveToMonitor(new System.Windows.Interop.WindowInteropHelper(box).Handle, on.MonitorId);
@@ -463,7 +469,8 @@ namespace Roda.FeatureDesktops
             d.Layout = FeatureKinds.DefaultLayout(kind);
             Save();
             SyncWebPages();
-            foreach (IntPtr w in TopWindows()) Guard(w, WindowEvent.Opened);
+            if (d.VirtualDesktop != null) SafetyScan();   // not as opened: Roda would go along with a window that is sent away
+            else foreach (IntPtr w in TopWindows()) Guard(w, WindowEvent.Opened);
             BuildBars();
             Changed?.Invoke(this, EventArgs.Empty);
             ArrangeSoon();

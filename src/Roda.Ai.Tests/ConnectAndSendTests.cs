@@ -56,6 +56,20 @@ namespace Roda.Ai.Tests
         }
 
         [Fact]
+        public void AgysHooksGoBesideTheUsersOwnAndComeOutAgain()
+        {
+            var p = Profile("agy");
+            const string own = "{ \"lint\": { \"Stop\": [ { \"type\": \"command\", \"command\": \"./lint.sh\" } ] } }";
+            string connected = HookConnector.PlanConnect(p, own, Exe).After;
+            var after = JsonNode.Parse(connected).AsObject();
+            Assert.Equal("./lint.sh", (string)after["lint"]["Stop"][0]["command"]);
+            Assert.Contains("done client=agy", (string)after["roda"]["Stop"][0]["command"]);
+            Assert.Equal("ask_question", (string)after["roda"]["PreToolUse"][0]["matcher"]);
+            Assert.Equal(ConnectState.Connected, HookConnector.StateOf(p, connected, Exe));
+            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(own), JsonNode.Parse(HookConnector.PlanDisconnect(p, connected, Exe).After)));
+        }
+
+        [Fact]
         public void ConnectTwiceChangesNothing()
         {
             var p = Profile("claude-code");

@@ -303,9 +303,9 @@ namespace Roda.Common
 
                 if (fileNames != null && _fileWorker != null)
                 {
-                    _fileWorker.PerformOperation(isDropMove ? FileOperation.Move : FileOperation.Copy, 
-                        fileNames, 
-                        File.IsFolder ? File.Path : Path.GetDirectoryName(File.Path));
+                    string folder = File.IsFolder ? File.Path : Path.GetDirectoryName(File.Path);
+                    if (isDropMove) FileInUse.Move(fileNames, folder);
+                    else _fileWorker.PerformOperation(FileOperation.Copy, fileNames, folder);
 
                     e.Handled = true;
                 }

@@ -38,6 +38,9 @@ namespace Roda.Services
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + id); _ = SettingsUi.AddSpoke(id); }));
             Roda.MenuBar.Spokes.SpokeManager.AddParts = ids =>
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + ids[0]); _ = SettingsUi.AddSpokes(ids); }));
+            Roda.MenuBar.Spokes.SpokeManager.CheckForUpdates = () => Roda.Updates.UpdateLook.LookAsync(_settings);
+            Roda.MenuBar.Spokes.SpokeManager.ShowUpdater = () =>
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => Roda.Updates.UpdateWindow.ShowSingle(_settings)));
 #endif
         }
         
@@ -105,6 +108,7 @@ namespace Roda.Services
                 case "menubar": return ui => ui.TabMenuBar;                 // 1900B: the bar's right-click
                 case "statuspanel": return ui => ui.TabStatusPanel;         // the clock window's "All clock settings"
                 case "desktop": return ui => ui.TabDesktop;                 // the desktop's right-click
+                case "wallpaper": return ui => ui.TabWallpaper;             // 1850B: Personalize on the desktop's right-click
                 case "infostamp": return ui => ui.TabInfoStamp;             // the stamp's right-click
                 case "featuredesktops": return ui => ui.TabFeatureDesktops; // 2169A: a room's menu
                 case "windowbar": return ui => ui.TabWindowBar;

@@ -30,6 +30,16 @@ namespace Roda.Machines.Tests
             Assert.Equal(new[] { "Ubuntu", "docker-desktop" }, names);
         }
 
+        [Fact]
+        public void WslRunningForIsTheMachinesUptimeLessTheStartOfTheDistributionsInit()
+        {
+            // read from a running distribution: uptime 152873.50 s, init started 500 ticks (5 s) after the machine
+            string text = "152873.50 2432908.41\n1 (init(docker-des) S 0 0 0 0 -1 4194560 173 139 0 5 9 33 0 2 20 0 2 0 500 3256320 565 1844 2917184\n";
+            Assert.Equal(TimeSpan.FromSeconds(152868.5), WslParse.RunningFor(text));
+            Assert.Null(WslParse.RunningFor("There is no distribution with the supplied name."));
+            Assert.Null(WslParse.RunningFor(""));
+        }
+
         [Theory]
         [InlineData("docker-desktop", true)]
         [InlineData("Docker-Desktop-Data", true)]
@@ -372,6 +382,22 @@ namespace Roda.Machines.Tests
     public class StoreTests
     {
         [Fact]
+        public void AMachinesDesktopClosesWithItAndFollowsItsNameUntilRenamed() // 1849A, 4392A
+        {
+            var kept = new MachineDesktop { Name = "Build server" };
+            var m = new Machine { Id = "hyperv:1", Kind = MachineKind.HyperV, InternalName = "build01", State = MachineState.Off, RodaName = "Build server" };
+            Assert.Null(kept.Next("Build server", m, justOpened: true));   // Connect is starting it
+            Assert.Equal("close", kept.Next("Build server", m, justOpened: false));
+            m.State = MachineState.Running;
+            Assert.Null(kept.Next("Build server", m, false));
+            m.RodaName = "Builder";
+            Assert.Equal("rename", kept.Next("Build server", m, false));
+            Assert.Null(kept.Next("My own name", m, false));
+            m.State = MachineState.Unknown;   // a reading that failed closes nothing
+            Assert.Null(kept.Next("My own name", m, false));
+        }
+
+        [Fact]
         public void SavesAndLoadsWithoutPasswordsAndKeepsTags()
         {
             string dir = Path.Combine(Path.GetTempPath(), "roda-machines-tests-" + Guid.NewGuid().ToString("N"));
@@ -573,9 +599,19 @@ namespace Roda.Machines.Tests
         [Fact]
         public void ASearchOpensAFoldedBoxItFindsSomethingIn()
         {
-            var data = new MachinesData { FoldedBoxes = { "Outgoing" } };
-            Assert.True(MachinesPanelModel.Build(Snap(), data, null).Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
-            Assert.False(MachinesPanelModel.Build(Snap(), data, new PanelQuery { Search = "pi" }).Boxes.Single().Folded);
+            PanelQuery Query(string typed) => new PanelQuery { Search = typed, IsFolded = k => k == PanelBoxKind.Outgoing };
+            Assert.True(View(Snap(), Query("")).Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
+            Assert.False(View(Snap(), Query("pi")).Boxes.Single().Folded);
+        }
+
+        [Fact]
+        public void TheBoxesStandInTheUsersOrderAndASearchFindsInOneTakenOff()
+        {
+            PanelQuery Query(string typed) => new PanelQuery { Search = typed, Boxes = new[] { PanelBoxKind.Outgoing } };
+            Assert.Equal(new[] { PanelBoxKind.Outgoing }, View(Snap(), Query("")).Boxes.Select(b => b.Kind));
+            Assert.Equal(new[] { PanelBoxKind.VirtualMachines }, View(Snap(), Query("debian")).Boxes.Select(b => b.Kind));
+            var both = new PanelQuery { Boxes = new[] { PanelBoxKind.Outgoing, PanelBoxKind.VirtualMachines } };
+            Assert.Equal(both.Boxes, View(Snap(), both).Boxes.Select(b => b.Kind));
         }
 
         [Fact]
@@ -852,8 +888,7 @@ namespace Roda.Machines.Tests
         public void AFoldedBoxIsMarkedAndTakesNoRoomInTheColumns()
         {
             var snap = new MachinesSnapshot { Wsl = { Wsl("new", 2), Wsl("other", 2) }, Remote = { Remote("a"), Remote("b"), Remote("c") } };
-            var data = new MachinesData { FoldedBoxes = { nameof(PanelBoxKind.Outgoing) } };
-            var view = MachinesPanelModel.Build(snap, data, null);
+            var view = MachinesPanelModel.Build(snap, new MachinesData(), new PanelQuery { IsFolded = k => k == PanelBoxKind.Outgoing });
             Assert.True(view.Boxes.Single(b => b.Kind == PanelBoxKind.Outgoing).Folded);
             Assert.False(view.Boxes.Single(b => b.Kind == PanelBoxKind.VirtualMachines).Folded);
             Assert.NotEqual(view.Signature, MachinesPanelModel.Build(snap, new MachinesData(), null).Signature);

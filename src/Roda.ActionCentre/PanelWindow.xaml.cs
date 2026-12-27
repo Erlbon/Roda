@@ -3,10 +3,12 @@ using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.ActionCentre
 {
@@ -55,6 +57,9 @@ namespace Roda.ActionCentre
 #endif
             InitializeComponent();
             if (OnLeft) MirrorLayout();
+            // the window can be narrower than what is in it (PlaceAt): the rail's side stays, the content is cut off
+            PanelFrame.Width = PanelWidthDip;
+            PanelFrame.HorizontalAlignment = OnLeft ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             Rail.ContextMenuOpening += (s, e) => { if (Rail.ContextMenu != null) PanelColumn.Fit(Rail.ContextMenu, Rail); };
             Rail.FootFrom = RailDrop;   // the drop slot, the bell, You and power are one group against the bottom edge
 #if RODAPE
@@ -63,10 +68,12 @@ namespace Roda.ActionCentre
             _center = center;
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
+            MenuKeyboard.Follow(this, always: true);
             _corner = new CornerClock(this, options);
             Roda.Common.TitleBarPinCover.Mark(_hwnd);   // a window's title-bar pin must not float over the open panel
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
+            DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() => MoveTo(_target)));   // a screen of another scale: the size again in pixels
 
             EventHandler onRefresh = (s, e) => Refresh();
             _center.Changed += onRefresh;
@@ -187,16 +194,18 @@ namespace Roda.ActionCentre
             Refresh();
             IsShown = true;
             UpdatePinLook();
+            SetResourceReference(BackgroundProperty, "RodaPanelBack");   // open it lies over the windows (4338A)
             Roda.Common.StatusColumn.Set(true, _options.Pinned);
             TimersShownChanged();   // the live cards tick only while the panel shows
             ClockBlockShownChanged();   // so does the big clock; the month view is read again
             StartSlide(opening: true);
         }
 
-        /// <summary>Moves the panel, open or closed, to a new rectangle at once (the screens or the pin changed).</summary>
+        /// <summary>Moves the panel, open or closed, to its rectangle at once (the screens or the pin changed). It is placed
+        /// again where it stands too: the screen beside it may have come or gone.</summary>
         public void MoveTo(System.Drawing.Rectangle target)
         {
-            if (_sliding || target == _target) return;
+            if (_sliding) return;
             _target = target;
             FitRailClock();
             Place();
@@ -211,6 +220,7 @@ namespace Roda.ActionCentre
             IsShown = false;
             UpdatePinLook();
             if (_foldChoice.Count > 0) { _foldChoice.Clear(); Refresh(); }
+            SetResourceReference(BackgroundProperty, "RodaSurfaceBack");
             Roda.Common.StatusColumn.Set(false, _options.Pinned);
             TimersShownChanged();   // stops the tick and folds the timers block (2172A)
             ClockBlockShownChanged();
@@ -260,27 +270,30 @@ namespace Roda.ActionCentre
             _corner.FollowPanel(edge);
         }
 
-        private (int Offset, int Width, int Height) _clip;
-
-        /// <summary>The window is as wide as the open panel, so closed, most of it lies past its screen's edge: on the
-        /// next screen when there is one. Only the part on the panel's own screen is shown (16 Dec 2026). The clip never
-        /// lags the move: it narrows before the window moves and widens after. The menu bar's line is not clipped away
-        /// (3890C) but left out of the window: the blur behind Glass fills the whole window, whatever the clip.</summary>
+        /// <summary>The window is as wide as the open panel, so closed, most of it lies past its screen's edge. Where another screen
+        /// begins there, the window ends at the edge. Clipping it is not enough: Windows would give the whole window the other
+        /// screen's scale, and the blur behind Glass fills it whatever the clip (so the menu bar's line is left out too, 3890C).</summary>
         private void PlaceAt(int x)
         {
-            (int offset, int width) = EdgeGeometry.VisibleSpan(x, _target.Width, _target.Left, _target.Right);
-            int height = _target.Height - _barLinePx;
-            var clip = (offset, width, height);
-            bool wider = width > _clip.Width;
-            if (clip != _clip && !wider) Native.Clip(_hwnd, offset, width, height);
-            Native.PlaceTopmost(_hwnd, x, _target.Top + _barLinePx, _target.Width, height);
-            if (clip != _clip && wider) Native.Clip(_hwnd, offset, width, height);
-            _clip = clip;
+            var window = new System.Drawing.Rectangle(x, _target.Top + _barLinePx, _target.Width, _target.Height - _barLinePx);
+            if (IsBesideScreen) window.Intersect(_target);
+            Native.PlaceTopmost(_hwnd, window.X, window.Y, window.Width, window.Height);
+        }
+
+        /// <summary>Another screen begins at the edge the panel stands on.</summary>
+        private bool IsBesideScreen
+        {
+            get
+            {
+                var closed = new System.Drawing.Rectangle(XFor(0), _target.Top, _target.Width, _target.Height);
+                return System.Windows.Forms.Screen.AllScreens.Any(s => s.Bounds.IntersectsWith(closed) && !s.Bounds.IntersectsWith(_target));
+            }
         }
 
         private void SlideTick(object sender, EventArgs e)
         {
-            double t = Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
+            // beside another screen it opens at once: a window that grows with every step shows gaps until it is drawn again
+            double t = IsBesideScreen ? 1 : Math.Min(1, (DateTime.UtcNow - _slideStart).TotalMilliseconds / SlideMs);
             double eased = 1 - Math.Pow(1 - t, 3);
             double open = _slideOpening ? eased : 1 - eased;
             if (!_yielded)
@@ -292,48 +305,60 @@ namespace Roda.ActionCentre
             {
                 _slideTimer.Stop();
                 _sliding = false;
+                if (_slideOpening) Roda.Common.StatusColumn.SetStandsOpen();
                 ShowBigClock();   // closed: the face stops gliding once it has slid off the screen
             }
         }
 
         private void Refresh()
         {
+            // a text set again is not seen by AutoTranslate while its block keeps its size, so these are put in the chosen language here
             DateTime now = DateTime.Now;
             RefreshWaiting(now);
             if (_showHistory)
             {
-                var items = _center.History.Select(h => AlertItem.FromHistory(h, now)).ToList();
-                AlertList.ItemsSource = items;
-                ListTitle.Text = "History";
-                ClearButton.Content = items.Count > 0 ? "Clear history" : null;
-                EmptyText.Text = "Nothing in the history yet.";
+                var items = _center.History.OrderByDescending(h => h.Alert.Created).Select(h => AlertItem.FromHistory(h, now)).ToList();
+                AlertList.ItemsSource = ByDay(items);
+                ListTitle.Text = AutoTranslate.Text("History");
+                ClearButton.Content = AutoTranslate.Text(items.Count > 0 ? "Clear history" : null);
+                EmptyText.Text = AutoTranslate.Text("Nothing in the history yet.");
                 EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                HistoryLink.Content = "< Back to alerts";
+                HistoryLink.Content = AutoTranslate.Text("< Back to alerts");
             }
             else
             {
                 var items = _center.Active.Where(a => a.WaitingSince == null)
-                    .GroupBy(a => string.IsNullOrEmpty(a.Group) ? a.Id.ToString() : a.Group + "|" + a.Held)
+                    .GroupBy(a => string.IsNullOrEmpty(a.Group) ? a.Id.ToString() : a.Group + "|" + a.Held + "|" + a.Created.Date.Ticks)
                     .Select(g => AlertItem.FromActive(g.First(), now, _foldChoice.TryGetValue(g.First().Id, out bool open) ? open : (bool?)null, g.Count()))
                     .ToList();
-                AlertList.ItemsSource = items;
-                ListTitle.Text = items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})";
-                ClearButton.Content = ShownAlerts > 0 ? "Dismiss all" : null;
-                EmptyText.Text = "No alerts.";
+                AlertList.ItemsSource = ByDay(items);
+                ListTitle.Text = AutoTranslate.Text(items.Count == 0 ? "Alerts" : $"Alerts ({items.Count})");
+                ClearButton.Content = AutoTranslate.Text(ShownAlerts > 0 ? "Dismiss all" : null);
+                EmptyText.Text = AutoTranslate.Text("No alerts.");
                 EmptyText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                HistoryLink.Content = "History";
+                HistoryLink.Content = AutoTranslate.Text("History");
             }
 
             ShowAlertCount();
         }
 
-        /// <summary>The slow pulse of a mark that says something is on: Presentation Mode's dot, the developer channel's icon,
-        /// the network icon's lights.</summary>
-        public static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = MakeSlowBlink();
-
-        private static System.Windows.Media.Animation.DoubleAnimation MakeSlowBlink()
+        /// <summary>The cards under a date line each; they come newest first.</summary>
+        private static ListCollectionView ByDay(System.Collections.Generic.List<AlertItem> items)
         {
-            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, 0.15, new Duration(TimeSpan.FromSeconds(1.2)))
+            var view = new ListCollectionView(items);
+            view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AlertItem.Day)));
+            return view;
+        }
+
+        /// <summary>The slow pulse of a mark that says something is on: Presentation Mode's dot, the network icon's lights.</summary>
+        public static readonly System.Windows.Media.Animation.DoubleAnimation SlowBlink = MakeSlowBlink(0.15);
+
+        /// <summary>The same for the developer channel's icon, which must be in sight all the time (the owner, 26 Dec 2026).</summary>
+        public static readonly System.Windows.Media.Animation.DoubleAnimation ChannelBlink = MakeSlowBlink(0.4);
+
+        private static System.Windows.Media.Animation.DoubleAnimation MakeSlowBlink(double faintest)
+        {
+            var blink = new System.Windows.Media.Animation.DoubleAnimation(1, faintest, new Duration(TimeSpan.FromSeconds(1.2)))
                 { AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever };
             System.Windows.Media.Animation.Timeline.SetDesiredFrameRate(blink, 10);   // it can run all day, and the panel is a layered window
             return blink;
@@ -357,9 +382,9 @@ namespace Roda.ActionCentre
         private void UpdatePinLook()
         {
             bool on = Roda.Common.StatusColumn.PinIsIn(IsShown, _options.Pinned, _options.PinnedClosed);
-            RailPin.ToolTip = _options.Pinned ? "Unpin: give the room back to the windows"
+            RailPin.ToolTip = AutoTranslate.Text(_options.Pinned ? "Unpin: give the room back to the windows"
                 : on ? "Unpin: the screen's edge opens the panel again"
-                : IsShown ? "Keep the panel open" : "Keep the panel closed";
+                : IsShown ? "Keep the panel open" : "Keep the panel closed");
             SetSelected(RailPin, on);
             SetPinLook(RailPinIcon, on);
         }

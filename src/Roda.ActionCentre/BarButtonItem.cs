@@ -14,7 +14,8 @@ namespace Roda.ActionCentre
     /// and does what the panel's button does:
     /// light/dark runs Roda's SwitchLightDark command; timers opens the status panel the way the clock's menu does
     /// (ClockHub.ShowTimers: the live cards, or the block when nothing is going), and is amber with a dot while one is
-    /// going; do not disturb switches it by hand and is amber while it is on, by hand or automatically.
+    /// going, a hollow one while it is only paused (2179A); do not disturb switches it by hand and is amber while it
+    /// is on, by hand or automatically.
     /// The host is looked up when it is needed, since the menu bar can be built before the status panel starts.
     /// </summary>
     public sealed class BarButtonItem : UserControl
@@ -39,7 +40,7 @@ namespace Roda.ActionCentre
                 Margin = new Thickness(0, -1, -3, 0),
                 Visibility = Visibility.Collapsed
             };
-            _dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+            _dot.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
             var header = new Grid { Margin = new Thickness(10, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
             header.Children.Add((UIElement)_icon ?? Roda.Common.IconSets.Icon(Roda.Common.IconSets.LightDarkBar));
             header.Children.Add(_dot);
@@ -128,7 +129,7 @@ namespace Roda.ActionCentre
                     break;
                 case BarObject.Timers:
                     amber = ActionCentreHost.Timers.AnyActive;
-                    _item.ToolTip = "Timers, stopwatch and alarms";
+                    ShowTimersMark(ActionCentreHost.Timers, _item, _dot);
                     break;
                 case BarObject.Dnd:
                     AlertCenter c = ActionCentreHost.Instance?.Center;
@@ -151,7 +152,19 @@ namespace Roda.ActionCentre
             if (_icon == null) { }
             else if (amber) _icon.SetResourceReference(Shape.StrokeProperty, "RodaBarAmber");
             else _icon.SetBinding(Shape.StrokeProperty, new Binding(nameof(Foreground)) { Source = _item });
-            _dot.Visibility = amber && _object == BarObject.Timers ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        /// <summary>The dot on both Timers buttons, filled while something runs and hollow while something is paused and nothing runs
+        /// (2179A), and the tooltip, which a screen reader says as the button's name (AccessibleNames).</summary>
+        internal static void ShowTimersMark(ClockTimers timers, FrameworkElement button, Ellipse dot)
+        {
+            bool paused = timers.AnyPaused && !timers.AnyRunning;
+            dot.Visibility = timers.AnyActive ? Visibility.Visible : Visibility.Collapsed;
+            if (paused) dot.Fill = null;
+            else dot.SetResourceReference(Shape.FillProperty, "RodaBarAmber");
+            button.ToolTip = !timers.AnyActive ? "Timers, stopwatch and alarms"
+                : paused ? "A timer or the stopwatch is paused. Click to see it in the status panel."
+                : "A timer or the stopwatch is running. Click to see it in the status panel.";
         }
 
         /// <summary>Do not disturb is on, by hand or automatically (the button is amber then).</summary>

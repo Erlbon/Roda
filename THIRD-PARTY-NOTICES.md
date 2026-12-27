@@ -419,6 +419,37 @@ SOFTWARE.
 Source: https://www.nuget.org/packages/Microsoft.Web.WebView2. Used by `src/Roda.FeatureDesktops` for Web page feature
 desktops. Distributed under the Microsoft WebView2 SDK license terms.
 
+## Markdig (BSD-2-Clause)
+
+Source: https://github.com/xoofx/markdig. Used by `src/Roda.FeatureDesktops` (`AnswerPage.cs`) to draw the formatted
+answers in the AI rooms.
+
+```
+Copyright (c) 2016-2026, Alexandre Mutel
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification
+, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
 ## wireless-regdb (ISC)
 
 Source: the Linux wireless regulatory database, https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git,
@@ -703,6 +734,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+## Bulk Crap Uninstaller (Apache 2.0)
+
+Source: https://github.com/BCUninstaller/Bulk-Crap-Uninstaller, version 6.3, the folder `source/UninstallTools/Junk`. Copyright 2017
+Marcin Szeniak. In Roda: `src/Roda.AppGrabber/LeftoverSearch.cs` (25 Dec 2026, 4278A) uses its list of the registry values that hold a
+program's folder, with a few names added, and looks one step down in a maker's folder as it does. The rest is Roda's own. Its licence is
+the Apache License 2.0, the same text as Roda's own `LICENSE`. Its NOTICE file says that it is a free open-source project hosted on
+GitHub, with Marcin Szeniak as project manager and lead developer, at https://github.com/Klocman/Bulk-Crap-Uninstaller. Nothing of its
+folder ObjectListView (GPL 3.0) is used.
+
 ## Emojibase (MIT)
 
 Source: https://github.com/milesj/emojibase, `packages/data/nb/compact.raw.json` and `packages/data/en/compact.raw.json`

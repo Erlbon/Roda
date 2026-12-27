@@ -6,6 +6,7 @@ using System;
 using System.ComponentModel;
 using System.Windows.Media;
 using ManagedShell.WindowsTasks;
+using Roda.Common.Localization;
 
 namespace Roda.Taskbar
 {
@@ -165,9 +166,10 @@ namespace Roda.Taskbar
         public bool ShowClose => _width >= 110;
         public bool ShowText => _width >= 56;
 
-        public string DisplayTitle => _state == RodaBarState.NotResponding ? _title + " (not responding)" : _title;
+        // the bar binds to these two, so Roda's words in them are translated here
+        public string DisplayTitle => _state == RodaBarState.NotResponding ? _title + AutoTranslate.Text(" (not responding)") : _title;
 
-        public string StateText => BaseStateText + (_isTopmost ? ", kept on top" : "");
+        public string StateText => AutoTranslate.Text(BaseStateText) + (_isTopmost ? AutoTranslate.Text(", kept on top") : "");
 
         private string BaseStateText
         {

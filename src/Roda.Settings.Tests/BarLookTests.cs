@@ -15,7 +15,7 @@ namespace Roda.Settings.Tests
             return File.ReadAllText(SrcPath(parts));
         }
 
-        private static string SrcPath(params string[] parts)
+        internal static string SrcPath(params string[] parts)
         {
             string dir = AppContext.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(dir, "Roda.sln")) && !Directory.Exists(Path.Combine(dir, "Roda.Taskbar")))
@@ -41,7 +41,7 @@ namespace Roda.Settings.Tests
         [Fact]
         public void Buttons_built_in_code_get_a_Roda_button_class()
         {
-            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "RescuePanel" };   // RescuePanel is Windows Forms
+            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "RescuePanel", "KeepRodaQuestion" };   // the last two are Windows Forms
             var styled = new System.Text.RegularExpressions.Regex(@"ButtonLook\.Use|RodaDialogWindow|UseStripStyle|StyleProperty|\bStyle\s*=|\.Style\b");
             var bare = new System.Collections.Generic.List<string>();
             foreach (var (rel, name, text) in CodeFiles())
@@ -91,11 +91,11 @@ namespace Roda.Settings.Tests
         }
 
         // 24 Dec 2026: a question or a message is RodaMessage. Windows' grey box is left for where Roda's look may not be there:
-        // a crash, the rescue panel, the watchdog, changing the Windows shell, and an APK opened while Roda is not running.
+        // a crash, the rescue panel, the watchdog, changing the Windows shell, and an APK or Garrio opened while Roda is not running.
         [Fact]
         public void Roda_asks_in_its_own_dialog_not_in_Windows_box()
         {
-            var windowsBox = new[] { "ApkSignal.cs", "RescuePanel.cs", "RodaApplication.xaml.cs", "ShellSwitch.cs", "Watchdog.cs" };
+            var windowsBox = new[] { "ApkSignal.cs", "GarrioSignal.cs", "RescuePanel.cs", "RodaApplication.xaml.cs", "ShellSwitch.cs", "Watchdog.cs" };
             string elsewhere = string.Join(", ", CodeFiles().Where(f => f.Text.Contains("MessageBox.Show") && !windowsBox.Contains(f.Name)).Select(f => f.Rel));
             Assert.True(elsewhere == "", "MessageBox.Show (use RodaMessage): " + elsewhere);
         }
@@ -175,7 +175,6 @@ namespace Roda.Settings.Tests
             foreach (string weight in new[] { "Regular", "Medium", "SemiBold", "Bold", "Italic" })
                 Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-" + weight + ".ttf")), weight);
             Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-OFL.txt"));
-            Assert.Equal(11, Roda.Common.RodaFonts.SmallMax);
 
             // Text made in code: until 24 Dec 2026 all three names gave Windows' own fonts instead.
             _ = System.Windows.Application.Current;   // wakes the class that makes pack: addresses work; without it this passes only after certain other tests
@@ -189,11 +188,25 @@ namespace Roda.Settings.Tests
             Assert.Equal("Jost", Face(Roda.Common.RodaFonts.Text));
             Assert.Equal("Atkinson Hyperlegible Mono", Face(Roda.Common.RodaFonts.Mono));
 
-            // Every 9 to 11 px text in these files names the small face on the same element.
-            var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"(9|10|10\\.5|11)\"[^>]*>");
+            // Every text of the smallest size in these files names the small face on the same element.
+            var small = new System.Text.RegularExpressions.Regex("<TextBlock[^>]*FontSize=\"\\{DynamicResource SmallFontSize\\}\"[^>]*>");
             foreach (var file in new[] { new[] { "Roda.Taskbar", "RodaBar.xaml" }, new[] { "Roda.ActionCentre", "PanelWindow.xaml" }, new[] { "Roda.MenuBar", "ProgramsMenu.xaml" } })
                 foreach (System.Text.RegularExpressions.Match m in small.Matches(Src(file)))
                     Assert.True(m.Value.Contains("SmallFontFamily"), file[1] + ": " + m.Value);
+        }
+
+        // 4337A (25 Dec 2026): 24 hand-written text sizes became six steps, kept in RodaFonts.
+        [Fact]
+        public void Text_sizes_are_the_shared_steps_4337A()
+        {
+            string[] drawings = { "PocketCalculator.xaml", "WatchFaces.cs", "PanelWindow.Timers.cs" };   // a real calculator's keys, a watch's date, the timer's big digits
+            var byHand = new System.Text.RegularExpressions.Regex("\\bFontSize\\s*=\\s*\"?\\s*[0-9]|Property=\"FontSize\"\\s*Value=\"[0-9]|FontSizeProperty,\\s*[0-9]");
+            foreach (string file in Directory.EnumerateFiles(SrcPath(), "*.*", SearchOption.AllDirectories).Where(f => f.EndsWith(".xaml") || f.EndsWith(".cs")))
+            {
+                string[] parts = file.Split(Path.DirectorySeparatorChar);
+                if (parts.Contains("obj") || parts.Contains("bin") || parts.Any(p => p.EndsWith(".Tests")) || drawings.Contains(parts[^1])) continue;
+                Assert.False(byHand.IsMatch(File.ReadAllText(file)), file + ": use a size from RodaFonts, or its key in Default.xaml");
+            }
         }
 
         [Fact]
@@ -220,7 +233,7 @@ namespace Roda.Settings.Tests
             int at = cs.IndexOf("public static void MakeWheelButton", StringComparison.Ordinal);
             Assert.True(at > 0, "the wheel button");
             string body = cs.Substring(at, cs.IndexOf("StyleButton(", at, StringComparison.Ordinal) - at);
-            Assert.DoesNotContain("RodaAccent", body);   // the wheel takes the bar's text colour (2593A, 10 Dec 2026)
+            Assert.Contains("new WheelMark(\"RodaIconInk\")", body);   // the bar's text colour (2593A, 10 Dec 2026), black enamel on brass (4339A)
         }
 
         [Fact]

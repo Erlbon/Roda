@@ -132,6 +132,7 @@ namespace Roda.MenuBarExtensions
             _week = WorkingWeek.Parse(_settings.WorkingFreeDays);
             _otherCalendar = ClockCalendars.Get(_settings.ClockOtherCalendar) ?? ClockCalendars.Get("Julian");
             _eventsOn = ClockSupport.EventsOn(_settings.ClockIcsFiles);
+            creditItem.Visibility = _settings.ClockIcsFiles?.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             _seconds = (_settings.TimeFormat ?? "").Contains("s");
         }
 
@@ -210,10 +211,7 @@ namespace Roda.MenuBarExtensions
             _commandService.InvokeCommand("OpenDateTimeControlPanel");
         }
 
-        public void ToggleClockDisplay()
-        {
-            ClockMenuItem.IsSubmenuOpen = !ClockMenuItem.IsSubmenuOpen;
-        }
+        public void ToggleClockDisplay() => MenuKeyboard.Toggle(ClockMenuItem);
 
         private void UserControl_Unloaded(object sender, RoutedEventArgs e)
         {

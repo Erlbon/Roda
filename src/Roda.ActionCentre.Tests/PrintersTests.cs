@@ -181,6 +181,7 @@ namespace Roda.ActionCentre.Tests
 
             await model.PausePrinterAsync(office);
             Assert.True(office.IsPaused);
+            Assert.Equal($"{Office}, {office.State}", office.ToString());   // what a screen reader calls the row
             Assert.Equal(AutoTranslate.Text("Continue printing"), office.PauseLabel);
             await model.PauseDocumentAsync(office, office.Documents[0]);
             Assert.Equal(AutoTranslate.Text("Continue"), office.Documents[0].PauseLabel);

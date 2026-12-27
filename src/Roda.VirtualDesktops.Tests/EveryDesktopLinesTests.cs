@@ -40,18 +40,20 @@ namespace Roda.VirtualDesktops.Tests
         }
 
         [Fact]
-        public void A_line_is_ticked_when_it_is_on_and_a_click_turns_it_the_other_way() // 2200A
+        public void A_line_is_ticked_when_it_is_on_and_sets_what_its_tick_is_turned_to() // 2200A
         {
             var pins = new FakePins { WindowOn = true, ProgramOn = false };
             var lines = EveryDesktopLines.Build(pins, new IntPtr(7), windowLine: true, "Mail", enabled: true);
             Assert.True(lines[0].Checked);
             Assert.False(lines[1].Checked);
-            lines[0].Toggle();
-            lines[1].Toggle();
-            Assert.False(pins.WindowOn);   // was on: off
-            Assert.True(pins.ProgramOn);   // was off: on
+            lines[0].Set(false);
+            lines[1].Set(true);
+            Assert.False(pins.WindowOn);
+            Assert.True(pins.ProgramOn);
             Assert.Equal(1, pins.SetWindowCalls);
             Assert.Equal(1, pins.SetProgramCalls);
+            lines[0].Set(true);   // a screen reader's toggle leaves the menu open, so the same line is turned back
+            Assert.True(pins.WindowOn);
         }
 
         [Fact]

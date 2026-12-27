@@ -1,5 +1,5 @@
 // Roda addition (new file, 22 Dec 2026, card 3974A). Licensed under the Apache License 2.0. Desktop build only.
-// A video in a Garrio message, played with the ffmpeg that comes with the engine (a program of its own, LGPL): one ffmpeg
+// A video in a Garrio message, played with ffmpeg (a program of its own, LGPL; 4402A: a part Garrio needs): one ffmpeg
 // gives the pictures, another the sound, both through pipes. Nothing is decoded inside Roda.
 
 using System;
@@ -21,6 +21,8 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.Common.Garrio;
+using Roda.Common.Localization;
+using Roda.MenuBar.Spokes;
 
 namespace Roda
 {
@@ -31,8 +33,14 @@ namespace Roda
         /// <summary>The size to draw at, with the turn a phone stores beside the picture already counted in.</summary>
         public sealed record Facts(int Width, int Height, double Seconds, bool Sound);
 
-        private static string Tool(string name) =>
-            SomeRoomHost.EnginePath is { } engine ? Path.Combine(Path.GetDirectoryName(engine), "ffmpeg", name + ".exe") : null;
+        /// <summary>The copy in the Garrio engine's folder while a Garrio still brings one, else the part ffmpeg (4402A).</summary>
+        private static string Tool(string name)
+        {
+            string own = SomeRoomHost.EnginePath is { } engine ? Path.Combine(Path.GetDirectoryName(engine), "ffmpeg", name + ".exe") : null;
+            if (File.Exists(own)) return own;
+            var manager = SpokeManager.Instance;
+            return manager.Find("ffmpeg") is { } part && manager.FolderOf(part) is { } folder ? Path.Combine(folder, "bin", name + ".exe") : null;
+        }
 
         public static bool Here => File.Exists(Tool("ffmpeg")) && File.Exists(Tool("ffprobe"));
 
@@ -319,11 +327,12 @@ namespace Roda
         private readonly Slider _line;
         private readonly TextBlock _time;
         private readonly DispatcherTimer _tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        private readonly DispatcherTimer _seek = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         private readonly Button _play, _sound;
         private readonly Func<string, UIElement> _mark;
         private readonly Action<Button, string> _called;
         private VideoRun _run;
-        private bool _playing, _muted, _ended;
+        private bool _playing, _muted, _ended, _showing;
 
         public SomeRoomModel.Attachment File { get; }
 
@@ -339,9 +348,19 @@ namespace Roda
             _sound = glyph("Mute", mark(SoundShape), () => SetMuted(!_muted));
             Larger = glyph("Show larger", mark("M1,4 V1 H4 M7,10 H10 V7 M1,1 L4.5,4.5 M10,10 L6.5,6.5"), larger);
             _line = new Slider { Maximum = Math.Max(facts.Seconds, 0.1), IsSnapToTickEnabled = false, IsMoveToPointEnabled = true, SmallChange = 1, LargeChange = 5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 8, 0) };
+            _line.Tag = new[] { DisplayString.sDesktop_Back, DisplayString.sDesktop_Forward };
+            // SpeedSlider is kept with the menus' controls, which the chat window does not load
+            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBarExtensions;component/RodaControls.xaml") });
             _line.SetResourceReference(StyleProperty, "SpeedSlider");
             _line.PreviewMouseLeftButtonUp += (s, e) => Dispatcher.BeginInvoke(() => Jump(_line.Value));   // after the slider has let go of the mouse
-            _line.PreviewKeyUp += (s, e) => { if (e.Key is System.Windows.Input.Key.Left or System.Windows.Input.Key.Right) Jump(_line.Value); };
+            // a key or a screen reader's command moves it with no mouse; every jump starts the video's two ffmpeg runs anew, so it waits until the moving stops
+            _line.ValueChanged += (s, e) =>
+            {
+                if (_showing || System.Windows.Input.Mouse.LeftButton == System.Windows.Input.MouseButtonState.Pressed) return;
+                _seek.Stop();
+                _seek.Start();
+            };
+            System.Windows.Automation.AutomationProperties.SetName(_line, Roda.Common.Localization.AutoTranslate.Text("Position"));
             _time.VerticalAlignment = VerticalAlignment.Center;
 
             var bar = new DockPanel { Margin = new Thickness(0, 4, 0, 2) };
@@ -359,6 +378,7 @@ namespace Roda
             if (!facts.Sound) _sound.Visibility = Visibility.Collapsed;
 
             _tick.Tick += (s, e) => ShowTime();
+            _seek.Tick += (s, e) => Jump(_line.Value);
             MinWidth = 300;
             SetMuted(muted);
             Jump(0);
@@ -368,6 +388,7 @@ namespace Roda
 
         private void Jump(double to)
         {
+            _seek.Stop();
             _run?.Dispose();
             _ended = false;
             _run = new VideoRun(_path, _facts, to, _muted, Dispatcher, Draw, Ended);
@@ -421,7 +442,12 @@ namespace Roda
 
         private void ShowTime()
         {
-            if (!_line.IsMouseCaptureWithin && !_line.IsMouseCaptured) _line.Value = Second;
+            if (!_line.IsMouseCaptureWithin && !_line.IsMouseCaptured && !_seek.IsEnabled)
+            {
+                _showing = true;
+                _line.Value = Second;
+                _showing = false;
+            }
             _time.Text = Clock(Second) + " / " + Clock(_facts.Seconds);
         }
 
@@ -431,6 +457,7 @@ namespace Roda
         public void Dispose()
         {
             _tick.Stop();
+            _seek.Stop();
             _run.Dispose();
         }
     }

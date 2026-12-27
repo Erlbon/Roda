@@ -35,6 +35,13 @@ namespace Roda.Common
         public static Action<int> Set;
         public static Func<(int Percent, bool Muted)?> Current;
         public static bool Available => Set != null;
+
+        /// <summary>The deck's balance knob (4348B): -1 all left, 1 all right; null when the speaker has one channel.</summary>
+        public static Func<float?> Balance;
+        public static Action<float> SetBalance;
+
+        /// <summary>The deck's two meters (4346A): how loud each side is playing now, 0 to 1.</summary>
+        public static Func<(float Left, float Right)> Levels;
     }
 
     public static class VolumeLogic
@@ -49,6 +56,20 @@ namespace Roda.Common
         public static int Percent(float level) => Clamp((int)Math.Round(level * 100.0));
 
         public static int Clamp(int percent) => Math.Max(0, Math.Min(100, percent));
+
+        /// <summary>Where the balance stands for these two channel levels; 0 when both are silent.</summary>
+        public static float BalanceOf(float left, float right)
+        {
+            float top = Math.Max(left, right);
+            return top <= 0 ? 0 : (right - left) / top;
+        }
+
+        /// <summary>The two channel levels for a balance: the louder side keeps <paramref name="top"/>.</summary>
+        public static (float Left, float Right) Channels(float top, float balance)
+        {
+            balance = Math.Clamp(balance, -1f, 1f);
+            return (top * (balance > 0 ? 1 - balance : 1), top * (balance < 0 ? 1 + balance : 1));
+        }
 
         /// <summary>The new level (0 to 1) after <paramref name="notches"/> wheel notches.</summary>
         public static float Wheel(float level, int notches, bool shift)
@@ -106,6 +127,11 @@ namespace Roda.Common
             if (aActive != bActive) return aActive ? -1 : 1;
             return string.Compare(aName ?? "", bName ?? "", StringComparison.CurrentCultureIgnoreCase);
         }
+
+        /// <summary>The speaker a program's line names (4360A): the chosen one, or the one it plays on when the program itself
+        /// went to another than the default; null when it follows the default.</summary>
+        public static string SpeakerShown(string chosen, bool active, string playsOn, string defaultId) =>
+            chosen ?? (active && playsOn != defaultId ? playsOn : null);
 
         /// <summary>The name to show for a program: the session's own display name if it is plain text, else the name
         /// found from the program (<paramref name="fallback"/>). Windows gives some names as resource references

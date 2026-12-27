@@ -21,6 +21,8 @@ namespace Roda.Common
         private readonly string stackConfigFile = RodaPaths.StacksConfigFile;
         private System.Xml.Serialization.XmlSerializer serializer;
         private NativeWindowEx _messageWindow;
+        // Stacks whose folder could not be opened at start (a network or USB drive that is away): not shown, but kept in the file
+        private readonly List<string> _away = new List<string>();
         private Dictionary<string, IntPtr> _notificationHandles = new Dictionary<string, IntPtr>();
 
         private InvokingObservableCollection<ShellFolder> _stackLocations = new InvokingObservableCollection<ShellFolder>(Application.Current.Dispatcher);
@@ -321,6 +323,7 @@ namespace Roda.Common
 
                 if (dir.IsNavigableFolder)
                 {
+                    _away.Remove(path);
                     StackLocations.Add(dir);
                     return true;
                 }
@@ -362,6 +365,7 @@ namespace Roda.Common
             {
                 locationPaths.Add(dir.Path);
             }
+            locationPaths.AddRange(_away);
             System.Xml.XmlWriterSettings settings = new System.Xml.XmlWriterSettings
             {
                 Indent = true,
@@ -393,7 +397,7 @@ namespace Roda.Common
                 {
                     foreach (string path in locationPaths)
                     {
-                        AddLocation(path);
+                        if (!AddLocation(path) && CanAdd(path)) _away.Add(path);
                     }
                 }
             }

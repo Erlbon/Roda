@@ -13,6 +13,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 using Roda.Common;
 
 namespace Roda
@@ -30,7 +31,11 @@ namespace Roda
                 if (File.Exists(NotePath))
                 {
                     // the noted setting is the user's own one; the present one is what the crashed Roda left
-                    if (TryReadNote(out int noted)) SetState(noted);
+                    if (TryReadNote(out int noted))
+                    {
+                        SetState(noted);
+                        SetSaved(noted);
+                    }
                     return;   // the note stays as it is: it still holds the user's own setting
                 }
                 IntPtr tray = ExplorerTray();
@@ -49,8 +54,10 @@ namespace Roda
         {
             try
             {
-                if (TryReadNote(out int noted)) SetState(noted);
-                File.Delete(NotePath);
+                bool known = TryReadNote(out int noted);
+                if (known) SetState(noted);
+                File.Delete(NotePath);   // before the registry, which may refuse: an old note would overrule a later choice
+                if (known) SetSaved(noted);
             }
             catch { }
         }
@@ -66,6 +73,7 @@ namespace Roda
                 foreach (IntPtr tray in ExplorerWindows("Shell_TrayWnd").Concat(ExplorerWindows("Shell_SecondaryTrayWnd")))
                     ShowWindow(tray, SW_SHOWNA);
                 File.Delete(NotePath);
+                SetSaved(noted);
                 return true;
             }
             catch { return false; }
@@ -83,6 +91,18 @@ namespace Roda
             if (tray == IntPtr.Zero) return;
             var d = new APPBARDATA { cbSize = Marshal.SizeOf<APPBARDATA>(), hWnd = tray, lParam = new IntPtr(state) };
             SHAppBarMessage(ABM_SETSTATE, ref d);
+        }
+
+        /// <summary>The setting as Explorer keeps it for its next start. The message above does not change that one, and an
+        /// Explorer that was ended and came back while Roda ran has saved auto-hide there (seen 25 Dec 2026).</summary>
+        private static void SetSaved(int state)
+        {
+            using RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StuckRects3", true);
+            if (key?.GetValue("Settings") is not byte[] saved || saved.Length <= SavedFlags) return;
+            byte flags = (byte)(saved[SavedFlags] & ~ABS_AUTOHIDE | state & ABS_AUTOHIDE);
+            if (flags == saved[SavedFlags]) return;
+            saved[SavedFlags] = flags;
+            key.SetValue("Settings", saved, RegistryValueKind.Binary);
         }
 
         private static int GetState(IntPtr tray)
@@ -123,7 +143,7 @@ namespace Roda
             public IntPtr lParam;
         }
         private const uint ABM_GETSTATE = 4, ABM_SETSTATE = 10;
-        private const int SW_SHOWNA = 8;
+        private const int SW_SHOWNA = 8, ABS_AUTOHIDE = 1, SavedFlags = 8;
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
         [DllImport("shell32.dll")] private static extern IntPtr SHAppBarMessage(uint msg, ref APPBARDATA data);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);

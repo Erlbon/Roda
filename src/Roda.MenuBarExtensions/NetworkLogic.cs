@@ -28,18 +28,23 @@ namespace Roda.MenuBarExtensions
     [Flags]
     public enum WifiBand { None = 0, Ghz24 = 1, Ghz5 = 2, Ghz6 = 4 }
 
-    /// <summary>One activity LED under the wired icon (the owner, 13 Dec 2026): lit while its byte count has moved within the
-    /// last 3 seconds, so a line in use shows one slow pulse (NetworkMenu.Pulse) instead of a headache-inducing flicker.</summary>
+    /// <summary>One activity LED under the wired icon (the owner, 13 Dec 2026): lit for 3 seconds after real traffic, so a line in use
+    /// shows one slow pulse (NetworkMenu.Pulse) instead of a headache-inducing flicker. Read once a second.</summary>
     public sealed class ActivityLed
     {
         public static readonly TimeSpan Hold = TimeSpan.FromSeconds(3);
+
+        /// <summary>Real traffic, from one second to the next (the owner, 26 Dec 2026: "Only real traffic"). A quiet line hears a packet of
+        /// 100 to 1,400 bytes every few seconds, and the pulse for each kept an idle Roda drawing.</summary>
+        public const long RealTraffic = 10_000;
+
         private long _bytes = -1;
         private DateTime _moved = DateTime.MinValue;
 
         /// <summary>Takes the counter's latest reading; true while the LED is lit. The first reading only sets the start.</summary>
         public bool Read(long bytes, DateTime now)
         {
-            if (_bytes >= 0 && bytes != _bytes) _moved = now;
+            if (_bytes >= 0 && bytes - _bytes >= RealTraffic) _moved = now;
             _bytes = bytes;
             return now - _moved < Hold;
         }
@@ -69,6 +74,7 @@ namespace Roda.MenuBarExtensions
         public string BandName => NetworkLogic.BandText(Band);
         public int Channel => NetworkLogic.ChannelOf(FrequencyKHz);
         public string Kind => NetworkLogic.WifiGeneration(PhyType, Band);
+        public override string ToString() => $"{Name}, {SignalText}";   // what a screen reader calls its row
     }
 
     /// <summary>The least crowded channel of one band (3034A), beside the channels the connected network uses.</summary>

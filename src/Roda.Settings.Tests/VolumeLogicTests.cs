@@ -146,6 +146,16 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void The_balance_knob_keeps_the_louder_side_at_the_same_volume()
+        {
+            Assert.Equal((0.8f, 0.8f), VolumeLogic.Channels(0.8f, 0));
+            Assert.Equal((0.4f, 0.8f), VolumeLogic.Channels(0.8f, 0.5f));
+            Assert.Equal((0.8f, 0f), VolumeLogic.Channels(0.8f, -1));
+            Assert.Equal(0.5f, VolumeLogic.BalanceOf(0.4f, 0.8f));
+            Assert.Equal(0f, VolumeLogic.BalanceOf(0, 0));   // muted to nothing: no side to lean to
+        }
+
+        [Fact]
         public void A_resource_reference_is_not_a_program_name()
         {
             Assert.Equal("Spotify", VolumeLogic.ProgramName("Spotify", "spotify.exe"));
@@ -153,6 +163,16 @@ namespace Roda.Settings.Tests
             Assert.Equal("Firefox", VolumeLogic.ProgramName("", "Firefox"));
             Assert.Equal("Program", VolumeLogic.ProgramName(null, null));
         }
+
+        /// <summary>4360A and 4361A: the line names where the sound goes, and keeps the program's own choice while it is unplugged.</summary>
+        [Theory]
+        [InlineData(null, true, "desk", null)]
+        [InlineData("tv", true, "tv", "tv")]
+        [InlineData("tv", true, "desk", "tv")]       // the TV is off: Windows plays it on the default
+        [InlineData(null, true, "headset", "headset")]   // a call program that picks its own
+        [InlineData(null, false, "headset", null)]       // silent: where it played last says nothing
+        public void A_programs_line_names_its_own_speaker_or_the_one_it_plays_on(string chosen, bool active, string playsOn, string shown) =>
+            Assert.Equal(shown, VolumeLogic.SpeakerShown(chosen, active, playsOn, "desk"));
 
         [Fact]
         public void The_per_program_device_id_has_the_format_windows_wants_and_comes_back()

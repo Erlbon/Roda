@@ -2,6 +2,7 @@
 // 13 Dec 2026: what the watchdog (src/Roda/Watchdog.cs) does when Roda ended not on purpose. Here so it can be tested.
 // 14 Dec 2026, cards 2829 and 2839: the ladder. First end: Roda again. A second end within five minutes, or a fifth in
 // one session: Roda in safe mode. Safe mode ending within five minutes of its start: the last step (Explorer).
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -16,6 +17,18 @@ namespace Roda.Common
         /// <summary>Start Roda again with its extras off (safe mode).</summary>
         Safe,
         /// <summary>Give up on Roda: Explorer becomes the shell.</summary>
+        Explorer
+    }
+
+    /// <summary>1860C: what became of "Keep Roda as your shell?" in this session.</summary>
+    public enum KeepAnswer
+    {
+        /// <summary>Not the first sign-in, answered at an earlier one, or left for the next one.</summary>
+        NotAsked,
+        /// <summary>No answer yet, or Windows closed the question because the session is ending.</summary>
+        Waiting,
+        Keep,
+        /// <summary>Explorer, chosen or because the minute ran out.</summary>
         Explorer
     }
 
@@ -35,6 +48,15 @@ namespace Roda.Common
             _inSafeMode = startedSafe;
             _safeSinceMs = nowMs;
         }
+
+        /// <summary>Shift held at sign-in. True, and this Roda stops, only when Explorer did become the desktop: no watchdog is
+        /// there yet to help a screen with no shell.</summary>
+        public static bool StopsForExplorer(bool shiftAtSignIn, Func<bool> startExplorer) => shiftAtSignIn && startExplorer();
+
+        /// <summary>1860C: Roda is gone where the rescue panel would show. Explorer comes in its place, for good, when Roda could
+        /// not stay up before anybody said yes to it. An end on purpose is no answer to the question.</summary>
+        public static bool GivesWayForGood(KeepAnswer answer, bool endedOnPurpose) =>
+            answer == KeepAnswer.Explorer || (answer == KeepAnswer.Waiting && !endedOnPurpose);
 
         /// <param name="handedOver">The exit code says another copy was to take over (Roda's own restart).</param>
         /// <param name="otherRoda">A Roda is running now.</param>

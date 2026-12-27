@@ -64,6 +64,14 @@ namespace Roda
             Activate();
         }
 
+        /// <summary>The card's height limit is for the height it takes from its page. Kept on a card that is maximised, Windows no longer
+        /// fits it to the work area: it lay under the status panel (26 Dec 2026).</summary>
+        protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+        {
+            base.OnPropertyChanged(e);
+            if (e.Property == SizeToContentProperty && SizeToContent == SizeToContent.Manual) MaxHeight = double.PositiveInfinity;
+        }
+
         [StructLayout(LayoutKind.Sequential)] private struct RECT { public int Left, Top, Right, Bottom; }
         [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(System.Drawing.Point point);
         [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);

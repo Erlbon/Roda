@@ -96,9 +96,10 @@ namespace Roda.Settings.Tests
         public void The_front_program_menu_has_the_every_desktop_lines_2200A()
         {
             string cs = Src("Roda.MenuBar", "FrontProgramMenu.cs");
-            Assert.Contains("EveryDesktopLines.Build", cs);
-            string app = Src("Roda.ActionCentre", "AppBarPanel.Desktops.cs");
-            Assert.Contains("EveryDesktopLines.Build", app);   // the two menus share one piece of code
+            Assert.Contains("DesktopMenuLines.Build", cs);
+            string bar = Src("Roda.Taskbar", "RodaBar.xaml.cs");
+            Assert.Contains("DesktopMenuLines.Build", bar);   // the two menus share one piece of code
+            Assert.Contains("EveryDesktopLines.Build", Src("Roda.VirtualDesktops", "DesktopMenuLines.cs"));
         }
     }
 }

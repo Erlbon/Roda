@@ -66,9 +66,9 @@ namespace Roda.VirtualDesktops
             Connect();
             Read(force: true);
             // 2692A (11 Dec 2026): the list is read when the window in front changes (a switch of desktop brings another
-            // window to the front) and after Roda's own actions (Try reads again), with a 2 s safety timer for what
-            // gives no event (a desktop made or renamed in Task View). It was every 300 ms. Windows' documented
-            // WinEvent only; the hook stays for the life of the process.
+            // window to the front), when Windows writes its record of the desktops (DesktopReader) and after Roda's own
+            // actions (Try reads again), with a 2 s safety timer. It was every 300 ms. The hook stays for the life of the
+            // process.
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += (s, e) => OnTimer();
             _timer.Start();
@@ -233,9 +233,11 @@ namespace Roda.VirtualDesktops
             string sig = DesktopLogic.Signature(list);
             if (sig == _signature && !force) return;
             bool changed = sig != _signature;
+            Guid? from = Current?.Id;
             _desktops = list;
             _signature = sig;
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
+            if (from != null && Current?.Id != from) MenuKeyboard.HandOn();
         }
 
         /// <summary>Explorer restarted (the connection is gone) or Windows changed underneath: connect again soon.</summary>
@@ -550,6 +552,30 @@ namespace Roda.VirtualDesktops
             }, IntPtr.Zero);
             return found;
         }
+
+        /// <summary>The taskbar windows on every desktop, minimised ones too, topmost first.</summary>
+        public List<IntPtr> WindowsOnAnyDesktop()
+        {
+            var found = new List<IntPtr>();
+            Win32.EnumWindows((h, l) =>
+            {
+                try { if (IsTaskbarWindowOnAnyDesktop(h)) found.Add(h); }
+                catch { }
+                return true;
+            }, IntPtr.Zero);
+            return found;
+        }
+
+        /// <summary>Whether a window belongs to this desktop, Windows' or a screen's own. One that is on every desktop, as a room's
+        /// are, belongs to none (4253A).</summary>
+        public bool BelongsTo(IntPtr h, Guid desktop) =>
+            // Roda itself keeps the windows of a screen with its own desktops on every one of Windows'
+            ScreenDesktops.Current?.DesktopOf(h) is Guid own ? own == desktop && IsWindowOnEveryDesktop(h) != true && IsProgramOnEveryDesktop(h) != true
+                : DesktopOf(h) == desktop && !IsOnEveryDesktop(h);
+
+        /// <summary>Whether Windows does not say which desktop a window is on. Seen once, after Roda was ended by force many times
+        /// (4253A).</summary>
+        public bool HasNoDesktop(IntPtr h) => ScreenDesktops.Current?.DesktopOf(h) == null && DesktopOf(h) == null && !IsOnEveryDesktop(h);
 
         /// <summary>A short report for the control channel and the log.</summary>
         public object State() => new

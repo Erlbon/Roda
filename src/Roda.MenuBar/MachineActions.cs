@@ -31,6 +31,7 @@ namespace Roda.MenuBar
             {
                 case MachineKind.HyperV:
                     Add("Connect", () => Svc.Connect(m));
+                    if (MachineDesktops.CanOpen(m)) Add("Open in a window here", () => MachineDesktops.OpenHere(m));
                     if (m.State == MachineState.Starting)
                     {
                         Add("Stop", () => Svc.StopStarting(m));
@@ -57,6 +58,7 @@ namespace Roda.MenuBar
                     break;
                 case MachineKind.Wsl:
                     Add("Connect", () => Svc.Connect(m));
+                    if (MachineDesktops.CanOpen(m)) Add("Open in a window here", () => Svc.ConnectHere(m));
                     Add("Stop", () => StopDistribution(m), m.State != MachineState.Off);
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;

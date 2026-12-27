@@ -96,7 +96,7 @@ namespace Roda.MenuBarExtensions
             machineMatches.Children.Add(new TextBlock
             {
                 Text = Roda.Common.Localization.DisplayString.Translate("Machines"),
-                FontSize = 11,
+                FontSize = Roda.Common.RodaFonts.SmallSize,
                 FontFamily = Roda.Common.RodaFonts.Small,
                 FontWeight = FontWeights.Bold,
                 Opacity = 0.6,
@@ -131,7 +131,7 @@ namespace Roda.MenuBarExtensions
 
         private void searchStr_PreviewLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
         {
-            if (RodaSearchMenu.IsKeyboardFocusWithin)
+            if (RodaSearchMenu.IsSubmenuOpen && RodaSearchMenu.IsKeyboardFocusWithin)
             {
                 e.Handled = true;
             }
@@ -162,7 +162,7 @@ namespace Roda.MenuBarExtensions
                 return;
             }
 
-            RodaSearchMenu.IsSubmenuOpen = !RodaSearchMenu.IsSubmenuOpen;
+            Roda.Common.MenuKeyboard.Toggle(RodaSearchMenu);
         }
     }
 }

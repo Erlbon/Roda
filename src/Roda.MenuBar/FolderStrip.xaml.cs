@@ -31,6 +31,7 @@ namespace Roda.MenuBar
         }
 
         private static int _bars;
+        private static bool _watching;
         private static IntPtr _front;
         private static FolderStrip _open;
 
@@ -42,12 +43,27 @@ namespace Roda.MenuBar
         /// <summary>Each menu bar starts it; one strip serves them all.</summary>
         internal static void Start()
         {
-            if (_bars++ == 0) ForegroundEvents.Subscribe(Look);
+            _bars++;
+            FollowSetting();
         }
 
         internal static void Stop()
         {
-            if (--_bars > 0) return;
+            _bars--;
+            FollowSetting();
+        }
+
+        internal static void FollowSetting() => Watch(_bars > 0 && Settings.Instance.EnableFolderStrip);
+
+        internal static void Watch(bool on)
+        {
+            if (on == _watching) return;
+            _watching = on;
+            if (on)
+            {
+                ForegroundEvents.Subscribe(Look);
+                return;
+            }
             ForegroundEvents.Unsubscribe(Look);
             _open?.Close();
             _front = IntPtr.Zero;
@@ -59,10 +75,9 @@ namespace Roda.MenuBar
             if (front == _front) return;
             _front = front;
             _open?.Close();
-            if (!FileBox.IsOne(front)) return;
 
             string lastFromFilesMenu = Settings.Instance.FilesMenuLastFolder;
-            FileBox box = await Task.Run(() => FileBox.At(front));
+            FileBox box = await Task.Run(() => FileBox.At(front, () => _front == front));
             if (box == null) return;
             string program = System.IO.Path.GetFileName(WindowInterop.GetWindowProcessImagePath(front));
             List<DialogFolder> folders = await DialogFolders.Read(program, DialogFolders.DossierSettings, lastFromFilesMenu);

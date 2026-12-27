@@ -10,61 +10,33 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using ManagedShell;
 using ManagedShell.WindowsTasks;
+using Roda.Common;
 
 namespace Roda.ActionCentre
 {
     /// <summary>
-    /// The open windows for the app bar (1798A): ManagedShell's window list plus a sweep of our own by the classic
-    /// taskbar rule, so a window ManagedShell skipped still shows (the same two sources as RodaBar; the rule is
-    /// RodaBarNative's, our own code). Keeps the order windows first appeared and when each was last in front.
-    /// UI thread only.
+    /// The open windows for the search fields (OpenWindows, 1629B): ManagedShell's window list plus a sweep of our own by
+    /// the classic taskbar rule, so a window ManagedShell skipped still shows (the same two sources as RodaBar; the rule is
+    /// RodaBarNative's, our own code). Keeps the order windows first appeared. UI thread only.
     /// </summary>
     internal sealed class WindowWatcher
     {
         private readonly ShellManager _shell;
-        private readonly Dispatcher _dispatcher;
         private readonly Dictionary<IntPtr, long> _firstSeen = new Dictionary<IntPtr, long>();
-        private readonly Dictionary<IntPtr, long> _lastUsed = new Dictionary<IntPtr, long>();
         private long _counter;
-        private IntPtr _lastForeground;
 
         // Program names and file icons by program file, fetched once (file icons off the UI thread).
         private readonly Dictionary<string, string> _names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly ConcurrentDictionary<string, ImageSource> _fileIcons = new ConcurrentDictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _iconsAsked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        private static readonly uint OwnPid = (uint)Process.GetCurrentProcess().Id;
-
-        /// <summary>A file icon arrived after the list was built: the list should be read again.</summary>
-        public event Action IconsArrived;
-
-        public IReadOnlyDictionary<IntPtr, long> LastUsed => _lastUsed;
-
         public WindowWatcher(ShellManager shell)
         {
             _shell = shell;
-            _dispatcher = Dispatcher.CurrentDispatcher;
         }
-
-        /// <summary>Called a few times a second: notes which window is in front (for 1817A's "the last-used window").</summary>
-        public void NoteForeground()
-        {
-            IntPtr fg = GetForegroundWindow();
-            if (fg == IntPtr.Zero || fg == _lastForeground) return;
-            GetWindowThreadProcessId(fg, out uint pid);
-            if (pid == OwnPid) return;   // clicks in the app bar or the menu bar do not count
-            _lastForeground = fg;
-            IntPtr root = GetAncestor(fg, GA_ROOTOWNER);
-            _lastUsed[root != IntPtr.Zero ? root : fg] = ++_counter;
-            if (root != IntPtr.Zero && root != fg) _lastUsed[fg] = _counter;
-        }
-
-        /// <summary>The window in front now (its root owner), or zero when it is one of Roda's own.</summary>
-        public IntPtr Foreground => _lastForeground;
 
         /// <summary>Every window a taskbar would show, of every screen (1818A), in the order they first appeared.</summary>
         public List<OpenWindow> Read()
@@ -91,7 +63,6 @@ namespace Roda.ActionCentre
 
             var alive = new HashSet<IntPtr>(handles);
             foreach (IntPtr gone in _firstSeen.Keys.Where(h => !alive.Contains(h)).ToList()) _firstSeen.Remove(gone);
-            foreach (IntPtr gone in _lastUsed.Keys.Where(h => !alive.Contains(h) && !IsWindow(h)).ToList()) _lastUsed.Remove(gone);
             foreach (IntPtr h in handles)
             {
                 if (!_firstSeen.ContainsKey(h)) _firstSeen[h] = ++_counter;
@@ -106,14 +77,15 @@ namespace Roda.ActionCentre
                 string appId = PackagedAppId(mw) ?? ProcessAppId(h, exe);
                 string title = GetTitle(h);
                 if (string.IsNullOrEmpty(title) && mw != null) title = mw.Title ?? "";
+                bool linux = LinuxWindows.Is(exe);
                 list.Add(new OpenWindow
                 {
                     Handle = h,
                     Title = title,
                     ExePath = exe,
                     AppId = string.IsNullOrEmpty(appId) ? null : appId,
-                    ProgramName = ProgramName(exe, appId, mw),
-                    Icon = (object)SafeIcon(mw) ?? FileIcon(exe),
+                    ProgramName = linux ? LinuxWindows.NameOf(h) : ProgramName(exe, appId, mw),
+                    Icon = linux ? LinuxIcon(LinuxWindows.IconFileOf(h)) : (object)SafeIcon(mw) ?? FileIcon(exe),
                     DesktopId = desktops?.DesktopOf(h),                     // 2195A
                     OnEveryDesktop = desktops?.IsOnEveryDesktop(h) ?? false, // 2200A
                 });
@@ -212,13 +184,23 @@ namespace Roda.ActionCentre
                     ImageSource got = GetFileIcon(exe);
                     if (got == null) return;
                     _fileIcons[exe] = got;
-                    _dispatcher.BeginInvoke(new Action(() => IconsArrived?.Invoke()), DispatcherPriority.Background);
                 });
             }
             return null;
         }
 
-        /// <summary>The program file's icon (also used by the panel for a pinned program without one).</summary>
+        /// <summary>A Linux window's small icon file, read at once: the search asks for its list a single time, so an icon that came
+        /// later would not show.</summary>
+        private ImageSource LinuxIcon(string file)
+        {
+            if (file == null) return null;
+            if (_fileIcons.TryGetValue(file, out ImageSource icon)) return icon;
+            icon = GetFileIcon(file);
+            if (icon != null) _fileIcons[file] = icon;
+            return icon;
+        }
+
+        /// <summary>The program file's icon.</summary>
         public static ImageSource GetFileIcon(string path)
         {
             if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
@@ -251,10 +233,6 @@ namespace Roda.ActionCentre
             if (!SetForegroundWindow(target)) SwitchToThisWindow(target, true);
         }
 
-        public static void Minimize(IntPtr h) => ShowWindow(h, SW_MINIMIZE);
-
-        public static void Close(IntPtr h) => PostMessage(h, WM_SYSCOMMAND, (IntPtr)SC_CLOSE, IntPtr.Zero);
-
         // ---- The classic taskbar rule (shared in Roda.Interop.WindowInterop) ----
 
         private static List<IntPtr> FindTaskbarWindows() =>
@@ -268,23 +246,17 @@ namespace Roda.ActionCentre
         [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
-        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr hwnd, uint flags);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
         [DllImport("user32.dll")] private static extern IntPtr GetLastActivePopup(IntPtr hWnd);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
-        [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int dwProcessId);
         [DllImport("user32.dll")] private static extern void SwitchToThisWindow(IntPtr hWnd, bool fAltTab);
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
         [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr h);
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] private static extern int GetApplicationUserModelId(IntPtr hProcess, ref uint length, StringBuilder id);
 
-        private const uint GA_ROOTOWNER = 3;
-        private const int SW_MINIMIZE = 6, SW_RESTORE = 9;
-        private const uint WM_SYSCOMMAND = 0x0112;
-        private const int SC_CLOSE = 0xF060;
+        private const int SW_RESTORE = 9;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     }
 }

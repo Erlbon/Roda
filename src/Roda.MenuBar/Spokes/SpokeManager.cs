@@ -21,6 +21,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Common.Spokes;
 using Roda.Common.Updates;
 using Roda.Machines;
@@ -40,6 +41,18 @@ namespace Roda.MenuBar.Spokes
 
         /// <summary>As <see cref="AddPart"/> for several parts, after one question (3954A: both packages of web games).</summary>
         public static Action<string[]> AddParts { get; set; }
+
+        /// <summary>Runs one update check from the Roda menu header card. Set by Roda's settings service.</summary>
+        public static Func<Task> CheckForUpdates { get; set; }
+
+        /// <summary>Opens the dedicated Update window from the Roda menu header card. Set by Roda's settings service.</summary>
+        public static Action ShowUpdater { get; set; }
+
+        /// <summary>Plain error from the most recent update check, or null when it succeeded.</summary>
+        public static string LastUpdateError { get; set; }
+
+        /// <summary>When the last update check succeeded, for display in the Roda menu header card.</summary>
+        public static DateTime? LastCheckedAt { get; set; }
 
         /// <summary>3253A: for a part's program that may be running, the question to ask before Update or Remove (null when
         /// nothing runs), and what stops it. Set by Roda's settings service.</summary>
@@ -62,7 +75,10 @@ namespace Roda.MenuBar.Spokes
 
         private readonly System.Collections.Concurrent.ConcurrentDictionary<string, PartLookup> _lookups =
             new System.Collections.Concurrent.ConcurrentDictionary<string, PartLookup>(StringComparer.Ordinal);
-        private readonly SemaphoreSlim _one = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _checkLock = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _downloadSlots = new SemaphoreSlim(3, 3);
+        private readonly SemaphoreSlim _commitLock = new SemaphoreSlim(1, 1);
+        private readonly SemaphoreSlim _dotNetLock = new SemaphoreSlim(1, 1);
 
         private SpokeManager()
         {
@@ -153,8 +169,13 @@ namespace Roda.MenuBar.Spokes
             return PartRules.StateOf(e, record, place.There, LookupOf(e), RodaVersion, ReadOnly, place.OwnSetup, place.OwnVersion, place.Carried != null);
         }
 
-        /// <summary>The parts with a newer release ready (2624A).</summary>
-        public IReadOnlyList<PartEntry> UpdatesReady() => Parts.Where(p => StateOf(p).Status == PartStatus.UpdateReady).ToList();
+        /// <summary>The parts with a newer release ready (2624A), each after the part it cannot work without when that one is not
+        /// on this PC (4402A: a Garrio without ffmpeg in it).</summary>
+        public IReadOnlyList<PartEntry> UpdatesReady() => Parts.Where(p => StateOf(p).Status == PartStatus.UpdateReady)
+            .SelectMany(p => MissingFor(p) is { } needed ? new[] { needed, p } : new[] { p }).Distinct().ToList();
+
+        /// <summary>The part this one cannot work without, when it is not on this PC; else null.</summary>
+        public PartEntry MissingFor(PartEntry part) => part.Needs != null && Find(part.Needs) is { } needed && !IsThere(needed) ? needed : null;
 
         /// <summary>
         /// The one check (2624A), for the parts: reads the list put up with Roda's latest release (when it has one) and
@@ -164,7 +185,7 @@ namespace Roda.MenuBar.Spokes
         public async Task CheckAsync(GitHubRelease rodaRelease, CancellationToken cancel = default)
         {
             if (ReadOnly) return;
-            await _one.WaitAsync(cancel).ConfigureAwait(false);
+            await _checkLock.WaitAsync(cancel).ConfigureAwait(false);
             try
             {
                 // a Roda newer than the latest release (a try build) keeps its own list: the older one can call a part built in that no longer is
@@ -196,13 +217,18 @@ namespace Roda.MenuBar.Spokes
             }
             finally
             {
-                _one.Release();
+                _checkLock.Release();
             }
             Changed?.Invoke(null);
         }
 
         private async Task<PartLookup> LookUpAsync(PartEntry part, Dictionary<string, LatestAnswer> answers, CancellationToken cancel)
         {
+            if (part.Packages.Count > 0)
+            {
+                var listed = ReleaseRules.Listed(part.Repository, part.PinnedVersion, part.Packages);
+                return new PartLookup { Release = listed, File = new ReleaseFile { Name = listed.Assets[0].Name, Size = listed.Assets.Sum(a => a.Size) }, Fits = true };
+            }
             if (part.IsPinned)
             {
                 // 3381C: one fixed file whose SHA-256 is in the list; the project has no release to ask about
@@ -244,8 +270,10 @@ namespace Roda.MenuBar.Spokes
                 if (text == null) return new PartLookup { Error = error };
                 (fits, newerRodaFits) = SpokeList.FitsRelease(text, RodaVersion);
             }
-            ShellLogger.Info($"Spokes: {part.Id}: {release.Repository} {release.Tag}, file {file?.Name ?? "none"}{(fits ? "" : ", does not fit this Roda")}");
-            return new PartLookup { Release = release, File = file, Fits = fits, NewerRodaFits = newerRodaFits };
+            var small = part.Shared != null && Find(SpokeList.DotNetId) is PartEntry net && SpokeRecords.MayShare(part, IsThere(net), AppContext.BaseDirectory)
+                ? release.Find(part.Shared) : null;
+            ShellLogger.Info($"Spokes: {part.Id}: {release.Repository} {release.Tag}, file {(small ?? file)?.Name ?? "none"}{(fits ? "" : ", does not fit this Roda")}");
+            return new PartLookup { Release = release, File = small ?? file, FullFile = small == null ? null : file, Fits = fits, NewerRodaFits = newerRodaFits };
         }
 
         /// <summary>Looks up one part's release (for Add before any check). The answer is kept for the page.</summary>
@@ -258,12 +286,18 @@ namespace Roda.MenuBar.Spokes
         }
 
         /// <summary>
-        /// Add or Update: downloads the part's file from its release (looked up by the last check, or now), checks it,
-        /// unpacks it into the part's folder and records the version. Returns null when done, else the reason.
+        /// Add or Update: downloads the part's file from its release (looked up by the last check, or now) in parallel
+        /// (up to 3 downloads at once), then checks, unpacks and records it under a short commit lock so concurrent
+        /// updates never race or freeze each other. Returns null when done, else the reason.
         /// </summary>
-        public async Task<string> InstallAsync(PartEntry part, IProgress<double> progress, CancellationToken cancel = default)
+        public Task<string> InstallAsync(PartEntry part, IProgress<double> progress, CancellationToken cancel = default, Action<string> stage = null) =>
+            part.Id == SpokeList.DotNetId ? EnsureDotNetAsync(progress, cancel, stage) : PutInPlaceAsync(part, progress, cancel, stage);
+
+        private async Task<string> PutInPlaceAsync(PartEntry part, IProgress<double> progress, CancellationToken cancel, Action<string> stage)
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
+            // an update that would take ffmpeg out of Garrio waits until ffmpeg is there
+            if (MissingFor(part) is { } missing) return string.Format(AutoTranslate.Text("it needs {0}, which is not on this PC"), missing.ShownName);
             var before = PlaceOf(part);
             if (before.OwnSetup) return "its own setup put it on this PC and updates it";
             bool rodaPutIt = before.Carried == null && Records.Get(part.Id) != null;   // only a copy Roda put there may be taken away after a move
@@ -279,13 +313,43 @@ namespace Roda.MenuBar.Spokes
             if (ownCopy != null && !SamePath(ownCopy, folder))
                 return $"it is already on this PC, in {ownCopy}, put there by its own setup, which also updates it";
 
-            await _one.WaitAsync(cancel).ConfigureAwait(false);
-            string zip = null;
+            var file = lookup.File;
+            if (UsesSharedDotNet(part, file.Name))
+            {
+                long net = DotNetToFetch;
+                string why = await EnsureDotNetAsync(ShareOf(progress, 0, net, net + file.Size), cancel, stage).ConfigureAwait(false);
+                if (cancel.IsCancellationRequested) return "cancelled";
+                if (why == null) progress = ShareOf(progress, net, file.Size, net + file.Size);
+                else if (lookup.FullFile == null) return why;
+                else
+                {
+                    ShellLogger.Warning($"Spokes: {part.Id}: the shared .NET could not be put in place ({why}); using {lookup.FullFile.Name}, which has its own");
+                    file = lookup.FullFile;
+                }
+            }
+
+            if (_downloadSlots.CurrentCount == 0) stage?.Invoke("Waiting for a download slot...");
+            await _downloadSlots.WaitAsync(cancel).ConfigureAwait(false);
+            var zips = new List<string>();
+            bool commitHeld = false;
             try
             {
-                var (path, error) = await ReleaseFetch.DownloadCheckedAsync(lookup.Release, lookup.File, DownloadFolder, progress, cancel).ConfigureAwait(false);
-                if (path == null) return error;
-                zip = path;
+                stage?.Invoke("Downloading");
+                long fetched = 0;
+                foreach (var f in part.Packages.Count > 0 ? lookup.Release.Assets : new[] { file })
+                {
+                    var (path, error) = await ReleaseFetch.DownloadCheckedAsync(lookup.Release, f, DownloadFolder, ShareOf(progress, fetched, f.Size, file.Size), cancel).ConfigureAwait(false);
+                    if (path == null) return error;
+                    zips.Add(path);
+                    fetched += f.Size;
+                }
+                string zip = zips[0];
+
+                if (_commitLock.CurrentCount == 0) stage?.Invoke("Waiting to install...");
+                await _commitLock.WaitAsync(cancel).ConfigureAwait(false);
+                commitHeld = true;
+                stage?.Invoke("Installing...");
+
                 // C:\Roda\QEMU and the Spokes get Roda's permissions (2642B, 2771B); Roda's own folder keeps its own
                 if (part.Folder.StartsWith("drive:", StringComparison.Ordinal) || part.Folder.StartsWith("programs:", StringComparison.Ordinal))
                     RodaDrive.EnsureProgramFolder(folder);
@@ -293,12 +357,16 @@ namespace Roda.MenuBar.Spokes
                 Func<string, string> vet = part.Signer == null ? null : root => PartSignature.WhyNotSigned(root, part.Signer, Signatures);
                 if (part.Setup != null)
                 {
-                    string why = part.Signer == null ? null : PartSignature.WhyFileNotSigned(zip, lookup.File.Name, part.Signer, Signatures);
+                    string why = part.Signer == null ? null : PartSignature.WhyFileNotSigned(zip, file.Name, part.Signer, Signatures);
                     if (why != null) throw new InvalidDataException(why);
                     await Task.Run(() => PartFiles.RunSetup(zip, folder, part.Check), cancel).ConfigureAwait(false);   // the release file is its own setup
                     if (part.Signer != null) ShellLogger.Info($"Spokes: {part.Id}: the setup is signed by {part.Signer}");
                 }
-                else if (part.IsPinned)
+                else if (part.Packages.Count > 0)
+                {
+                    await Task.Run(() => PartFiles.UnpackDotNet(zips, folder, part.Check), cancel).ConfigureAwait(false);
+                }
+                else if (part.IsOneFile)
                 {
                     await Task.Run(() => PartFiles.PlaceFile(zip, folder, part.Check), cancel).ConfigureAwait(false);   // 3381C: the file as it is
                 }
@@ -313,7 +381,7 @@ namespace Roda.MenuBar.Spokes
                 {
                     Version = version,
                     Tag = lookup.Release.Tag,
-                    File = lookup.File.Name,
+                    File = file.Name,
                     When = DateTime.Now,
                     Name = part.Name,
                     Folder = folder,
@@ -334,10 +402,49 @@ namespace Roda.MenuBar.Spokes
             }
             finally
             {
-                if (zip != null) ReleaseFetch.TryDelete(zip);
-                _one.Release();
+                if (commitHeld) _commitLock.Release();
+                foreach (string zip in zips) ReleaseFetch.TryDelete(zip);
+                _downloadSlots.Release();
                 Changed?.Invoke(part.Id);
             }
+        }
+
+        // ---- the .NET the Spokes share -----------------------------------------------------------------------------------
+
+        private static bool UsesSharedDotNet(PartEntry part, string file) => part.Shared != null && file != null && ReleaseRules.NameFits(file, part.Shared);
+
+        /// <summary>The bytes of .NET to fetch before a Spoke that shares it can run; 0 when the listed version is here.</summary>
+        private long DotNetToFetch => Find(SpokeList.DotNetId) is PartEntry net && !(IsThere(net) && Records.Get(net.Id)?.Version == net.PinnedVersion)
+            ? net.Packages.Sum(p => p.Size) : 0;
+
+        /// <summary>The bytes of .NET that adding these parts also fetches, so the question before it can say so.</summary>
+        public long DotNetWith(IReadOnlyCollection<PartEntry> parts) =>
+            parts.Any(p => UsesSharedDotNet(p, LookupOf(p)?.File?.Name)) && !parts.Any(p => p.Id == SpokeList.DotNetId) ? DotNetToFetch : 0;
+
+        /// <summary>True for .NET while a Spoke on this PC runs on it, so it cannot be removed.</summary>
+        public bool IsNeeded(PartEntry part) => part.Id == SpokeList.DotNetId && Parts.Any(p => UsesSharedDotNet(p, Records.Get(p.Id)?.File) && IsThere(p));
+
+        // one at a time: "Update all" can bring it and several Spokes that share it
+        private async Task<string> EnsureDotNetAsync(IProgress<double> progress, CancellationToken cancel, Action<string> stage)
+        {
+            await _dotNetLock.WaitAsync(cancel).ConfigureAwait(false);
+            try
+            {
+                return DotNetToFetch == 0 ? null : await PutInPlaceAsync(Find(SpokeList.DotNetId), progress, cancel, stage).ConfigureAwait(false);
+            }
+            finally
+            {
+                _dotNetLock.Release();
+            }
+        }
+
+        /// <summary>Progress of one piece of a larger download, reported as progress of the whole.</summary>
+        private static IProgress<double> ShareOf(IProgress<double> whole, long before, long size, long total) =>
+            whole == null || total <= 0 ? whole : new Share(p => whole.Report((before + p * size) / total));
+
+        private sealed class Share(Action<double> report) : IProgress<double>
+        {
+            public void Report(double value) => report(value);
         }
 
         /// <summary>2674A: writes the uninstaller's list again (deleted when nothing is listed).</summary>
@@ -419,8 +526,10 @@ namespace Roda.MenuBar.Spokes
             var place = PlaceOf(part);
             if (place.OwnSetup) return "its own setup put it on this PC: remove it in Windows' Installed apps";
             if (place.Carried != null) return "it came with Roda's setup";   // its folder is Roda's own
+            if (IsNeeded(part)) return "Spokes on this PC run on it";
             // where it is, which for a Spoke Roda put there before 2771B is the old place
             string folder = place.There && place.Folder != null ? place.Folder : FolderOf(part);
+            _commitLock.Wait();
             try
             {
                 if (part.Setup != null) PartFiles.RunUninstall(folder, part.Check);
@@ -440,6 +549,7 @@ namespace Roda.MenuBar.Spokes
             }
             finally
             {
+                _commitLock.Release();
                 Changed?.Invoke(part.Id);
             }
         }

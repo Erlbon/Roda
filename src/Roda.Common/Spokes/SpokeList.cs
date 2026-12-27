@@ -16,18 +16,24 @@
 //                                          roda: a file on Roda's own release (the wallpapers, 2672C);
 //                                          program / spoke: a file on the part's own repository's release
 //         "repository": "Erlbon/Roda",     whose releases hold it (2623B)
-//         "asset": "Roda-wallpapers*.zip", the release file to fetch; "*" for any run of characters
+//         "asset": "Roda-wallpapers*.zip", the release file to fetch, a .zip or a .7z; "*" for any run of characters
 //         "folder": "roda:Wallpapers",     where it goes (see PartPlaces): roda:<name> next to Roda.exe, drive:<name>
 //                                          in C:\Roda (QEMU, 2642B), programs:Spoke-<name> in the Roda folder's
 //                                          Spokes\<name> (2771B; was %LOCALAPPDATA%\Programs\Spoke-<name>, 2625B)
-//         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
+//         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold);
+//                                          it may be in one folder in there, "bin\\ffmpeg.exe"
 //         "opens": true,                   optional: "check" is a program with a window of its own that starts without
 //                                          options; its row then has an Open button (24 Dec 2026)
+//         "asksFolder": "Choose the ...",  optional, with "opens": the program works in the folder it starts from, so Open
+//                                          asks for one first, with this title
 //         "jobs": [ { "text": "...", "words": "...", "command": "..." } ],   optional (4259A): what it can be started
 //                                          straight into, for "Do" in Centre Search: the job, more words that find it, and
 //                                          the Roda command that starts it; without "command" the "check" program starts,
 //                                          with "arguments" when there are some
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
+//         "dataStays": "%LOCALAPPDATA%\\purple",   optional, instead of "data": a data folder that is not the part's own
+//                                          alone (Garrio's is libpurple's), or that other parts keep their secrets in (Spoke-Ego's
+//                                          vault): Remove says where it is and never takes it
 //         "needs": "scrcpy",               optional: the id of a part it cannot work without; its Add adds that first (3664A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
 //         "minRoda": "0.4.770", "maxRoda": "0.9.0",    optional: which Roda versions it fits (2623B)
@@ -40,7 +46,15 @@
 //         "sha256": "<64 hex>", "version": "2.0.3",   optional, with "download" (3381C, 17 Dec 2026): a project with no
 //                                          release or tag at all (GeneralUser GS): "download" is one fixed https file (no
 //                                          "{version}", any kind of file), checked against this SHA-256 and copied into the
-//                                          folder as it is; its name is the "check"; a newer file needs a new list
+//                                          folder as it is; its name is the "check"; a newer file needs a new list. A .zip
+//                                          whose name is not the "check" is unpacked (VLC 4342B, ffmpeg 4402A); a Roda
+//                                          from before that leaves the part out
+//         "packages": [ { "url": "https://...zip", "sha512": "<128 hex>", "size": 1 } ], "version": "10.0.16",
+//                                          optional, instead of "asset" (26 Dec 2026): .NET, whose zips come from Microsoft,
+//                                          checked against the SHA-512 Microsoft publishes; a newer one needs a new list
+//         "shared": "Spoke-Quadrum-*-win-x64-net10.zip",   optional, beside "asset" (26 Dec 2026): the release's small file,
+//                                          without .NET in it, for the .NET the Spokes share (the part "dotnet"); a Roda
+//                                          that does not know this word takes "asset", which has its own .NET
 //         "signer": "Example Signer" } optional: the name on the certificate its .exe and .dll files must be signed
 //                                          with; switches the signature check on for this part (2627A 2675A)
 //     ] }
@@ -59,6 +73,9 @@ namespace Roda.Common.Spokes
 {
     public enum PartKind { Roda, Program, Spoke }
 
+    /// <summary>One zip of a part whose files the list itself names (.NET, from Microsoft).</summary>
+    public sealed record PartPackage(string Url, string Sha512, long Size);
+
     /// <summary>One line of spokes.json.</summary>
     public sealed class PartEntry
     {
@@ -70,13 +87,22 @@ namespace Roda.Common.Spokes
         public PartKind Kind { get; init; }
         public string Repository { get; init; }
         public string Asset { get; init; }
+        /// <summary>The release's file without .NET in it, for the .NET the Spokes share; null when it has none.</summary>
+        public string Shared { get; init; }
+        /// <summary>The zips of a part whose files the list itself names; never null.</summary>
+        public IReadOnlyList<PartPackage> Packages { get; init; } = Array.Empty<PartPackage>();
         public string Folder { get; init; }
         public string Check { get; init; }
         /// <summary>True when Check is a program that the person can open by itself: its row has an Open button.</summary>
         public bool Opens { get; init; }
+        /// <summary>The title of the question for a folder that Open asks first, for a program that works in the folder it
+        /// starts from; null when Open starts the program in its own folder.</summary>
+        public string AsksFolder { get; init; }
         /// <summary>4259A: what the part can be started straight into; never null.</summary>
         public IReadOnlyList<PartJob> Jobs { get; init; } = Array.Empty<PartJob>();
         public string Data { get; init; }
+        /// <summary>A data folder Remove only names: other programs use it or keep their secrets in it, so there is no tick to take it.</summary>
+        public string DataStays { get; init; }
         /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
         public string Needs { get; init; }
         public string Licence { get; init; }
@@ -98,11 +124,15 @@ namespace Roda.Common.Spokes
         /// one fixed file "download" names; the file is checked against it. Null for every other part.</summary>
         public string Sha256 { get; init; }
 
-        /// <summary>The version of that fixed file, as the list states it; with <see cref="Sha256"/> only.</summary>
+        /// <summary>The version of the files the list itself names; with <see cref="Sha256"/> or <see cref="Packages"/> only.</summary>
         public string PinnedVersion { get; init; }
 
         /// <summary>True for a part whose one fixed file and its SHA-256 are in the list itself.</summary>
         public bool IsPinned => Sha256 != null;
+
+        /// <summary>A fixed file that is the part itself, copied as it is; a fixed zip is unpacked, and holds
+        /// <see cref="Check"/>.</summary>
+        public bool IsOneFile => IsPinned && ReleaseRules.PinnedName(Download) == Check;
     }
 
     /// <summary>The folders a part's "folder" and "data" may name, one root per kind of place.</summary>
@@ -129,6 +159,9 @@ namespace Roda.Common.Spokes
         /// <summary>The channel version this Roda speaks with separate Spokes (2626A).</summary>
         public const int ChannelVersion = 1;
 
+        /// <summary>The part that is the .NET the Spokes share.</summary>
+        public const string DotNetId = "dotnet";
+
         /// <summary>The list file's name, inside Roda and on every Roda release (2623B).</summary>
         public const string FileName = "spokes.json";
 
@@ -153,7 +186,11 @@ namespace Roda.Common.Spokes
 
         private static readonly Regex IdRx = new Regex("^[a-z0-9][a-z0-9-]{0,39}$", RegexOptions.CultureInvariant);
         private static readonly Regex Sha256Rx = new Regex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
+        private static readonly Regex Sha512Rx = new Regex("^[0-9a-f]{128}$", RegexOptions.CultureInvariant);
         private static readonly Regex FolderNameRx = new Regex(@"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$", RegexOptions.CultureInvariant);
+
+        // a file name, or one folder and a file name
+        private static readonly Regex CheckRx = new Regex(@"^([^\\/:]+\\)?[^\\/:]+$", RegexOptions.CultureInvariant);
 
         /// <summary>
         /// Reads spokes.json. Null when it cannot be read or is in a newer format than this Roda knows. A line that
@@ -197,6 +234,23 @@ namespace Roda.Common.Spokes
             return jobs;
         }
 
+        // null when a package breaks a rule: the part is then left out, never fetched in part
+        private static List<PartPackage> ReadPackages(JsonElement p)
+        {
+            var packages = new List<PartPackage>();
+            if (!p.TryGetProperty("packages", out var list)) return packages;
+            if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() == 0) return null;
+            foreach (var j in list.EnumerateArray())
+            {
+                if (j.ValueKind != JsonValueKind.Object) return null;
+                string url = Str(j, "url"), sha = Str(j, "sha512")?.ToLowerInvariant();
+                if (ReleaseRules.PinnedName(url)?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) != true || sha == null || !Sha512Rx.IsMatch(sha)) return null;
+                if (!j.TryGetProperty("size", out var s) || !s.TryGetInt64(out long size) || size <= 0) return null;
+                packages.Add(new PartPackage(url, sha, size));
+            }
+            return packages;
+        }
+
         private static PartEntry ReadEntry(JsonElement p)
         {
             if (p.ValueKind != JsonValueKind.Object) return null;
@@ -213,6 +267,8 @@ namespace Roda.Common.Spokes
             }
             string repository = Str(p, "repository");
             if (repository != null && !ReleaseRules.IsRepository(repository)) return null;
+            var packages = ReadPackages(p);
+            if (packages == null) return null;
             var e = new PartEntry
             {
                 Id = id,
@@ -221,11 +277,15 @@ namespace Roda.Common.Spokes
                 Kind = kind,
                 Repository = repository,
                 Asset = Str(p, "asset"),
+                Shared = Str(p, "shared"),
+                Packages = packages,
                 Folder = Str(p, "folder"),
                 Check = Str(p, "check"),
                 Opens = p.TryGetProperty("opens", out var opens) && opens.ValueKind == JsonValueKind.True,
+                AsksFolder = Str(p, "asksFolder"),
                 Jobs = ReadJobs(p),
                 Data = Str(p, "data"),
+                DataStays = Str(p, "dataStays") is { } stays ? Environment.ExpandEnvironmentVariables(stays) : null,
                 Needs = Str(p, "needs"),
                 Licence = Str(p, "licence"),
                 NeededBy = Str(p, "neededBy"),
@@ -239,10 +299,14 @@ namespace Roda.Common.Spokes
             };
             // a part the manager fetches must say from where, what and to where, all within the rules
             if (e.Repository == null) return null;
-            if (e.IsPinned)
+            if (e.Packages.Count > 0)
+            {
+                if (e.Setup != null || e.Asset != null || e.Download != null || e.Sha256 != null || UpdateRules.ParseVersion(e.PinnedVersion) == null) return null;
+            }
+            else if (e.IsPinned)
             {
                 if (e.Setup != null || e.Asset != null || !Sha256Rx.IsMatch(e.Sha256) || UpdateRules.ParseVersion(e.PinnedVersion) == null) return null;
-                if (ReleaseRules.PinnedName(e.Download) != e.Check) return null;
+                if (!e.IsOneFile && ReleaseRules.PinnedName(e.Download)?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) != true) return null;
             }
             else if (e.PinnedVersion != null) return null;
             else if (e.Download != null)
@@ -250,12 +314,12 @@ namespace Roda.Common.Spokes
                 if (e.Setup != null || ReleaseRules.DownloadUrl(e.Download, "v1.0.0") == null) return null;
             }
             else if (string.IsNullOrWhiteSpace(e.Asset)) return null;
-            else if (e.Setup == null ? !e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
+            else if (e.Setup == null ? !(e.Asset.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) || e.Asset.EndsWith(".7z", StringComparison.OrdinalIgnoreCase))
                                 : !(e.Asset.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && PartFiles.SetupIdOk(e.Setup))) return null;
             if (!FolderTokenOk(e.Folder, data: false)) return null;
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;
             if (e.Needs != null && (!IdRx.IsMatch(e.Needs) || e.Needs == e.Id)) return null;
-            if (string.IsNullOrWhiteSpace(e.Check) || e.Check != Path.GetFileName(e.Check)) return null;
+            if (string.IsNullOrWhiteSpace(e.Check) || !CheckRx.IsMatch(e.Check) || e.Check.Contains("..")) return null;
             if (e.Opens && !e.Check.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
             return e;
         }

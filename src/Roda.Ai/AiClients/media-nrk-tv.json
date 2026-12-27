@@ -1,0 +1,9 @@
+{
+  // The site's web app manifest has no id; its start_url is "/?utm_source=web_app_manifest" (read 26 Dec 2026).
+  "id": "media-nrk-tv",
+  "name": "NRK TV",
+  "kind": "media",
+  "windows": { "programs": [], "appIds": [], "sites": [ "https://tv.nrk.no/?utm_source=web_app_manifest" ] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

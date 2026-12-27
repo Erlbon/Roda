@@ -55,7 +55,7 @@ namespace Roda.ActionCentre
         {
             if (alert == null) throw new ArgumentNullException(nameof(alert));
 
-            alert.Created = _clock();
+            if (alert.Created == default) alert.Created = _clock();
 
             // Same key: the new alert replaces the old one (it was updated, not ended, so no history entry).
             if (!string.IsNullOrEmpty(alert.Key))
@@ -88,13 +88,13 @@ namespace Roda.ActionCentre
 
         public bool Dismiss(Guid id) => End(id, AlertEndReason.Dismissed);
 
-        /// <summary>The panel shows active alerts of one group (and one held state) as a single row; dismissing the row ends them all.</summary>
+        /// <summary>The panel shows active alerts of one group, day and held state as a single row; dismissing the row ends them all.</summary>
         public void DismissBundle(Guid id)
         {
             Alert a = _active.FirstOrDefault(x => x.Id == id);
             if (a == null) return;
             if (string.IsNullOrEmpty(a.Group)) { End(id, AlertEndReason.Dismissed); return; }
-            foreach (Alert same in _active.Where(x => x.Group == a.Group && x.Held == a.Held).ToList())
+            foreach (Alert same in _active.Where(x => x.Group == a.Group && x.Held == a.Held && x.Created.Date == a.Created.Date).ToList())
                 MoveToHistory(same, AlertEndReason.Dismissed);
             Changed?.Invoke(this, EventArgs.Empty);
         }
@@ -108,6 +108,19 @@ namespace Roda.ActionCentre
             if (string.IsNullOrEmpty(key)) return false;
             Alert a = _active.FirstOrDefault(x => x.Key == key);
             return a != null && End(a.Id, AlertEndReason.Dismissed);
+        }
+
+        /// <summary>
+        /// The active alert with this key says something else from now on. It is not news: it keeps its time and place, stays
+        /// seen and as the reader folded it, and no toast comes. Nothing happens when it has been dismissed.
+        /// </summary>
+        public void Reword(string key, string title, string message)
+        {
+            Alert a = _active.FirstOrDefault(x => x.Key == key);
+            if (a == null) return;
+            a.Title = title;
+            a.Message = message;
+            Changed?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>
@@ -257,8 +270,7 @@ namespace Roda.ActionCentre
                     File.Delete(_errorFile);
                     return;
                 }
-                Directory.CreateDirectory(Path.GetDirectoryName(_errorFile));
-                File.WriteAllText(_errorFile, JsonSerializer.Serialize(unseen, ErrorJson));
+                Roda.Common.Helpers.AtomicFile.WriteAllText(_errorFile, JsonSerializer.Serialize(unseen, ErrorJson));
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -294,7 +306,7 @@ namespace Roda.ActionCentre
         private void MoveToHistory(Alert a, AlertEndReason reason)
         {
             _active.Remove(a);
-            HistoryEntry same = string.IsNullOrEmpty(a.Group) ? null : _history.LastOrDefault(h => h.Alert.Group == a.Group);
+            HistoryEntry same = string.IsNullOrEmpty(a.Group) ? null : _history.LastOrDefault(h => h.Alert.Group == a.Group && h.Alert.Created.Date == a.Created.Date);
             if (same != null)
             {
                 _history.Remove(same);

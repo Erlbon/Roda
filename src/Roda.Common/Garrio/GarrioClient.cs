@@ -7,6 +7,7 @@
 // it starts none while the one it started is still running, and the engine itself exits with code 3 when its pipe name
 // is taken, which is read as "already running, connect to that one".
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -15,6 +16,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using ManagedShell.Common.Logging;
 using Roda.Common.Ego;
 
 namespace Roda.Common.Garrio
@@ -80,8 +82,41 @@ namespace Roda.Common.Garrio
             }
         }
 
+        // Sign-ins the store did not take: used from here while Roda runs, and stored when Spoke-Ego connects again
+        private readonly ConcurrentDictionary<(string Protocol, string Name), string> _notStored = new();
+
+        /// <summary>Raised on any thread, with the account's name, when its sign-in could not be stored: it is asked for again
+        /// after Roda or the engine has restarted.</summary>
+        public event Action<string> SignInNotStored;
+
+        private void KeepSecret(string protocol, string name, string secret)
+        {
+            try
+            {
+                _options.Secrets.SetAccountSecret(protocol, name, secret);
+                _notStored.TryRemove((protocol, name), out _);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is EgoRpcException || ex is ArgumentException)
+            {
+                // Ego refused it, or Credential Manager did (which takes 1280 characters at most)
+                ShellLogger.Warning($"Garrio: a sign-in could not be stored ({ex.GetType().Name})");
+                _notStored[(protocol, name)] = secret;
+                SignInNotStored?.Invoke(name);
+            }
+        }
+
+        private string AccountSecret(string protocol, string name) =>
+            _notStored.TryGetValue((protocol, name), out string secret) ? secret : _options.Secrets.AccountSecret(protocol, name);
+
+        public void ForgetAccountSecret(string protocol, string name)
+        {
+            _notStored.TryRemove((protocol, name), out _);
+            _options.Secrets.ForgetAccountSecret(protocol, name);
+        }
+
         private void OnEgoConnected()
         {
+            if (!_notStored.IsEmpty) Task.Run(() => { foreach (var kept in _notStored) KeepSecret(kept.Key.Protocol, kept.Key.Name, kept.Value); });
             if (_writer != null && _history == GarrioHistoryState.KeyRefused) Task.Run(OpenHistory);
         }
 
@@ -158,8 +193,8 @@ namespace Roda.Common.Garrio
         {
             var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
             if (settings != null) fields.Add(("settings", settings));
-            if (password != null) _options.Secrets.SetAccountSecret(protocol, name, password);
-            string secret = _options.Secrets.AccountSecret(protocol, name);
+            if (password != null) KeepSecret(protocol, name, password);
+            string secret = AccountSecret(protocol, name);
             if (secret != null) fields.Add(("secret", secret));
             return Send("add_account", fields.ToArray());
         }
@@ -167,7 +202,7 @@ namespace Roda.Common.Garrio
         /// <summary>Stores the password the user typed and sends it to the account that waits for it.</summary>
         public bool SetPassword(string account, string protocol, string name, string password)
         {
-            _options.Secrets.SetAccountSecret(protocol, name, password);
+            KeepSecret(protocol, name, password);
             return Send("set_password", ("account", account), ("password", password));
         }
 
@@ -176,14 +211,14 @@ namespace Roda.Common.Garrio
         private bool AnswerPassword(string name, JsonElement body)
         {
             if (name != "password_needed" || body.TryGetProperty("error", out _)) return false;
-            string secret = _options.Secrets.AccountSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString());
+            string secret = AccountSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString());
             return secret != null && Send("set_password", ("account", body.GetProperty("account").GetString()), ("password", secret));
         }
 
         /// <summary>A sign-in the protocol made itself (Discord's QR code) is kept like a typed password, so that the account
         /// signs in by itself after an engine start.</summary>
         private void KeepPassword(JsonElement body) =>
-            _options.Secrets.SetAccountSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString(),
+            KeepSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString(),
                 body.GetProperty("password").GetString());
 
         private void HandleHistory(string name, JsonElement body)
@@ -438,7 +473,7 @@ namespace Roda.Common.Garrio
             return false;
         }
 
-        /// <summary>Ends this client. The engine keeps running (3110B): only "Stop Garrio" (the quit command) or logoff ends it.</summary>
+        /// <summary>Ends this client. The engine keeps running (3110B): only the quit command or logoff ends it.</summary>
         public void Dispose()
         {
             if (_disposed) return;

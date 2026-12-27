@@ -20,6 +20,11 @@ namespace Roda.FeatureDesktops.Tabs
         private const int MaxUndos = 5;
         private static readonly TimeSpan UndoWindow = TimeSpan.FromSeconds(3);
 
+        /// <summary>A game's window put in a tab by itself (Roda started while it ran) may take the keyboard when nobody,
+        /// Roda or the game has it, never from another program the person is using.</summary>
+        public static bool MayTakeForeground(int frontProcess, int rodaProcess, int gameProcess) =>
+            frontProcess == 0 || frontProcess == rodaProcess || frontProcess == gameProcess;
+
         /// <summary>The rule, apart from Windows: true when the focus should be given back to the active tab.</summary>
         public static bool ShouldRestore(bool tabShowing, int newProcess, int rodaProcess, int activeProcess,
                                            TimeSpan sinceInput, bool tooManyUndos) =>
@@ -81,7 +86,7 @@ namespace Roda.FeatureDesktops.Tabs
 
         /// <summary>Windows only lets the program that has the focus hand it on, so this process joins the input of the
         /// window that took it for a moment.</summary>
-        private static void Restore(IntPtr window)
+        internal static void Restore(IntPtr window)
         {
             uint taker = GetWindowThreadProcessId(GetForegroundWindow(), out _);
             uint me = GetCurrentThreadId();

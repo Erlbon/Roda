@@ -20,6 +20,73 @@ namespace Roda.MenuBarExtensions
         {
             SpeakerVolume.Set = Set;
             SpeakerVolume.Current = Current;
+            SpeakerVolume.Balance = Balance;
+            SpeakerVolume.SetBalance = SetBalance;
+            SpeakerVolume.Levels = Levels;
+        }
+
+        public static float? Balance()
+        {
+            float? result = null;
+            try
+            {
+                Use(vol =>
+                {
+                    if (vol.GetChannelCount() >= 2)
+                        result = VolumeLogic.BalanceOf(vol.GetChannelVolumeLevelScalar(0), vol.GetChannelVolumeLevelScalar(1));
+                });
+            }
+            catch (COMException) { }   // no speaker answers
+            return result;
+        }
+
+        public static void SetBalance(float balance)
+        {
+            try
+            {
+                Use(vol =>
+                {
+                    if (vol.GetChannelCount() < 2) return;
+                    Guid ctx = Context;
+                    var (left, right) = VolumeLogic.Channels(
+                        Math.Max(vol.GetChannelVolumeLevelScalar(0), vol.GetChannelVolumeLevelScalar(1)), balance);
+                    vol.SetChannelVolumeLevelScalar(0, left, ref ctx);
+                    vol.SetChannelVolumeLevelScalar(1, right, ref ctx);
+                });
+            }
+            catch (COMException) { }   // no speaker answers
+        }
+
+        private static IAudioMeterInformation _meter;   // kept: the needles ask many times a second
+        private static readonly float[] Peaks = new float[8];
+
+        /// <summary>Each side's peak now; zeros with no speaker. A speaker that went away is looked for again next time.</summary>
+        public static (float Left, float Right) Levels()
+        {
+            try
+            {
+                if (_meter == null)
+                {
+                    var devices = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
+                    IMMDevice speaker = devices.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eMultimedia);
+                    Guid iid = typeof(IAudioMeterInformation).GUID;
+                    speaker.Activate(ref iid, Native.CLSCTX_ALL, IntPtr.Zero, out object o);
+                    _meter = (IAudioMeterInformation)o;
+                    Marshal.ReleaseComObject(speaker);
+                    Marshal.ReleaseComObject(devices);
+                }
+                _meter.GetMeteringChannelCount(out uint count);
+                if (count == 0 || count > Peaks.Length) return (0, 0);
+                GCHandle pin = GCHandle.Alloc(Peaks, GCHandleType.Pinned);
+                try { _meter.GetChannelsPeakValues(count, pin.AddrOfPinnedObject()); }
+                finally { pin.Free(); }
+                return (Peaks[0], Peaks[count > 1 ? 1 : 0]);
+            }
+            catch (COMException)
+            {
+                _meter = null;
+                return (0, 0);
+            }
         }
 
         public static void Set(int percent)

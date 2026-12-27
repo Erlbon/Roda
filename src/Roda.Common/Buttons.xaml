@@ -1,18 +1,32 @@
 <!-- Roda's buttons: one look and one behaviour per class (21 Dec 2026). Merged into the application's resources by the theme
      service, so every window, flyout, dialog and code-built button reaches them by key. Theme brushes only.
      Every class: hover is raised under the pointer, pressed is pushed in (MenuHeaderButtonSunken), keyboard focus is the
-     accent frame (RodaBarAmber), disabled is dimmed to half.
+     accent frame (RodaBarAmber), with a second one outside it on the classes that may be all accent colour (RodaKeyFocus),
+     disabled is dimmed to half.
        RodaButton        an action: Edit, Install programs, Check for updates, OK, Cancel
-       RodaButtonHot     the action to press now (accent text and frame)
+       RodaButtonHot     the action to press now (bold text, accent frame; 4335A)
        RodaToggle        an action that stays on: Edit, a day of an alarm
        RodaSegment       one of a set of views or tabs, flat; Tag "sel" marks the one shown
        RodaIconButton    a picture only, flat at rest; IconFrame.SetSelected marks it as switched on
        RodaLinkButton    text only
        RodaProgressBar   a progress bar in the theme's colours (the one exception to "button")
+       RodaSeekBar       the place in a sound or a video, filled like RodaProgressBar; a click, the arrow keys or a screen reader moves it
      Size and margin belong to the place that uses the button, not to the class. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:deco="clr-namespace:Roda.Common">
+    <!-- 4332A: the frame round what the keyboard is on, 4 DIP outside it. A button that is on, or the one to press now, is accent colour already, so its own
+         border cannot show it. Shown only when the keyboard brought the focus there -->
+    <Style x:Key="RodaKeyFocus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <deco:DecoBorder Margin="-4" CornerRadius="6" SnapsToDevicePixels="True" BorderThickness="1.5" BorderBrush="{DynamicResource RodaBarAmber}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="RodaButton" TargetType="Button">
         <Setter Property="Foreground" Value="{DynamicResource RodaBarText}" />
         <Setter Property="Background" Value="{DynamicResource RodaBarRise}" />
@@ -21,7 +35,7 @@
         <Setter Property="Padding" Value="10,3" />
         <Setter Property="MinHeight" Value="26" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource RodaKeyFocus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -41,6 +55,7 @@
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                         </MultiTrigger>
                         <Trigger Property="IsDefault" Value="True">
+                            <Setter Property="FontWeight" Value="SemiBold" />
                             <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -78,8 +93,59 @@
         </Setter>
     </Style>
 
+    <Style x:Key="RodaSeekBar" TargetType="Slider">
+        <Setter Property="Background" Value="{DynamicResource RodaBarRise}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource RodaBarLine}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <deco:DecoBorder x:Name="bd" CornerRadius="4" SnapsToDevicePixels="True" Background="{TemplateBinding Background}"
+                                     BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Rectangle Fill="{DynamicResource RodaAccent}" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton">
+                                            <Border Background="Transparent" />
+                                        </ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="0">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </deco:DecoBorder>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource RodaBarAmber}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="RodaButtonHot" TargetType="Button" BasedOn="{StaticResource RodaButton}">
-        <Setter Property="Foreground" Value="{DynamicResource RodaAccent}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
     </Style>
 
@@ -91,7 +157,7 @@
         <Setter Property="Padding" Value="10,3" />
         <Setter Property="MinHeight" Value="26" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource RodaKeyFocus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">

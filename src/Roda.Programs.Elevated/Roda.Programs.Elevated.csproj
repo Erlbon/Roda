@@ -13,6 +13,8 @@
     <!-- self-contained like Roda.exe and RodaSearchHost.exe, so it uses the runtime beside it -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
+    <!-- it runs as administrator: .NET loads no code that the user's environment names -->
+    <StartupHookSupport>false</StartupHookSupport>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 

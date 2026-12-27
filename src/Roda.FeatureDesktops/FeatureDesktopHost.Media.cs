@@ -1,7 +1,8 @@
 // Roda addition (new file, 7 Dec 2026, 1969B, 2152B, 2155A, 2163A). Licensed under the Apache License 2.0.
 // The media desktop and Windows' media controls: the playing title on the bar of the screen whose player it is (and on
-// no other screen), one player sounding at a time on the media screen (2155A), and the media screen's players paused
-// when that screen is unplugged (1969B). Players elsewhere are left alone.
+// no other screen; 1927A: a player without a window counts for this screen), one player sounding at a time on the media
+// screen (2155A), and the media screen's players paused when that screen is unplugged (1969B). Players elsewhere are left
+// alone.
 
 using System;
 using System.Collections.Generic;
@@ -33,6 +34,7 @@ namespace Roda.FeatureDesktops
         {
             _media?.Dispose();
             _media = null;
+            FeatureScreens.MediaScreen = null;
             _wasPlaying.Clear();
             _mediaSeen = false;
         }
@@ -41,7 +43,7 @@ namespace Roda.FeatureDesktops
         /// minimised window still belongs to the screen it was on).</summary>
         private List<string> PathsOn(FeatureDesktop d) =>
             WindowsOfDesktopAnywhere(d)
-                .Where(w => string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase))
+                .Where(w => string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase))
                 .Select(w => Native.ProgramPath(w, out _)).Where(p => p != null).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         private bool BelongsTo(MediaSession s, List<string> paths) => paths.Any(p => OnePlayer.Belongs(s.AppId, p, _programs));
@@ -68,7 +70,10 @@ namespace Roda.FeatureDesktops
                 _wasPlaying.Clear();
                 foreach (PlayerFacts f in facts) if (f.SourceAppId != null) _wasPlaying[f.SourceAppId] = f.Playing && f.OnMediaScreen;
 
-                ShowPlaying(sessions, paths);
+                ShowPlaying(sessions, media);
+#if !RODAPE
+                DeckHears(all, started != null);
+#endif
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: media: " + ex.Message); }
         }
@@ -84,7 +89,7 @@ namespace Roda.FeatureDesktops
             foreach (FeatureDesktop d in media)
             {
                 IntPtr w = WindowsOfDesktopAnywhere(d).FirstOrDefault(x => !Native.IsIconic(x)
-                    && string.Equals(MonitorIdOf(Native.ScreenOf(x).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(PlaceOf(x), d.MonitorId, StringComparison.OrdinalIgnoreCase)
                     && OnePlayer.Belongs(appId, Native.ProgramPath(x, out _), _programs));
                 if (w == IntPtr.Zero) continue;
                 ToLarge(d, w);
@@ -95,16 +100,18 @@ namespace Roda.FeatureDesktops
             }
         }
 
-        /// <summary>Each media bar shows the player of its own screen: the one playing, else one paused.</summary>
-        private void ShowPlaying(IReadOnlyList<MediaSession> sessions, Dictionary<FeatureDesktop, List<string>> paths)
+        /// <summary>Each media bar shows the player of its own screen.</summary>
+        private void ShowPlaying(IReadOnlyList<MediaSession> sessions, List<FeatureDesktop> media)
         {
-            foreach (FeatureBar bar in _bars)
+            foreach (RoomWindow w in _roomWindows.Values.Where(w => media.Contains(w.Desktop)))
             {
-                if (!paths.TryGetValue(bar.Desktop, out List<string> here)) continue;
-                MediaSession s = sessions.FirstOrDefault(x => x.Playing && BelongsTo(x, here))
-                                 ?? sessions.FirstOrDefault(x => x.Paused && BelongsTo(x, here));
-                bar.SetPlaying(s == null || string.IsNullOrEmpty(s.Title) ? null : s.Text, s != null && s.Playing);
+                List<string> its = PathsOn(w.Desktop);
+                w.Bar.SetPlaying(NowPlaying.Find(sessions.Where(s => BelongsTo(s, its)).ToList()), null);
             }
+            List<FeatureBar> bars = _bars.Where(b => media.Contains(b.Desktop)).ToList();
+            FeatureScreens.MediaScreen = bars.FirstOrDefault()?.Screen.DeviceName;
+            List<NowPlaying> players = NowPlaying.Find(sessions);
+            foreach (FeatureBar bar in bars) bar.Bar.SetPlaying(players, bar.Screen.DeviceName);
         }
 
         /// <summary>Called after the bars are rebuilt or the windows moved: the titles follow at once.</summary>
@@ -112,7 +119,7 @@ namespace Roda.FeatureDesktops
         {
             if (_media == null) return;
             List<FeatureDesktop> media = Present().Where(d => string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)).ToList();
-            ShowPlaying(_media.Snapshot, media.ToDictionary(d => d, PathsOn));
+            ShowPlaying(_media.Snapshot, media);
         }
 
         /// <summary>1969B: pauses the players of a feature desktop's programs (its screen was unplugged).</summary>

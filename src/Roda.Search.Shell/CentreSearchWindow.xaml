@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Roda.Search.Shell"
         xmlns:deco="clr-namespace:Roda.Common;assembly=Roda.Common"
+        xmlns:load="clr-namespace:Roda.Common.Loading;assembly=Roda.Common"
         Title="Roda search"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -15,8 +16,7 @@
         UseLayoutRounding="True"
         SizeChanged="Window_SizeChanged"
         Deactivated="Window_Deactivated"
-        PreviewKeyDown="Window_PreviewKeyDown"
-        Closing="Window_Closing">
+        PreviewKeyDown="Window_PreviewKeyDown">
     <!-- The search in the centre of the screen (1629B, 11 Dec 2026): Alt+Space brings the search toward the user, for
          the more serious queries; the box in the menu bar stays for quick ones. The window covers the work area of the
          screen with the mouse on it and dims it; the search is a big area in the middle of it (the owner: "It needs to be a
@@ -29,7 +29,7 @@
             <TextBlock Margin="28,12,28,4"
                        VerticalAlignment="Bottom"
                        Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                       FontSize="14"
+                       FontSize="{DynamicResource LargeFontSize}"
                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                        FontWeight="SemiBold"
                        Text="{Binding Title}" />
@@ -39,10 +39,34 @@
             <TextBlock Margin="28,0"
                        VerticalAlignment="Center"
                        Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                       FontSize="16"
+                       FontSize="{DynamicResource LargeFontSize}"
                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                        TextWrapping="Wrap"
                        Text="{Binding Title}" />
+        </DataTemplate>
+
+        <!-- "Searching..." from the first second on -->
+        <DataTemplate x:Key="WaitRowTemplate">
+            <StackPanel Orientation="Horizontal"
+                        Margin="28,8"
+                        VerticalAlignment="Center">
+                <!-- the wheel sets its own size, which a template cannot change -->
+                <Viewbox Width="36"
+                         Height="36"
+                         Margin="0,0,16,0">
+                    <load:RodaWheel />
+                </Viewbox>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
+                               FontSize="{DynamicResource ResourceKey=MediumTitleFontSize}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                               Text="{Binding Time}" />
+                    <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
+                               FontSize="{DynamicResource ResourceKey=LargeFontSize}"
+                               FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
+                               Text="{Binding Subtitle}" />
+                </StackPanel>
+            </StackPanel>
         </DataTemplate>
 
         <DataTemplate x:Key="ItemRowTemplate">
@@ -69,12 +93,12 @@
                     <StackPanel Orientation="Vertical"
                                 VerticalAlignment="Center">
                         <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultText}"
-                                   FontSize="19"
+                                   FontSize="{DynamicResource MediumTitleFontSize}"
                                    FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                    Text="{Binding Title}"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
-                                   FontSize="14"
+                                   FontSize="{DynamicResource LargeFontSize}"
                                    FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                    Text="{Binding Subtitle}"
                                    TextTrimming="CharacterEllipsis" />
@@ -94,6 +118,7 @@
         <local:SearchRowTemplateSelector x:Key="RowTemplateSelector"
                                          Header="{StaticResource HeaderRowTemplate}"
                                          Message="{StaticResource MessageRowTemplate}"
+                                         Wait="{StaticResource WaitRowTemplate}"
                                          Item="{StaticResource ItemRowTemplate}" />
 
         <Style x:Key="HintText"
@@ -103,7 +128,7 @@
             <Setter Property="FontFamily"
                     Value="{DynamicResource ResourceKey=GlobalFontFamily}" />
             <Setter Property="FontSize"
-                    Value="16" />
+                    Value="{DynamicResource LargeFontSize}" />
             <Setter Property="TextWrapping"
                     Value="Wrap" />
             <Setter Property="Margin"
@@ -176,13 +201,13 @@
                                        IsHitTestVisible="False"
                                        VerticalAlignment="Center"
                                        Margin="2,0,0,0"
-                                       FontSize="30"
+                                       FontSize="{DynamicResource LargeTitleFontSize}"
                                        FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                        Foreground="{DynamicResource ResourceKey=SearchResultSubtext}"
                                        Text="Programs, files, machines and the clock" />
                             <TextBox Name="searchStr"
                                      AutomationProperties.Name="Search programs, files, machines and the clock"
-                                     FontSize="30"
+                                     FontSize="{DynamicResource LargeTitleFontSize}"
                                      FontFamily="{DynamicResource ResourceKey=GlobalFontFamily}"
                                      Style="{StaticResource RodaSearchBox}"
                                      Foreground="{DynamicResource ResourceKey=SearchResultText}"

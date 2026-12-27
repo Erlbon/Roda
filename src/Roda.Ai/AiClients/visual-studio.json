@@ -1,0 +1,8 @@
+{
+  "id": "visual-studio",
+  "name": "Visual Studio",
+  "kind": "ai",
+  "windows": { "programs": [ "devenv.exe" ], "appIds": [], "sites": [] },
+  "takes": "none",
+  "state": { "report": "none" }
+}

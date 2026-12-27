@@ -1,5 +1,7 @@
 // Roda addition (18 Dec 2026). Licensed under the Apache License 2.0, like the rest of this tree.
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -9,60 +11,49 @@ using Roda.Common.Localization;
 
 namespace Roda.Common
 {
-    /// <summary>The project and author behind code that a feature has taken from elsewhere: "Based on Monitorian by emoacht",
-    /// the project's name a link to its page. The names are the ones in THIRD-PARTY-NOTICES.md (the licence's copyright line,
-    /// and the "Source:" address), which a test keeps in step. A feature that mixes borrowed and own code names only the
-    /// borrowed part; Roda's own Spokes get no line.</summary>
+    /// <summary>4400A: the lowest line of a menu or window that leans on someone else's work, always in the same words: "Built on
+    /// Monitorian by emoacht", or "Built on libpurple and ffmpeg". Each project's name is a link to its page. Roda's own Spokes
+    /// get no line.</summary>
     public class CreditLine : TextBlock
     {
-        public sealed record Entry(string Project, string Owner, string Url);
-
-        public static readonly IReadOnlyDictionary<string, Entry> Entries = new Dictionary<string, Entry>
-        {
-            ["Monitorian"] = new("Monitorian", "emoacht", "https://github.com/emoacht/Monitorian"),
-            ["WattsLeft"] = new("WattsLeft", "rcheong", "https://github.com/veloxity343/WattsLeft"),
-            ["OpenLogi.net"] = new("OpenLogi.net", "LoxSmoke", "https://github.com/loxsmoke/openlogi-net"),
-            ["SyncClipboard"] = new("SyncClipboard", "JericX", "https://github.com/Jeric-X/SyncClipboard"),
-            ["QRCoder"] = new("QRCoder", "Raffael Herrmann, Shane Krueger", "https://github.com/Shane32/QRCoder"),
-            ["PowerPlanHub"] = new("PowerPlanHub", "neonekki", "https://github.com/neonekki/PowerPlanHub"),
-            ["WSA-Next"] = new("WSA-Next", "Marek Wesołowski", "https://github.com/wesmar/wsa-next"),
-        };
-
-        /// <summary>A key of <see cref="Entries"/>.</summary>
+        /// <summary>One or two names from <see cref="Project.Groups"/>, with ", " between.</summary>
         public string Credit { get; set; }
+
+        /// <summary>What a press on a name does, for a window that tells more itself (Garrio's About); null opens the project's page.</summary>
+        public Action Opens { get; set; }
 
         public CreditLine()
         {
-            FontSize = 12;
+            FontSize = RodaFonts.NoteSize;
             TextWrapping = TextWrapping.Wrap;
             SetResourceReference(ForegroundProperty, "RodaBarText");
             SetResourceReference(FontFamilyProperty, "GlobalFontFamily");
             Loaded += (s, e) => Fill();
         }
 
-        /// <summary>The line's pieces in the order the chosen language puts them: text, or the project, or the owner. The
-        /// pattern is one text in the language tables, so a language may put the owner first.</summary>
-        public static List<(string Text, bool IsProject)> Pieces(string pattern, Entry entry)
-        {
-            var pieces = new List<(string, bool)>();
-            foreach (string part in Regex.Split(pattern, @"(\{0\}|\{1\})"))
-            {
-                if (part == "{0}") pieces.Add((entry.Project, true));
-                else if (part == "{1}") pieces.Add((entry.Owner, false));
-                else if (part.Length > 0) pieces.Add((part, false));
-            }
-            return pieces;
-        }
+        /// <summary>The line's pieces in the order the chosen language puts them, each with its link or null. The pattern is
+        /// one text in the language tables, so a language may put the maker first.</summary>
+        public static List<(string Text, string Url)> Pieces(string pattern, params (string Text, string Url)[] holes) =>
+            Regex.Split(pattern, @"(\{\d\})").Where(part => part.Length > 0)
+                .Select(part => Regex.IsMatch(part, @"^\{\d\}$") ? holes[part[1] - '0'] : (part, null)).ToList();
 
         private void Fill()
         {
-            if (Inlines.Count > 0 || !Entries.TryGetValue(Credit ?? "", out Entry entry)) return;
-            foreach ((string text, bool isProject) in Pieces(AutoTranslate.Text("Based on {0} by {1}"), entry))
+            if (Inlines.Count > 0) return;
+            var projects = Credit.Split(", ").Select(Project.Named).ToArray();
+            var pieces = projects.Length == 1
+                ? Pieces(AutoTranslate.Text("Built on {0} by {1}"), (projects[0].Name, projects[0].Url), (AutoTranslate.Text(projects[0].By), null))
+                : Pieces(AutoTranslate.Text("Built on {0} and {1}"), (projects[0].Name, projects[0].Url), (projects[1].Name, projects[1].Url));
+            foreach ((string text, string url) in pieces)
             {
-                if (!isProject) { Inlines.Add(new Run(text)); continue; }
-                var link = new Hyperlink(new Run(text)) { ToolTip = entry.Url };
+                if (url == null) { Inlines.Add(new Run(text)); continue; }
+                var link = new Hyperlink(new Run(text)) { ToolTip = Opens == null ? url : null };
+                Action open = Opens ?? (() => ShellHelper.StartProcess(url));
                 link.SetResourceReference(TextElement.ForegroundProperty, "RodaBarAmber");
-                link.Click += (s, e) => ShellHelper.StartProcess(entry.Url);
+                // when the mouse is released, as FlyoutFrame.OnRelease: a pressed link takes the mouse, and the menu round it closes first
+                link.PreviewMouseLeftButtonDown += (s, e) => e.Handled = true;
+                link.PreviewMouseLeftButtonUp += (s, e) => { e.Handled = true; open(); };
+                link.Click += (s, e) => open();
                 Inlines.Add(link);
             }
         }

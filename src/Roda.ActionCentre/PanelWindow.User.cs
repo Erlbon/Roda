@@ -87,12 +87,12 @@ namespace Roda.ActionCentre
             DockPanel.SetDock(closeBtn, Dock.Right);
             head.Children.Add(closeBtn);
 
-            var statusText = new TextBlock { FontSize = 11, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+            var statusText = new TextBlock { FontSize = Roda.Common.RodaFonts.SmallSize, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
             statusText.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
             DockPanel.SetDock(statusText, Dock.Right);
             head.Children.Add(statusText);
 
-            head.Children.Add(new TextBlock { Text = "You \u00B7 Spoke-Ego", FontSize = 13, FontWeight = FontWeights.SemiBold });
+            head.Children.Add(new TextBlock { Text = "You \u00B7 Spoke-Ego", FontSize = Roda.Common.RodaFonts.MediumSize, FontWeight = FontWeights.SemiBold });
             root.Children.Add(head);
 
             EgoPipeClient client = await EgoPipeClient.TryConnectAsync(timeoutMs: 250);
@@ -103,7 +103,7 @@ namespace Roda.ActionCentre
                 var msg = new TextBlock
                 {
                     Text = "Spoke-Ego is not running. Chat and Databases are using Windows' built-in store for now.",
-                    FontSize = 11,
+                    FontSize = Roda.Common.RodaFonts.SmallSize,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 2, 0, 8)
                 };
@@ -134,7 +134,7 @@ namespace Roda.ActionCentre
                 var filters = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(0, 0, 0, 8) };
                 foreach (var (text, filter) in new[] { ("All", "all"), ("Personal", "personal"), ("Work", "work") })
                 {
-                    var segment = new Button { Content = text, FontSize = 11, Tag = _egoProfileFilter == filter ? "sel" : null };
+                    var segment = new Button { Content = text, FontSize = Roda.Common.RodaFonts.SmallSize, Tag = _egoProfileFilter == filter ? "sel" : null };
                     if (TryFindResource("RodaSegment") is Style segmentStyle) segment.Style = segmentStyle;
                     segment.Click += (s, e) => { _egoProfileFilter = filter; _ = RefreshEgoPanelAsync(); };
                     filters.Children.Add(segment);
@@ -148,7 +148,7 @@ namespace Roda.ActionCentre
                 EgoProgramGroup[] groups = EgoUiModel.GroupByProgram(secrets, grants, _egoProfileFilter);
                 if (groups.Length == 0)
                 {
-                    var empty = new TextBlock { Text = "No saved keys in this view yet.", FontSize = 11, Margin = new Thickness(0, 0, 0, 6) };
+                    var empty = new TextBlock { Text = "No saved keys in this view yet.", FontSize = Roda.Common.RodaFonts.SmallSize, Margin = new Thickness(0, 0, 0, 6) };
                     empty.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                     root.Children.Add(empty);
                 }
@@ -156,7 +156,7 @@ namespace Roda.ActionCentre
                 {
                     foreach (EgoProgramGroup group in groups)
                     {
-                        var gTitle = new TextBlock { Text = group.ProgramName, FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) };
+                        var gTitle = new TextBlock { Text = group.ProgramName, FontSize = Roda.Common.RodaFonts.SmallSize, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 2) };
                         gTitle.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                         root.Children.Add(gTitle);
 
@@ -168,8 +168,8 @@ namespace Roda.ActionCentre
                             row.Children.Add(revoke);
 
                             var col = new StackPanel();
-                            col.Children.Add(new TextBlock { Text = item.Label, FontSize = 12, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
-                            var sub = new TextBlock { Text = item.PolicyText, FontSize = 11 };
+                            col.Children.Add(new TextBlock { Text = item.Label, FontSize = Roda.Common.RodaFonts.NoteSize, FontWeight = FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
+                            var sub = new TextBlock { Text = item.PolicyText, FontSize = Roda.Common.RodaFonts.SmallSize };
                             sub.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                             col.Children.Add(sub);
                             row.Children.Add(col);
@@ -191,7 +191,7 @@ namespace Roda.ActionCentre
                 DockPanel.SetDock(openFull, Dock.Right);
                 foot.Children.Add(openFull);
 
-                var badge = new TextBlock { Text = EgoUiModel.FormatAuditBadge(verify), FontSize = 11, VerticalAlignment = VerticalAlignment.Center };
+                var badge = new TextBlock { Text = EgoUiModel.FormatAuditBadge(verify), FontSize = Roda.Common.RodaFonts.SmallSize, VerticalAlignment = VerticalAlignment.Center };
                 badge.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarMuted");
                 foot.Children.Add(badge);
                 root.Children.Add(foot);
@@ -221,7 +221,7 @@ namespace Roda.ActionCentre
             var heading = new TextBlock
             {
                 Text = "Website passwords",
-                FontSize = 11,
+                FontSize = Roda.Common.RodaFonts.SmallSize,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(0, 2, 0, 3)
             };
@@ -252,7 +252,7 @@ namespace Roda.ActionCentre
                     row.Children.Add(new TextBlock
                     {
                         Text = m.Name,
-                        FontSize = 12,
+                        FontSize = Roda.Common.RodaFonts.NoteSize,
                         FontWeight = FontWeights.Medium,
                         VerticalAlignment = VerticalAlignment.Center,
                         TextTrimming = TextTrimming.CharacterEllipsis
@@ -265,7 +265,7 @@ namespace Roda.ActionCentre
                 var note = new TextBlock
                 {
                     Text = "For browser logins, use a password manager.",
-                    FontSize = 11,
+                    FontSize = Roda.Common.RodaFonts.SmallSize,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(0, 0, 0, 5)
                 };
@@ -344,7 +344,7 @@ namespace Roda.ActionCentre
 
             DateTime started = DateTime.UtcNow;
             string Waited() { TimeSpan t = DateTime.UtcNow - started; return $"{(int)t.TotalMinutes}:{t.Seconds:00}"; }
-            var waited = new TextBlock { Text = Waited(), FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
+            var waited = new TextBlock { Text = Waited(), FontSize = Roda.Common.RodaFonts.MediumTitleSize, VerticalAlignment = VerticalAlignment.Center };
             var row = new StackPanel { Orientation = Orientation.Horizontal };
             row.Children.Add(new Roda.Common.Loading.RodaWheel { Width = 22, Height = 22, Margin = new Thickness(0, 0, 8, 0) });
             row.Children.Add(waited);
@@ -402,7 +402,7 @@ namespace Roda.ActionCentre
 
         private Button EgoSmallButton(string text, Action click)
         {
-            var b = new Button { Content = text, Margin = new Thickness(0, 0, 4, 0), Padding = new Thickness(7, 2, 7, 2), FontSize = 11 };
+            var b = new Button { Content = text, Margin = new Thickness(0, 0, 4, 0), Padding = new Thickness(7, 2, 7, 2), FontSize = Roda.Common.RodaFonts.SmallSize };
             if (TryFindResource("RodaButtonStyle") is Style style) b.Style = style;
             b.Click += (s, e) => click();
             return b;
@@ -410,7 +410,7 @@ namespace Roda.ActionCentre
 
         private Button EgoLink(string text, Action click)
         {
-            var b = new Button { Content = text, FontSize = 11 };
+            var b = new Button { Content = text, FontSize = Roda.Common.RodaFonts.SmallSize };
             if (TryFindResource("RodaLinkButton") is Style style) b.Style = style;
             b.Click += (s, e) => click();
             return b;
