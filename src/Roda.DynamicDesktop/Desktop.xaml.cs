@@ -27,6 +27,7 @@ using DataFormats = System.Windows.DataFormats;
 using DragDropEffects = System.Windows.DragDropEffects;
 using DragEventArgs = System.Windows.DragEventArgs;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Roda.DynamicDesktop
@@ -353,6 +354,8 @@ namespace Roda.DynamicDesktop
         /// the picture follow, so an ordinary picture is there from the first frame, as before.</summary>
         private static readonly TimeSpan BackgroundStartWait = TimeSpan.FromSeconds(2);
 
+        private volatile bool _pictureIsSlow;   // it was read once, past the limit, so the next reading has no limit
+
         private void setBackground(Action applied = null, bool waitBriefly = false)
         {
             if (_desktopManager.ShellWindow == null)
@@ -396,6 +399,7 @@ namespace Roda.DynamicDesktop
             if (turn != _backgroundTurn) return;   // a newer request took over
             try
             {
+                _pictureIsSlow = false;
                 brush ??= GetRodaBackgroundBrush_Color();
                 BackgroundBrush = brush;
                 ShowBackground();
@@ -584,9 +588,10 @@ namespace Roda.DynamicDesktop
                     Uri backgroundImageUri = new Uri(wallpaper, UriKind.Absolute);
                     bool scaled = wallpaperStyle != RodaWallpaperStyle.Tile && wallpaperStyle != RodaWallpaperStyle.Center;
                     Task<BitmapImage> decoding = Task.Run(() => DecodeWallpaper(backgroundImageUri, scaled, area));
-                    if (!decoding.Wait(WallpaperDecode.Limit))
+                    if (!decoding.Wait(_pictureIsSlow ? Timeout.InfiniteTimeSpan : WallpaperDecode.Limit))
                     {
-                        ShellLogger.Warning($"Desktop: the wallpaper {wallpaper} did not load in {WallpaperDecode.Limit.TotalSeconds:0} s; the plain ground is shown");
+                        ShellLogger.Warning($"Desktop: the wallpaper {wallpaper} did not load in {WallpaperDecode.Limit.TotalSeconds:0} s; the plain ground is shown until it does");
+                        decoding.ContinueWith(_ => Dispatcher.BeginInvoke(new Action(() => { _pictureIsSlow = true; ReloadBackground(); })), TaskContinuationOptions.OnlyOnRanToCompletion);
                         return null;
                     }
                     BitmapImage backgroundBitmapImage = decoding.Result;
