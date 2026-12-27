@@ -440,6 +440,10 @@ namespace Roda
                 var place = spokes.PlaceOf(spokes.Find(id));
                 return place.There && !string.IsNullOrEmpty(place.Folder) ? System.IO.Path.Combine(place.Folder, exe) : null;
             };
+            Roda.Common.SincereClient.Folder = () => spokes.PlaceOf(spokes.Find(Roda.Common.SincereClient.PartId)).Folder;
+            Roda.FeatureDesktops.HardwareRoomWindow.InstallSensorDriver = () => Roda.Programs.ProgramProgressWindow.RunAsync(
+                Roda.Common.Localization.AutoTranslate.Text("Installing the sensor driver"),
+                new[] { new Roda.Programs.ProgramOperation(Roda.Programs.OperationKind.Install, "winget", "namazso.PawnIO", "PawnIO") });
             Roda.FeatureDesktops.FeatureDesktopHost.GetPart = id => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(id);
             Roda.FeatureDesktops.FeatureDesktopHost.GetParts = ids => Roda.MenuBar.Spokes.SpokeManager.AddParts?.Invoke(ids);
             // 3380A, 3381C: how ScummVM plays MIDI music, from the Games page of Roda's settings
