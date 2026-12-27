@@ -560,7 +560,7 @@ namespace Roda.FeatureDesktops
             else if (d.Kind == FeatureKinds.Hardware && SincereClient.HelperOn)
             {
                 var off = new MenuItem { Header = "Turn off the sensor helper" };
-                off.Click += (s, e) => _ = SincereClient.TurnOffHelperAsync();
+                off.Click += async (s, e) => { if (_ownPages.TryGetValue(d, out Window room)) await ((HardwareRoomWindow)room).TurnOffHelper(); };
                 menu.Items.Add(off);
             }
 #endif

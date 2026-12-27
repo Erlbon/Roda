@@ -257,11 +257,15 @@ namespace Roda.Common
 
         private static bool TagOk(string tag) => System.Text.RegularExpressions.Regex.IsMatch(tag, "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$");
 
-        /// <summary>Takes a part with a Windows task away: the task and the folder. False when it was not done.</summary>
-        public static Task<bool> RemoveAsync(string part)
+        /// <summary>Takes a part with a Windows task away: the task and the folder. Null when it is done, or when the person said no; otherwise why not.</summary>
+        public static Task<string> RemoveAsync(string part)
         {
             Find(part);
-            return Task.Run(() => RunStep(Functions + $"\ntry {{ Remove-Part '{part}' }} catch {{ Write-Failure $_.Exception.Message; exit 1 }}\n", $"removing {part}").Ok);
+            return Task.Run(() =>
+            {
+                (bool ok, string problem, bool cancelled) = RunStep(Functions + $"\ntry {{ Remove-Part '{part}' }} catch {{ Write-Failure $_.Exception.Message; exit 1 }}\n", $"removing {part}");
+                return ok || cancelled ? null : problem;
+            });
         }
 
         private static (bool Ok, string Problem, bool Cancelled) RunStep(string script, string what)
