@@ -241,6 +241,7 @@ namespace Roda
 
 #if ENABLEFIRSTRUN
                     services.AddSingleton<IRodaCommand, ShowWhatIsWhereCommand>();   // Roda addition (6 Dec 2026, 2012)
+                    services.AddSingleton<IRodaCommand, ShowBuiltOnCommand>();       // Roda addition (27 Dec 2026, 4401A)
                     services.AddSingleton<IRodaCommand, CheckThisPcCommand>();       // Roda addition (13 Dec 2026, 2503C)
                     services.AddSingleton<IRodaCommand, OpenChangeBoardCommand>();   // Roda addition (16 Dec 2026, 3194A)
                     services.AddSingleton<IRodaCommand, OpenStartupListCommand>();   // Roda addition (16 Dec 2026, 3220A)

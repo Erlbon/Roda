@@ -150,6 +150,7 @@
                         <Button x:Name="AddApkButton" Style="{StaticResource LineButton}" Padding="8,6,8,6" Click="AddApk_Click">
                             <TextBlock FontSize="{DynamicResource MediumFontSize}" Foreground="{DynamicResource RodaBarMuted}" Text="Add app..."/>
                         </Button>
+                        <deco:CreditLine Credit="WineDroid" Margin="8,6,8,0"/>
                     </StackPanel>
                 </Border>
             </Grid>

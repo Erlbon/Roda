@@ -21,6 +21,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ManagedShell.Common.Logging;
+using Roda.Common;
 using Roda.Common.Localization;
 using static Roda.FeatureDesktops.RoomBar;
 
@@ -91,6 +92,17 @@ namespace Roda.FeatureDesktops.Games
             (LibraryArea.WebGames, "Web Games"),
         };
 
+        /// <summary>4400A: whose work the tab leans on.</summary>
+        private static string CreditOf(LibraryArea area) => area switch
+        {
+            LibraryArea.Consoles => "ares",
+            LibraryArea.ScummVm => "ScummVM, GeneralUser GS",
+            LibraryArea.Dos => "DOSBox Staging",
+            LibraryArea.WebGames => "LittleJS, Puzzles",
+            _ => null,
+        };
+
+        private readonly Border _credit = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(20, 5, 20, 6) };
         private readonly List<Button> _areaButtons = new List<Button>();
         private LibraryArea _area = LibraryArea.Steam;
         private (IReadOnlyList<SteamGame> Games, string Empty, bool Found)? _steamList;
@@ -110,6 +122,8 @@ namespace Roda.FeatureDesktops.Games
         public void ShowArea(LibraryArea area)
         {
             _area = area;
+            _credit.Child = CreditOf(area) is { } credit ? new CreditLine { Credit = credit } : null;
+            _credit.Visibility = _credit.Child == null ? Visibility.Collapsed : Visibility.Visible;
             Consoles.Visibility = ShowingConsoles ? Visibility.Visible : Visibility.Collapsed;
             if (ShowingConsoles) Consoles.Area = area;
             WebGames.Visibility = area == LibraryArea.WebGames ? Visibility.Visible : Visibility.Collapsed;
@@ -210,6 +224,13 @@ namespace Roda.FeatureDesktops.Games
             WebGames.Visibility = Visibility.Collapsed;
             outer.Children.Add(WebGames);
             outer.Children.Add(Switch());
+            outer.RowDefinitions.Add(new RowDefinition());
+            outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            _credit.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
+            _credit.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            Grid.SetRow(_credit, 1);
+            Grid.SetRowSpan(Tabs, 2);
+            outer.Children.Add(_credit);
 #endif
             outer.Children.Add(Tabs);   // 3703A: on top of the library; its strip shows only while a game has a tab
             Content = outer;

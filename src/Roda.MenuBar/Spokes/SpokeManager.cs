@@ -21,6 +21,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ManagedShell.Common.Logging;
 using Roda.Common;
+using Roda.Common.Localization;
 using Roda.Common.Spokes;
 using Roda.Common.Updates;
 using Roda.Machines;
@@ -168,8 +169,13 @@ namespace Roda.MenuBar.Spokes
             return PartRules.StateOf(e, record, place.There, LookupOf(e), RodaVersion, ReadOnly, place.OwnSetup, place.OwnVersion, place.Carried != null);
         }
 
-        /// <summary>The parts with a newer release ready (2624A).</summary>
-        public IReadOnlyList<PartEntry> UpdatesReady() => Parts.Where(p => StateOf(p).Status == PartStatus.UpdateReady).ToList();
+        /// <summary>The parts with a newer release ready (2624A), each after the part it cannot work without when that one is not
+        /// on this PC (4402A: a Garrio without ffmpeg in it).</summary>
+        public IReadOnlyList<PartEntry> UpdatesReady() => Parts.Where(p => StateOf(p).Status == PartStatus.UpdateReady)
+            .SelectMany(p => MissingFor(p) is { } needed ? new[] { needed, p } : new[] { p }).Distinct().ToList();
+
+        /// <summary>The part this one cannot work without, when it is not on this PC; else null.</summary>
+        public PartEntry MissingFor(PartEntry part) => part.Needs != null && Find(part.Needs) is { } needed && !IsThere(needed) ? needed : null;
 
         /// <summary>
         /// The one check (2624A), for the parts: reads the list put up with Roda's latest release (when it has one) and
@@ -290,6 +296,8 @@ namespace Roda.MenuBar.Spokes
         private async Task<string> PutInPlaceAsync(PartEntry part, IProgress<double> progress, CancellationToken cancel, Action<string> stage)
         {
             if (ReadOnly) return "Roda's parts are changed on the PC that builds the stick";
+            // an update that would take ffmpeg out of Garrio waits until ffmpeg is there
+            if (MissingFor(part) is { } missing) return string.Format(AutoTranslate.Text("it needs {0}, which is not on this PC"), missing.ShownName);
             var before = PlaceOf(part);
             if (before.OwnSetup) return "its own setup put it on this PC and updates it";
             bool rodaPutIt = before.Carried == null && Records.Get(part.Id) != null;   // only a copy Roda put there may be taken away after a move

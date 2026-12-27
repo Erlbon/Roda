@@ -132,6 +132,7 @@ namespace Roda.MenuBarExtensions
             _week = WorkingWeek.Parse(_settings.WorkingFreeDays);
             _otherCalendar = ClockCalendars.Get(_settings.ClockOtherCalendar) ?? ClockCalendars.Get("Julian");
             _eventsOn = ClockSupport.EventsOn(_settings.ClockIcsFiles);
+            creditItem.Visibility = _settings.ClockIcsFiles?.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             _seconds = (_settings.TimeFormat ?? "").Contains("s");
         }
 

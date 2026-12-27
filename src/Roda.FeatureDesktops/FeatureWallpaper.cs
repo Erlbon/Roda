@@ -57,10 +57,11 @@ namespace Roda.FeatureDesktops
             };
         }
 
-        /// <summary>The poster with these programs on it: at the start, and again when the kind's list changes (1988A).</summary>
+        /// <summary>The poster with these programs on it: at the start, and again when the kind's list changes (1988A) or the programs were found.</summary>
         public void Fill(IReadOnlyList<InstalledProgram> players) => Content = Page(Desktop, players, p => ProgramWanted?.Invoke(this, p));
 
         /// <summary>The room's launcher page; also under a room in a window (2531A).</summary>
+        /// <param name="players">Null while they are not known: the page then says nothing of them.</param>
         internal static UIElement Page(FeatureDesktop desktop, IReadOnlyList<InstalledProgram> players, Action<InstalledProgram> wanted)
         {
             Brush text = new SolidColorBrush(Color.FromRgb(0xf4, 0xf6, 0xfb));
@@ -77,9 +78,9 @@ namespace Roda.FeatureDesktops
                 if (desktop.Pages.Count == 0)
                     line.Children.Add(new TextBlock { Text = "No pages yet. Add one from the Web page menu on the bar, or right-click here.", Foreground = text, Opacity = 0.85, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
             }
-            else if (players.Count == 0 && HasList(desktop.Kind))
+            else if (players?.Count == 0 && HasList(desktop.Kind))
                 line.Children.Add(new TextBlock { Text = string.Format(DisplayString.Translate("No program from the {0} list is installed on this PC."), DisplayString.Translate(FeatureKinds.DisplayName(desktop.Kind))), Foreground = text, Opacity = 0.85, FontSize = Roda.Common.RodaFonts.LargeSize, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 });
-            foreach (InstalledProgram p in players)
+            foreach (InstalledProgram p in players ?? Array.Empty<InstalledProgram>())
             {
                 string name = DisplayString.Translate(p.Program.Name);   // out of Roda's own lists ("Media Player")
                 var row = new StackPanel { Orientation = Orientation.Horizontal };

@@ -102,12 +102,6 @@ namespace Roda.FeatureDesktops
             _quotaTimer.Start();
         }
 
-        private void FillWalls()
-        {
-            foreach (FeatureWallpaper wall in _walls) wall.Fill(WallpaperPrograms(wall.Desktop));
-            foreach (var (d, w) in _roomWindows) w.Fill(RoomPage(d));
-        }
-
         private void EndAi()
         {
             AiHub.Sessions.Changed -= OnAiSessionChanged;

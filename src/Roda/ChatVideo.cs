@@ -1,5 +1,5 @@
 // Roda addition (new file, 22 Dec 2026, card 3974A). Licensed under the Apache License 2.0. Desktop build only.
-// A video in a Garrio message, played with the ffmpeg that comes with the engine (a program of its own, LGPL): one ffmpeg
+// A video in a Garrio message, played with ffmpeg (a program of its own, LGPL; 4402A: a part Garrio needs): one ffmpeg
 // gives the pictures, another the sound, both through pipes. Nothing is decoded inside Roda.
 
 using System;
@@ -22,6 +22,7 @@ using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.Common.Garrio;
 using Roda.Common.Localization;
+using Roda.MenuBar.Spokes;
 
 namespace Roda
 {
@@ -32,8 +33,14 @@ namespace Roda
         /// <summary>The size to draw at, with the turn a phone stores beside the picture already counted in.</summary>
         public sealed record Facts(int Width, int Height, double Seconds, bool Sound);
 
-        private static string Tool(string name) =>
-            SomeRoomHost.EnginePath is { } engine ? Path.Combine(Path.GetDirectoryName(engine), "ffmpeg", name + ".exe") : null;
+        /// <summary>The copy in the Garrio engine's folder while a Garrio still brings one, else the part ffmpeg (4402A).</summary>
+        private static string Tool(string name)
+        {
+            string own = SomeRoomHost.EnginePath is { } engine ? Path.Combine(Path.GetDirectoryName(engine), "ffmpeg", name + ".exe") : null;
+            if (File.Exists(own)) return own;
+            var manager = SpokeManager.Instance;
+            return manager.Find("ffmpeg") is { } part && manager.FolderOf(part) is { } folder ? Path.Combine(folder, "bin", name + ".exe") : null;
+        }
 
         public static bool Here => File.Exists(Tool("ffmpeg")) && File.Exists(Tool("ffprobe"));
 
