@@ -29,6 +29,9 @@ namespace Roda.FeatureDesktops
 
         public IntPtr Handle { get; private set; }
 
+        /// <summary>Its corner at the last <see cref="PlaceChanged"/>, kept by the host.</summary>
+        internal System.Drawing.Point LastAt { get; set; }
+
         /// <summary>The person began to drag the window or one of its edges.</summary>
         public event Action<RoomWindow> DragStarted;
 

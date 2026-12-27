@@ -38,6 +38,7 @@ namespace Roda.FeatureDesktops
         {
             FollowWindowsDesktop();
             if (_roomWindows.Count == 0) return;
+            FillRooms();
             KeepRoomsTogether();
 #if !RODAPE
             SyncWebPages();   // a room at whose desktop one arrives for the first time

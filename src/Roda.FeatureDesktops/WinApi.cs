@@ -198,6 +198,7 @@ namespace Roda.FeatureDesktops
         }
 
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+        [DllImport("user32.dll")] internal static extern bool ShowWindowAsync(IntPtr h, int cmd);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowText(IntPtr h, StringBuilder sb, int max);
         [DllImport("user32.dll")] private static extern int GetWindowTextLength(IntPtr h);
