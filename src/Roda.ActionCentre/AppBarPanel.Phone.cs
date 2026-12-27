@@ -104,6 +104,8 @@ namespace Roda.ActionCentre
                 if (_phone.InfoScreenThere) PhoneFootLines.Children.Add(FootLine("Put the PhoneBox app on the phone", "Needs USB debugging and a cable", () => _phone.PutInfoScreenApp()));
                 else PhoneFootLines.Children.Add(FootLine("Use an old phone as an info screen", "Get PhoneBox...", () => _phone.GetInfoScreen()));
             }
+            if (stage != PhoneRoomStage.NoTools)
+                PhoneFootLines.Children.Add(new CreditLine { Credit = stage == PhoneRoomStage.Pairing ? "scrcpy, QRCoder" : _phone.InfoScreenThere ? "scrcpy, PhoneBox" : "scrcpy", Margin = new Thickness(2, 6, 2, 0) });
             PhoneSwitch.Visibility = PhoneSwitch.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             PhoneFoot.Visibility = PhoneFootLines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             UpdateDock();
@@ -232,7 +234,6 @@ namespace Roda.ActionCentre
                 var picture = new Border { Background = Brushes.White, Width = 196, Height = 196, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 10),
                                            Child = QrPicture(code), ToolTip = "The phone scans this code to pair with Roda" };
                 PhoneBody.Children.Add(picture);
-                PhoneBody.Children.Add(new Roda.Common.CreditLine { Credit = "QRCoder", HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 8) });
             }
             var wait = Muted("Waiting for your phone...", RodaFonts.NoteSize);
             wait.HorizontalAlignment = HorizontalAlignment.Center;

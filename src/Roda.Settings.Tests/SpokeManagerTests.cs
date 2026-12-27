@@ -191,6 +191,13 @@ namespace Roda.Settings.Tests
             Assert.Empty(SpokeList.Parse(List(Pinned(url, sha, "latest", "GeneralUser-GS.sf2"))));           // no version
             Assert.Empty(SpokeList.Parse(List(Pinned("http" + url.Substring(5), sha, "2.0.3", "GeneralUser-GS.sf2"))));   // https only
 
+            // 4402A: a zip is unpacked, and what shows that it is there may be in one folder in it
+            Assert.Single(SpokeList.Parse(List(Pinned("https://x/ffmpeg-9.1.zip", sha, "9.1", @"bin\\ffmpeg.exe"))));
+            Assert.Empty(SpokeList.Parse(List(Pinned("https://x/ffmpeg-9.1.zip", sha, "9.1", @"..\\ffmpeg.exe"))));
+            Assert.Empty(SpokeList.Parse(List(Pinned("https://x/ffmpeg-9.1.zip", sha, "9.1", @"C:\\ffmpeg.exe"))));
+            Assert.Empty(SpokeList.Parse(List(Pinned("https://x/ffmpeg-9.1.zip", sha, "9.1", @"a\\b\\ffmpeg.exe"))));
+            Assert.Equal(@"bin\ffmpeg.exe", SpokeList.BuiltInList().Single(p => p.Id == "ffmpeg").Check);
+
             var generalUser = SpokeList.BuiltInList().Single(p => p.Id == "generaluser-gs");   // 3381C, read 17 Dec 2026
             Assert.True(generalUser.IsPinned);
             Assert.Equal(url, generalUser.Download);
@@ -251,7 +258,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "imaguncula", "dotnet" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet" }, list.Select(p => p.Id).ToArray());
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -343,7 +350,8 @@ namespace Roda.Settings.Tests
             Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-HDRI-x64.7z", imageMagick.Asset));
             Assert.False(ReleaseRules.NameFits("ImageMagick-7.1.2-39-portable-Q16-arm64.7z", imageMagick.Asset));
             Assert.Equal("drive:ImageMagick", imageMagick.Folder);              // where Imaguncula looks for it
-            Assert.Equal("imagemagick", list[32].Needs);
+            Assert.Equal("imagemagick", list[33].Needs);
+            Assert.Equal("ffmpeg", list.Single(p => p.Id == "garrio").Needs);   // 4402A
         }
 
         [Fact]
@@ -733,6 +741,11 @@ namespace Roda.Settings.Tests
             PartFiles.UnpackInto(Zip("q.zip", ("qemu-roda/qemu-system-x86_64.exe", "exe"), ("qemu-roda/share/edk2.fd", "fd")), target, "qemu-system-x86_64.exe");
             Assert.True(File.Exists(Path.Combine(target, "qemu-system-x86_64.exe")));
             Assert.True(File.Exists(Path.Combine(target, "share", "edk2.fd")));
+
+            string ffmpeg = Path.Combine(_dir, "ffmpeg");                       // 4402A: BtbN's zip, the check in a folder in it
+            PartFiles.UnpackInto(Zip("f.zip", ("ffmpeg-n9.1-win64/bin/ffmpeg.exe", "exe"), ("ffmpeg-n9.1-win64/LICENSE.txt", "LGPL")), ffmpeg, @"bin\ffmpeg.exe");
+            Assert.True(PartFiles.IsThere(ffmpeg, @"bin\ffmpeg.exe"));
+            Assert.True(File.Exists(Path.Combine(ffmpeg, "LICENSE.txt")));
         }
 
         [Fact]
