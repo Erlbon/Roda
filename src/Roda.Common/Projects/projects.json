@@ -56,6 +56,8 @@
   { "title": "Screens and devices", "projects": [
     { "name": "Monitorian", "by": "emoacht", "licence": "MIT", "url": "https://github.com/emoacht/Monitorian",
       "what": "Roda reads and sets the light of your screens the way it does." },
+    { "name": "DisplayProfileManager", "by": "zac15987", "licence": "MIT", "url": "https://github.com/zac15987/DisplayProfileManager",
+      "what": "The Screens window sets the scale of your screens the way it does." },
     { "name": "WattsLeft", "by": "rcheong", "licence": "MIT", "url": "https://github.com/veloxity343/WattsLeft",
       "what": "Roda reads the battery of Bluetooth mice and keyboards the way it does." },
     { "name": "OpenLogi.net", "by": "LoxSmoke", "licence": "MIT", "url": "https://github.com/loxsmoke/openlogi-net",

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Forms;
 using System.Windows.Threading;
 using Roda.Application.Interfaces;
@@ -194,7 +195,7 @@ namespace Roda.Infrastructure.Services
                         {
                             DisplaySetup(reason);
                         }
-                        else if (reason != WindowManagerEventReason.WorkArea)
+                        else if (reason != WindowManagerEventReason.WorkArea || _windowServices.Any(s => s.Windows.Any(w => w.HasOldScale)))
                         {
                             // if this is only a DPI change, screens will be the same but we still need to reposition
                             RefreshWindows(new WindowManagerEventArgs

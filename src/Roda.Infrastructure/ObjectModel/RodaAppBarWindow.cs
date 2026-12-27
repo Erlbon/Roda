@@ -53,6 +53,9 @@ namespace Roda.Infrastructure.ObjectModel
             }
         }
 
+        /// <summary>The screen has another scale than the bar (4276A).</summary>
+        internal bool HasOldScale => AppBars.ScaleOf(Screen) is double scale && DpiScale != scale;
+
         // Windows 11 tells a tool window that its screen's scale changed only when the window is next moved or resized.
         // (ManagedShell's EnableWin11DpiWorkaround would show the bars as programs in Task Manager instead.)
         public override bool UpdatePosition()

@@ -68,7 +68,7 @@ namespace Roda.Settings.Tests
                 ("PasswordBox", window + @"|RodaPasswordBox"),
                 ("ComboBox", window + @"|RodaComboBox"),
                 ("CheckBox", window + @"|RodaCheckBox|RodaSwitch|SlideSwitch"),
-                ("RadioButton", window + @"|RodaRadioButton|SomeTab"),
+                ("RadioButton", window + @"|RodaRadioButton|SomeTab|ScreenTile"),
             };
             var bare = new System.Collections.Generic.List<string>();
             foreach (var (rel, name, text) in CodeFiles())

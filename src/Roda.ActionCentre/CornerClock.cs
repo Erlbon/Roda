@@ -44,6 +44,7 @@ namespace Roda.ActionCentre
             MenuKeyboard.Follow(this, always: true);
             // 3120B: the strip is wider than the time while the panel is open; only the time takes clicks
             System.Windows.Interop.HwndSource.FromHwnd(_hwnd)?.AddHook(OnlyTheTimeHits);
+            DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(Reposition));   // WPF gives the window a size of its own then
         }
 
         /// <summary>Puts the clock at the top-right corner of <paramref name="screen"/> (device pixels), as tall as the
