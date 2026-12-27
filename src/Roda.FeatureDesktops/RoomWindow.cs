@@ -44,12 +44,11 @@ namespace Roda.FeatureDesktops
         /// <summary>The cross, Alt+F4, or Close on the window bar.</summary>
         public event Action<RoomWindow> CloseAsked;
 
-        /// <summary>It came to the front, by a click on it or not (the window bar, Alt+Tab, the window in front closed).</summary>
-        public event Action<RoomWindow, bool> CameForward;
+        /// <summary>It came to the front other than by a click on it: the window bar, Alt+Tab, or the window in front closed.</summary>
+        public event Action<RoomWindow> CameForward;
 
-        /// <summary>The window is about to go to the top: takes the room's programs there and gives the lowest of them, which it
-        /// goes under; zero for none.</summary>
-        public Func<IntPtr> RaisePrograms { get; set; }
+        /// <summary>It lies above or under other windows than before.</summary>
+        public event Action<RoomWindow> DepthChanged;
 
         public RoomWindow(FeatureDesktop desktop, UIElement page)
         {
@@ -149,31 +148,22 @@ namespace Roda.FeatureDesktops
         [StructLayout(LayoutKind.Sequential)]
         private struct WINDOWPOS { public IntPtr hwnd, hwndInsertAfter; public int x, y, cx, cy; public uint flags; }
 
-        private const int WM_ACTIVATE = 0x0006, WM_WINDOWPOSCHANGING = 0x0046, WM_WINDOWPOSCHANGED = 0x0047, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
-        private const int WA_INACTIVE = 0, WA_CLICKACTIVE = 2;
+        private const int WM_ACTIVATE = 0x0006, WM_WINDOWPOSCHANGED = 0x0047, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
+        private const int WA_ACTIVE = 1;
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             switch (msg)
             {
-                case WM_WINDOWPOSCHANGING:
-                    // to the top with the programs above it, so the page never shows over them
-                    var to = Marshal.PtrToStructure<WINDOWPOS>(lParam);
-                    if ((to.flags & Native.SWP_NOZORDER) != 0 || to.hwndInsertAfter != IntPtr.Zero) break;
-                    IntPtr lowest = RaisePrograms?.Invoke() ?? IntPtr.Zero;
-                    if (lowest == IntPtr.Zero) break;
-                    to.hwndInsertAfter = lowest;
-                    Marshal.StructureToPtr(to, lParam, false);
-                    break;
                 case WM_WINDOWPOSCHANGED:
                     uint did = Marshal.PtrToStructure<WINDOWPOS>(lParam).flags;
                     if ((did & (Native.SWP_NOMOVE | Native.SWP_NOSIZE)) != (Native.SWP_NOMOVE | Native.SWP_NOSIZE) && !WinApi.IsIconic(hwnd)) PlaceChanged?.Invoke(this);
+                    if ((did & Native.SWP_NOZORDER) == 0) DepthChanged?.Invoke(this);
                     break;
                 case WM_ENTERSIZEMOVE: DragStarted?.Invoke(this); break;
                 case WM_EXITSIZEMOVE: DragEnded?.Invoke(this); break;
                 case WM_ACTIVATE:
-                    long how = wParam.ToInt64() & 0xFFFF;
-                    if (how != WA_INACTIVE) Dispatcher.BeginInvoke(new Action(() => CameForward?.Invoke(this, how == WA_CLICKACTIVE)));
+                    if ((wParam.ToInt64() & 0xFFFF) == WA_ACTIVE) Dispatcher.BeginInvoke(new Action(() => CameForward?.Invoke(this)));
                     break;
             }
             return IntPtr.Zero;
