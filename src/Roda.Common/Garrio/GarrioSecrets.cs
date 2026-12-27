@@ -13,6 +13,10 @@ namespace Roda.Common.Garrio
         public const string DefaultPrefix = "Roda/Garrio";
         public const string EgoHistoryKeyId = "garrio/history-key";
         public const string EgoOldHistoryKeyId = "garrio/history-key-old";
+        public const string EgoNewHistoryKeyId = "garrio/history-key-new";
+        public const string EgoForgottenHistoryKeyId = "garrio/history-key-forgotten";
+        public const string EgoShownHistoryKeyId = "garrio/history-key-shown";
+        public const string ForgottenHistoryKeyLabel = "Forgotten chat history key";
         public const string EgoPlainConfirmedId = "garrio/history-plain-confirmed";
 
         /// <summary>Process-wide Spoke-Ego secret store wired at Roda startup (null in tests or when Ego is disabled).</summary>
@@ -50,6 +54,7 @@ namespace Roda.Common.Garrio
 
         private string HistoryKeyTarget => _prefix + "/history-key";
         private string OldHistoryKeyTarget => _prefix + "/history-key-old";
+        private string NewHistoryKeyTarget => _prefix + "/history-key-new";
         private string PlainConfirmedTarget => _prefix + "/history-plain-confirmed";
         private string AccountTarget(string protocol, string name) => _prefix + "/account/" + protocol + "/" + name;
         private static string EgoAccountId(string protocol, string name) =>
@@ -80,6 +85,29 @@ namespace Roda.Common.Garrio
             else WindowsCredentials.Delete(OldHistoryKeyTarget);
         }
 
+        /// <summary>True from when the user makes a key (or chooses none) until the engine has opened history with it. Only
+        /// then may the engine set aside chats that have another key; a key typed wrong moves nothing.</summary>
+        public bool HistoryKeyIsNew => _store != null
+            ? _store.Exists(EgoNewHistoryKeyId)
+            : WindowsCredentials.Read(NewHistoryKeyTarget) != null;
+
+        /// <summary>The engine has opened history with what is held now.</summary>
+        public void HistoryKeyOpened()
+        {
+            if (HistoryKeyIsNew) SetKeyIsNew(false);
+        }
+
+        private void SetKeyIsNew(bool isNew)
+        {
+            if (_store != null)
+            {
+                if (isNew) _store.Write(EgoNewHistoryKeyId, "Chat history key is new", "1", "spoke-garrio");
+                else _store.Delete(EgoNewHistoryKeyId);
+            }
+            else if (isNew) WindowsCredentials.Write(NewHistoryKeyTarget, "1");
+            else WindowsCredentials.Delete(NewHistoryKeyTarget);
+        }
+
         /// <summary>True when the user was warned and confirmed that history is kept unencrypted (a blank password, 3112).</summary>
         public bool HistoryPlainConfirmed => _store != null
             ? _store.Exists(EgoPlainConfirmedId)
@@ -99,10 +127,20 @@ namespace Roda.Common.Garrio
         /// that is connected opens history again with what is now held. Static: the screen and the client hold separate instances.</summary>
         public static event Action<GarrioSecrets> HistoryChanged;
 
-        /// <summary>Stores the key and drops any earlier "unencrypted" confirm.</summary>
+        /// <summary>Stores a key the user just made and drops any earlier "unencrypted" confirm.</summary>
         public void SetHistoryKey(string key)
         {
             ForgetOldHistoryKey();
+            SetKeyIsNew(true);   // before the key: whoever sees the key sees whether it is new
+            StoreHistoryKey(key);
+            EndSecondChance();
+        }
+
+        /// <summary>Stores the key that the user says the saved chats already have (3237A).</summary>
+        public void EnterHistoryKey(string key)
+        {
+            ForgetOldHistoryKey();
+            SetKeyIsNew(false);
             StoreHistoryKey(key);
         }
 
@@ -138,6 +176,7 @@ namespace Roda.Common.Garrio
         public void ConfirmPlainHistory()
         {
             ForgetOldHistoryKey();
+            SetKeyIsNew(true);
             if (_store != null)
             {
                 _store.Delete(EgoHistoryKeyId);
@@ -148,13 +187,74 @@ namespace Roda.Common.Garrio
                 WindowsCredentials.Delete(HistoryKeyTarget);
                 WindowsCredentials.Write(PlainConfirmedTarget, "1");
             }
+            EndSecondChance();
             HistoryChanged?.Invoke(this);
         }
 
-        /// <summary>Forgets the key and the confirm: history stays closed until the user chooses again.</summary>
+        /// <summary>True when a forgotten key can be kept for a second chance: Spoke-Ego runs, and this PC has Windows Hello.</summary>
+        public bool CanKeepForgottenKey => _store != null && _store.CanLockAway;
+
+        /// <summary>True when Spoke-Ego holds a forgotten key that <see cref="ReopenWithForgottenKey"/> can get back.</summary>
+        public bool ForgottenKeyHeld => _store != null && _store.Exists(EgoForgottenHistoryKeyId);
+
+        /// <summary>Forgets the key as <see cref="ForgetHistoryKey"/> does, but Spoke-Ego keeps it behind Windows Hello. False,
+        /// with nothing forgotten, when Ego cannot keep it or did not hand it out.</summary>
+        public bool ForgetHistoryKeyForNow()
+        {
+            string key = HistoryKey;
+            string old = OldHistoryKey;
+            if (key == null || (old == null && KeyChangeWaits)) return false;
+            // After an unfinished change some chats still have the old key; no key has a line break in it
+            if (!_store.LockAway(EgoForgottenHistoryKeyId, ForgottenHistoryKeyLabel, old == null ? key : key + "\n" + old)) return false;
+            DropHistoryKey();
+            return true;
+        }
+
+        /// <summary>Gets the forgotten key back after Windows Hello and opens history with it. False when Ego did not give it.</summary>
+        public bool ReopenWithForgottenKey()
+        {
+            string[] kept = _store.Read(EgoForgottenHistoryKeyId, "Open your saved chats again")?.Split('\n');
+            if (kept == null) return false;
+            if (kept.Length > 1) _store.Write(EgoOldHistoryKeyId, "Chat history key before the change", kept[1], "spoke-garrio");
+            StoreHistoryKey(kept[0]);
+            _store.Delete(EgoForgottenHistoryKeyId);
+            return true;
+        }
+
+        // Only once its replacement is stored: until then the user can still turn back
+        private void EndSecondChance()
+        {
+            if (ForgottenKeyHeld) _store.Delete(EgoForgottenHistoryKeyId);
+        }
+
+        /// <summary>Ends the second chance: nobody can open the chats of the forgotten key any more.</summary>
+        public void DeleteForgottenKey()
+        {
+            _store.Delete(EgoForgottenHistoryKeyId);
+            HistoryChanged?.Invoke(this);
+        }
+
+        /// <summary>The key held now, for a person who no longer remembers it; null when Windows Hello did not pass. Ego asks for
+        /// Windows Hello only when it hands out a secret with that rule, so it does that with a copy that is gone at once.</summary>
+        public string HistoryKeyAfterWindowsHello()
+        {
+            string key = HistoryKey;
+            if (key == null || !_store.LockAway(EgoShownHistoryKeyId, "Chat history key", key)) return null;
+            try { return _store.Read(EgoShownHistoryKeyId, "Show the chat history key"); }
+            finally { _store.Delete(EgoShownHistoryKeyId); }
+        }
+
+        /// <summary>Forgets the key and the confirm for good: history stays closed until the user chooses again.</summary>
         public void ForgetHistoryKey()
         {
+            EndSecondChance();
+            DropHistoryKey();
+        }
+
+        private void DropHistoryKey()
+        {
             ForgetOldHistoryKey();
+            SetKeyIsNew(false);
             if (_store != null)
             {
                 _store.Delete(EgoHistoryKeyId);

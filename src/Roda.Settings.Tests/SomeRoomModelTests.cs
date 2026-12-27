@@ -461,6 +461,25 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AClosedHistoryTakesItsMessagesOffTheScreenAndAnOpenOneReadsThemBack()
+        {
+            ConnectedDemoAccount();
+            _m.SetHistory(GarrioHistoryState.OpenEncrypted);
+            _m.OpenChat("acc1", "echo");
+            Event("{\"event\":\"conversation\",\"conversation\":\"c1\",\"title\":\"echo\",\"kind\":\"dm\"}");
+            var c = _m.Selected;
+            Event("{\"event\":\"message\",\"conversation\":\"c1\",\"from\":\"echo\",\"own\":false,\"text\":\"secret\"}");
+            c.Lines.Add(new SomeRoomModel.Line { Own = true, Text = "not sent", Failed = true, Time = _t0 });
+
+            _m.SetHistory(GarrioHistoryState.KeyNeeded);
+            Assert.Equal("not sent", Assert.Single(c.Lines).Text);
+
+            _sent.Clear();
+            _m.SetHistory(GarrioHistoryState.OpenEncrypted);
+            Assert.Equal("c1", Field("history_months", "conversation"));
+        }
+
+        [Fact]
         public void OlderMonthsAreReadOneAtATimeAndOneThatCannotBeReadIsPassedOver()
         {
             const string months = "{\"event\":\"history_months\",\"protocol\":\"prpl-demo\",\"conversation\":\"c1\",\"months\":[\"2026-10\",\"2026-12\",\"2026-11\"]}";

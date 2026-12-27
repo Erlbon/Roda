@@ -76,8 +76,12 @@ namespace Roda.Common.Garrio
 
         /// <summary>The state line (3239B). <paramref name="engine"/> is the client's word; with no engine connected
         /// (Unknown) Roda can only say what it holds.</summary>
-        public static HistoryStatus Describe(GarrioHistoryState engine, HistoryChoice stored)
+        /// <param name="secondChance">True when Spoke-Ego still has a forgotten key.</param>
+        public static HistoryStatus Describe(GarrioHistoryState engine, HistoryChoice stored, bool secondChance = false)
         {
+            if (secondChance && stored == HistoryChoice.None && engine != GarrioHistoryState.OpenEncrypted)
+                return new HistoryStatus { Level = HistoryLevel.Warning, Title = "History closed: you forgot the key",
+                    Text = "Spoke-Ego still has the key, and gives it back after Windows Hello. New chats are not being saved." };
             switch (engine)
             {
                 case GarrioHistoryState.KeyNeeded:

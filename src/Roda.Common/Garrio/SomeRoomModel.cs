@@ -754,6 +754,19 @@ namespace Roda.Common.Garrio
 
         public void SetHistory(GarrioHistoryState state)
         {
+            // Closed on purpose: what is in the archive leaves the screen too, and is read back when it opens again. A
+            // message that was not sent is in no archive, so it stays
+            if (HistoryOpen && (state == GarrioHistoryState.KeyNeeded || state == GarrioHistoryState.KeyRefused))
+            {
+                foreach (var c in Conversations)
+                {
+                    c.Lines.RemoveAll(l => !l.Failed && !l.Sending);
+                    c.HistoryRequested = false;
+                    c.MonthsAsked.Clear();
+                    c.OlderMonth = null;
+                }
+                Revision++;
+            }
             History = state;
             if (HistoryOpen && Selected != null) RequestHistory(Selected);
             Changed?.Invoke();

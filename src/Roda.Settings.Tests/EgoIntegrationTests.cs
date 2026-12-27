@@ -90,6 +90,124 @@ namespace Roda.Settings.Tests
             }
         }
 
+        [Theory]
+        [InlineData("garrio/history-key", true)]
+        [InlineData("garrio/*", true)]
+        [InlineData("garrio/account/irc/alice", false)]
+        [InlineData("garrio/history-key", true, "secret_deleted")]
+        public async Task APermissionTakenBackForTheHistoryKeyClosesGarriosHistory(string scope, bool closes, string reason = "user_revoked")
+        {
+            string egoPipe = "Roda.Ego.RodaTest." + Guid.NewGuid().ToString("N");
+            string garrioPipe = "Garrio.test." + Guid.NewGuid().ToString("N");
+            await using var mockDaemon = new MockEgoPipeDaemon(egoPipe);
+            mockDaemon.Start();
+            mockDaemon.Put(GarrioSecrets.EgoHistoryKeyId, "the key", DateTimeOffset.UtcNow);
+            using var store = new EgoSecretStore(egoPipe, allowLegacyFallback: false);
+            using var engine = new NamedPipeServerStream(garrioPipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = garrioPipe, Secrets = new GarrioSecrets(store) }, TimeSpan.FromMilliseconds(100));
+            client.Start();
+            await engine.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            using var reader = new StreamReader(engine);
+            using var writer = new StreamWriter(engine) { AutoFlush = true };
+            await writer.WriteLineAsync("{\"event\":\"ready\",\"history_close\":true}");
+            Assert.Contains("history_open", await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)));
+
+            if (reason == "secret_deleted") mockDaemon.Remove(scope);
+            await mockDaemon.PushGrantRevokedAsync(scope, reason);
+
+            var sent = reader.ReadLineAsync();
+            if (closes)
+            {
+                Assert.Contains("history_close", await sent.WaitAsync(TimeSpan.FromSeconds(5)));
+                await writer.WriteLineAsync("{\"event\":\"history_closed\"}");
+                // A deleted key is not one that Ego still keeps: the room then offers to make one
+                await Until(() => client.HistoryState == (reason == "secret_deleted" ? GarrioHistoryState.KeyNeeded : GarrioHistoryState.KeyRefused));
+            }
+            else await Assert.ThrowsAsync<TimeoutException>(() => sent.WaitAsync(TimeSpan.FromSeconds(1)));
+        }
+
+        [Fact]
+        public async Task AForgottenKeyIsLockedBehindWindowsHello_andOpensTheChatsAgain()
+        {
+            string pipeName = "Roda.Ego.SecondChance." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+            var secrets = new GarrioSecrets(store);
+            secrets.SetHistoryKey("the first key");
+            Assert.True(secrets.ChangeHistoryKey("the first key", "the second key"));   // not finished: chats can have either key
+
+            Assert.True(secrets.ForgetHistoryKeyForNow());
+
+            Assert.Equal(HistoryChoice.None, secrets.Choice);
+            Assert.Null(secrets.HistoryKey);
+            Assert.Null(secrets.OldHistoryKey);
+            Assert.True(secrets.ForgottenKeyHeld);
+            Assert.Equal(new[]
+            {
+                "grant roda-shell garrio/history-key-forgotten WindowsHello",
+                "grant spoke-garrio garrio/history-key-forgotten Deny",
+                "secret garrio/history-key-forgotten",
+            }, daemon.Stored.Where(s => s.Contains("forgotten")));   // the rules are there before the key
+
+            daemon.RefusesReading = true;   // Windows Hello did not pass
+            Assert.False(secrets.ReopenWithForgottenKey());
+            Assert.True(secrets.ForgottenKeyHeld);
+            Assert.Equal(HistoryChoice.None, secrets.Choice);
+
+            daemon.RefusesReading = false;
+            Assert.True(secrets.ReopenWithForgottenKey());
+            Assert.Equal("the second key", secrets.HistoryKey);
+            Assert.Equal("the first key", secrets.OldHistoryKey);
+            Assert.False(secrets.HistoryKeyIsNew);
+            Assert.False(secrets.ForgottenKeyHeld);
+
+            Assert.True(secrets.ForgetHistoryKeyForNow());
+            secrets.SetHistoryKey("a new key");   // chosen in place of the forgotten one
+            Assert.False(secrets.ForgottenKeyHeld);
+            Assert.True(secrets.HistoryKeyIsNew);
+        }
+
+        [Fact]
+        public async Task WithoutWindowsHelloNoForgottenKeyIsKept_andNothingIsForgottenUnasked()
+        {
+            string pipeName = "Roda.Ego.NoHello." + Guid.NewGuid().ToString("N");
+            await using var daemon = new MockEgoPipeDaemon(pipeName) { HasWindowsHello = false };
+            daemon.Start();
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+            var secrets = new GarrioSecrets(store);
+            secrets.SetHistoryKey("the key");
+
+            Assert.False(secrets.CanKeepForgottenKey);
+            Assert.False(secrets.ForgetHistoryKeyForNow());
+
+            Assert.Equal("the key", secrets.HistoryKey);
+            Assert.False(secrets.ForgottenKeyHeld);
+        }
+
+        [Fact]
+        public async Task AForgottenKeyDeletedWhileEgoWasAwayIsGoneWhenItIsBack()
+        {
+            string pipeName = "Roda.Ego.DeleteAway." + Guid.NewGuid().ToString("N");
+            string legacyPrefix = "RodaTestDeleteAway-" + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(pipeName, legacyPrefix);
+            var secrets = new GarrioSecrets(store);
+            try
+            {
+                secrets.DeleteForgottenKey();
+
+                await using var daemon = new MockEgoPipeDaemon(pipeName);
+                daemon.Put(GarrioSecrets.EgoForgottenHistoryKeyId, "the key", DateTimeOffset.UtcNow.AddDays(-1));
+                daemon.Start();
+
+                Assert.False(secrets.ForgottenKeyHeld);
+                Assert.True(store.IsEgoConnected);
+                Assert.Null(daemon.Get(GarrioSecrets.EgoForgottenHistoryKeyId));
+            }
+            finally { DeleteAll(legacyPrefix); }
+        }
+
         [Fact]
         public void EgoSecretStore_FallsBackToWindowsCredentials_WhenEgoAbsent()
         {
@@ -674,6 +792,11 @@ namespace Roda.Settings.Tests
             /// <summary>As the real one when the question to the person was not answered in time.</summary>
             public bool NobodyAnswers { get; set; }
 
+            public bool HasWindowsHello { get; set; } = true;
+
+            /// <summary>The rules and secrets it was given, in order.</summary>
+            public List<string> Stored { get; } = new List<string>();
+
             /// <summary>The one secret it refuses to hand out.</summary>
             public string RefusedId { get; set; }
 
@@ -759,6 +882,12 @@ namespace Roda.Settings.Tests
                             continue;
                         }
 
+                        if (method == "grant.set" && p.GetProperty("policy").GetString() == "WindowsHello" && !HasWindowsHello)
+                        {
+                            await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, error = new { code = -32004, message = "Windows Hello is not set up." } }, ct).ConfigureAwait(false);
+                            continue;
+                        }
+
                         if (method == "secret.get") Reads++;
                         if ((method == "secret.get" && (RefusesReading || NobodyAnswers || p.GetProperty("secret_id").GetString() == RefusedId)) || (method == "secret.migrate_batch" && MoveFailures > 0))
                         {
@@ -783,7 +912,7 @@ namespace Roda.Settings.Tests
 
                         object result = method switch
                         {
-                            "ego.ping" => new { protocol_version = 1, caller_id = "roda-shell", capabilities = new[] { "vault", "accounts" } },
+                            "ego.ping" => new { protocol_version = 1, caller_id = "roda-shell", windows_hello_available = HasWindowsHello, capabilities = new[] { "vault", "accounts" } },
                             "account.set_client" => SetGoogleClient(p),
                             "account.sign_in_start" => StartSignIn(),
                             "account.sign_in_cancel" => new { cancelled = _signIn.TrySetResult(-32003) },
@@ -796,6 +925,7 @@ namespace Roda.Settings.Tests
                             "secret.migrate_batch" => HandleMigrate(p),
                             "secret.list_meta" => HandleListMeta(),
                             "grant.list" => new { grants = new[] { new { caller_id = "roda-shell", scope = "garrio/history-key", policy = "Silent" }, new { caller_id = "spoke-quaero", scope = "quaero/*", policy = "Silent" } } },
+                            "grant.set" => HandleGrantSet(p),
                             "grant.revoke" => HandleRevoke(p),
                             _ => new { }
                         };
@@ -811,6 +941,7 @@ namespace Roda.Settings.Tests
             {
                 string sid = p.GetProperty("secret_id").GetString();
                 _secrets[sid] = p.GetProperty("value").GetString();
+                Stored.Add("secret " + sid);
                 return new { secret_id = sid, version = 1 };
             }
 
@@ -870,6 +1001,18 @@ namespace Roda.Settings.Tests
 
             private object HandleListMeta() =>
                 new { items = _updated.Select(u => new { secret_id = u.Key, updated_utc = u.Value }).ToArray() };
+
+            public void Remove(string secretId)
+            {
+                _secrets.Remove(secretId);
+                _updated.Remove(secretId);
+            }
+
+            private object HandleGrantSet(JsonElement p)
+            {
+                Stored.Add($"grant {p.GetProperty("caller_id").GetString()} {p.GetProperty("scope").GetString()} {p.GetProperty("policy").GetString()}");
+                return new { };
+            }
 
             private object HandleRevoke(JsonElement p)
             {
