@@ -8610,6 +8610,7 @@
   "{0} was saved": "{0} 已儲存"
  },
  "_keep": {
+    "Basic": "HTTP Authorization scheme",
     "NRK P1": "radio station name, the same in every language",
     "NRK P2": "radio station name, the same in every language",
     "NRK P3": "radio station name, the same in every language",
