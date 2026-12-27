@@ -79,8 +79,8 @@ namespace Roda.ActionCentre
             }
             _options = options;
             _hwnd = Native.MakeNoActivate(this);
+            Roda.Common.TitleBarPinCover.Mark(_hwnd);   // a window's title-bar pin must not float over the open app bar
             Roda.Common.MenuKeyboard.Follow(this);
-            Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open app bar
             _slideTimer.Tick += SlideTick;
             Drop += OnDrop;
             DragOver += (s, e) =>
