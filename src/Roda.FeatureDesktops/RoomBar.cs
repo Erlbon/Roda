@@ -125,6 +125,21 @@ namespace Roda.FeatureDesktops
         /// <summary>The room's name was clicked: show its launcher page (rooms that have one).</summary>
         public event Action<RoomBar> LauncherPicked;
 
+#if !RODAPE
+        /// <summary>4343B: the Media room's button that folds the deck away and back.</summary>
+        public event Action<RoomBar> DeckPressed;
+
+        public void ShowDeckButton()
+        {
+            var deck = new Button { Content = "Deck", Height = 26, Padding = new Thickness(8, 0, 8, 0), Focusable = false, ToolTip = "Fold the tape and CD deck away or back" };
+            StyleFlat(deck);
+            deck.Click += (s, e) => DeckPressed?.Invoke(this);
+            DockPanel.SetDock(deck, Dock.Right);
+            var dock = (DockPanel)_layoutButton.Parent;
+            dock.Children.Insert(dock.Children.IndexOf(_layoutButton) + 1, deck);
+        }
+#endif
+
         /// <summary>A window on the bar is to be closed: its X, a middle click, or Close on its right-click menu.</summary>
         public event Action<RoomBar, IntPtr> ClosePicked;
 

@@ -71,6 +71,9 @@ namespace Roda.FeatureDesktops
                 foreach (PlayerFacts f in facts) if (f.SourceAppId != null) _wasPlaying[f.SourceAppId] = f.Playing && f.OnMediaScreen;
 
                 ShowPlaying(sessions, media);
+#if !RODAPE
+                DeckHears(all, started != null);
+#endif
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: media: " + ex.Message); }
         }
