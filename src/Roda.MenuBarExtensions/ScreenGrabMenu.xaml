@@ -72,6 +72,14 @@
                       Header="Open the folder of the last grab"
                       Click="OpenFolder_Click"
                       Style="{StaticResource {x:Type MenuItem}}" />
+            <!-- 4400A -->
+            <MenuItem StaysOpenOnClick="True" Focusable="False" AutomationProperties.Name="What Roda is built on">
+                <MenuItem.Template>
+                    <ControlTemplate TargetType="{x:Type MenuItem}">
+                        <deco:CreditLine Credit="Captura, Microsoft PowerToys" Margin="14,5,8,6" />
+                    </ControlTemplate>
+                </MenuItem.Template>
+            </MenuItem>
         </MenuItem>
     </Menu>
 </UserControl>
