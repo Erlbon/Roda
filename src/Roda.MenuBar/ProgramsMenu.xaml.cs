@@ -432,6 +432,11 @@ namespace Roda.MenuBar
                 RemoveWebApp(app);
                 return;
             }
+            if (app.IsGarrio)
+            {
+                Roda.MenuBar.Spokes.SpokeManager.ShowPage("garrio");
+                return;
+            }
             _uninstallEntries = null;   // read now: a program may have been installed since
             UninstallPlan plan = PlanOf(app);
             if (plan.Kind == UninstallKind.PartOfPackage)
@@ -490,6 +495,12 @@ namespace Roda.MenuBar
                 _marked.Remove(key);
                 ApplyMarks();
                 UpdateEditBar();
+                return;
+            }
+
+            if (app.IsGarrio)
+            {
+                Roda.MenuBar.Spokes.SpokeManager.ShowPage("garrio");
                 return;
             }
 

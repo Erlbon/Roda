@@ -188,7 +188,7 @@ namespace Roda.AppGrabber
         }
 
         /// <summary>
-        /// Linux and Android programs in the menu's own list follow the installed programs: one that was removed leaves the list, and the
+        /// Linux and Android programs, and Garrio, in the menu's own list follow the installed programs: one that was removed leaves the list, and the
         /// others get their shortcut's arguments, which are not saved. Every such shortcut points at the same program (wslg.exe, or
         /// Aesop Fenestra), so an entry whose program is gone still looked whole. Returns how many were taken out.
         /// </summary>
@@ -196,7 +196,7 @@ namespace Roda.AppGrabber
         {
             ILookup<string, ApplicationInfo> there = installed.ToLookup(KeyOf);
             int gone = 0;
-            foreach (ApplicationInfo app in list.FlatList.Where(a => a.KindTag != null))
+            foreach (ApplicationInfo app in list.FlatList.Where(a => a.KindTag != null || a.IsGarrio))
             {
                 if (there[KeyOf(app)].FirstOrDefault() is { } now) app.Arguments = now.Arguments;
                 else if (app.Category.Remove(app)) gone++;

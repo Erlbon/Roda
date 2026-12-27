@@ -269,6 +269,19 @@ namespace Roda.Machines
             finally { Marshal.FinalReleaseComObject(link); }
         }
 
+        public static string ReadTarget(string path)
+        {
+            var link = (IShellLinkW)new CShellLink();
+            try
+            {
+                ((IPersistFile)link).Load(path, 0);
+                var sb = new StringBuilder(2048);
+                link.GetPath(sb, sb.Capacity, IntPtr.Zero, 0);
+                return sb.ToString();
+            }
+            finally { Marshal.FinalReleaseComObject(link); }
+        }
+
         public static string ReadArguments(string path)
         {
             var link = (IShellLinkW)new CShellLink();

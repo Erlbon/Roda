@@ -7,8 +7,8 @@ using System.ComponentModel;
 namespace Roda.Commands
 {
     /// <summary>
-    /// Roda addition (16 Dec 2026, 3240A, 3242A): "Garrio" in the Roda menu opens the chat window of the Garrio engine.
-    /// The line is greyed with the reason while the engine is missing or not connected. Desktop build only.
+    /// Roda addition (16 Dec 2026, 3240A, 3242A): "Garrio" opens the chat window of the Garrio engine.
+    /// Opened from the Programs menu and the launcher; a menu line is greyed with the reason while the engine is missing or not connected. Desktop build only.
     /// </summary>
     public class OpenSomeRoomCommand : IRodaCommand
     {
@@ -18,7 +18,12 @@ namespace Roda.Commands
 
         public bool Execute(params (string name, object value)[] parameters)
         {
-            if (_info.GreyedReason != null) return false;
+            // the launcher and the Programs menu do not grey it: the window itself says when the engine did not start
+            if (!SomeRoomHost.EngineThere)
+            {
+                Roda.MenuBar.Spokes.SpokeManager.ShowPage("garrio");
+                return true;
+            }
             SomeRoomHost.Start();
             SomeWindow.ShowOne();
             return true;

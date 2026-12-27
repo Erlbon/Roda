@@ -382,11 +382,11 @@ namespace Roda
         }
 
         // Add and Update (2621A): looked up first when no check has run, then one question with the size (411)
-        private async Task<bool> addOrUpdatePart(PartEntry part)
+        private async Task<bool> addOrUpdatePart(PartEntry part, PartEntry neededBy = null)
         {
             var manager = SpokeManager.Instance;
             // 3664A: a part that needs another (PhoneBox needs scrcpy's adb) adds that one first, with its own question
-            if (manager.MissingFor(part) is { } needed && !await addOrUpdatePart(needed)) return false;
+            if (manager.MissingFor(part) is { } needed && !await addOrUpdatePart(needed, part)) return false;
             if (!_busyParts.Add(part.Id)) return false;
             showSpokes();
             try
@@ -411,6 +411,7 @@ namespace Roda
                 }
                 string folder = manager.FolderOf(part);
                 bool yes = await askAsync(
+                    (neededBy == null ? "" : string.Format(DisplayString.Translate("{0} needs {1}."), neededBy.ShownName, part.ShownName) + " ") +
                     string.Format(DisplayString.Translate(part.Packages.Count > 0 ? "Download {0} {1} ({2}) from {3} and put it in {4}?" : "Download {0} {1} ({2}) from github.com/{3} and put it in {4}?"),
                         part.ShownName, state.AvailableName ?? lookup.Release.Tag, UpdateRules.SizeText(lookup.File.Size),
                         part.Packages.Count > 0 ? new Uri(part.Packages[0].Url).Host : lookup.Release.Repository, folder) + dotNetToo(new[] { part }),
