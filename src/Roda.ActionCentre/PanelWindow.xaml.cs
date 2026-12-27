@@ -70,7 +70,7 @@ namespace Roda.ActionCentre
             _hwnd = Native.MakeNoActivate(this);
             MenuKeyboard.Follow(this, always: true);
             _corner = new CornerClock(this, options);
-            Native.CoverTitleBarPins(_hwnd);   // a window's title-bar pin must not float over the open panel
+            Roda.Common.TitleBarPinCover.Mark(_hwnd);   // a window's title-bar pin must not float over the open panel
             PanelColumn.Rail = this;   // what opens from the rail opens beside it
             KeepRailOnTop();
             DpiChanged += (s, e) => Dispatcher.BeginInvoke(new Action(() => MoveTo(_target)));   // a screen of another scale: the size again in pixels
