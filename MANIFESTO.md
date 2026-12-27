@@ -21,7 +21,7 @@ Are we still users? Or are we being used? If anyone asks for our consent, they a
 
 Your PC is yours. Your desktop must work for you, and for no one else. You will control what gets installed, and when it is. You will control what is running at all times.
 
-**Take the control back. Now.**
+**Take the wheel.**
 
 ## Roda is
 
