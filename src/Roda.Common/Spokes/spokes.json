@@ -433,7 +433,7 @@
       "asset": "ImageMagick-*-portable-Q16-x64.7z",
       "folder": "drive:ImageMagick",
       "check": "magick.exe",
-      "licence": "ImageMagick License, a program of its own by ImageMagick Studio LLC, fetched from ImageMagick's own releases and checked against GitHub's fingerprint; Roda never ships it",
+      "licence": "ImageMagick License. A separate program by ImageMagick Studio LLC. Roda downloads it from ImageMagick's own releases and checks it against GitHub's fingerprint. It is not part of Roda.",
       "neededBy": "Spoke-Imaguncula"
     },
     {
