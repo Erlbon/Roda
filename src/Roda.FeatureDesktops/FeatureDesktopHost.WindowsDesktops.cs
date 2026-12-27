@@ -194,7 +194,7 @@ namespace Roda.FeatureDesktops
         private void BringPagesHere(FeatureDesktop d)
         {
             DesktopService desktops = DesktopService.Instance;
-            foreach (IntPtr w in _open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd).Concat(DataHandles(d)).ToList())
+            foreach (IntPtr w in _open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd).Concat(OwnPageHandles(d)).ToList())
                 if (!IsOnDesktopOf(d, w) && !desktops.IsOnEveryDesktop(w)) desktops.MoveWindow(w, desktops.Desktops.FirstOrDefault(x => x.Id == d.VirtualDesktop));
         }
 #endif

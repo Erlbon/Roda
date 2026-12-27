@@ -257,6 +257,40 @@ namespace Roda.Settings.Tests
             Assert.False(Directory.Exists(Path.Combine(root, "PEroxide")));
         }
 
+        // a running program cannot be replaced, and a download that is not the release's must not stop the one that works
+        [Theory]
+        [InlineData(true, "sensors ended, new made", "new", true)]
+        [InlineData(false, "", "old", true)]
+        [InlineData(true, "sensors ended, ", "new", false)]
+        public void APartWithAWindowsTask_HasItEndedBeforeAndMadeAfter(bool rightHash, string expected, string left, bool canMake)
+        {
+            string root = Path.Combine(_temp, "Roda"), zipFile = Path.Combine(_temp, "package.zip");
+            Directory.CreateDirectory(Path.Combine(root, "Sincere"));
+            File.WriteAllText(Path.Combine(root, "Sincere", "sincere.exe"), "old");
+            File.WriteAllText(Path.Combine(root, "Sincere", ".roda-tag"), "v1");
+            byte[] zip = Zip(("sincere.exe", "new"));
+            File.WriteAllBytes(zipFile, zip);
+            var (_, output) = Run("function Lock-Folder([string]$path) { [void][System.IO.Directory]::CreateDirectory($path) }\n"
+                + "function Get-Text { '" + Hash(rightHash ? zip : new byte[] { 1 }) + "  Spoke-Sincere-9.9-sensors.zip' }\n"
+                + $"function Get-Bytes {{ ,[System.IO.File]::ReadAllBytes('{zipFile}') }}\n"
+                + "function Remove-Task($name) { [Console]::Write($name.Split(' ')[1] + ' ended, ') }\n"
+                + "function Add-Task($exe) { " + (canMake ? "" : "throw 'no'; ") + "[Console]::Write([System.IO.File]::ReadAllText($exe) + ' made') }\n"
+                + $"$root = '{root}'; try {{ Install-Part 'sincere' 'v9.9' }} catch {{ exit 1 }}\n");
+            Assert.Equal(expected, output.Split("#<")[0]);   // PowerShell writes its progress behind it
+            Assert.Equal(left, File.ReadAllText(Path.Combine(root, "Sincere", "sincere.exe")));
+            Assert.Equal(canMake, File.Exists(Path.Combine(root, "Sincere", ".roda-tag")));   // without it the next try starts over
+        }
+
+        [Fact]
+        public void APartTakenAway_LeavesTheOthers()
+        {
+            string root = Path.Combine(_temp, "Roda");
+            foreach (string part in new[] { "Sincere", "PEroxide" }) Directory.CreateDirectory(Path.Combine(root, part, "app"));
+            var (exit, output) = Run($"function Remove-Task($name) {{ }}\n$root = '{root}'; Remove-Part 'sincere'\n");
+            Assert.True(exit == 0, output);
+            Assert.Equal(new[] { Path.Combine(root, "PEroxide") }, Directory.GetDirectories(root));
+        }
+
         [Fact]
         public void TheScriptTakesTheOneFileTheSumsListForThePart()
         {

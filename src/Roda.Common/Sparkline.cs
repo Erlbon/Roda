@@ -4,10 +4,10 @@ using System;
 using System.Windows;
 using System.Windows.Media;
 
-namespace Roda.MenuBar
+namespace Roda.Common
 {
     /// <summary>The last readings as a filled line, newest on the right; 0 at the bottom, 1 at the top.</summary>
-    internal sealed class Sparkline : FrameworkElement
+    public sealed class Sparkline : FrameworkElement
     {
         private readonly int _capacity;
         private double[] _values = new double[0];

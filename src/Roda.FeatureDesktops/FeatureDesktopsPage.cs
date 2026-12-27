@@ -270,7 +270,7 @@ namespace Roda.FeatureDesktops
             _details.Children.Add(Row("", folder));
             _details.Children.Add(new TextBlock
             {
-                Text = "To add a program, put a profile file for it in your profiles folder. Machine and Hardware come in later builds.",
+                Text = "To add a program, put a profile file for it in your profiles folder. Machine comes in a later build.",
                 Opacity = 0.65,
                 TextWrapping = TextWrapping.Wrap,
                 MaxWidth = DrawingWidth,
