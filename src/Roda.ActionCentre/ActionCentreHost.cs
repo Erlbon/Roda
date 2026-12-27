@@ -224,7 +224,7 @@ namespace Roda.ActionCentre
             // the time's are counted again. Background: the strip has its new scale by then.
             _panel.DpiChanged += (s, e) =>
             {
-                if (e.OriginalSource == _panel) _panel.Dispatcher.BeginInvoke(new Action(() => _panel?.MoveTo(Target())), DispatcherPriority.Background);
+                if (e.OriginalSource == _panel) _panel.Dispatcher.BeginInvoke(new Action(() => Native.KeepKeyboard(() => _panel?.MoveTo(Target()))), DispatcherPriority.Background);
             };
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
             ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
@@ -292,8 +292,11 @@ namespace Roda.ActionCentre
             _panel?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_panel == null) return;
-                BuildStrips();
-                _panel.MoveTo(Target());
+                Native.KeepKeyboard(() =>
+                {
+                    BuildStrips();
+                    _panel.MoveTo(Target());
+                });
             }), DispatcherPriority.Background);
         }
 

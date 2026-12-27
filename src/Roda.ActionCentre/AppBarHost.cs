@@ -105,8 +105,11 @@ namespace Roda.ActionCentre
             _panel?.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (_panel == null) return;
-                _edges.Build(_options.Pinned, _panel.WidthDip);
-                if (_panel.IsShown && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
+                Native.KeepKeyboard(() =>
+                {
+                    _edges.Build(_options.Pinned, _panel.WidthDip);
+                    if (_panel.IsShown && _edges.Current != null) _panel.MoveTo(TargetFor(_edges.Current));
+                });
             }), DispatcherPriority.Background);
         }
 
