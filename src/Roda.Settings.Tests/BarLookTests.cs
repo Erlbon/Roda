@@ -91,11 +91,11 @@ namespace Roda.Settings.Tests
         }
 
         // 24 Dec 2026: a question or a message is RodaMessage. Windows' grey box is left for where Roda's look may not be there:
-        // a crash, the rescue panel, the watchdog, changing the Windows shell, and an APK opened while Roda is not running.
+        // a crash, the rescue panel, the watchdog, changing the Windows shell, and an APK or Garrio opened while Roda is not running.
         [Fact]
         public void Roda_asks_in_its_own_dialog_not_in_Windows_box()
         {
-            var windowsBox = new[] { "ApkSignal.cs", "RescuePanel.cs", "RodaApplication.xaml.cs", "ShellSwitch.cs", "Watchdog.cs" };
+            var windowsBox = new[] { "ApkSignal.cs", "GarrioSignal.cs", "RescuePanel.cs", "RodaApplication.xaml.cs", "ShellSwitch.cs", "Watchdog.cs" };
             string elsewhere = string.Join(", ", CodeFiles().Where(f => f.Text.Contains("MessageBox.Show") && !windowsBox.Contains(f.Name)).Select(f => f.Rel));
             Assert.True(elsewhere == "", "MessageBox.Show (use RodaMessage): " + elsewhere);
         }

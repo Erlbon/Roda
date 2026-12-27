@@ -61,6 +61,9 @@ namespace Roda.Common
             PropertyChanged += Settings_PropertyChanged;
         }
 
+        /// <summary>See <see cref="SettingsFile{T}.StartedOver"/>.</summary>
+        public static bool StartedOver => _settingsFile.StartedOver;
+
         /// <summary>See <see cref="SettingsFile{T}.SaveAgain"/>.</summary>
         public void ReplaceBackups() => _settingsFile.SaveAgain();
 

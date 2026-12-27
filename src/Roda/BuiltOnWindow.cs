@@ -42,7 +42,7 @@ namespace Roda
             Title = T("What Roda is built on");
             SetResourceReference(StyleProperty, "RodaDialogWindow");
             Width = 980;
-            Height = 690;
+            Height = 730;
             MinWidth = 700;
             MinHeight = 400;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;

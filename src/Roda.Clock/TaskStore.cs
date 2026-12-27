@@ -211,7 +211,12 @@ namespace Roda.Clock
                 string folder = Path.GetDirectoryName(FilePath);
                 if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
                 string temp = FilePath + ".tmp";   // written whole first, then moved over: a crash or a sync client never meets half a file
-                File.WriteAllText(temp, text, new UTF8Encoding(_bom));
+                using (var file = new StreamWriter(temp, false, new UTF8Encoding(_bom)))
+                {
+                    file.Write(text);
+                    file.Flush();
+                    ((FileStream)file.BaseStream).Flush(flushToDisk: true);   // on the disk before the move, or a power cut can leave an empty list
+                }
                 File.Move(temp, FilePath, true);
                 _onDisk = text;   // so the watcher's echo of our own write changes nothing
                 Problem = null;

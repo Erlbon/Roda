@@ -727,7 +727,7 @@ namespace Roda.Machines
         private Machine Reread(Machine m)
         {
             // a machine still starting may have no process id in the menu's copy yet
-            if (m.ProcessId == 0) m.ProcessId = QemuProcess.ReadPid(System.IO.Path.Combine(m.QemuFolder, QemuMachineConfig.PidName));
+            if (m.ProcessId == 0) m.ProcessId = Qemu.RunningPid(m.QemuFolder);
             return m;
         }
 
@@ -746,12 +746,15 @@ namespace Roda.Machines
             MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(3));
             try
             {
-                string failed = Qemu.Start(m, install, out bool restoreFailed);
+                string failed = Qemu.Start(m, install, out bool restoreFailed, out bool stateUsed);
                 if (failed == null) return;
                 if (restoreFailed)
                 {
-                    // 2635A: the saved state is kept; "Start fresh" in the machine's menu starts without it (asks first)
-                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not come back from its saved state", m.DisplayName), Message = failed + " " + MachinesText.L("The saved state is kept: Start tries it again, and Start fresh, in the machine's menu, starts without it."), IsFailure = true });
+                    // 2635A: the saved state is kept; "Start fresh" in the machine's menu starts without it (asks first). One that
+                    // had already run and written to its disks is gone (27 Dec 2026): the machine starts as after a power cut
+                    Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("{0} did not come back from its saved state", m.DisplayName), Message = failed + " " + (stateUsed
+                        ? MachinesText.L("It ran for a moment, so its disk may have changed and the saved state cannot be used again. Start it again: it starts as after a power cut.")
+                        : MachinesText.L("The saved state is kept: Start tries it again, and Start fresh, in the machine's menu, starts without it.")), IsFailure = true });
                 }
                 else
                 {

@@ -27,7 +27,11 @@ namespace Roda.Board
             string dir = Path.GetDirectoryName(path) ?? "";
             if (dir.Length > 0) Directory.CreateDirectory(dir);
             string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(board, Options));
+            using (FileStream file = File.Create(temp))
+            {
+                JsonSerializer.Serialize(file, board, Options);
+                file.Flush(flushToDisk: true);   // on the disk before the move, or a power cut can leave an empty board
+            }
             File.Move(temp, path, overwrite: true);
         }
     }

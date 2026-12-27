@@ -117,14 +117,16 @@ namespace Roda.Machines
         }
 
         /// <summary>True when process <paramref name="pid"/> runs and its program is <paramref name="exeName"/>
-        /// (a qemu.pid left by a machine that ended may name a process that is now something else).</summary>
-        public static bool IsRunning(int pid, string exeName = "qemu-system-x86_64")
+        /// (a qemu.pid left by a machine that ended may name a process that is now something else), and it was started at
+        /// <paramref name="startedAt"/> when that is known.</summary>
+        public static bool IsRunning(int pid, string exeName = "qemu-system-x86_64", DateTime? startedAt = null)
         {
             if (pid <= 0) return false;
             try
             {
                 using var p = System.Diagnostics.Process.GetProcessById(pid);
-                return !p.HasExited && (exeName == null || p.ProcessName.StartsWith(exeName, StringComparison.OrdinalIgnoreCase));
+                return !p.HasExited && (exeName == null || p.ProcessName.StartsWith(exeName, StringComparison.OrdinalIgnoreCase))
+                    && (startedAt == null || (p.StartTime.ToUniversalTime() - startedAt.Value.ToUniversalTime()).Duration() < TimeSpan.FromMinutes(1));
             }
             catch
             {

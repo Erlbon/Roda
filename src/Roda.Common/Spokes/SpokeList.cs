@@ -32,7 +32,8 @@
 //                                          with "arguments" when there are some
 //         "data": "data:Spoke-Vigil",      optional: its settings and data, taken only with the tick (2630A)
 //         "dataStays": "%LOCALAPPDATA%\\purple",   optional, instead of "data": a data folder that is not the part's own
-//                                          alone (Garrio's is libpurple's): Remove says where it is and never takes it
+//                                          alone (Garrio's is libpurple's), or that other parts keep their secrets in (Spoke-Ego's
+//                                          vault): Remove says where it is and never takes it
 //         "needs": "scrcpy",               optional: the id of a part it cannot work without; its Add adds that first (3664A)
 //         "licence": "...", "neededBy": "...", optional, for the row's short page (2621A)
 //         "minRoda": "0.4.770", "maxRoda": "0.9.0",    optional: which Roda versions it fits (2623B)
@@ -100,7 +101,7 @@ namespace Roda.Common.Spokes
         /// <summary>4259A: what the part can be started straight into; never null.</summary>
         public IReadOnlyList<PartJob> Jobs { get; init; } = Array.Empty<PartJob>();
         public string Data { get; init; }
-        /// <summary>A data folder Remove only names: other programs may use it too, so there is no tick to take it.</summary>
+        /// <summary>A data folder Remove only names: other programs use it or keep their secrets in it, so there is no tick to take it.</summary>
         public string DataStays { get; init; }
         /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
         public string Needs { get; init; }

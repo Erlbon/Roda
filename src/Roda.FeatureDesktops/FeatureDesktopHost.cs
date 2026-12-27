@@ -171,6 +171,7 @@ namespace Roda.FeatureDesktops
             _set.MainScreenIs(MainMonitorId());
             ProgramFinder.LookedAgain += FillWallsSoon;
             BuildBars();
+            TakeOverLeftovers();
             StartScreenDesktops();   // 2340A
             WatchWindowsDesktops();   // 2353A: after the screens' desktops, which start the desktop service
             OpenRoomWindows();

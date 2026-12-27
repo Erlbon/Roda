@@ -107,6 +107,11 @@ namespace Roda
             {
                 return apkExit;
             }
+            // "/garrio" (Garrio's line in the Start menu) asks the running Roda for Garrio's window and starts nothing
+            if (GarrioSignal.TryRunFromCommandLine(args, out int garrioExit))
+            {
+                return garrioExit;
+            }
             // 2025A: "/w11ppi-panel off|on" (run with administrator rights by the info stamp) switches W11PPI's panel task only
             if (W11ppiPanelSwitch.TryRunFromCommandLine(args, out int panelExit))
             {
@@ -349,6 +354,10 @@ namespace Roda
             {
             // 2652B: an .apk double-clicked in Explorer goes to the Android room, which asks first
             ApkSignal.Listen(apk => app.Dispatch(() => Roda.MenuBar.AndroidRoomService.Instance?.AddFromExplorer(apk)));
+            // Garrio among the programs: its line follows whether it is on this PC, and opens it in this Roda
+            GarrioSignal.Listen(() => app.Dispatch(() => _host.Services.GetRequiredService<ICommandService>().InvokeCommand("OpenSoMe")));
+            Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id => { if (id == "garrio") FollowGarrio(); };
+            System.Threading.Tasks.Task.Run(FollowGarrio);
             // 2016B 2025D: the info stamp's alerts go to the action centre (looked up when one is posted)
             Roda.DynamicDesktop.InfoStamp.InfoStampService.PostAlert = (key, title, message, red, actionText, act) =>
                 PostActionCentreAlert("Info stamp", key, title, message, red, actionText, act);
@@ -380,6 +389,7 @@ namespace Roda
             }
 #endif
 #if !RODAPE
+            if (Settings.StartedOver) Roda.ActionCentre.ActionCentreHost.Started += PostSettingsStartedOver;
             EgoRuntime.UseStore();   // also in safe mode: its notes of held keys keep Settings from offering a new chat key over Spoke-Ego's (Ego itself starts below, not in safe mode)
             if (!SafeMode.On)
             {
@@ -469,6 +479,17 @@ namespace Roda
             new HotKey(System.Windows.Input.Key.I, HotKeyModifier.Win | HotKeyModifier.NoRepeat, null);
         }
 
+        /// <summary>Garrio's line among the programs is there while Garrio is.</summary>
+        private static void FollowGarrio()
+        {
+            var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
+            try { Roda.Machines.GarrioShortcut.Follow(spokes.IsThere(spokes.Find("garrio")), Environment.ProcessPath); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.COMException)
+            {
+                ManagedShell.Common.Logging.ShellLogger.Warning("Garrio's line in the Start menu: " + e.Message);
+            }
+        }
+
         /// <summary>3057A: urgent, so it passes do not disturb and shows on the status panel button's arrow.</summary>
         private static void PostRestartedAfterError(object sender, EventArgs e)
         {
@@ -482,6 +503,22 @@ namespace Roda
                 Urgency = Roda.ActionCentre.AlertUrgency.Urgent,
                 ActionText = "Show what happened",
                 Act = () => WhatHappened.OpenOrFolder(RodaPaths.LogsFolder),
+            });
+        }
+
+        private static void PostSettingsStartedOver(object sender, EventArgs e)
+        {
+            Roda.ActionCentre.ActionCentreHost.Started -= PostSettingsStartedOver;
+            ((Roda.ActionCentre.ActionCentreHost)sender).Center.Post(new Roda.ActionCentre.Alert
+            {
+                Key = "SettingsStartedOver",
+                Source = "Roda",
+                Title = "Roda's settings could not be read",
+                Message = "The file was damaged, so Roda started with its standard settings. The damaged file is kept: its name ends in .bad.",
+                Colour = Roda.ActionCentre.AlertColour.Red,
+                Urgency = Roda.ActionCentre.AlertUrgency.Urgent,
+                ActionText = "Open the folder",
+                Act = () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(RodaPaths.DataFolder) { UseShellExecute = true }),
             });
         }
 

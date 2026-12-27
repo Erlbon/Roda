@@ -284,6 +284,25 @@ namespace Roda.Machines.Tests
         [InlineData("", "\"\"")]
         public void ArgumentsAreQuotedForCreateProcess(string arg, string quoted) => Assert.Equal(quoted, QemuProcess.Quote(arg));
 
+        [Theory]
+        [InlineData(0, 0, true)]
+        [InlineData(1, 0, false)]
+        [InlineData(0, 3, false)]
+        public void ASavedStateIsOnlyGoodAgainWhenNoDiskWasWritten(int written, int trimmed, bool nothing)
+        {
+            string Disk(int w, int t) => "{\"device\":\"d\",\"stats\":{\"rd_operations\":9,\"wr_operations\":" + w + ",\"failed_wr_operations\":0,\"unmap_operations\":" + t + ",\"failed_unmap_operations\":0}}";
+            Assert.Equal(nothing, Qemu.WroteNothing(JsonNode.Parse("[" + Disk(0, 0) + "," + Disk(written, trimmed) + "]")));
+            Assert.False(Qemu.WroteNothing(JsonNode.Parse("[{\"device\":\"d\"}]")));   // an answer that does not say
+        }
+
+        [Fact]
+        public void AProcessThatGotTheNumberOfAnEndedMachineIsNotThatMachine()
+        {
+            using var here = Process.GetCurrentProcess();
+            Assert.True(QemuProcess.IsRunning(here.Id, null, here.StartTime.AddSeconds(2)));   // running.json is written just after the start
+            Assert.False(QemuProcess.IsRunning(here.Id, null, here.StartTime.AddDays(-1)));
+        }
+
         [Fact]
         public void FolderNamesAreSafe()
         {

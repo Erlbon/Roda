@@ -173,10 +173,7 @@ namespace Roda.Machines
                 }
                 if (_file != null && !_unreadable)
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(_file));
-                    string temp = _file + ".new";
-                    File.WriteAllText(temp, JsonSerializer.Serialize(Data, Options));
-                    File.Move(temp, _file, true);
+                    Roda.Common.Helpers.AtomicFile.WriteAllText(_file, JsonSerializer.Serialize(Data, Options));
                 }
             }
             if (notify) Changed?.Invoke(this, EventArgs.Empty);
