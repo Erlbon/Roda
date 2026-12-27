@@ -245,6 +245,7 @@ RodaPE, none of this starts. Tried in a test VM, Windows build 26200: first with
 | Task View; emoji panel | first trial | Did not appear (Roda holds Win+. itself) |
 | Roda's own desktop menu on the menu bar | built-in start | Did not show, though it did with Explorer as the shell. Fixed 20 Dec (PR #477) |
 | A click on Roda's wallpaper | built-in start, 25 Dec | Put the whole desktop in front of the open programs, every time: the host holds Windows' shell window, so Roda's desktop was an ordinary window. Fixed 25 Dec: Roda keeps it under all others itself |
+| A program's new window while Roda is in front | test VM, 27 Dec | It opened under the wallpaper, with only its taskbar button to show for it: Windows puts such a window behind the one in front, and the desktop is an ordinary window where the host holds Windows' shell window. Fixed 27 Dec: while one of Roda's windows is in front, the desktop goes under all others again each time a window opens |
 
 Not tried: lock and sleep, media keys, several screens, whether a notification shows twice, Windows build 26100.
 
