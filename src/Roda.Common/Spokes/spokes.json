@@ -185,7 +185,7 @@
       "asset": "Spoke-Ego-*-win-x64.zip",
       "shared": "Spoke-Ego-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Ego",
-      "data": "data:Spoke-Ego",
+      "dataStays": "%LOCALAPPDATA%\\Roda\\Spoke-Ego",
       "check": "ego-daemon.exe",
       "licence": "Apache-2.0, like Roda",
       "neededBy": "You (the status panel), Chat (Spoke-Garrio), Databases (Spoke-Quaero) and Machines"

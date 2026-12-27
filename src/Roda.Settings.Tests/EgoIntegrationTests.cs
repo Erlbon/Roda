@@ -164,11 +164,15 @@ namespace Roda.Settings.Tests
                 string line = CalendarAddressStore.Add(store, "webcal://calendar.example.com/private-abc/basic.ics");
                 Assert.NotNull(WindowsCredentials.Read(store.ToLegacyTarget(CalendarAddressStore.SecretId(line))));
 
-                await using var daemon = new MockEgoPipeDaemon(pipeName);
+                await using var daemon = new MockEgoPipeDaemon(pipeName) { RefusesWriting = true };
                 daemon.Start();
 
                 Assert.Equal("webcal://calendar.example.com/private-abc/basic.ics", CalendarAddressStore.Read(store, line));
                 Assert.True(store.IsEgoConnected);
+                Assert.NotNull(WindowsCredentials.Read(store.ToLegacyTarget(CalendarAddressStore.SecretId(line))));   // refused: not lost
+
+                daemon.RefusesWriting = false;
+                Assert.Equal("webcal://calendar.example.com/private-abc/basic.ics", CalendarAddressStore.Read(store, line));
                 Assert.Null(WindowsCredentials.Read(store.ToLegacyTarget(CalendarAddressStore.SecretId(line))));
                 Assert.Equal("webcal://calendar.example.com/private-abc/basic.ics", daemon.Get(CalendarAddressStore.SecretId(line)));
             }
@@ -665,6 +669,8 @@ namespace Roda.Settings.Tests
             /// <summary>As the real one after a Deny or a failed Windows Hello.</summary>
             public bool RefusesReading { get; set; }
 
+            public bool RefusesWriting { get; set; }
+
             /// <summary>As the real one when the question to the person was not answered in time.</summary>
             public bool NobodyAnswers { get; set; }
 
@@ -744,6 +750,12 @@ namespace Roda.Settings.Tests
                         if (method == "account.token" && GoogleDroppedTheSignIn)
                         {
                             await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, error = new { code = -32009, message = "Google no longer accepts this sign-in." } }, ct).ConfigureAwait(false);
+                            continue;
+                        }
+
+                        if (method == "secret.set" && RefusesWriting)
+                        {
+                            await WriteFrameAsync(pipe, new { jsonrpc = "2.0", id, error = new { code = -32003, message = "Denied" } }, ct).ConfigureAwait(false);
                             continue;
                         }
 

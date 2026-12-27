@@ -101,8 +101,27 @@ namespace Roda.Common
             return read;
         }
 
+        /// <summary>True when there were settings, but neither the file nor its backup could be read: Roda runs on the defaults.</summary>
+        public bool StartedOver { get; private set; }
+
+        // Kept aside, so the next saves do not destroy a damaged file that may still be rescued
+        private static bool SetAside(string file, Exception why)
+        {
+            if (why is not (JsonException or InvalidDataException)) return false;
+            try
+            {
+                File.Move(file, file + ".bad", true);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                ShellLogger.Error($"SettingsFile: could not keep the damaged {file} aside: {ex.Message}");
+            }
+            return true;
+        }
+
         private bool LoadFromFile()
         {
+            bool damaged = false;
             try
             {
                 _settings = Read(_fileName);
@@ -112,6 +131,7 @@ namespace Roda.Common
             catch (Exception ex)
             {
                 ShellLogger.Error($"SettingsFile: Error loading settings file: {ex.Message}");
+                damaged = SetAside(_fileName, ex);
             }
 
             // RodaPE change (2 Dec 2026, card 425): fall back to the backup the last save kept
@@ -127,8 +147,10 @@ namespace Roda.Common
                 catch (Exception ex)
                 {
                     ShellLogger.Error($"SettingsFile: Error loading the backup settings file: {ex.Message}");
+                    damaged |= SetAside(bak, ex);
                 }
             }
+            StartedOver = damaged;
             return false;
         }
 

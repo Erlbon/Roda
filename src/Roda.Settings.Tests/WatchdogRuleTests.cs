@@ -153,6 +153,17 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void SilentBeforeAndAfterThePcSlept_IsNotHungUntilTwentySecondsAwake()
+        {
+            var watch = new HangWatch(startedMs: 0);
+            const long woke = 8 * 3_600_000;
+            Assert.False(watch.IsHung(false, 70_000));
+            Assert.False(watch.IsHung(false, woke));
+            Assert.False(watch.IsHung(false, woke + 10_000));
+            Assert.True(watch.IsHung(false, woke + 20_000));
+        }
+
+        [Fact]
         public void SilenceInTheFirstMinute_IsLeftAlone()
         {
             var watch = new HangWatch(startedMs: 0);

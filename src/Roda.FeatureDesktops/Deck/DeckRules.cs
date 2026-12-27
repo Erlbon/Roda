@@ -316,11 +316,8 @@ namespace Roda.FeatureDesktops.Deck
             return memory;
         }
 
-        public void Save(string file)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(file));
-            File.WriteAllText(file, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
-        }
+        public void Save(string file) =>
+            Roda.Common.Helpers.AtomicFile.WriteAllText(file, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
     }
 }
 #endif

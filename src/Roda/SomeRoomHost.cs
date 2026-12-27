@@ -62,6 +62,14 @@ namespace Roda
                 OnUi(() => Model.Handle(name, copy));
             };
             var center = ActionCentreHost.Instance?.Center;
+            client.SignInNotStored += name => OnUi(() => center?.Post(new Alert
+            {
+                Key = "garrio-sign-in",
+                Source = "Garrio",
+                Title = "A chat sign-in could not be saved",
+                Message = string.Format(Roda.Common.Localization.AutoTranslate.Text("{0} works until Garrio or Roda restarts, and then has to sign in again. Roda tries to save it again when Spoke-Ego starts."), name),
+                Colour = AlertColour.Yellow,
+            }));
             if (center != null)
                 _alerts = new GarrioHistoryAlerts(center, client, () => ShowKeyWindow(HistoryKeyMode.Make),
                     () => ShowKeyWindow(HistoryKeyMode.Enter), () => SettingsUI.AskForgetHistoryKey(null, _options.Secrets));
@@ -148,7 +156,7 @@ namespace Roda
                 string id = Field("account");
                 var account = Model.Accounts.Find(a => a.Id == id);
                 if (cmd == "set_password") return _client.SetPassword(id, account.Protocol, account.Name, Field("password"));
-                _options.Secrets.ForgetAccountSecret(account.Protocol, account.Name);
+                _client.ForgetAccountSecret(account.Protocol, account.Name);
             }
             return _client.Send(cmd, fields);
         }
