@@ -67,6 +67,7 @@ namespace Roda.FeatureDesktops
             Ai => "Code room",
             Games => "Games room",
             Data => "Data room",
+            Hardware => "Hardware room",
             _ => DisplayName(kind),
         };
 

@@ -1,9 +1,9 @@
 // Roda addition (17 Dec 2026, review cards 3402 and 3404, ROADMAP section 3bb, option A). Licensed under the Apache
 // License 2.0, like the rest of this tree.
 //
-// Roda runs a few programs with administrator rights: PEroxide's python.exe (Clean) and RodaPrograms.exe (the program
-// helper). Started from a folder the signed-in user can write to, any program of the user's could swap a file there and
-// be run as administrator. So those programs run only from %ProgramFiles%\Roda, where only administrators can write.
+// Roda runs a few programs with administrator rights: PEroxide's python.exe (Clean), RodaPrograms.exe (the program
+// helper) and Spoke-Sincere's sincere.exe (the sensors). Started from a folder the signed-in user can write to, any
+// program of the user's could swap a file there and be run as administrator. So those programs run only from %ProgramFiles%\Roda, where only administrators can write.
 // One elevated step makes that copy: Windows' own powershell.exe runs a fixed script that downloads the release from
 // GitHub, checks it against the release's SHA256SUMS and unpacks it into a locked folder. Roda never gives that step a
 // path or a hash from a folder the user can write to; it only says which part and which release tag. Before Roda elevates
@@ -36,13 +36,16 @@ namespace Roda.Common
 
     public static class ProtectedFolder
     {
-        private sealed record Place(string Name, string Folder, string Repository, string Asset, string Check);
+        /// <param name="Task">The Windows task that runs the program (its "serve --install" makes it); empty for a program that
+        /// Roda starts itself.</param>
+        private sealed record Place(string Name, string Folder, string Repository, string Asset, string Check, string Task = "");
 
         // The only parts that are ever elevated. The elevated script is given the name and looks the rest up here.
         private static readonly Place[] Places =
         {
             new("peroxide", "PEroxide", "Erlbon/Ianitor", "peroxide-engine*.zip", "python.exe"),
             new("roda", "Roda", "Erlbon/Roda", "roda-*-x64.zip", "RodaPrograms.exe"),
+            new("sincere", "Sincere", "Erlbon/Spoke-Sincere", "Spoke-Sincere-*-sensors.zip", "sincere.exe", "Spoke-Sincere sensors"),
         };
 
         private const string TagFile = ".roda-tag";
@@ -228,7 +231,7 @@ namespace Roda.Common
                 return new ProtectedCopy(null, false, $"the release {tag} has no {place.Asset} or no SHA256SUMS", false);
 
             askingWindows?.Invoke();
-            var (ok, problem, cancelled) = await Task.Run(() => RunInstallStep(part, tag), cancel).ConfigureAwait(false);
+            var (ok, problem, cancelled) = await Task.Run(() => RunStep(Script(part, tag), $"the install step for {part} {tag}"), cancel).ConfigureAwait(false);
             if (!ok) return new ProtectedCopy(null, false, problem, cancelled);
             if (!IsCurrent(part, tag))
                 return new ProtectedCopy(null, false, "the copy in " + folder + " did not pass Roda's check: " + (WhyNot(PathOf(part, place.Check), Root, AccessProblemOf) ?? "it is not release " + tag), false);
@@ -254,10 +257,17 @@ namespace Roda.Common
 
         private static bool TagOk(string tag) => System.Text.RegularExpressions.Regex.IsMatch(tag, "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$");
 
-        private static (bool Ok, string Problem, bool Cancelled) RunInstallStep(string part, string tag)
+        /// <summary>Takes a part with a Windows task away: the task and the folder. False when it was not done.</summary>
+        public static Task<bool> RemoveAsync(string part)
+        {
+            Find(part);
+            return Task.Run(() => RunStep(Functions + $"\ntry {{ Remove-Part '{part}' }} catch {{ Write-Failure $_.Exception.Message; exit 1 }}\n", $"removing {part}").Ok);
+        }
+
+        private static (bool Ok, string Problem, bool Cancelled) RunStep(string script, string what)
         {
             string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(Script(part, tag)));
+            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
             try
             {
                 var start = new ProcessStartInfo(powershell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + encoded)
@@ -271,7 +281,7 @@ namespace Roda.Common
                 if (p.ExitCode == 0) return (true, null, false);
                 string why = null;
                 try { why = File.ReadAllText(Path.Combine(Root, ErrorFile)).Trim(); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
-                ShellLogger.Warning($"Protected: the install step for {part} {tag} ended with {p.ExitCode}: {why ?? "no reason written"}");
+                ShellLogger.Warning($"Protected: {what} ended with {p.ExitCode}: {why ?? "no reason written"}");
                 return (false, "the install step failed: " + (why ?? "exit code " + p.ExitCode), false);
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)   // ERROR_CANCELLED: no at the UAC prompt
@@ -280,7 +290,7 @@ namespace Roda.Common
             }
             catch (Win32Exception ex)
             {
-                ShellLogger.Warning($"Protected: the install step could not be started: {ex.Message}");
+                ShellLogger.Warning($"Protected: {what} could not be started: {ex.Message}");
                 return (false, "the install step could not be started: " + ex.Message, false);
             }
         }
@@ -298,7 +308,7 @@ namespace Roda.Common
 
         internal static string Functions =>
             AdministratorScript.OnlyWindowsCommands + "\n$ErrorActionPreference = 'Stop'\n$root = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Roda'\n"
-            + "$Parts = @{ " + string.Join("; ", Places.Select(p => $"'{p.Name}' = @{{ Folder = '{p.Folder}'; Repo = '{p.Repository}'; Asset = '{p.Asset}'; Check = '{p.Check}' }}")) + " }\n"
+            + "$Parts = @{ " + string.Join("; ", Places.Select(p => $"'{p.Name}' = @{{ Folder = '{p.Folder}'; Repo = '{p.Repository}'; Asset = '{p.Asset}'; Check = '{p.Check}'; Task = '{p.Task}' }}")) + " }\n"
             + $"$TagFile = '{TagFile}'\n$ErrorFile = '{ErrorFile}'\n"
             + Body;
 
@@ -342,7 +352,7 @@ function Get-Hash([byte[]]$bytes) {
 
 # Makes the folder from the zip's bytes: hashed once, unpacked from the same bytes, in a folder only administrators
 # can write; an earlier copy goes only when the new one is whole, and comes back if the swap fails.
-function Install-Zip([string]$root, [string]$folder, [string]$check, [string]$tag, [byte[]]$zip, [string]$want) {
+function Install-Zip([string]$root, [string]$folder, [string]$check, [string]$tag, [byte[]]$zip, [string]$want, [string]$task) {
     if (-not $want -or (Get-Hash $zip) -ne $want.ToLowerInvariant()) { throw 'the download does not match the release SHA256SUMS' }
     Lock-Folder $root
     $final = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($root, $folder))
@@ -364,6 +374,7 @@ function Install-Zip([string]$root, [string]$folder, [string]$check, [string]$ta
         }
         if (-not [System.IO.File]::Exists([System.IO.Path]::Combine($staging, $check))) { throw "the package has no $check" }
         [System.IO.File]::WriteAllText([System.IO.Path]::Combine($staging, $TagFile), $tag)
+        if ($task) { Remove-Task $task }   # its running program holds the folder
         if ([System.IO.Directory]::Exists($final)) { [System.IO.Directory]::Move($final, $old) }
         try { [System.IO.Directory]::Move($staging, $final) }
         catch { if ([System.IO.Directory]::Exists($old)) { [System.IO.Directory]::Move($old, $final) }; throw }
@@ -388,7 +399,32 @@ function Install-Part([string]$part, [string]$tag) {
     $download = 'https://github.com/' + $p.Repo + '/releases/download/' + $tag + '/'
     try { $sums = Get-Bytes ($download + 'SHA256SUMS.txt') $download } catch { $sums = Get-Bytes ($download + 'SHA256SUMS') $download }
     $file = Find-InSums (Get-Text $sums) $p.Asset
-    Install-Zip $root $p.Folder $p.Check $tag (Get-Bytes ($download + $file.Name) $download) $file.Hash
+    $zip = Get-Bytes ($download + $file.Name) $download
+    Install-Zip $root $p.Folder $p.Check $tag $zip $file.Hash $p.Task
+    if (-not $p.Task) { return }
+    $folder = [System.IO.Path]::Combine($root, $p.Folder)
+    try { Add-Task ([System.IO.Path]::Combine($folder, $p.Check)) }
+    catch { [System.IO.File]::Delete([System.IO.Path]::Combine($folder, $TagFile)); throw }   # not whole without its task: the next try starts over
+}
+
+# The program just installed makes its own Windows task.
+function Add-Task([string]$exe) {
+    $null = & $exe serve --install
+    if ($LASTEXITCODE -ne 0) { throw "$exe serve --install ended with $LASTEXITCODE" }
+}
+
+# Ends and removes the task with Windows' own program.
+function Remove-Task([string]$name) {
+    $schtasks = [System.IO.Path]::Combine([Environment]::SystemDirectory, 'schtasks.exe')
+    $null = & $schtasks /End /TN $name
+    if ($LASTEXITCODE -eq 0) { [System.Threading.Thread]::Sleep(1000) }   # the program just ended lets go of its file
+    $null = & $schtasks /Delete /TN $name /F
+}
+
+function Remove-Part([string]$part) {
+    $p = $Parts[$part]
+    Remove-Task $p.Task
+    [System.IO.Directory]::Delete([System.IO.Path]::Combine($root, $p.Folder), $true)
 }
 
 function Write-Failure([string]$message) {

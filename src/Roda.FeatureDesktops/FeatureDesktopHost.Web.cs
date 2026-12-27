@@ -57,7 +57,7 @@ namespace Roda.FeatureDesktops
         /// pages whose desktop or page is gone.</summary>
         private void SyncWebPages()
         {
-            SyncDataRooms();
+            SyncOwnPages();
             List<FeatureDesktop> present = Present();
             foreach (OpenPage o in _open.ToList())
             {
@@ -128,7 +128,7 @@ namespace Roda.FeatureDesktops
         private void CloseAllPages()
         {
             _claimTimer?.Stop();
-            CloseAllData();
+            CloseAllOwnPages();
             foreach (OpenPage o in _open.Where(o => o.Window != null).ToList()) ClosePage(o);
             _open.Clear();
         }
@@ -237,7 +237,7 @@ namespace Roda.FeatureDesktops
         /// <summary>The pages' windows on the desktop's screen in z-order, the front first; minimised ones left out.</summary>
         private List<IntPtr> WebLaidOut(FeatureDesktop d, List<IntPtr> top)
         {
-            var mine = new HashSet<IntPtr>(_open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd).Concat(DataHandles(d)));
+            var mine = new HashSet<IntPtr>(_open.Where(o => o.Desktop == d && o.Live).Select(o => o.Hwnd).Concat(OwnPageHandles(d)));
             return top.Where(w => mine.Contains(w) && !Native.IsIconic(w)
                 && string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
         }

@@ -522,6 +522,14 @@ Section "Uninstall"
     ${EndIf}
   ${EndIf}
 
+  ; 1967B (27 Dec 2026): the sensor helper's Windows task, with administrator rights (Windows asks). Asked only when it was turned on.
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /query /tn "Spoke-Sincere sensors"'
+  Pop $0
+  ${If} $0 == "0"
+  ${OrIf} ${FileExists} "$PROGRAMFILES64\Roda\Sincere\*.*"
+    ExecShellWait "runas" "$SYSDIR\cmd.exe" '/d /c "$SYSDIR\schtasks.exe /End /TN "Spoke-Sincere sensors" & $SYSDIR\schtasks.exe /Delete /TN "Spoke-Sincere sensors" /F & $SYSDIR\ping.exe -n 3 127.0.0.1 & rmdir /s /q "$PROGRAMFILES64\Roda\Sincere""' SW_HIDE
+  ${EndIf}
+
   ; 11 Dec 2026: one's own mouse cursors come back, if Roda's are in use (their files go with Roda's folder)
   ExecWait '"$INSTDIR\Roda.exe" /cursors-back'
 
