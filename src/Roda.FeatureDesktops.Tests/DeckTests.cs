@@ -105,6 +105,45 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void M3uPreservesVlcOptionsAndRedactsFallbackCredentials()
+        {
+            string m3u = "#EXTM3U\n"
+                + "#EXTINF:-1 http-user-agent=\"RodaTest/1\",Channel One\n"
+                + "#EXTVLCOPT:http-referrer=https://example.test/\n"
+                + "http://alice:secret@example.test:8080/live/1.ts\n"
+                + "https://bob:hunter2@example.test/stream.m3u8?token=xyz\n";
+            var items = DeckRules.ParseList(m3u, null);
+            Assert.Equal(2, items.Count);
+            Assert.Equal("Channel One", items[0].Name);
+            Assert.Equal("http://alice:secret@example.test:8080/live/1.ts", items[0].Source);
+            Assert.Equal(new[] { "http-user-agent=RodaTest/1", "http-referrer=https://example.test/" }, items[0].Options);
+            Assert.Equal("https://example.test/stream.m3u8", items[1].Name);
+            Assert.Equal("https://bob:hunter2@example.test/stream.m3u8?token=xyz", items[1].Source);
+            Assert.Null(items[1].Options);
+        }
+
+        [Fact]
+        public void FavouriteChannelsPersistWithOrderAndOptions()
+        {
+            var dir = Directory.CreateTempSubdirectory("roda-deck");
+            try
+            {
+                string file = Path.Combine(dir.FullName, "Deck", "deck.json");
+                var memory = new DeckMemory { Channels = DeckRules.FavouritesSource };
+                memory.FavouriteChannels.Add(new DeckItem("NRK 1", "http://example.test/nrk1.m3u8", new[] { "http-user-agent=Roda/1" }));
+                memory.FavouriteChannels.Add(new DeckItem("TV 2", "http://example.test/tv2.m3u8"));
+                memory.Save(file);
+
+                var back = DeckMemory.Load(file);
+                Assert.Equal(DeckRules.FavouritesSource, back.Channels);
+                Assert.Equal(new[] { "NRK 1", "TV 2" }, back.FavouriteChannels.Select(c => c.Name));
+                Assert.Equal(new[] { "http-user-agent=Roda/1" }, back.FavouriteChannels[0].Options);
+                Assert.Null(back.FavouriteChannels[1].Options);
+            }
+            finally { dir.Delete(recursive: true); }
+        }
+
+        [Fact]
         public void TheDecksSoundsAreWavData()
         {
             byte[] wav = DeckSounds.Knock((0, 0.05, 200, 1));

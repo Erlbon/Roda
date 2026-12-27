@@ -6,12 +6,20 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 
 namespace Roda.FeatureDesktops.Deck
 {
     /// <summary>One thing to play: a file, an address, a station or a channel.</summary>
-    public sealed record DeckItem(string Name, string Source);
+    public sealed record DeckItem(
+        string Name,
+        string Source,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string> Options = null);
 
     /// <summary>What the dial stands for (4345C, and TV for channel lists).</summary>
     public enum DialBand { Radio, Tape, Tv }
@@ -44,11 +52,13 @@ namespace Roda.FeatureDesktops.Deck
                 .Select(f => new DeckItem(Path.GetFileNameWithoutExtension(f), f))
                 .ToList();
 
-        /// <summary>The items of an M3U list. A line that is not an address or a full path is a file beside the list.</summary>
+        /// <summary>The items of an M3U list. A line that is not an address or a full path is a file beside the list.
+        /// Preserves #EXTVLCOPT stream options (user-agent, referrer, RTSP credentials) and strips credentials from fallback display names.</summary>
         public static List<DeckItem> ParseList(string text, string folder)
         {
             var items = new List<DeckItem>();
             string name = null;
+            List<string> options = null;
             foreach (string raw in (text ?? "").Split('\n'))
             {
                 string line = raw.Trim().TrimStart('\uFEFF');
@@ -56,14 +66,67 @@ namespace Roda.FeatureDesktops.Deck
                 if (line.StartsWith("#EXTINF", StringComparison.OrdinalIgnoreCase))
                 {
                     name = ExtName(line);
+                    ExtractExtInfOptions(line, ref options);
+                    continue;
+                }
+                if (line.StartsWith("#EXTVLCOPT:", StringComparison.OrdinalIgnoreCase))
+                {
+                    string opt = line.Substring("#EXTVLCOPT:".Length).Trim();
+                    if (opt.Length > 0) (options ??= new List<string>()).Add(opt);
                     continue;
                 }
                 if (line[0] == '#') continue;
                 string source = line.Contains("://") || Path.IsPathRooted(line) || folder == null ? line : Path.GetFullPath(Path.Combine(folder, line));
-                items.Add(new DeckItem(name ?? (source.Contains("://") ? source : Path.GetFileNameWithoutExtension(source)), source));
+                string displayName = name ?? (source.Contains("://") ? SafeDisplayUrl(source) : Path.GetFileNameWithoutExtension(source));
+                items.Add(new DeckItem(displayName, source, options));
                 name = null;
+                options = null;
             }
             return items;
+        }
+
+        private static void ExtractExtInfOptions(string line, ref List<string> options)
+        {
+            string ua = ExtAttr(line, "http-user-agent") ?? ExtAttr(line, "user-agent");
+            if (!string.IsNullOrEmpty(ua)) (options ??= new List<string>()).Add("http-user-agent=" + ua);
+            string referer = ExtAttr(line, "http-referrer") ?? ExtAttr(line, "http-referer");
+            if (!string.IsNullOrEmpty(referer)) (options ??= new List<string>()).Add("http-referrer=" + referer);
+        }
+
+        private static string ExtAttr(string line, string attrName)
+        {
+            string needle = attrName + "=\"";
+            int idx = line.IndexOf(needle, StringComparison.OrdinalIgnoreCase);
+            if (idx < 0) return null;
+            int start = idx + needle.Length;
+            int end = line.IndexOf('"', start);
+            return end > start ? line.Substring(start, end - start).Trim() : null;
+        }
+
+        /// <summary>Display-safe fallback when an M3U URL entry has no #EXTINF title: strips user:pass@ and query credentials.</summary>
+        public static string SafeDisplayUrl(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out Uri uri)) return url;
+            string host = uri.IsDefaultPort ? uri.Host : $"{uri.Host}:{uri.Port}";
+            string path = string.IsNullOrEmpty(uri.AbsolutePath) || uri.AbsolutePath == "/" ? "" : uri.AbsolutePath;
+            return $"{uri.Scheme}://{host}{path}";
+        }
+
+        /// <summary>Downloads a remote M3U playlist, translating any http(s)://user:pass@host/ URL into an HTTP Basic Authorization header.</summary>
+        public static async Task<string> FetchListAsync(HttpClient client, string url)
+        {
+            if (Uri.TryCreate(url, UriKind.Absolute, out Uri uri) && !string.IsNullOrEmpty(uri.UserInfo))
+            {
+                var builder = new UriBuilder(uri) { UserName = "", Password = "" };
+                using var req = new HttpRequestMessage(HttpMethod.Get, builder.Uri);
+                string decoded = Uri.UnescapeDataString(uri.UserInfo);
+                string token = Convert.ToBase64String(Encoding.UTF8.GetBytes(decoded));
+                req.Headers.Authorization = new AuthenticationHeaderValue("Basic", token);
+                using HttpResponseMessage resp = await client.SendAsync(req).ConfigureAwait(false);
+                resp.EnsureSuccessStatusCode();
+                return await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            }
+            return await client.GetStringAsync(url).ConfigureAwait(false);
         }
 
         /// <summary>The name after the last comma that is outside quotes: the attributes before it may hold commas.</summary>
@@ -162,6 +225,9 @@ namespace Roda.FeatureDesktops.Deck
             new DeckItem("SomaFM Groove", "https://ice1.somafm.com/groovesalad-128-mp3"),
         };
 
+        /// <summary>Sentinel source value for Memory.Channels when the user's ordered Favourite channels list is active.</summary>
+        public const string FavouritesSource = "roda:favourites";
+
         /// <summary>Open IPTV channel directories from iptv-org/iptv (standard M3U playlists).</summary>
         public static readonly IReadOnlyList<DeckItem> TvDirectories = new[]
         {
@@ -224,8 +290,12 @@ namespace Roda.FeatureDesktops.Deck
         public string Tape { get; set; }
         /// <summary>The disc last put in: a drive ("D:") or an album folder.</summary>
         public string Disc { get; set; }
-        /// <summary>The TV channel list: an M3U file or an http(s) address of one.</summary>
+        /// <summary>The TV channel list: an M3U file, an http(s) address of one, or DeckRules.FavouritesSource.</summary>
         public string Channels { get; set; }
+        /// <summary>Last non-favourites TV directory/file so the user can flip between Favourites and All channels cleanly.</summary>
+        public string LastChannelDirectory { get; set; }
+        /// <summary>The user's ordered favourite TV channels.</summary>
+        public List<DeckItem> FavouriteChannels { get; set; } = new List<DeckItem>();
         /// <summary>The open radio station directory (IPRD or custom M3U address; empty string = custom stations only).</summary>
         public string RadioDirectory { get; set; }
         public List<DeckItem> Stations { get; set; } = new List<DeckItem>();
@@ -238,6 +308,7 @@ namespace Roda.FeatureDesktops.Deck
             if (!File.Exists(file)) return new DeckMemory();
             DeckMemory memory = JsonSerializer.Deserialize<DeckMemory>(File.ReadAllText(file)) ?? new DeckMemory();
             memory.Stations ??= new List<DeckItem>();
+            memory.FavouriteChannels ??= new List<DeckItem>();
             return memory;
         }
 

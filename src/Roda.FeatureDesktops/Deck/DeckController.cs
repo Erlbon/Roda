@@ -52,9 +52,14 @@ namespace Roda.FeatureDesktops.Deck
                 Memory.RadioDirectory = DeckRules.DefaultRadioDirectory(region);
             if (string.IsNullOrWhiteSpace(Memory.Channels))
                 Memory.Channels = DeckRules.DefaultTvDirectory(region);
+            if (string.IsNullOrWhiteSpace(Memory.LastChannelDirectory))
+                Memory.LastChannelDirectory = string.Equals(Memory.Channels, DeckRules.FavouritesSource, StringComparison.OrdinalIgnoreCase)
+                    ? DeckRules.DefaultTvDirectory(region) : Memory.Channels;
             RebuildRadio();
             _player.State += state => _ui.BeginInvoke(new Action(() => OnState(state)));
             _player.Error += text => _ui.BeginInvoke(new Action(() => { Problem = text; Changed?.Invoke(); }));
+            _player.FavToggleRequested += () => _ui.BeginInvoke(new Action(ToggleCurrentTvFavourite));
+            _player.FavModeRequested += () => _ui.BeginInvoke(new Action(() => _ = ToggleFavouriteChannelMode()));
         }
 
         public bool LoadingChannels { get; private set; }
@@ -145,6 +150,7 @@ namespace Roda.FeatureDesktops.Deck
             _list = items;
             _listBand = band;
             _player.Open(items, index);
+            SyncTvFavState(index);
             Changed?.Invoke();
         }
 
@@ -152,6 +158,10 @@ namespace Roda.FeatureDesktops.Deck
         {
             FruorState was = State;
             State = state;
+            if (_listBand == DialBand.Tv && state.Active && state.Index >= 0 && state.Index < _channels.Count && state.Index != Memory.Channel)
+                Memory.Channel = state.Index;
+            if (_listBand == DialBand.Tv && (state.Index != was.Index || state.Video != was.Video))
+                SyncTvFavState(state.Index);
             if (state.Playing && !was.Playing) Started?.Invoke();
             if (state.Video && !was.Video) PictureShown?.Invoke(_player.ProcessId);
             Changed?.Invoke();
@@ -293,7 +303,7 @@ namespace Roda.FeatureDesktops.Deck
             try
             {
                 bool remote = source.StartsWith("http", StringComparison.OrdinalIgnoreCase);
-                string text = remote ? await Web.GetStringAsync(source) : await File.ReadAllTextAsync(source);
+                string text = remote ? await DeckRules.FetchListAsync(Web, source) : await File.ReadAllTextAsync(source);
                 List<DeckItem> parsed = DeckRules.ParseList(text, remote ? null : Path.GetDirectoryName(source));
                 if (remote) parsed.Sort((a, b) => DeckRules.CompareNames(a.Name, b.Name));
                 _radioDirectory = parsed;
@@ -317,9 +327,101 @@ namespace Roda.FeatureDesktops.Deck
             Changed?.Invoke();
         }
 
-        /// <summary>The TV channel list: an M3U file or an address of one.</summary>
+        /// <summary>True when the TV band is currently tuned to the user's ordered Favourite channels list.</summary>
+        public bool ViewingFavouriteChannels =>
+            string.Equals(Memory.Channels, DeckRules.FavouritesSource, StringComparison.OrdinalIgnoreCase);
+
+        public bool IsFavouriteChannel(DeckItem item) =>
+            item != null && Memory.FavouriteChannels.Any(f => string.Equals(f.Source, item.Source, StringComparison.OrdinalIgnoreCase));
+
+        public void ToggleFavouriteChannel(DeckItem item)
+        {
+            if (item == null) return;
+            int existing = Memory.FavouriteChannels.FindIndex(f => string.Equals(f.Source, item.Source, StringComparison.OrdinalIgnoreCase));
+            if (existing >= 0) Memory.FavouriteChannels.RemoveAt(existing);
+            else Memory.FavouriteChannels.Add(item);
+            RefreshFavouriteChannelsIfActive();
+            Save();
+            SyncTvFavState(State.Active && _listBand == DialBand.Tv ? State.Index : Memory.Channel);
+            Changed?.Invoke();
+        }
+
+        public void MoveFavouriteChannel(int fromIndex, int toIndex)
+        {
+            var favs = Memory.FavouriteChannels;
+            if (fromIndex < 0 || fromIndex >= favs.Count || toIndex < 0 || toIndex >= favs.Count || fromIndex == toIndex) return;
+            DeckItem current = ViewingFavouriteChannels && Memory.Channel >= 0 && Memory.Channel < favs.Count ? favs[Memory.Channel] : null;
+            DeckItem moved = favs[fromIndex];
+            favs.RemoveAt(fromIndex);
+            favs.Insert(toIndex, moved);
+            if (current != null)
+            {
+                int nextIdx = favs.IndexOf(current);
+                if (nextIdx >= 0) Memory.Channel = nextIdx;
+            }
+            RefreshFavouriteChannelsIfActive();
+            Save();
+            Changed?.Invoke();
+        }
+
+        public void RemoveFavouriteChannel(int index)
+        {
+            var favs = Memory.FavouriteChannels;
+            if (index < 0 || index >= favs.Count) return;
+            favs.RemoveAt(index);
+            if (ViewingFavouriteChannels)
+                Memory.Channel = Math.Clamp(Memory.Channel, 0, Math.Max(0, favs.Count - 1));
+            RefreshFavouriteChannelsIfActive();
+            Save();
+            SyncTvFavState(State.Active && _listBand == DialBand.Tv ? State.Index : Memory.Channel);
+            Changed?.Invoke();
+        }
+
+        private void ToggleCurrentTvFavourite()
+        {
+            if (_listBand != DialBand.Tv || _list.Count == 0) return;
+            int idx = Math.Clamp(State.Index, 0, _list.Count - 1);
+            ToggleFavouriteChannel(_list[idx]);
+        }
+
+        private async Task ToggleFavouriteChannelMode()
+        {
+            if (ViewingFavouriteChannels)
+            {
+                string fallback = !string.IsNullOrWhiteSpace(Memory.LastChannelDirectory)
+                    ? Memory.LastChannelDirectory
+                    : DeckRules.DefaultTvDirectory(RegionInfo.CurrentRegion.TwoLetterISORegionName);
+                await SetChannels(fallback);
+            }
+            else
+            {
+                if (Memory.FavouriteChannels.Count == 0) return;
+                await SetChannels(DeckRules.FavouritesSource);
+            }
+            if (_channels.Count > 0 && Band == DialBand.Tv)
+                Play(_channels, Math.Clamp(Memory.Channel, 0, _channels.Count - 1), DialBand.Tv);
+        }
+
+        private void RefreshFavouriteChannelsIfActive()
+        {
+            if (!ViewingFavouriteChannels) return;
+            _channels = new List<DeckItem>(Memory.FavouriteChannels);
+            _channelsRead = DeckRules.FavouritesSource;
+            if (_listBand == DialBand.Tv) _list = _channels;
+        }
+
+        private void SyncTvFavState(int index)
+        {
+            if (_listBand != DialBand.Tv) return;
+            DeckItem cur = index >= 0 && index < _list.Count ? _list[index] : null;
+            _player.FavState(ViewingFavouriteChannels, IsFavouriteChannel(cur));
+        }
+
+        /// <summary>The TV channel list: an M3U file, an address of one, or DeckRules.FavouritesSource.</summary>
         public Task SetChannels(string source)
         {
+            if (!string.IsNullOrWhiteSpace(source) && !string.Equals(source, DeckRules.FavouritesSource, StringComparison.OrdinalIgnoreCase))
+                Memory.LastChannelDirectory = source;
             Memory.Channels = source;
             Memory.Channel = 0;
             Save();
@@ -329,13 +431,22 @@ namespace Roda.FeatureDesktops.Deck
         public async Task ReadChannels()
         {
             string source = Memory.Channels;
+            if (string.Equals(source, DeckRules.FavouritesSource, StringComparison.OrdinalIgnoreCase))
+            {
+                _channels = new List<DeckItem>(Memory.FavouriteChannels);
+                _channelsRead = source;
+                Problem = null;
+                SyncTvFavState(Memory.Channel);
+                Changed?.Invoke();
+                return;
+            }
             if (string.IsNullOrWhiteSpace(source) || source == _channelsRead) return;
             LoadingChannels = true;
             Changed?.Invoke();
             try
             {
                 bool remote = source.StartsWith("http", StringComparison.OrdinalIgnoreCase);
-                string text = remote ? await Web.GetStringAsync(source) : await File.ReadAllTextAsync(source);
+                string text = remote ? await DeckRules.FetchListAsync(Web, source) : await File.ReadAllTextAsync(source);
                 List<DeckItem> parsed = DeckRules.ParseList(text, remote ? null : Path.GetDirectoryName(source));
                 if (remote) parsed.Sort((a, b) => DeckRules.CompareNames(a.Name, b.Name));
                 _channels = parsed;

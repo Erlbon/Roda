@@ -822,6 +822,7 @@ namespace Roda.FeatureDesktops.Deck
                 }
                 else
                 {
+                    options.Add(new DeckItem("Favourite channels", DeckRules.FavouritesSource));
                     options.AddRange(DeckRules.TvDirectories);
                 }
                 if (!string.IsNullOrWhiteSpace(activeUrl) && !options.Any(o => string.Equals(o.Source, activeUrl, StringComparison.OrdinalIgnoreCase)))
@@ -892,48 +893,196 @@ namespace Roda.FeatureDesktops.Deck
             };
             VirtualizingPanel.SetIsVirtualizing(list, true);
 
-            var itemTemplate = new DataTemplate(typeof(DeckItem));
-            var rowFactory = new FrameworkElementFactory(typeof(DockPanel));
-            rowFactory.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 3, 4, 3));
-            var labelFactory = new FrameworkElementFactory(typeof(TextBlock));
-            labelFactory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Name"));
-            labelFactory.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
-            labelFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-            rowFactory.AppendChild(labelFactory);
-            itemTemplate.VisualTree = rowFactory;
-            list.ItemTemplate = itemTemplate;
-
             int lastCount = -1;
             bool lastLoading = false;
             string lastSourceKey = null;
+            int lastFavVersion = -1;
+            int favVersion = 0;
+
+            if (band != DialBand.Tv)
+            {
+                var itemTemplate = new DataTemplate(typeof(DeckItem));
+                var rowFactory = new FrameworkElementFactory(typeof(DockPanel));
+                rowFactory.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 3, 4, 3));
+                var labelFactory = new FrameworkElementFactory(typeof(TextBlock));
+                labelFactory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Name"));
+                labelFactory.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+                labelFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+                rowFactory.AppendChild(labelFactory);
+                itemTemplate.VisualTree = rowFactory;
+                list.ItemTemplate = itemTemplate;
+            }
+            else
+            {
+                list.AllowDrop = true;
+                var tvTemplate = new DataTemplate(typeof(TvListRow));
+                var rowFactory = new FrameworkElementFactory(typeof(DockPanel));
+                rowFactory.SetValue(FrameworkElement.MarginProperty, new Thickness(4, 2, 4, 2));
+
+                FrameworkElementFactory MakeBtn(string contentProp, string tipProp, string fgProp, string visProp, string enProp, RoutedEventHandler onClick)
+                {
+                    var bf = new FrameworkElementFactory(typeof(Button));
+                    bf.SetBinding(ContentControl.ContentProperty, new System.Windows.Data.Binding(contentProp));
+                    bf.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding(tipProp));
+                    bf.SetBinding(Control.ForegroundProperty, new System.Windows.Data.Binding(fgProp));
+                    bf.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding(visProp));
+                    if (enProp != null) bf.SetBinding(UIElement.IsEnabledProperty, new System.Windows.Data.Binding(enProp));
+                    bf.SetValue(Control.BackgroundProperty, Brushes.Transparent);
+                    bf.SetValue(Control.BorderThicknessProperty, new Thickness(0));
+                    bf.SetValue(Control.PaddingProperty, new Thickness(5, 1, 5, 1));
+                    bf.SetValue(FrameworkElement.MarginProperty, new Thickness(2, 0, 0, 0));
+                    bf.SetValue(Control.FontFamilyProperty, RodaFonts.Small);
+                    bf.SetValue(Control.FontSizeProperty, RodaFonts.SmallSize);
+                    bf.SetValue(FrameworkElement.CursorProperty, Cursors.Hand);
+                    bf.SetValue(UIElement.FocusableProperty, false);
+                    bf.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+                    bf.SetValue(DockPanel.DockProperty, Dock.Right);
+                    bf.AddHandler(ButtonBase.ClickEvent, onClick);
+                    return bf;
+                }
+
+                rowFactory.AppendChild(MakeBtn("RemoveGlyph", "RemoveTip", "RemoveBrush", "FavOnlyVis", null, (s, e) =>
+                {
+                    e.Handled = true;
+                    if ((s as FrameworkElement)?.DataContext is TvListRow r) { favVersion++; _deck.RemoveFavouriteChannel(r.Index); }
+                }));
+                rowFactory.AppendChild(MakeBtn("DownGlyph", "DownTip", "MoveBrush", "FavOnlyVis", "CanMoveDown", (s, e) =>
+                {
+                    e.Handled = true;
+                    if ((s as FrameworkElement)?.DataContext is TvListRow r) { favVersion++; _deck.MoveFavouriteChannel(r.Index, r.Index + 1); }
+                }));
+                rowFactory.AppendChild(MakeBtn("UpGlyph", "UpTip", "MoveBrush", "FavOnlyVis", "CanMoveUp", (s, e) =>
+                {
+                    e.Handled = true;
+                    if ((s as FrameworkElement)?.DataContext is TvListRow r) { favVersion++; _deck.MoveFavouriteChannel(r.Index, r.Index - 1); }
+                }));
+                rowFactory.AppendChild(MakeBtn("StarGlyph", "StarTip", "StarBrush", "DirOnlyVis", null, (s, e) =>
+                {
+                    e.Handled = true;
+                    if ((s as FrameworkElement)?.DataContext is TvListRow r) { favVersion++; _deck.ToggleFavouriteChannel(r.Item); }
+                }));
+
+                var numFactory = new FrameworkElementFactory(typeof(TextBlock));
+                numFactory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("NumberText"));
+                numFactory.SetBinding(UIElement.VisibilityProperty, new System.Windows.Data.Binding("FavOnlyVis"));
+                numFactory.SetValue(TextBlock.FontFamilyProperty, RodaFonts.Small);
+                numFactory.SetValue(TextBlock.FontSizeProperty, RodaFonts.SmallSize);
+                numFactory.SetValue(TextBlock.ForegroundProperty, DeckPaint.Blue);
+                numFactory.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 8, 0));
+                numFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+                numFactory.SetValue(DockPanel.DockProperty, Dock.Left);
+                rowFactory.AppendChild(numFactory);
+
+                var labelFactory = new FrameworkElementFactory(typeof(TextBlock));
+                labelFactory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Name"));
+                labelFactory.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
+                labelFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+                rowFactory.AppendChild(labelFactory);
+
+                tvTemplate.VisualTree = rowFactory;
+                list.ItemTemplate = tvTemplate;
+            }
+
             void Fill()
             {
                 hint.Visibility = find.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
                 var names = _deck.Names;
                 int current = _deck.Tuned;
                 bool loading = (band == DialBand.Radio && _deck.LoadingRadio) || (band == DialBand.Tv && _deck.LoadingChannels);
+                bool favMode = band == DialBand.Tv && _deck.ViewingFavouriteChannels;
                 lastCount = names.Count;
                 lastLoading = loading;
                 lastSourceKey = band == DialBand.Radio ? _deck.Memory.RadioDirectory : _deck.Memory.Channels;
-                var shown = names.Where(n => find.Text.Length == 0 || n.Name.Contains(find.Text, StringComparison.CurrentCultureIgnoreCase)).ToList();
-                list.ItemsSource = shown;
-                countText.Text = loading ? "Loading..." : shown.Count.ToString();
-                if (current >= 0 && current < names.Count && shown.Contains(names[current]))
+                lastFavVersion = favVersion;
+
+                if (band == DialBand.Tv)
                 {
-                    list.SelectedItem = names[current];
-                    list.ScrollIntoView(names[current]);
+                    bool canReorder = favMode && find.Text.Length == 0;
+                    int total = names.Count;
+                    var favSources = favMode ? null : new HashSet<string>(_deck.Memory.FavouriteChannels.Select(f => f.Source), StringComparer.OrdinalIgnoreCase);
+                    var rows = new List<TvListRow>(total);
+                    int sel = -1;
+                    for (int i = 0; i < total; i++)
+                    {
+                        if (find.Text.Length > 0 && !names[i].Name.Contains(find.Text, StringComparison.CurrentCultureIgnoreCase))
+                            continue;
+                        if (i == current) sel = rows.Count;
+                        bool starred = favMode || favSources.Contains(names[i].Source);
+                        rows.Add(new TvListRow(names[i], i, favMode, canReorder && i > 0, canReorder && i < total - 1, starred));
+                    }
+                    list.ItemsSource = rows;
+                    countText.Text = loading ? "Loading..." : rows.Count.ToString();
+                    if (sel >= 0 && sel < rows.Count)
+                    {
+                        list.SelectedIndex = sel;
+                        list.ScrollIntoView(rows[sel]);
+                    }
+                }
+                else
+                {
+                    var items = names.Where(n => find.Text.Length == 0 || n.Name.Contains(find.Text, StringComparison.CurrentCultureIgnoreCase)).ToList();
+                    list.ItemsSource = items;
+                    countText.Text = loading ? "Loading..." : items.Count.ToString();
+                    if (current >= 0 && current < names.Count && items.Contains(names[current]))
+                    {
+                        list.SelectedItem = names[current];
+                        list.ScrollIntoView(names[current]);
+                    }
                 }
             }
             find.TextChanged += (s, e) => Fill();
             Fill();
 
-            // Refresh in-place only when the directory list or loading state actually changes (never yank scroll during playback ticks)
+            // Drag-and-drop reordering in Favourite channels mode (when filter is empty)
+            Point dragStart = default;
+            int dragIndex = -1;
+            if (band == DialBand.Tv)
+            {
+                list.PreviewMouseLeftButtonDown += (s, e) =>
+                {
+                    dragStart = e.GetPosition(list);
+                    dragIndex = -1;
+                    if (!_deck.ViewingFavouriteChannels || find.Text.Length > 0) return;
+                    if (FindAncestor<Button>(e.OriginalSource as DependencyObject) != null) return;
+                    var lbi = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+                    if (lbi != null) dragIndex = list.ItemContainerGenerator.IndexFromContainer(lbi);
+                };
+                list.PreviewMouseMove += (s, e) =>
+                {
+                    if (dragIndex < 0 || e.LeftButton != MouseButtonState.Pressed) return;
+                    Vector delta = e.GetPosition(list) - dragStart;
+                    if (Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+                    int from = dragIndex;
+                    dragIndex = -1;
+                    DragDrop.DoDragDrop(list, new DataObject("RodaFavChannelIndex", from), DragDropEffects.Move);
+                };
+                list.DragOver += (s, e) =>
+                {
+                    e.Effects = e.Data.GetDataPresent("RodaFavChannelIndex") ? DragDropEffects.Move : DragDropEffects.None;
+                    e.Handled = true;
+                };
+                list.Drop += (s, e) =>
+                {
+                    if (!e.Data.GetDataPresent("RodaFavChannelIndex")) return;
+                    int from = (int)e.Data.GetData("RodaFavChannelIndex");
+                    var targetItem = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+                    int to = targetItem != null ? list.ItemContainerGenerator.IndexFromContainer(targetItem) : _deck.Memory.FavouriteChannels.Count - 1;
+                    if (from >= 0 && to >= 0 && from != to)
+                    {
+                        favVersion++;
+                        _deck.MoveFavouriteChannel(from, to);
+                    }
+                    e.Handled = true;
+                };
+            }
+
+            // Refresh in-place only when the directory list, loading state, or favourites order actually changes
             void OnDeckChanged()
             {
                 if (!_list.IsOpen || _deck.Band != band) return;
                 bool loading = (band == DialBand.Radio && _deck.LoadingRadio) || (band == DialBand.Tv && _deck.LoadingChannels);
                 string sourceKey = band == DialBand.Radio ? _deck.Memory.RadioDirectory : _deck.Memory.Channels;
-                if (_deck.Names.Count != lastCount || loading != lastLoading || sourceKey != lastSourceKey)
+                if (_deck.Names.Count != lastCount || loading != lastLoading || sourceKey != lastSourceKey || favVersion != lastFavVersion)
                     Fill();
             }
             _deck.Changed += OnDeckChanged;
@@ -946,7 +1095,8 @@ namespace Roda.FeatureDesktops.Deck
 
             void PickSelected()
             {
-                if (list.SelectedItem is not DeckItem item) return;
+                DeckItem item = list.SelectedItem as DeckItem ?? (list.SelectedItem as TvListRow)?.Item;
+                if (item == null) return;
                 var names = _deck.Names;
                 int idx = -1;
                 for (int i = 0; i < names.Count; i++)
@@ -954,7 +1104,11 @@ namespace Roda.FeatureDesktops.Deck
                 _list.IsOpen = false;
                 if (idx >= 0) Inserted(() => _deck.Tune(idx));
             }
-            list.MouseLeftButtonUp += (s, e) => PickSelected();
+            list.MouseLeftButtonUp += (s, e) =>
+            {
+                if (FindAncestor<Button>(e.OriginalSource as DependencyObject) != null) return;
+                PickSelected();
+            };
             list.KeyDown += (s, e) =>
             {
                 if (e.Key == Key.Enter) { PickSelected(); e.Handled = true; }
@@ -1144,6 +1298,57 @@ namespace Roda.FeatureDesktops.Deck
             if (_deck.Memory.Disc is string disc)
                 return $"{Label(disc)} — press play";
             return "Press OPEN to pick a file, folder or disc, or switch to RADIO or TV.";
+        }
+
+        private sealed class TvListRow
+        {
+            private static readonly Brush StarOn = DeckPaint.Solid("#FFBE48");
+            private static readonly Brush StarOff = DeckPaint.Solid("#7E8B96");
+            private static readonly Brush MoveCol = DeckPaint.Solid("#A9DCE8");
+            private static readonly Brush RemoveCol = DeckPaint.Solid("#B8C2CC");
+
+            public TvListRow(DeckItem item, int index, bool favMode, bool canMoveUp, bool canMoveDown, bool starred)
+            {
+                Item = item;
+                Index = index;
+                CanMoveUp = canMoveUp;
+                CanMoveDown = canMoveDown;
+                FavOnlyVis = favMode ? Visibility.Visible : Visibility.Collapsed;
+                DirOnlyVis = favMode ? Visibility.Collapsed : Visibility.Visible;
+                StarGlyph = starred ? "★" : "☆";
+                StarTip = starred ? "Remove from favourites" : "Add to favourites";
+                StarBrush = starred ? StarOn : StarOff;
+            }
+
+            public DeckItem Item { get; }
+            public int Index { get; }
+            public string Name => Item.Name;
+            public string NumberText => $"{Index + 1:00}";
+            public bool CanMoveUp { get; }
+            public bool CanMoveDown { get; }
+            public Visibility FavOnlyVis { get; }
+            public Visibility DirOnlyVis { get; }
+            public string StarGlyph { get; }
+            public string StarTip { get; }
+            public Brush StarBrush { get; }
+            public string UpGlyph => "▲";
+            public string DownGlyph => "▼";
+            public string RemoveGlyph => "×";
+            public string UpTip => "Move up";
+            public string DownTip => "Move down";
+            public string RemoveTip => "Remove";
+            public Brush MoveBrush => MoveCol;
+            public Brush RemoveBrush => RemoveCol;
+        }
+
+        private static T FindAncestor<T>(DependencyObject current) where T : DependencyObject
+        {
+            while (current != null)
+            {
+                if (current is T match) return match;
+                current = VisualTreeHelper.GetParent(current);
+            }
+            return null;
         }
 
         private static string Label(string source)

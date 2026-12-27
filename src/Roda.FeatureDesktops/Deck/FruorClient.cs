@@ -37,6 +37,8 @@ namespace Roda.FeatureDesktops.Deck
         /// <summary>Raised on a background thread.</summary>
         public event Action<FruorState> State;
         public event Action<string> Error;
+        public event Action FavToggleRequested;
+        public event Action FavModeRequested;
 
         /// <summary>fruor.exe beside Roda.exe, Roda's starting copy of Spoke-Fruor.</summary>
         public static string Exe => Path.Combine(AppContext.BaseDirectory, "fruor.exe");
@@ -67,13 +69,31 @@ namespace Roda.FeatureDesktops.Deck
             _process.BeginOutputReadLine();
         }
 
-        public void Open(IReadOnlyList<DeckItem> items, int index) => Send(new
+        public void Open(IReadOnlyList<DeckItem> items, int index)
         {
-            cmd = "open",
-            items = items.Select(i => i.Source).ToArray(),
-            names = items.Select(i => i.Name).ToArray(),
-            index,
-        });
+            bool hasOptions = items.Any(i => i.Options is { Count: > 0 });
+            if (hasOptions)
+            {
+                Send(new
+                {
+                    cmd = "open",
+                    items = items.Select(i => i.Source).ToArray(),
+                    names = items.Select(i => i.Name).ToArray(),
+                    options = items.Select(i => i.Options?.ToArray()).ToArray(),
+                    index,
+                });
+            }
+            else
+            {
+                Send(new
+                {
+                    cmd = "open",
+                    items = items.Select(i => i.Source).ToArray(),
+                    names = items.Select(i => i.Name).ToArray(),
+                    index,
+                });
+            }
+        }
 
         public void Disc(string drive) => Send(new { cmd = "disc", drive });
 
@@ -82,6 +102,8 @@ namespace Roda.FeatureDesktops.Deck
         public void Seek(double seconds) => Send(new { cmd = "seek", seconds });
 
         public void Tone(double bass, double treble) => Send(new { cmd = "tone", bass, treble });
+
+        public void FavState(bool favMode, bool starred) => Send(new { cmd = "favstate", favMode, starred });
 
         private void Send(object command)
         {
@@ -110,6 +132,12 @@ namespace Roda.FeatureDesktops.Deck
                         string text = root.GetProperty("text").GetString();
                         ShellLogger.Warning("Deck: " + text);
                         Error?.Invoke(text);
+                        break;
+                    case "favtoggle":
+                        FavToggleRequested?.Invoke();
+                        break;
+                    case "favmode":
+                        FavModeRequested?.Invoke();
                         break;
                 }
             }
