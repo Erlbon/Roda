@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -30,9 +31,12 @@ namespace Roda.FeatureDesktops
         /// <summary>The rooms whose screen is unplugged: they stand elsewhere until it is back (1969B).</summary>
         private readonly HashSet<FeatureDesktop> _roomsAway = new HashSet<FeatureDesktop>();
 
+        /// <summary>Rooms opened at Roda's start whose programs are not in them yet: Windows hides those of another desktop until one is
+        /// there.</summary>
+        private readonly HashSet<FeatureDesktop> _notFilled = new HashSet<FeatureDesktop>();
+
         /// <summary>A drag of a room's window: where it and its programs stood when it began, or when they were last laid out.</summary>
         private (Rectangle Room, Dictionary<IntPtr, Rectangle> Windows)? _drag;
-        private System.Drawing.Point _draggedTo;
         private DateTime _laidOutInDrag;
 
         /// <summary>The screen's key a window is on; for a window in a room that is a window, that room's key.</summary>
@@ -95,14 +99,25 @@ namespace Roda.FeatureDesktops
         }
 #endif
 
-        /// <summary>The rooms that were in a window when Roda ended, back in their places. What stands in them was in them.</summary>
+        /// <summary>The rooms that were in a window when Roda ended, back in their places.</summary>
         private void OpenRoomWindows()
         {
             foreach (FeatureDesktop d in _set.Desktops.Where(d => d.Window != null).ToList())
             {
-                RoomWindow w = ShowRoomWindow(d, atStart: true);
+                ShowRoomWindow(d, atStart: true);
+                _notFilled.Add(d);
+            }
+            FillRooms();
+        }
+
+        /// <summary>What stands in a room that is back was in it when Roda ended; a minimised program goes by the place it had.</summary>
+        private void FillRooms()
+        {
+            foreach (FeatureDesktop d in _notFilled.Where(d => !WinApi.IsCloaked(_roomWindows[d].Handle)).ToList())
+            {
+                _notFilled.Remove(d);
                 foreach (IntPtr x in TopWindows())
-                    if (!Native.IsIconic(x) && !_inRoom.ContainsKey(x) && BelongsIn(d, x) && w.Room.Contains(Middle(x))) _inRoom[x] = d;
+                    if (!_inRoom.ContainsKey(x) && BelongsIn(d, x) && _roomWindows[d].Room.Contains(Middle(x))) _inRoom[x] = d;
             }
         }
 
@@ -136,6 +151,7 @@ namespace Roda.FeatureDesktops
         {
             foreach (IntPtr x in _inRoom.Where(p => p.Value == d).Select(p => p.Key).ToList()) LeaveRoom(x);
             _roomsAway.Remove(d);
+            _notFilled.Remove(d);
             if (_roomWindows.Remove(d, out RoomWindow w)) w.Close();
         }
 
@@ -150,13 +166,19 @@ namespace Roda.FeatureDesktops
             if (IsWeb(d)) return _open.Any(o => o.Desktop == d && o.BrowserWindow == hwnd);
 #endif
             WindowFacts f = FactsOf(hwnd);
-            return f != null && !f.IsRodaWindow && f.OwnerProgramPath == null && !IsGame(f.ProgramPath)
+            return f != null && !OutOfReach(hwnd) && !f.IsRodaWindow && f.OwnerProgramPath == null && !IsGame(f.ProgramPath)
                 && string.Equals(WindowRule.ProgramOf(f, _programs)?.Kind, d.Kind, StringComparison.OrdinalIgnoreCase);
         }
+
+        /// <summary>An administrator's window, which Windows does not let Roda move unless Roda runs as administrator too.</summary>
+        private static bool OutOfReach(IntPtr hwnd) => Roda.Interop.WindowInterop.IsElevated(WinApi.Pid(hwnd)) == true && !OtherUsersShell.IsAdministrator();
 
         private static System.Drawing.Point Middle(IntPtr hwnd)
         {
             Rectangle r = WinApi.VisibleRect(hwnd);
+            var place = new WINDOWPLACEMENT { length = Marshal.SizeOf<WINDOWPLACEMENT>() };
+            if (Native.IsIconic(hwnd) && GetWindowPlacement(hwnd, ref place))
+                r = Rectangle.FromLTRB(place.rcNormalPosition.Left, place.rcNormalPosition.Top, place.rcNormalPosition.Right, place.rcNormalPosition.Bottom);
             return new System.Drawing.Point(r.Left + r.Width / 2, r.Top + r.Height / 2);
         }
 
@@ -206,10 +228,10 @@ namespace Roda.FeatureDesktops
             foreach (IntPtr x in _inRoom.Keys.Where(x => !IsWindow(x)).ToList()) LeaveRoom(x);
             DesktopService desktops = DesktopService.Instance;
             if (desktops?.CanManage != true) return;
-            foreach (var (d, w) in _roomWindows)
+            foreach (var (d, w) in _roomWindows.ToList())
             {
                 if (desktops.DesktopInfoOf(w.Handle) is not DesktopInfo on) continue;
-                foreach (IntPtr x in _inRoom.Where(p => p.Value == d).Select(p => p.Key))
+                foreach (IntPtr x in _inRoom.Where(p => p.Value == d).Select(p => p.Key).ToList())
                     if (desktops.DesktopOf(x) is Guid its && its != on.Id && !desktops.IsOnEveryDesktop(x)) desktops.MoveWindow(x, on);
                 if (d.Window.Desktop == on.Id) continue;
                 d.Window.Desktop = on.Id;
@@ -226,12 +248,11 @@ namespace Roda.FeatureDesktops
         private void NoteDrag(RoomWindow w)
         {
             _drag = (WinApi.WindowRect(w.Handle), PileOf(w.Desktop).ToDictionary(x => x, WinApi.WindowRect));
-            _draggedTo = _drag.Value.Room.Location;
         }
 
-        /// <summary>The room's programs in the layout's order, the front first.</summary>
+        /// <summary>The room's programs in the layout's order, the front first. Not one that hangs: moving it would hang Roda too.</summary>
         private List<IntPtr> LaidOutIn(FeatureDesktop d) =>
-            OrderOf(d).All.Select(x => new IntPtr(x)).Where(x => IsWindow(x) && !Native.IsIconic(x)).ToList();
+            OrderOf(d).All.Select(x => new IntPtr(x)).Where(x => IsWindow(x) && !Native.IsIconic(x) && !IsHungAppWindow(x)).ToList();
 
         /// <summary>All that lies over the room's window: its programs, and under them the games library.</summary>
         private List<IntPtr> PileOf(FeatureDesktop d)
@@ -250,20 +271,23 @@ namespace Roda.FeatureDesktops
 
         private void OnRoomPlace(RoomWindow w)
         {
+            Rectangle now = WinApi.WindowRect(w.Handle);
+            int right = now.Left - w.LastAt.X, down = now.Top - w.LastAt.Y;
+            w.LastAt = now.Location;
             if (_drag == null)   // Windows moved it: a snap, maximise, another screen
             {
+                _hand.GetValueOrDefault(w.Desktop)?.Shift(right, down);
                 ArrangeSoon();
                 return;
             }
-            Rectangle now = WinApi.WindowRect(w.Handle), from = _drag.Value.Room;
+            Rectangle from = _drag.Value.Room;
             if (now.Size == from.Size)
             {
                 const uint flags = Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE | WinApi.SWP_NOOWNERZORDER | WinApi.SWP_ASYNCWINDOWPOS;
                 foreach (var (x, r) in _drag.Value.Windows)
                     Native.SetWindowPos(x, IntPtr.Zero, r.Left + now.Left - from.Left, r.Top + now.Top - from.Top, 0, 0, flags);
-                if (_strips.TryGetValue(w.Desktop, out StripWindow strip)) strip.MoveBy(now.Left - _draggedTo.X, now.Top - _draggedTo.Y);
-                _hand.GetValueOrDefault(w.Desktop)?.Shift(now.Left - _draggedTo.X, now.Top - _draggedTo.Y);
-                _draggedTo = now.Location;
+                if (_strips.TryGetValue(w.Desktop, out StripWindow strip)) strip.MoveBy(right, down);
+                _hand.GetValueOrDefault(w.Desktop)?.Shift(right, down);
                 return;
             }
             if (DateTime.Now - _laidOutInDrag < DragStep) return;
@@ -283,14 +307,15 @@ namespace Roda.FeatureDesktops
                 {
                     if (!Native.IsWindowVisible(x) || Native.IsIconic(x) || WinApi.Pid(x) == (uint)Environment.ProcessId) continue;
                     _downWithRoom.Add(x);
-                    Native.ShowWindow(x, x == inUse ? Native.SW_MINIMIZE : WinApi.SW_SHOWMINNOACTIVE);
+                    int how = x == inUse ? Native.SW_MINIMIZE : WinApi.SW_SHOWMINNOACTIVE;
+                    if (IsHungAppWindow(x)) WinApi.ShowWindowAsync(x, how); else Native.ShowWindow(x, how);
                 }
                 return;
             }
             foreach (IntPtr x in _downWithRoom.Where(x => _inRoom.GetValueOrDefault(x) == d).ToList())
             {
                 _downWithRoom.Remove(x);
-                Native.ShowWindow(x, Native.SW_SHOWNOACTIVATE);
+                if (IsHungAppWindow(x)) WinApi.ShowWindowAsync(x, Native.SW_SHOWNOACTIVATE); else Native.ShowWindow(x, Native.SW_SHOWNOACTIVATE);
             }
             if (!_roomsAway.Contains(d)) RememberPlace(w);
             ArrangeAll();

@@ -1008,9 +1008,10 @@ namespace Roda.FeatureDesktops
         {
             if (_set.ForMonitor(monitorId) is { Window: not null } room)
             {
-                EnterRoom(room, hwnd);
+                if (!OutOfReach(hwnd)) EnterRoom(room, hwnd);
                 return;
             }
+            LeaveRoom(hwnd);
             var target = Screens().FirstOrDefault(s => string.Equals(s.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase));
             if (target.Screen == null) return;
             System.Drawing.Rectangle wa = target.Screen.WorkingArea;
