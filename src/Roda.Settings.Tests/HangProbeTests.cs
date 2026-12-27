@@ -43,7 +43,26 @@ namespace Roda.Settings.Tests
                 Assert.Equal("its window thread takes no clicks or keys", silent);
 
                 release.SetResult();
+                dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);   // the late answer is in
                 Assert.True(Answers(out silent), silent);
+
+                // slow, not stuck (26 Dec 2026: four screens came back and Roda was ended while it built its bars): the answer
+                // to the last question came too late for it, and the thread is busy again at this one
+                var first = new TaskCompletionSource();
+                dispatcher.BeginInvoke(new Action(() => first.Task.GetAwaiter().GetResult()));
+                Thread.Sleep(500);
+                Assert.False(Answers(out silent));
+                first.SetResult();
+                var second = new TaskCompletionSource();
+                try
+                {
+                    dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+                    dispatcher.BeginInvoke(new Action(() => second.Task.GetAwaiter().GetResult()));
+                    Thread.Sleep(500);
+                    Assert.True(Answers(out silent), silent);
+                    Assert.False(Answers(out silent));   // counted once: from here on it is stuck
+                }
+                finally { second.SetResult(); }
 
                 // a wait said to be on purpose (sign-out saving the machines) is left alone
                 var saved = new TaskCompletionSource();

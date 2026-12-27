@@ -72,6 +72,41 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void A_rooms_wallpaper_does_not_wait_for_the_Start_menu_to_be_read() => DataRoomTests.OnSta(() =>   // 26 Dec 2026: the window thread read it at every change of screens
+        {
+            var list = new[] { new KindProgram(FeatureKinds.Media, "One", "no-such-player.exe") };
+            var links = new System.Collections.Generic.Dictionary<string, string> { ["no-such-player.exe"] = @"C:\Players\no-such-player.exe" };
+            var none = new System.Collections.Generic.Dictionary<string, string>();
+            using var go = new System.Threading.ManualResetEventSlim();
+            using var told = new System.Threading.ManualResetEventSlim();
+            var (look, last) = (ProgramFinder.Look, ProgramFinder.Last);
+            ProgramFinder.LookedAgain += told.Set;
+            try
+            {
+                ProgramFinder.Last = null;
+                ProgramFinder.Look = () => { go.Wait(); return new ProgramFinder.OnThisPc(links, none, none, DateTime.UtcNow); };
+
+                var unknown = ProgramFinder.Known(list);   // back while the look has not ended
+                Assert.Null(unknown);
+                Assert.False(SaysNone(unknown));
+                Assert.True(SaysNone(Array.Empty<InstalledProgram>()));
+
+                go.Set();
+                Assert.True(told.Wait(10_000));
+                Assert.Equal("One", Assert.Single(ProgramFinder.Known(list)).Program.Name);
+            }
+            finally
+            {
+                go.Set();
+                ProgramFinder.LookedAgain -= told.Set;
+                (ProgramFinder.Look, ProgramFinder.Last) = (look, last);
+            }
+        });
+
+        private static bool SaysNone(System.Collections.Generic.IReadOnlyList<InstalledProgram> programs) =>
+            DataRoomTests.Words(FeatureWallpaper.Page(new FeatureDesktop { Kind = FeatureKinds.Media }, programs, _ => { })).Any(w => w.StartsWith("No program"));
+
+        [Fact]
         public void A_loop_in_the_parents_ends_the_walk()
         {
             var tree = ProgramFigures.Tree(5, new (uint, uint)[] { (5, 6), (6, 5) });

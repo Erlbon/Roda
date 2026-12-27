@@ -239,6 +239,7 @@ namespace Roda.DynamicDesktop.Wallpaper
                 "Back to the slideshow", () => _settings.DesktopBackgroundType = Settings.SlideshowType);
             _lastSeen = null;   // so the wheel, if ticked, sees the pick too and goes off with it
             _settings.DesktopBackgroundType = Settings.WindowsBackground;
+            SlidesOnOrOff();   // a look during the switch finds the setting changed already, which tells nobody: CheckPicked would come back here for ever
             CheckPicked();
         }
     }

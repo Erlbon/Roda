@@ -168,6 +168,7 @@ namespace Roda.FeatureDesktops
             FoldLegacyAiScreen();
             if (_set.Rekey(ScreensNow())) Save();
             _set.MainScreenIs(MainMonitorId());
+            ProgramFinder.LookedAgain += FillWallsSoon;
             BuildBars();
             StartScreenDesktops();   // 2340A
             WatchWindowsDesktops();   // 2353A: after the screens' desktops, which start the desktop service
@@ -243,6 +244,7 @@ namespace Roda.FeatureDesktops
             _hooks.Clear();
             _objectEvents?.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            ProgramFinder.LookedAgain -= FillWallsSoon;
             StopWatchingWindowsDesktops();
             StopScreenDesktops();
             _arrangeSoon.Stop();
@@ -454,12 +456,20 @@ namespace Roda.FeatureDesktops
             foreach (var (d, w) in _roomWindows) w.Fill(RoomPage(d));
         }
 
-        /// <summary>The installed programs of the kind's list, on the wallpaper (2192A Media, 2302A AI).</summary>
+        private void FillWalls()
+        {
+            foreach (FeatureWallpaper wall in _walls) wall.Fill(WallpaperPrograms(wall.Desktop));
+            foreach (var (d, w) in _roomWindows) w.Fill(RoomPage(d));
+        }
+
+        private void FillWallsSoon() => _dispatcher.BeginInvoke(new Action(FillWalls), DispatcherPriority.Background);
+
+        /// <summary>The installed programs of the kind's list, on the wallpaper (2192A Media, 2302A AI); null when they are not known yet.</summary>
         private static IReadOnlyList<InstalledProgram> WallpaperPrograms(FeatureDesktop d)
         {
-            if (string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)) return ProgramFinder.Installed(new ProfilePrograms(FeatureKinds.Media).List());
+            if (string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)) return ProgramFinder.Known(new ProfilePrograms(FeatureKinds.Media).List());
 #if !RODAPE
-            if (IsAi(d)) return ProgramFinder.Installed(new ProfilePrograms(FeatureKinds.Ai).List());
+            if (IsAi(d)) return ProgramFinder.Known(new ProfilePrograms(FeatureKinds.Ai).List());
 #endif
             return Array.Empty<InstalledProgram>();
         }
