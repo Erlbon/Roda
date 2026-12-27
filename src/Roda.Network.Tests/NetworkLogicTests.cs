@@ -1060,6 +1060,27 @@ namespace Roda.Network.Tests
             }
         });
 
+        /// <summary>WPF only moves the knob on a press beside it; the pointer must be able to drag on from there, in both of Roda's slider looks.</summary>
+        [Theory]
+        [InlineData("Roda.MenuBarExtensions;component/RodaControls.xaml", "SpeedSlider")]
+        [InlineData("Roda.Common;component/Buttons.xaml", "RodaSeekBar")]
+        public void A_press_beside_a_sliders_knob_takes_hold_of_it(string file, string style) => RailTrayTests.OnSta(() =>
+        {
+            _ = System.Windows.Application.Current ?? new System.Windows.Application();   // for the pack address below
+            var slider = new Slider { Width = 200, Height = 20, Maximum = 100 };
+            slider.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new System.Uri("pack://application:,,,/" + file) });
+            slider.Style = (Style)slider.FindResource(style);
+            using HwndSource window = HiddenWindow(slider);
+            var thumb = ((Track)slider.Template.FindName("PART_Track", slider)).Thumb;
+
+            slider.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left)
+                { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent });
+
+            Assert.True(thumb.IsDragging);
+            thumb.CancelDrag();
+            thumb.ReleaseMouseCapture();
+        });
+
         /// <summary>A flyout sits in a menu, and a menu closes on a click that nothing in it takes: beside a slider, on its name.</summary>
         [Fact]
         public void A_click_in_a_flyout_does_not_reach_the_menu_around_it() => RailTrayTests.OnSta(() =>

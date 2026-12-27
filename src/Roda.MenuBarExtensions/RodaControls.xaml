@@ -49,6 +49,7 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="IsSnapToTickEnabled" Value="True" />
             <Setter Property="IsMoveToPointEnabled" Value="True" />
+            <Setter Property="deco:SliderDrag.FromAnywhere" Value="True" />
             <Setter Property="TickFrequency" Value="1" />
             <Setter Property="Template">
                 <Setter.Value>
