@@ -58,10 +58,14 @@ namespace Roda.MenuBar
             _wsl.IsEnabled = WslKept().Any();
 
             IntPtr window = WindowOf(m.Id, d.Id);
-            if (window != IntPtr.Zero && Windows.DesktopOf(window) != d.Id) Windows.MoveWindow(window, d);
-            if (window != IntPtr.Zero && IsUp(m)) Windows.GoToWindow(window, () => Show(window));
+            if (window != IntPtr.Zero && IsUp(m))
+            {
+                if (Windows.DesktopOf(window) != d.Id) Windows.MoveWindow(window, d);
+                Windows.GoToWindow(window, () => Show(window));
+            }
             else
             {
+                CloseWindows(m, h => true);
                 Windows.Switch(d);
                 connect();   // a new window opens on the desktop one is on
             }
@@ -72,9 +76,21 @@ namespace Roda.MenuBar
         public static void OpenHere(Machine m)
         {
             IntPtr window = m.Kind == MachineKind.HyperV ? WindowOf(m.Id, Guid.Empty) : IntPtr.Zero;
-            if (window == IntPtr.Zero || !IsUp(m)) { _service.ConnectHere(m); return; }
+            if (window == IntPtr.Zero || !IsUp(m))
+            {
+                CloseWindows(m, h => true);
+                _service.ConnectHere(m);
+                return;
+            }
             if (Windows.DesktopOf(window) != Windows.Current.Id) Windows.MoveWindow(window, Windows.Current);
             Show(window);
+        }
+
+        // the Hyper-V window of a machine that is off has nothing to show, and takes the connection from a new one when it starts
+        private static void CloseWindows(Machine m, Func<IntPtr, bool> which)
+        {
+            if (m.Kind != MachineKind.HyperV) return;
+            foreach (IntPtr window in WindowsOf(m.Id, Guid.Empty).Where(which)) PostMessage(window, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
         }
 
         private static IEnumerable<Machine> Read() => _service.Current.VirtualMachines.Concat(_service.Current.Wsl);
@@ -102,9 +118,7 @@ namespace Roda.MenuBar
                     _service.Store.Update(x => x.Desktops[id].Name = m.DisplayName, notify: false);
                 if (next == "close")
                 {
-                    // the window of a machine that is off has nothing to show and would go to another desktop
-                    if (m.Kind == MachineKind.HyperV)
-                        foreach (IntPtr window in WindowsOf(id, d.Id).Where(h => Windows.DesktopOf(h) == d.Id)) PostMessage(window, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                    CloseWindows(m, h => Windows.DesktopOf(h) == d.Id);
                     Windows.Close(d);
                 }
                 if (next is "close" or "forget") _service.Store.Update(x => x.Desktops.Remove(id), notify: false);
