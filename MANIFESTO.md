@@ -26,7 +26,7 @@ Your PC is yours. Your desktop must work for you, and for no one else. You will 
 ## Roda is
 
 - **Open source.** Roda itself is under the Apache License 2.0, and the code we have taken in is mostly under MIT. Both allow reuse in most forms. Code under stricter licences, such as the GPL, is kept in separate programs that Roda starts.
-- **Trying to be efficient.** It collects functions you would already install and bundles them into the desktop, so they can use the same framework and less memory.
+- **Trying to be efficient.** It collects functions you would already install and bundles them into the desktop, so they can use the same framework and less memory. We hereby declare hunting season on Electron apps. No chat window needs a whole browser of its own. If we find Rust alternatives, we will offer them to the user.
 - **The folly of one grumpy old man.** It is set up according to his ways of working, and while it tries to give leeway to how other people might use it, it will have its own set of idiosyncrasies.
 - **Built with a lot of cursing.** Some of this cursing has been due to the AI usage (Claude and Antigravity), which is effectively the glue that keeps many of the separate parts looking more or less integrated.
 - **Standing on the shoulders of those who have gone before,** producing code we have taken into this project. Everyone who produces open code should be proud of themselves. They give the next people the tools to evolve it further.
