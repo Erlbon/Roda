@@ -91,6 +91,9 @@ namespace Roda.Machines
         /// <summary>Returns Roda's active theme name so Quadrum.exe matches Metal Light or Dark (2913A).</summary>
         public Func<string> QuadrumTheme { get; set; }
 
+        /// <summary>4392A: takes a Hyper-V or WSL machine to a desktop of its own and connects there, by calling what it is given.</summary>
+        public Action<Machine, Action> OnOwnDesktop { get; set; }
+
         /// <summary>UI callback for confirming and signing out an incoming RDP session (2573A).</summary>
         public Action<int, string> ConfirmSignOutIncoming { get; set; }
 
@@ -363,8 +366,16 @@ namespace Roda.Machines
 
         // ---- actions (each runs off the UI thread) ----
 
-        /// <summary>1931A: a plain click. Connects, starting the machine first if it is off or saved.</summary>
-        public void Connect(Machine m) => Task.Run(() =>
+        /// <summary>1931A: a plain click. Connects, starting the machine first if it is off or saved; a Hyper-V or WSL machine on a
+        /// desktop of its own (4392A).</summary>
+        public void Connect(Machine m)
+        {
+            if (OnOwnDesktop != null && m.Kind is (MachineKind.HyperV or MachineKind.Wsl)) OnOwnDesktop(m, () => ConnectHere(m));
+            else ConnectHere(m);
+        }
+
+        /// <summary>Connects in a window on the desktop one is on.</summary>
+        public void ConnectHere(Machine m) => Task.Run(() =>
         {
             try
             {
