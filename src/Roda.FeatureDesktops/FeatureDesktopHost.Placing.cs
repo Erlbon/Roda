@@ -48,6 +48,7 @@ namespace Roda.FeatureDesktops
             for (int i = 0; i < windows.Count; i++)
             {
                 IntPtr h = windows[i];
+                if (d.Window != null && FillsScreen(h)) continue;   // a film in full screen, over the room's window too
                 int cut = TabRowCutOf(h.ToInt64());
                 Box want = Layouts.WithCutAbove(Layouts.Spread(d.Layout) ? plan.Tiles[i] : plan.Large, cut);
                 if (!_placed.TryGetValue(h, out Placed p)) _placed[h] = p = new Placed { Target = want };
@@ -56,7 +57,7 @@ namespace Roda.FeatureDesktops
                 if (!off) p.Tries = 0;
                 if (!changed && !off) continue;
                 if (!changed && off && ++p.Tries > 3) continue;   // a window that will not take the size: no fight
-                bool stack = changed && d.Layout != FeatureLayout.Grid;
+                bool stack = changed && d.Layout != FeatureLayout.Grid && d.Window == null;   // a room in a window: StackRoom
                 IntPtr after = i == 0 ? IntPtr.Zero /* HWND_TOP */ : windows[i - 1];
                 try
                 {
@@ -65,6 +66,12 @@ namespace Roda.FeatureDesktops
                 }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: could not place a window: " + ex.Message); }
             }
+        }
+
+        private static bool FillsScreen(IntPtr hwnd)
+        {
+            System.Drawing.Rectangle seen = WinApi.VisibleRect(hwnd);
+            return seen.Contains(Rect(Native.ScreenOf(hwnd).Bounds)) && !WinApi.IsZoomed(hwnd);
         }
 
         /// <summary>Forgets the places of windows no longer laid out on any feature screen.</summary>
@@ -83,7 +90,7 @@ namespace Roda.FeatureDesktops
             }
             try
             {
-                if (!_strips.TryGetValue(d, out StripWindow strip)) _strips[d] = strip = new StripWindow(this);
+                if (!_strips.TryGetValue(d, out StripWindow strip)) _strips[d] = strip = new StripWindow(this, d.Window == null ? IntPtr.Zero : _roomWindows[d].Handle);
                 strip.Show(Rect(plan.Strip), plan.Slots.Select(Rect).ToList(), windows.Skip(1).Select(w => w.ToInt64()).ToList());
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: the strip: " + ex.Message); }
@@ -123,7 +130,7 @@ namespace Roda.FeatureDesktops
         private void CheckMovedOff(IntPtr h, string featureMonitor)
         {
             if (!IsWindow(h) || _cannotMove.Contains(h)) return;
-            string on = MonitorIdOf(Native.ScreenOf(h).Device);
+            string on = PlaceOf(h);
             if (!string.Equals(on, featureMonitor, StringComparison.OrdinalIgnoreCase) || _set.ForMonitor(on) == null) return;
             CannotMove(h, _set.ForMonitor(on));
         }
@@ -169,7 +176,7 @@ namespace Roda.FeatureDesktops
             int front = windowsTopDown.IndexOf(new IntPtr(order.Front));
             bool covered = windowsTopDown.Take(front < 0 ? 0 : front)
                 .Any(w => _cannotMove.Contains(w) && !Native.IsIconic(w)
-                          && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase));
+                          && string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase));
             if (!covered) return;
             List<long> all = order.All.ToList();
             for (int i = all.Count - 1; i >= 0; i--) WinApi.RaiseFromBehind(new IntPtr(all[i]));
@@ -180,14 +187,14 @@ namespace Roda.FeatureDesktops
 
         /// <summary>11 Dec 2026, the owner: Roda Settings (and Roda's other windows with a title bar) may be on a feature
         /// desktop. One that was in front of the kind's windows before a layout is in front of them after it.</summary>
-        private static void KeepRodaWindowsInFront(FeatureDesktop d, List<IntPtr> topDownBefore, List<IntPtr> laidOut)
+        private void KeepRodaWindowsInFront(FeatureDesktop d, List<IntPtr> topDownBefore, List<IntPtr> laidOut)
         {
             if (laidOut.Count == 0) return;
             List<IntPtr> roda = topDownBefore.TakeWhile(w => !laidOut.Contains(w)).Where(w =>
                 WinApi.Pid(w) == (uint)Environment.ProcessId
                 && (Native.Style(w) & Native.WS_CAPTION) == Native.WS_CAPTION
                 && !Native.IsIconic(w)
-                && string.Equals(MonitorIdOf(Native.ScreenOf(w).Device), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
+                && string.Equals(PlaceOf(w), d.MonitorId, StringComparison.OrdinalIgnoreCase)).ToList();
             if (roda.Count == 0) return;
             List<IntPtr> now = TopWindows();
             int firstLaidOut = now.FindIndex(laidOut.Contains);

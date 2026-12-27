@@ -172,7 +172,9 @@ namespace Roda.FeatureDesktops
         private const int DWMWA_CLOAKED = 14, DWMWA_EXTENDED_FRAME_BOUNDS = 9;
         private const int SW_RESTORE = 9;
         private static readonly IntPtr HWND_TOP = IntPtr.Zero;
-        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
+        private const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10;
+        internal const uint SWP_NOOWNERZORDER = 0x200, SWP_ASYNCWINDOWPOS = 0x4000, GA_ROOTOWNER = 3;
+        internal const int SW_SHOWMINNOACTIVE = 7;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
         private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
 

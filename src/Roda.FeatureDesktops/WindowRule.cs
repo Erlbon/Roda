@@ -114,7 +114,8 @@ namespace Roda.FeatureDesktops
 
             if (program != null)
             {
-                FeatureDesktop home = present.FirstOrDefault(d => string.Equals(d.Kind, program.Kind, StringComparison.OrdinalIgnoreCase));
+                bool OfItsKind(FeatureDesktop d) => string.Equals(d.Kind, program.Kind, StringComparison.OrdinalIgnoreCase);
+                FeatureDesktop home = here != null && OfItsKind(here) ? here : present.FirstOrDefault(OfItsKind);   // a screen and a window may be of one kind
 
                 // its own screen, or no screen of its kind now: it may be where it is (another kind's screen is
                 // still not its place)

@@ -17,6 +17,7 @@ namespace Roda.FeatureDesktops
     internal sealed class StripWindow : Form
     {
         private readonly FeatureDesktopHost _host;
+        private readonly IntPtr _owner;
         private readonly Dictionary<long, IntPtr> _thumbs = new Dictionary<long, IntPtr>();
         private List<(long Hwnd, Rectangle Slot)> _slots = new List<(long, Rectangle)>();
         private int _hover = -1;
@@ -27,9 +28,11 @@ namespace Roda.FeatureDesktops
         private static readonly Color Frame = Color.FromArgb(0x3A, 0x4D, 0x7A);
         private static readonly Color FrameHover = Color.FromArgb(0x8A, 0xB4, 0xF8);
 
-        public StripWindow(FeatureDesktopHost host)
+        /// <param name="owner">The window of a room in a window: the strip stays above it and goes down with it. Zero for none.</param>
+        public StripWindow(FeatureDesktopHost host, IntPtr owner)
         {
             _host = host;
+            _owner = owner;
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
@@ -47,6 +50,7 @@ namespace Roda.FeatureDesktops
                 const int WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
                 CreateParams cp = base.CreateParams;
                 cp.ExStyle |= WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+                cp.Parent = _owner;
                 return cp;
             }
         }
@@ -86,6 +90,14 @@ namespace Roda.FeatureDesktops
             Fit();
             _refit.Start();
             Invalidate();
+        }
+
+        /// <summary>The room's window is being dragged.</summary>
+        public void MoveBy(int x, int y)
+        {
+            if (!Visible) return;
+            _bounds.Offset(x, y);
+            Location = _bounds.Location;
         }
 
         /// <summary>Back on top of the windows on the AI screen, without taking the focus.</summary>

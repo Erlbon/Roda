@@ -24,7 +24,7 @@ namespace Roda.Common
         /// paused. With <paramref name="stay"/> (its flyout is open) the one shown last comes before one that plays.</summary>
         public static NowPlaying On(IEnumerable<NowPlaying> players, string screen, string lastAppId = null, bool stay = false)
         {
-            List<NowPlaying> here = players.Where(p => p.Screen == screen).OrderByDescending(p => p.Media.Playing).ToList();
+            List<NowPlaying> here = players.Where(p => screen == null || p.Screen == screen).OrderByDescending(p => p.Media.Playing).ToList();
             NowPlaying last = here.Find(p => p.Media.AppId == lastAppId);
             return stay && last != null ? last : here.Find(p => p.Media.Playing) ?? last ?? here.FirstOrDefault();
         }

@@ -34,7 +34,16 @@ namespace Roda.FeatureDesktops
         }
 
         // later: a change is also told from inside a layout or a move of the guard's own
-        private void OnWindowsDesktopsChanged(object sender, EventArgs e) => _dispatcher.BeginInvoke(new Action(FollowWindowsDesktop));
+        private void OnWindowsDesktopsChanged(object sender, EventArgs e) => _dispatcher.BeginInvoke(new Action(() =>
+        {
+            FollowWindowsDesktop();
+            if (_roomWindows.Count == 0) return;
+            KeepRoomsTogether();
+#if !RODAPE
+            SyncWebPages();   // a room at whose desktop one arrives for the first time
+#endif
+            ArrangeSoon();
+        }));
 
         private void FollowWindowsDesktop()
         {
@@ -119,7 +128,7 @@ namespace Roda.FeatureDesktops
             DesktopService desktops = DesktopService.Instance;
             DesktopInfo to = desktops.Desktops.FirstOrDefault(d => d.Id == _lastOrdinaryDesktop && IsOrdinary(d)) ?? desktops.Desktops[0];
             // a dialog has no place of its own on a desktop: it goes with the window it belongs to
-            if (!desktops.MoveWindow(hwnd, to) && !desktops.MoveWindow(Native.GetAncestor(hwnd, 3 /* GA_ROOTOWNER */), to))
+            if (!desktops.MoveWindow(hwnd, to) && !desktops.MoveWindow(Native.GetAncestor(hwnd, WinApi.GA_ROOTOWNER), to))
             {
                 CannotMove(hwnd, _set.ForDesktop(_set.ShownDesktop));
                 return;
@@ -132,18 +141,24 @@ namespace Roda.FeatureDesktops
 
         #region Making one (the room button on a desktop's row)
 
-        /// <summary>The kind of the room this desktop is, in words, or null; and why it cannot be a room, or null.</summary>
-        public (string Room, string Blocked) DesktopRoom(Guid desktop)
+        /// <summary>The kind of the room this desktop is, in words, or null.</summary>
+        public string DesktopRoom(Guid desktop) => _set.ForDesktop(desktop) is FeatureDesktop d ? FeatureKinds.DisplayName(d.Kind) : null;
+
+#if !RODAPE
+        /// <summary>The kinds for one of Windows' desktops, the room it is now ticked, with its stop line; then the rooms in a
+        /// window (4387A), which the first desktop can have too.</summary>
+        public void FillDesktopRooms(ItemsControl menu, Guid desktop)
         {
             DesktopService desktops = DesktopService.Instance;
             string blocked = desktops?.CanManage != true ? $"Not available on this Windows (build {Environment.OSVersion.Version.Build}) yet"
-                : desktops.Desktops.Count == 0 || desktops.Desktops[0].Id == desktop ? "The first desktop stays an ordinary desktop" : null;
-            return (blocked == null && _set.ForDesktop(desktop) is FeatureDesktop d ? FeatureKinds.DisplayName(d.Kind) : null, blocked);
+                : desktops.Desktops.Count == 0 || desktops.Desktops[0].Id == desktop ? "The first desktop is no room itself" : null;
+            if (blocked != null) menu.Items.Add(new MenuItem { Header = blocked, IsEnabled = false });
+            else FillWholeDesktopLines(menu, desktop);
+            menu.Items.Add(new Separator());
+            FillRoomWindowLines(menu, desktop);
         }
 
-#if !RODAPE
-        /// <summary>The kinds for one of Windows' desktops, the room it is now ticked, with its stop line.</summary>
-        public void FillDesktopRooms(ItemsControl menu, Guid desktop)
+        private void FillWholeDesktopLines(ItemsControl menu, Guid desktop)
         {
             FeatureDesktop d = _set.ForDesktop(desktop);
             if (d == null) menu.Items.Add(new MenuItem { Header = "Make this desktop a room:", IsEnabled = false });
