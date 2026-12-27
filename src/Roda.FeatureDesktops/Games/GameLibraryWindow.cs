@@ -237,6 +237,7 @@ namespace Roda.FeatureDesktops.Games
 
             PreviewKeyDown += OnKey;
             Activated += (s, e) => CameForward?.Invoke(this);
+            _newOnTop = new NewWindowsOnTop(() => Place(_place));
             SourceInitialized += (s, e) =>
             {
                 HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
@@ -283,10 +284,13 @@ namespace Roda.FeatureDesktops.Games
             return prev == IntPtr.Zero || prev == self ? IntPtr.Zero : prev;
         }
 
+        private readonly NewWindowsOnTop _newOnTop;
+
         /// <summary>Every change of place in the z-order is turned into "just above the desktop", so the library never
         /// comes over a game or another window, also when it is clicked.</summary>
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (!InRoom) _newOnTop.OnMessage(msg, wParam);
             if (msg == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero)
             {
                 var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);

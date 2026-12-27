@@ -367,10 +367,14 @@ namespace Roda.DynamicDesktop.Services
             {
                 // Windows keeps its shell window under all others, but its app host (WindowsAppsHost) holds that place
                 ShellWindow.MessageReceived += StayAtBottom;
-                NativeMethods.SetWindowPos(ShellWindow.Handle, (IntPtr)NativeMethods.WindowZOrder.HWND_BOTTOM, 0, 0, 0, 0,
-                    (int)(NativeMethods.SetWindowPosFlags.SWP_NOMOVE | NativeMethods.SetWindowPosFlags.SWP_NOSIZE | NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE));
+                var newOnTop = new NewWindowsOnTop(ToBottom);
+                ShellWindow.MessageReceived += (ref Message m, ref bool handled) => newOnTop.OnMessage(m.Msg, m.WParam);
+                ToBottom();
             }
         }
+
+        private void ToBottom() => NativeMethods.SetWindowPos(ShellWindow.Handle, (IntPtr)NativeMethods.WindowZOrder.HWND_BOTTOM, 0, 0, 0, 0,
+            (int)(NativeMethods.SetWindowPosFlags.SWP_NOMOVE | NativeMethods.SetWindowPosFlags.SWP_NOSIZE | NativeMethods.SetWindowPosFlags.SWP_NOACTIVATE));
 
         /// <summary>A click brings a window to the front: for the desktop that would be in front of every open program.</summary>
         private static void StayAtBottom(ref Message m, ref bool handled)
