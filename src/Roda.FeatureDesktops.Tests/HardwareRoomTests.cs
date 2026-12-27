@@ -48,25 +48,27 @@ namespace Roda.FeatureDesktops.Tests
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             SensorReading load = R("Cpu", "Load", "CPU Total", 12), fan = R("SuperIO", "Fan", "Fan #1", 900), disk = R("Storage", "Temperature", "Temperature", 41), volts = R("Cpu", "Voltage", "CPU Core", 1.2);
             var answer = new SensorAnswer(true, "2.2.0", new[] { load, fan, disk, volts });
-            var desktop = new FeatureDesktop { Kind = FeatureKinds.Hardware };
-            int saved = 0;
-            var room = new HardwareRoomWindow(desktop, () => saved++, _ => Task.FromResult(answer));
+            var settings = new Settings();
+            var room = new HardwareRoomWindow(settings, _ => Task.FromResult(answer));
             room.Read().GetAwaiter().GetResult();
             Assert.Equal(new[] { "CPU Total 12 %", "Temperature 41 °C", "Fan #1 900 rpm" }, Tiles(room));
 
-            var picker = new HardwarePicker(answer.Readings, desktop, () => saved++);
-            CheckBox tick = Under<CheckBox>(picker).Single(c => ((TextBlock)c.Content).Text.StartsWith("CPU Core"));
+            var picker = new HardwarePicker(answer.Readings, settings, () => { });
+            CheckBox Tick(string name) => Under<CheckBox>(picker).Single(c => ((TextBlock)c.Content).Text.StartsWith(name));
+            CheckBox tick = Tick("CPU Core");
             Assert.False(tick.IsChecked);
             tick.IsChecked = true;
-            Assert.Equal(1, saved);
 
-            // the disk is taken out, and Roda starts again
-            var set = new FeatureDesktopSet();
-            set.Make("MON-B", "Dell", FeatureKinds.Hardware, new[] { "MON-A", "MON-B" }, "MON-A").Sensors = desktop.Sensors;
-            FeatureDesktop again = FeatureDesktopSet.FromText(set.ToText()).ForMonitor("MON-B");
-            var later = new HardwareRoomWindow(again, () => { }, _ => Task.FromResult(answer with { Readings = new[] { load, fan, volts } }));
+            // the room is closed, the disk is taken out, and the room is opened again
+            SensorReading[] left = { load, fan, volts };
+            var later = new HardwareRoomWindow(settings, _ => Task.FromResult(answer with { Readings = left }));
             later.Read().GetAwaiter().GetResult();
             Assert.Equal(new[] { "CPU Total 12 %", "Temperature –", "Fan #1 900 rpm", $"CPU Core {1.2:0.00} V" }, Tiles(later));
+
+            picker = new HardwarePicker(left, settings, () => { });
+            Tick("Temperature").IsChecked = false;   // also a tile whose reading is away can go
+            later.Read().GetAwaiter().GetResult();
+            Assert.Equal(3, Tiles(later).Length);
         });
 
         private static string[] Tiles(Window room) => Under<HardwareTile>(room).Select(tile =>

@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using ManagedShell.Common.Logging;
+using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {
@@ -30,7 +31,7 @@ namespace Roda.FeatureDesktops
                 if (_ownPages.ContainsKey(d)) continue;
                 try
                 {
-                    Window w = d.Kind == FeatureKinds.Data ? new DataRoomWindow(d, Save) : new HardwareRoomWindow(d, Save);
+                    Window w = d.Kind == FeatureKinds.Data ? new DataRoomWindow(d, Save) : new HardwareRoomWindow(Settings.Instance);
                     _ownPages[d] = w;
                     w.Closed += (s, e) => { if (_ownPages.TryGetValue(d, out Window now) && now == w) _ownPages.Remove(d); ArrangeSoon(); };
                     new System.Windows.Interop.WindowInteropHelper(w).EnsureHandle();

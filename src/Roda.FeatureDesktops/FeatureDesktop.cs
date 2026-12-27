@@ -107,16 +107,6 @@ namespace Roda.FeatureDesktops
         public Guid? Desktop { get; set; }
     }
 
-#if !RODAPE
-    /// <summary>A reading on a tile of the Hardware room, with its names, so that the tile stands also while it does not come.</summary>
-    public sealed record PickedSensor(string Id, string Hardware, string Name, string Kind)
-    {
-        [JsonIgnore] public string Key => Id + "|" + Name;
-
-        public static PickedSensor Of(Roda.Common.SensorReading r) => new PickedSensor(r.Id, r.Hardware, r.Name, r.Kind);
-    }
-#endif
-
     public sealed class FeatureDesktop
     {
         /// <summary>The monitor's own key, "EDID id|screen name" (ScreenKey, from the AI desktop, 2295A), not its place
@@ -175,14 +165,6 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The Data kind's tabs on row 1 (3686B), each with its environments. Kept when the kind changes.</summary>
         [JsonPropertyName("dataTabs")] public List<DataTab> DataTabs { get; set; } = new List<DataTab>();
-
-#if !RODAPE
-        /// <summary>The Hardware kind's tiles (1968A), in the order they were picked; null until the person picks. Kept when the
-        /// kind changes.</summary>
-        [JsonPropertyName("sensors")]
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public List<PickedSensor> Sensors { get; set; }
-#endif
 
         /// <summary>The games desktop's order (2238C), kept; last played first by default.</summary>
         [JsonPropertyName("sort")] public Games.GameSort Sort { get; set; } = Games.GameSort.LastPlayed;

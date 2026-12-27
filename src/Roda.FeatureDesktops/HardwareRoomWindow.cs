@@ -24,8 +24,7 @@ namespace Roda.FeatureDesktops
         /// <summary>Installs the sensor driver PawnIO, with the programs' progress window. Set by Program.</summary>
         public static Func<Task> InstallSensorDriver { get; set; }
 
-        private readonly FeatureDesktop _desktop;
-        private readonly Action _save;
+        private readonly Settings _settings;
         private readonly Func<bool, Task<SensorAnswer>> _ask;
         private readonly DispatcherTimer _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(HardwareRules.SecondsBetween) };
         private readonly WrapPanel _tiles = new WrapPanel { Margin = new Thickness(10) };
@@ -39,10 +38,9 @@ namespace Roda.FeatureDesktops
         private Func<Task> _offered;
         private bool _asking, _working, _read;
 
-        public HardwareRoomWindow(FeatureDesktop desktop, Action save, Func<bool, Task<SensorAnswer>> ask = null)
+        public HardwareRoomWindow(Settings settings, Func<bool, Task<SensorAnswer>> ask = null)
         {
-            _desktop = desktop;
-            _save = save;
+            _settings = settings;
             _ask = ask ?? SincereClient.AskAsync;
             Title = "Hardware";
             WindowStyle = WindowStyle.None;
@@ -60,7 +58,7 @@ namespace Roda.FeatureDesktops
             _offerLine.Children.Add(_offerButton);
             _offerLine.Children.Add(_offer);
             _offerButton.Click += async (s, e) => await DoOffered();
-            _choose.Click += (s, e) => new HardwarePicker(_answer.Readings, _desktop, Picked) { Owner = this }.Show();
+            _choose.Click += (s, e) => new HardwarePicker(_answer.Readings, _settings, ShowTiles) { Owner = this }.Show();
 
             var root = new DockPanel();
             DockPanel.SetDock(_choose, Dock.Top);
@@ -101,15 +99,9 @@ namespace Roda.FeatureDesktops
             ShowOffer();
         }
 
-        private void Picked()
-        {
-            _save();
-            ShowTiles();
-        }
-
         private void ShowTiles()
         {
-            IReadOnlyList<SensorReading> shown = _answer == null ? Array.Empty<SensorReading>() : HardwareRules.Shown(_desktop.Sensors, _answer.Readings);
+            IReadOnlyList<SensorReading> shown = _answer == null ? Array.Empty<SensorReading>() : HardwareRules.Shown(HardwareRules.Picked(_settings.HardwareReadings), _answer.Readings);
             while (_tiles.Children.Count > shown.Count) _tiles.Children.RemoveAt(shown.Count);
             while (_tiles.Children.Count < shown.Count) _tiles.Children.Add(new HardwareTile());
             for (int i = 0; i < shown.Count; i++)
@@ -227,10 +219,11 @@ namespace Roda.FeatureDesktops
         }
     }
 
-    /// <summary>All the readings of this PC, part by part, with a tick for each that has a tile. A tick counts at once.</summary>
+    /// <summary>All the readings of this PC, part by part, with a tick for each that has a tile, also for a tile whose reading is away.
+    /// A tick counts at once.</summary>
     internal sealed class HardwarePicker : Window
     {
-        public HardwarePicker(IReadOnlyList<SensorReading> all, FeatureDesktop desktop, Action changed)
+        public HardwarePicker(IReadOnlyList<SensorReading> all, Settings settings, Action changed)
         {
             Title = "Choose readings";
             SetResourceReference(StyleProperty, "RodaDialogWindow");
@@ -240,22 +233,24 @@ namespace Roda.FeatureDesktops
             ShowInTaskbar = false;
 
             var list = new StackPanel { Margin = new Thickness(14) };
-            HashSet<string> shown = HardwareRules.Shown(desktop.Sensors, all).Select(r => r.Key).ToHashSet();
-            foreach (IGrouping<string, SensorReading> part in all.Where(HardwareRules.CanBeATile).GroupBy(r => r.Hardware))
+            IReadOnlyList<SensorReading> tiles = HardwareRules.Shown(HardwareRules.Picked(settings.HardwareReadings), all);
+            HashSet<string> shown = tiles.Select(r => r.Key).ToHashSet();
+            foreach (IGrouping<string, SensorReading> part in all.Where(HardwareRules.CanBeATile).Concat(tiles.Except(all)).GroupBy(r => r.Hardware))
             {
                 var heading = new TextBlock { Text = part.Key, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 4) };
                 AutoTranslate.SetKeep(heading, true);
                 list.Children.Add(heading);
                 foreach (SensorReading r in part)
                 {
-                    var words = new TextBlock { Text = $"{r.Name}   {HardwareRules.NumberOf(r)} {HardwareRules.UnitOf(r.Kind)}" };
+                    var words = new TextBlock { Text = $"{r.Name}   {HardwareRules.NumberOf(r)} {(r.Value == null ? "" : HardwareRules.UnitOf(r.Kind))}" };
                     AutoTranslate.SetKeep(words, true);
                     var tick = new CheckBox { Content = words, IsChecked = shown.Contains(r.Key), Margin = new Thickness(8, 2, 0, 2) };
                     void Pick(object s, RoutedEventArgs e)
                     {
-                        desktop.Sensors ??= HardwareRules.Suggested(all).Select(PickedSensor.Of).ToList();
-                        if (tick.IsChecked == true) desktop.Sensors.Add(PickedSensor.Of(r));
-                        else desktop.Sensors.RemoveAll(p => p.Key == r.Key);
+                        List<PickedSensor> picked = HardwareRules.Picked(settings.HardwareReadings) ?? HardwareRules.Suggested(all).Select(PickedSensor.Of).ToList();
+                        if (tick.IsChecked == true) picked.Add(PickedSensor.Of(r));
+                        else picked.RemoveAll(p => p.Key == r.Key);
+                        settings.HardwareReadings = System.Text.Json.JsonSerializer.Serialize(picked);
                         changed();
                     }
                     tick.Checked += Pick;

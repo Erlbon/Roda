@@ -7,14 +7,31 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {
     public enum Heat { Fine, Near, Over }
 
+    /// <summary>A reading on a tile, with its names, so that the tile stands also while it does not come.</summary>
+    public sealed record PickedSensor(string Id, string Hardware, string Name, string Kind)
+    {
+        [JsonIgnore] public string Key => Id + "|" + Name;
+
+        public static PickedSensor Of(SensorReading r) => new PickedSensor(r.Id, r.Hardware, r.Name, r.Kind);
+    }
+
     public static class HardwareRules
     {
+        /// <summary>The saved tiles; null while the person has not picked, or when the setting is broken.</summary>
+        public static List<PickedSensor> Picked(string setting)
+        {
+            try { return string.IsNullOrEmpty(setting) ? null : JsonSerializer.Deserialize<List<PickedSensor>>(setting); }
+            catch (JsonException) { return null; }
+        }
+
         /// <summary>A reading each second one, for five minutes.</summary>
         public const int SecondsBetween = 2, History = 150;
 
