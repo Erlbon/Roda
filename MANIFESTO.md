@@ -13,7 +13,7 @@ There are some design philosophies at work in Roda:
 
 ## Why Roda is
 
-The Windows user experience is, to be charitable, a mixed bag. It has more than forty years of history behind it by now, but the last ten have not been good to the people who use it. Development has been pointed at other types of devices, bundling other software for fun and profit, and selling user information by the pound.
+The Windows user experience is, to be charitable, a mixed bag. It has more than forty years of history behind it by now, but the last ten have not been good to the people who use it. Development has been pointed at other types of devices, bundling other software for fun and profit, and trading user information by the pound.
 
 Are we still users? Or are we being used? If anyone asks for our consent, they ask only as much as the law demands, and that law is only good in the place it was written in.
 
