@@ -95,7 +95,8 @@ namespace Roda.MenuBar
 
         private static IEnumerable<Machine> Read() => _service.Current.VirtualMachines.Concat(_service.Current.Wsl);
 
-        private static bool IsUp(Machine m) => m.State != MachineState.Off && m.State != MachineState.Saved;
+        // by the newest reading: the menu's may be from before a first Connect, whose window must not be closed by a second
+        private static bool IsUp(Machine m) => (Read().FirstOrDefault(x => x.Id == m.Id) ?? m).State is not (MachineState.Off or MachineState.Saved);
 
         private static void Show(IntPtr window)
         {
