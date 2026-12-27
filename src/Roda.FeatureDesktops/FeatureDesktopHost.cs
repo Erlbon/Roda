@@ -1013,7 +1013,7 @@ namespace Roda.FeatureDesktops
             }
             LeaveRoom(hwnd);
             var target = Screens().FirstOrDefault(s => string.Equals(s.MonitorId, monitorId, StringComparison.OrdinalIgnoreCase));
-            if (target.Screen == null) return;
+            if (target.Screen == null || !WinApi.Answers(hwnd)) return;
             System.Drawing.Rectangle wa = target.Screen.WorkingArea;
             if (Native.IsZoomed(hwnd) || Native.IsIconic(hwnd)) Native.ShowWindow(hwnd, Native.SW_RESTORE);
             Native.GetWindowRect(hwnd, out Native.RECT r);

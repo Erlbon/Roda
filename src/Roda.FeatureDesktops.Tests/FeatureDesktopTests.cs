@@ -279,6 +279,32 @@ namespace Roda.FeatureDesktops.Tests
             // maximised, Windows lays the window a little past the work area
             Assert.Equal(new System.Drawing.Rectangle(0, 70, 1920, 970), RoomWindow.RoomOf(new System.Drawing.Rectangle(-7, 33, 1934, 1014), work, true, 1));
         }
+
+        [Fact]
+        public void A_narrow_room_bar_shortens_the_longest_names_only()
+        {
+            Assert.Equal(double.PositiveInfinity, RoomBar.LongestName(new double[] { 40, 200 }, 240));
+            Assert.Equal(80, RoomBar.LongestName(new double[] { 200, 40, 90 }, 200));
+        }
+    }
+
+    [Collection("Application")]
+    public class RoomWindowTests
+    {
+        // 4391A: a window that swallowed the close stayed for ever, and Roda could not end
+        [Fact]
+        public void To_close_a_room_in_a_window_asks_first_and_then_its_window_goes() => DataRoomTests.OnSta(() =>
+        {
+            DataRoomTests.UseTheme();
+            var seen = new List<string>();
+            var room = new RoomWindow(new FeatureDesktop { Kind = FeatureKinds.Media }, new System.Windows.Controls.Border());
+            room.Closed += (s, e) => seen.Add("gone");
+            room.CloseAsked += x => { seen.Add("asked"); x.End(); };
+            new System.Windows.Interop.WindowInteropHelper(room).EnsureHandle();
+            room.Close();
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+            Assert.Equal(new[] { "asked", "gone" }, seen);
+        });
     }
 
     public class WindowRuleTests

@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Automation;
@@ -43,8 +44,8 @@ namespace Roda.FeatureDesktops
         /// <summary>The cross, Alt+F4, or Close on the window bar.</summary>
         public event Action<RoomWindow> CloseAsked;
 
-        /// <summary>It came to the front other than by a click on it: the window bar, Alt+Tab, or the window in front closed.</summary>
-        public event Action<RoomWindow> CameForward;
+        /// <summary>It came to the front, by a click on it or not (the window bar, Alt+Tab, the window in front closed).</summary>
+        public event Action<RoomWindow, bool> CameForward;
 
         /// <summary>The window is about to go to the top: takes the room's programs there and gives the lowest of them, which it
         /// goes under; zero for none.</summary>
@@ -74,7 +75,6 @@ namespace Roda.FeatureDesktops
             {
                 Handle = new WindowInteropHelper(this).Handle;
                 HwndSource.FromHwnd(Handle).AddHook(WndProc);
-                Roda.Common.MenuKeyboard.Follow(this);
             };
             // Windows lays a maximised window a little past the work area on every side; the content stays inside it
             StateChanged += (s, e) =>
@@ -87,6 +87,25 @@ namespace Roda.FeatureDesktops
                     (window.Right - room.Right) / scale, (window.Bottom - room.Bottom) / scale);
                 _page.Margin = full ? new Thickness() : new Thickness(EdgeDip, 0, EdgeDip, EdgeDip);
             };
+        }
+
+        private bool _over;
+
+        /// <summary>The room is over: its window goes.</summary>
+        public void End()
+        {
+            _over = true;
+            Close();
+        }
+
+        /// <summary>To close the window is to ask for the end of the room. Later, and only if the window is still there: when Roda itself
+        /// ends, WPF closes it whatever the answer, and the room is to come back.</summary>
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (_over) return;
+            e.Cancel = true;
+            Dispatcher.BeginInvoke(new Action(() => { if (HwndSource.FromHwnd(Handle) != null) CloseAsked?.Invoke(this); }));
         }
 
         /// <summary>The launcher page, seen where no program covers it.</summary>
@@ -123,15 +142,15 @@ namespace Roda.FeatureDesktops
             }
             Add("Minimise", Mark("M0,9 H10 M0,10 H0"), () => WindowState = WindowState.Minimized);
             Add("Maximise", Mark("M0,0 H10 V10 H0 Z"), () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
-            Add("Close", Roda.Common.ButtonLook.Cross(10, 1.1), () => CloseAsked?.Invoke(this));
+            Add("Close", Roda.Common.ButtonLook.Cross(10, 1.1), Close);
             return buttons;
         }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct WINDOWPOS { public IntPtr hwnd, hwndInsertAfter; public int x, y, cx, cy; public uint flags; }
 
-        private const int WM_ACTIVATE = 0x0006, WM_CLOSE = 0x0010, WM_WINDOWPOSCHANGING = 0x0046, WM_WINDOWPOSCHANGED = 0x0047, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
-        private const int WA_ACTIVE = 1;
+        private const int WM_ACTIVATE = 0x0006, WM_WINDOWPOSCHANGING = 0x0046, WM_WINDOWPOSCHANGED = 0x0047, WM_ENTERSIZEMOVE = 0x0231, WM_EXITSIZEMOVE = 0x0232;
+        private const int WA_INACTIVE = 0, WA_CLICKACTIVE = 2;
 
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
@@ -153,11 +172,8 @@ namespace Roda.FeatureDesktops
                 case WM_ENTERSIZEMOVE: DragStarted?.Invoke(this); break;
                 case WM_EXITSIZEMOVE: DragEnded?.Invoke(this); break;
                 case WM_ACTIVATE:
-                    if ((wParam.ToInt64() & 0xFFFF) == WA_ACTIVE) Dispatcher.BeginInvoke(new Action(() => CameForward?.Invoke(this)));
-                    break;
-                case WM_CLOSE:   // never sent when Roda itself ends, and then the room is to come back
-                    handled = true;
-                    CloseAsked?.Invoke(this);
+                    long how = wParam.ToInt64() & 0xFFFF;
+                    if (how != WA_INACTIVE) Dispatcher.BeginInvoke(new Action(() => CameForward?.Invoke(this, how == WA_CLICKACTIVE)));
                     break;
             }
             return IntPtr.Zero;

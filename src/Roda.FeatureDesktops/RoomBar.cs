@@ -15,8 +15,10 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shell;
+using System.Windows.Threading;
 using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops
@@ -253,6 +255,18 @@ namespace Roda.FeatureDesktops
             left.Children.Add(_note);
             dock.Children.Add(left);
 
+            // a narrow bar shortens the longest names, so that every program keeps its tab
+            _fitTabs = () =>
+            {
+                double taken = dock.Children.Cast<UIElement>().Where(x => x != left).Concat(left.Children.Cast<UIElement>().Where(x => x != _programs)).Sum(x => x.DesiredSize.Width);
+                foreach (TextBlock name in _names) name.MaxWidth = NameWidth;
+                _programs.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                List<double> widths = _names.Select(n => n.DesiredSize.Width).ToList();
+                double most = LongestName(widths, widths.Sum() - (_programs.DesiredSize.Width - (dock.ActualWidth - taken)));
+                foreach (TextBlock name in _names) name.MaxWidth = Math.Min(NameWidth, most);
+            };
+            dock.SizeChanged += (s, e) => _fitTabs();
+
             // the rest of the bar is what a window is dragged by
             foreach (UIElement part in dock.Children) WindowChrome.SetIsHitTestVisibleInChrome(part, true);
 
@@ -281,19 +295,26 @@ namespace Roda.FeatureDesktops
         {
             var menu = new ContextMenu { PlacementTarget = _menuButton, Placement = PlacementMode.Bottom };
             MenuOpening?.Invoke(this, menu);
-            Open(menu);
+            bool picked = false;
+            menu.AddHandler(MenuItem.ClickEvent, new RoutedEventHandler((s, e) => picked = true));
+            Open(menu, () => !picked);   // a pick may start a program, whose window is to come to the front
         }
 
         private void OpenLayoutMenu()
         {
             var menu = new ContextMenu { PlacementTarget = _layoutButton, Placement = PlacementMode.Bottom };
             LayoutMenuOpening?.Invoke(this, menu);
-            Open(menu);
+            Open(menu, () => true);
         }
 
-        private void Open(ContextMenu menu)
+        /// <summary>A menu of the bar is closed, and no pick of it wants the keyboard.</summary>
+        public event Action MenuLeft;
+
+        private void Open(ContextMenu menu, Func<bool> left)
         {
             if (menu.Items.Count == 0) return;
+            // not while the press that closed it is down: a change of window calls the click off
+            menu.Closed += (s, e) => Dispatcher.BeginInvoke(new Action(() => { if (left() && Mouse.LeftButton == MouseButtonState.Released) MenuLeft?.Invoke(); }), DispatcherPriority.Background);
             Roda.Common.MenuKeyboard.Open(menu);
             _openMenu = menu;
         }
@@ -418,6 +439,7 @@ namespace Roda.FeatureDesktops
             if (key == _shown) return;
             _shown = key;
             _programs.Children.Clear();
+            _names.Clear();
             foreach (BarProgram p in programs)
             {
                 object content;
@@ -426,8 +448,9 @@ namespace Roda.FeatureDesktops
                 {
                     var row = new StackPanel { Orientation = Orientation.Horizontal };
                     if (p.Icon != null) row.Children.Add(new Image { Source = p.Icon, Width = 16, Height = 16, Margin = new Thickness(0, 0, 5, 0) });
-                    var name = new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 220, TextTrimming = TextTrimming.CharacterEllipsis };
+                    var name = new TextBlock { Text = p.Name, VerticalAlignment = VerticalAlignment.Center, MaxWidth = NameWidth, TextTrimming = TextTrimming.CharacterEllipsis };
                     AutoTranslate.SetKeep(name, true);
+                    _names.Add(name);
                     row.Children.Add(name);
                     content = row;
                 }
@@ -447,6 +470,25 @@ namespace Roda.FeatureDesktops
                 if (hwnd != IntPtr.Zero) AddClose(tab, parts, hwnd, p.Name, p.Picture == null);
                 _programs.Children.Add(tab);
             }
+            Dispatcher.BeginInvoke(_fitTabs, DispatcherPriority.Loaded);   // once the bar's other parts are measured
+        }
+
+        private const double NameWidth = 220;
+        private readonly List<TextBlock> _names = new List<TextBlock>();
+        private readonly Action _fitTabs;
+
+        /// <summary>The width no name may pass for all of them to fit in <paramref name="room"/>: the short ones stay whole.</summary>
+        internal static double LongestName(IReadOnlyList<double> widths, double room)
+        {
+            if (widths.Sum() <= room) return double.PositiveInfinity;
+            int left = widths.Count;
+            foreach (double w in widths.OrderBy(w => w))
+            {
+                if (w * left > room) return Math.Max(0, room / left);
+                room -= w;
+                left--;
+            }
+            return double.PositiveInfinity;
         }
 
         private const double TabHeight = 25, CloseWidth = 30;   // with the tab's 2 px line and the bar's own line: the 30 px
