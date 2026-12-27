@@ -71,6 +71,34 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(3, Tiles(later).Length);
         });
 
+        [Fact]
+        public void After_a_step_the_offer_comes_from_a_new_reading_and_not_from_the_one_before() => DataRoomTests.OnSta(() =>
+        {
+            DataRoomTests.UseTheme();
+            AutoTranslate.LanguageShown = "en_US";
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            string folder = System.IO.Directory.CreateTempSubdirectory().FullName, driver = null;
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, SincereClient.ExeName), "");
+            Func<string> before = SincereClient.Folder;
+            SincereClient.Folder = () => folder;
+            try
+            {
+                var room = new HardwareRoomWindow(new Settings(), _ => Task.FromResult(new SensorAnswer(true, driver, new[] { R("Cpu", "Load", "CPU Total", 12) })));
+                bool Offered(string button) => Under<Button>(room).Any(b => b.Content as string == button && ((FrameworkElement)b.Parent).Visibility == Visibility.Visible);
+                room.Read().GetAwaiter().GetResult();
+                Assert.True(Offered("Install the sensor driver"));
+
+                room.Do(() => { driver = "2.2.0"; return Task.FromResult("Words that stay"); }).GetAwaiter().GetResult();
+                Assert.False(Offered("Install the sensor driver"));
+                Assert.Contains(Under<TextBlock>(room), t => t.Text == "Words that stay");
+            }
+            finally
+            {
+                SincereClient.Folder = before;
+                System.IO.Directory.Delete(folder, true);
+            }
+        });
+
         private static string[] Tiles(Window room) => Under<HardwareTile>(room).Select(tile =>
         {
             List<string> words = Under<TextBlock>(tile).Select(t => t.Text).ToList();

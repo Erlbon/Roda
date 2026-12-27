@@ -35,7 +35,7 @@ namespace Roda.FeatureDesktops
         private readonly Button _choose = new Button { Content = "Choose readings...", Padding = new Thickness(12, 3, 12, 3), Margin = new Thickness(16, 10, 16, 0), HorizontalAlignment = HorizontalAlignment.Left, IsEnabled = false };
         private readonly Dictionary<string, Queue<double>> _history = new Dictionary<string, Queue<double>>();
         private SensorAnswer _answer;
-        private Func<Task> _offered;
+        private Func<Task<string>> _offered;
         private bool _asking, _working, _read;
 
         public HardwareRoomWindow(Settings settings, Func<bool, Task<SensorAnswer>> ask = null)
@@ -57,7 +57,7 @@ namespace Roda.FeatureDesktops
             DockPanel.SetDock(_offerButton, Dock.Right);
             _offerLine.Children.Add(_offerButton);
             _offerLine.Children.Add(_offer);
-            _offerButton.Click += async (s, e) => await DoOffered();
+            _offerButton.Click += async (s, e) => await Do(_offered);
             _choose.Click += (s, e) => new HardwarePicker(_answer.Readings, _settings, ShowTiles) { Owner = this }.Show();
 
             var root = new DockPanel();
@@ -92,6 +92,8 @@ namespace Roda.FeatureDesktops
                 values.Enqueue(value);
                 if (values.Count > HardwareRules.History) values.Dequeue();
             }
+            if (_answer != null)   // a reading that is away begins a new graph when it comes back
+                foreach (string away in _history.Keys.Except(_answer.Readings.Where(r => r.Value != null).Select(r => r.Key)).ToList()) _history.Remove(away);
             if (!_read) EndWait("");
             _read = true;
             _choose.IsEnabled = _answer != null;
@@ -121,14 +123,14 @@ namespace Roda.FeatureDesktops
             else if (!_answer.Admin)
                 Offer("Windows gives Roda only some of the sensors. A helper with administrator rights reads the rest.", "Turn on all the sensors", TurnOnHelper);
             else if (_answer.Driver == null)
-                Offer("The processor's and the mainboard's sensors need PawnIO, a small driver made by others.", "Install the sensor driver", InstallSensorDriver);
+                Offer("The processor's and the mainboard's sensors need PawnIO, a small driver made by others.", "Install the sensor driver", InstallDriver);
             else if (SincereClient.HelperIsOlder)
-                Offer("The helper that reads the sensors is of another version than Spoke-Sincere.", "Renew the helper", TurnOnHelper);
+                Offer("The helper that reads the sensors is of another version than Spoke-Sincere.", "Renew the helper", RenewHelper);
             else
                 Offer("", null, null);
         }
 
-        private void Offer(string text, string button, Func<Task> act)
+        private void Offer(string text, string button, Func<Task<string>> act)
         {
             _offerLine.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             _offer.Text = text;
@@ -137,18 +139,36 @@ namespace Roda.FeatureDesktops
             _offered = act;
         }
 
-        private static Task GetSincere()
+        private static Task<string> GetSincere()
         {
             FeatureDesktopHost.GetPart(SincereClient.PartId);
-            return Task.CompletedTask;
+            return Task.FromResult("");
         }
 
-        private async Task TurnOnHelper()
+        private static async Task<string> InstallDriver()
+        {
+            await InstallSensorDriver();
+            return "";
+        }
+
+        private Task<string> TurnOnHelper() => ChangeHelper("Turning on all the sensors. Windows asks for administrator rights first.", "The helper was not turned on:", SincereClient.TurnOnHelperAsync);
+
+        private Task<string> RenewHelper() => ChangeHelper("Renewing the helper. Windows asks for administrator rights first.", "The helper was not renewed:", SincereClient.TurnOnHelperAsync);
+
+        /// <summary>From the room's menu.</summary>
+        internal Task TurnOffHelper() => Do(() => ChangeHelper("Turning off the sensor helper. Windows asks for administrator rights first.", "The helper was not turned off:", SincereClient.TurnOffHelperAsync));
+
+        private async Task<string> ChangeHelper(string wait, string failed, Func<Task<string>> change)
+        {
+            BeginWait(wait);
+            string problem = await change();
+            return problem == null ? "" : AutoTranslate.Text(failed) + " " + problem;
+        }
+
+        private void BeginWait(string text)
         {
             _wait.Visibility = Visibility.Visible;
-            _wait.Begin("Turning on all the sensors. Windows asks for administrator rights.");
-            string problem = await SincereClient.TurnOnHelperAsync();
-            EndWait(problem == null ? "" : AutoTranslate.Text("The helper was not turned on:") + " " + problem);
+            _wait.Begin(text);
         }
 
         private void EndWait(string text)
@@ -157,12 +177,25 @@ namespace Roda.FeatureDesktops
             _wait.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        private async Task DoOffered()
+        /// <summary>One step, which returns the words to leave standing. What is offered next comes from readings asked for after it.</summary>
+        internal async Task Do(Func<Task<string>> step)
         {
+            if (_working) return;
             _working = true;
             _offerLine.Visibility = Visibility.Collapsed;
-            try { await _offered(); }
-            finally { _working = false; }
+            string words = "";
+            try
+            {
+                words = await step();
+                BeginWait("Reading the sensors");
+                while (_asking) await Task.Delay(100);
+                await Read();
+            }
+            finally
+            {
+                _working = false;
+                EndWait(words);
+            }
             ShowOffer();
         }
     }

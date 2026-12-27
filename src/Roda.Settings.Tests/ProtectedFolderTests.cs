@@ -222,6 +222,22 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Install_WithAFileOfTheEarlierCopyInUse_KeepsIt()
+        {
+            string root = Path.Combine(_temp, "Roda"), earlier = Path.Combine(root, "PEroxide", "python.exe");
+            Directory.CreateDirectory(Path.GetDirectoryName(earlier));
+            File.WriteAllText(earlier, "earlier");
+            byte[] zip = Zip(("python.exe", "new"));
+            using var inUse = File.Open(earlier, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var (exit, output) = Install(root, zip, Hash(zip));
+
+            Assert.NotEqual(0, exit);
+            Assert.Contains("in use by another program", output);
+            Assert.Equal(new[] { Path.Combine(root, "PEroxide") }, Directory.GetDirectories(root));
+            Assert.Equal("earlier", new StreamReader(inUse).ReadToEnd());
+        }
+
+        [Fact]
         public void Install_WithNoHashInTheRelease_InstallsNothing()
         {
             string root = Path.Combine(_temp, "Roda");
@@ -273,7 +289,7 @@ namespace Roda.Settings.Tests
             var (_, output) = Run("function Lock-Folder([string]$path) { [void][System.IO.Directory]::CreateDirectory($path) }\n"
                 + "function Get-Text { '" + Hash(rightHash ? zip : new byte[] { 1 }) + "  Spoke-Sincere-9.9-sensors.zip' }\n"
                 + $"function Get-Bytes {{ ,[System.IO.File]::ReadAllBytes('{zipFile}') }}\n"
-                + "function Remove-Task($name) { [Console]::Write($name.Split(' ')[1] + ' ended, ') }\n"
+                + "function Stop-Task($name, $exe) { [Console]::Write($name.Split(' ')[1] + ' ended, ') }\nfunction Remove-Task { }\n"
                 + "function Add-Task($exe) { " + (canMake ? "" : "throw 'no'; ") + "[Console]::Write([System.IO.File]::ReadAllText($exe) + ' made') }\n"
                 + $"$root = '{root}'; try {{ Install-Part 'sincere' 'v9.9' }} catch {{ exit 1 }}\n");
             Assert.Equal(expected, output.Split("#<")[0]);   // PowerShell writes its progress behind it
@@ -286,8 +302,23 @@ namespace Roda.Settings.Tests
         {
             string root = Path.Combine(_temp, "Roda");
             foreach (string part in new[] { "Sincere", "PEroxide" }) Directory.CreateDirectory(Path.Combine(root, part, "app"));
-            var (exit, output) = Run($"function Remove-Task($name) {{ }}\n$root = '{root}'; Remove-Part 'sincere'\n");
+            string license = Path.Combine(root, "Sincere", "app", "LICENSE");
+            File.WriteAllText(license, "");
+            File.WriteAllText(Path.Combine(root, "Sincere", "sincere.exe"), "");
+            string remove = "function Stop-Task { }\nfunction Remove-Task { [Console]::Write('task gone') }\n" + $"$root = '{root}'; try {{ Remove-Part 'sincere' }} catch {{ [Console]::Write($_.Exception.Message); exit 1 }}\n";
+
+            using (File.OpenRead(license))   // a file in use: nothing is taken away, also not the task
+            {
+                var (failed, why) = Run(remove);
+                Assert.Equal(1, failed);
+                Assert.Contains("in use by another program", why);
+                Assert.DoesNotContain("task gone", why);
+                Assert.True(File.Exists(Path.Combine(root, "Sincere", "sincere.exe")));
+            }
+
+            var (exit, output) = Run(remove);
             Assert.True(exit == 0, output);
+            Assert.Contains("task gone", output);
             Assert.Equal(new[] { Path.Combine(root, "PEroxide") }, Directory.GetDirectories(root));
         }
 

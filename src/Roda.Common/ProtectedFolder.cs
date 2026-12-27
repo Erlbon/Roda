@@ -257,11 +257,15 @@ namespace Roda.Common
 
         private static bool TagOk(string tag) => System.Text.RegularExpressions.Regex.IsMatch(tag, "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$");
 
-        /// <summary>Takes a part with a Windows task away: the task and the folder. False when it was not done.</summary>
-        public static Task<bool> RemoveAsync(string part)
+        /// <summary>Takes a part with a Windows task away: the task and the folder. Null when it is done, or when the person said no; otherwise why not.</summary>
+        public static Task<string> RemoveAsync(string part)
         {
             Find(part);
-            return Task.Run(() => RunStep(Functions + $"\ntry {{ Remove-Part '{part}' }} catch {{ Write-Failure $_.Exception.Message; exit 1 }}\n", $"removing {part}").Ok);
+            return Task.Run(() =>
+            {
+                (bool ok, string problem, bool cancelled) = RunStep(Functions + $"\ntry {{ Remove-Part '{part}' }} catch {{ Write-Failure $_.Exception.Message; exit 1 }}\n", $"removing {part}");
+                return ok || cancelled ? null : problem;
+            });
         }
 
         private static (bool Ok, string Problem, bool Cancelled) RunStep(string script, string what)
@@ -282,7 +286,7 @@ namespace Roda.Common
                 string why = null;
                 try { why = File.ReadAllText(Path.Combine(Root, ErrorFile)).Trim(); } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
                 ShellLogger.Warning($"Protected: {what} ended with {p.ExitCode}: {why ?? "no reason written"}");
-                return (false, "the install step failed: " + (why ?? "exit code " + p.ExitCode), false);
+                return (false, "the administrator step failed: " + (why ?? "exit code " + p.ExitCode), false);
             }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)   // ERROR_CANCELLED: no at the UAC prompt
             {
@@ -350,6 +354,10 @@ function Get-Hash([byte[]]$bytes) {
     try { ([System.BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant() } finally { $sha.Dispose() }
 }
 
+function Move-Away([string]$final, [string]$old) {
+    try { [System.IO.Directory]::Move($final, $old) } catch { throw "a file in $final is in use by another program" }
+}
+
 # Makes the folder from the zip's bytes: hashed once, unpacked from the same bytes, in a folder only administrators
 # can write; an earlier copy goes only when the new one is whole, and comes back if the swap fails.
 function Install-Zip([string]$root, [string]$folder, [string]$check, [string]$tag, [byte[]]$zip, [string]$want, [string]$task) {
@@ -374,8 +382,8 @@ function Install-Zip([string]$root, [string]$folder, [string]$check, [string]$ta
         }
         if (-not [System.IO.File]::Exists([System.IO.Path]::Combine($staging, $check))) { throw "the package has no $check" }
         [System.IO.File]::WriteAllText([System.IO.Path]::Combine($staging, $TagFile), $tag)
-        if ($task) { Remove-Task $task }   # its running program holds the folder
-        if ([System.IO.Directory]::Exists($final)) { [System.IO.Directory]::Move($final, $old) }
+        if ($task) { Stop-Task $task ([System.IO.Path]::Combine($final, $check)) }
+        if ([System.IO.Directory]::Exists($final)) { Move-Away $final $old }
         try { [System.IO.Directory]::Move($staging, $final) }
         catch { if ([System.IO.Directory]::Exists($old)) { [System.IO.Directory]::Move($old, $final) }; throw }
     }
@@ -403,7 +411,10 @@ function Install-Part([string]$part, [string]$tag) {
     Install-Zip $root $p.Folder $p.Check $tag $zip $file.Hash $p.Task
     if (-not $p.Task) { return }
     $folder = [System.IO.Path]::Combine($root, $p.Folder)
-    try { Add-Task ([System.IO.Path]::Combine($folder, $p.Check)) }
+    try {
+        Remove-Task $p.Task   # also one that somebody else made under this name
+        Add-Task ([System.IO.Path]::Combine($folder, $p.Check))
+    }
     catch { [System.IO.File]::Delete([System.IO.Path]::Combine($folder, $TagFile)); throw }   # not whole without its task: the next try starts over
 }
 
@@ -413,18 +424,33 @@ function Add-Task([string]$exe) {
     if ($LASTEXITCODE -ne 0) { throw "$exe serve --install ended with $LASTEXITCODE" }
 }
 
-# Ends and removes the task with Windows' own program.
-function Remove-Task([string]$name) {
-    $schtasks = [System.IO.Path]::Combine([Environment]::SystemDirectory, 'schtasks.exe')
+$schtasks = [System.IO.Path]::Combine([Environment]::SystemDirectory, 'schtasks.exe')
+
+# Ends the task's program and waits until it has let go of its file.
+function Stop-Task([string]$name, [string]$exe) {
     $null = & $schtasks /End /TN $name
-    if ($LASTEXITCODE -eq 0) { [System.Threading.Thread]::Sleep(1000) }   # the program just ended lets go of its file
+    for ($i = 0; [System.IO.File]::Exists($exe); $i++) {
+        try { [System.IO.File]::Open($exe, 'Open', 'ReadWrite', 'None').Dispose(); return }
+        catch { if ($i -eq 20) { throw "$exe is in use by another program" } }
+        [System.Threading.Thread]::Sleep(500)
+    }
+}
+
+function Remove-Task([string]$name) {
+    $null = & $schtasks /End /TN $name   # it may have been started again
     $null = & $schtasks /Delete /TN $name /F
 }
 
+# The folder is moved first, which goes whole or not at all: with a file in use the helper and its task stay as they were.
 function Remove-Part([string]$part) {
     $p = $Parts[$part]
+    $final = [System.IO.Path]::Combine($root, $p.Folder)
+    $old = $final + '.old'
+    if ([System.IO.Directory]::Exists($old)) { [System.IO.Directory]::Delete($old, $true) }
+    Stop-Task $p.Task ([System.IO.Path]::Combine($final, $p.Check))
+    Move-Away $final $old
     Remove-Task $p.Task
-    [System.IO.Directory]::Delete([System.IO.Path]::Combine($root, $p.Folder), $true)
+    try { [System.IO.Directory]::Delete($old, $true) } catch { }   # as after an install: the next one takes it
 }
 
 function Write-Failure([string]$message) {
