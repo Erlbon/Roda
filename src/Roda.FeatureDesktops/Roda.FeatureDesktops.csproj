@@ -23,6 +23,7 @@
     <!-- 3008A: a finished job's whole answer is drawn from Markdown in that same web engine. Not in RodaPE. -->
     <PackageReference Include="Markdig" Version="1.6.0" />
     <EmbeddedResource Include="AnswerPage.html" />
+    <EmbeddedResource Include="Deck\Assets\*" />
   </ItemGroup>
 
   <ItemGroup>

@@ -71,7 +71,7 @@
     { "name": "wireless-regdb", "by": "the Linux wireless developers", "licence": "ISC", "url": "https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git",
       "what": "Knows which Wi-Fi channels are allowed in Europe and the US." }
   ] },
-  { "title": "Games", "projects": [
+  { "title": "Games, music and TV", "projects": [
     { "name": "ares", "by": "the ares team", "licence": "ISC", "url": "https://ares-emu.net",
       "what": "Plays console games, from the NES to the PlayStation.", "part": "ares" },
     { "name": "ScummVM", "by": "The ScummVM Team", "licence": "GPL-3.0", "url": "https://www.scummvm.org",
@@ -93,7 +93,13 @@
     { "name": "GeneralUser GS", "by": "S. Christian Collins", "licence": "GeneralUser GS License v2.0", "url": "https://github.com/mrbumpy409/GeneralUser-GS",
       "what": "The instruments that play the music of older games.", "part": "generaluser-gs" },
     { "name": "libretro", "by": "the libretro contributors", "licence": "CC BY-SA 4.0", "url": "https://github.com/libretro/libretro-database",
-      "what": "Knows the names of console games, and has pictures of their boxes." }
+      "what": "Knows the names of console games, and has pictures of their boxes." },
+    { "name": "VLC", "by": "the VideoLAN team", "licence": "GPL-2.0-or-later, its engine LGPL-2.1-or-later", "url": "https://www.videolan.org/vlc/",
+      "what": "Its engine plays the tapes, discs, radio, TV and films on the deck in the Media room.", "part": "vlc" },
+    { "name": "IPRD", "by": "the IPRD contributors", "licence": "MIT", "url": "https://github.com/iprd-org/IPRD",
+      "what": "The list of radio stations on the deck." },
+    { "name": "iptv-org", "by": "the iptv-org contributors", "licence": "Unlicense", "url": "https://github.com/iptv-org/iptv",
+      "what": "The list of TV channels on the deck." }
   ] },
   { "title": "Phones and Android", "projects": [
     { "name": "scrcpy", "by": "Genymobile", "licence": "Apache-2.0", "url": "https://github.com/Genymobile/scrcpy",

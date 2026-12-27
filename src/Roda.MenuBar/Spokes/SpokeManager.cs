@@ -366,7 +366,7 @@ namespace Roda.MenuBar.Spokes
                 {
                     await Task.Run(() => PartFiles.UnpackDotNet(zips, folder, part.Check), cancel).ConfigureAwait(false);
                 }
-                else if (part.IsPinned && file.Name == part.Check)
+                else if (part.IsOneFile)
                 {
                     await Task.Run(() => PartFiles.PlaceFile(zip, folder, part.Check), cancel).ConfigureAwait(false);   // 3381C: the file as it is
                 }

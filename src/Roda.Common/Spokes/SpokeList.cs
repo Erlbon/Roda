@@ -46,7 +46,7 @@
 //                                          release or tag at all (GeneralUser GS): "download" is one fixed https file (no
 //                                          "{version}", any kind of file), checked against this SHA-256 and copied into the
 //                                          folder as it is; its name is the "check"; a newer file needs a new list. A .zip
-//                                          whose name is not the "check" is unpacked (ffmpeg, 27 Dec 2026, 4402A); a Roda
+//                                          whose name is not the "check" is unpacked (VLC 4342B, ffmpeg 4402A); a Roda
 //                                          from before that leaves the part out
 //         "packages": [ { "url": "https://...zip", "sha512": "<128 hex>", "size": 1 } ], "version": "10.0.16",
 //                                          optional, instead of "asset" (26 Dec 2026): .NET, whose zips come from Microsoft,
@@ -128,6 +128,10 @@ namespace Roda.Common.Spokes
 
         /// <summary>True for a part whose one fixed file and its SHA-256 are in the list itself.</summary>
         public bool IsPinned => Sha256 != null;
+
+        /// <summary>A fixed file that is the part itself, copied as it is; a fixed zip is unpacked, and holds
+        /// <see cref="Check"/>.</summary>
+        public bool IsOneFile => IsPinned && ReleaseRules.PinnedName(Download) == Check;
     }
 
     /// <summary>The folders a part's "folder" and "data" may name, one root per kind of place.</summary>
@@ -301,8 +305,7 @@ namespace Roda.Common.Spokes
             else if (e.IsPinned)
             {
                 if (e.Setup != null || e.Asset != null || !Sha256Rx.IsMatch(e.Sha256) || UpdateRules.ParseVersion(e.PinnedVersion) == null) return null;
-                string file = ReleaseRules.PinnedName(e.Download);
-                if (file == null || (file != e.Check && !file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))) return null;
+                if (!e.IsOneFile && ReleaseRules.PinnedName(e.Download)?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) != true) return null;
             }
             else if (e.PinnedVersion != null) return null;
             else if (e.Download != null)

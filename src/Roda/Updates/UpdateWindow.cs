@@ -189,8 +189,9 @@ namespace Roda.Updates
                     : roda.Release.Body.Trim();
                 if (parts.Count > 0)
                 {
-                    body += "\n\n" + string.Format(DisplayString.Translate("Also updating {0} part(s): {1}"),
-                        parts.Count, string.Join(", ", parts.Select(p => p.ShownName))) + SettingsUI.dotNetToo(parts);
+                    body += "\n\n" + (parts.Count == 1
+                        ? string.Format(DisplayString.Translate("Also updating 1 part: {0}"), parts[0].ShownName)
+                        : string.Format(DisplayString.Translate("Also updating {0} parts: {1}"), parts.Count, string.Join(", ", parts.Select(p => p.ShownName)))) + SettingsUI.dotNetToo(parts);
                 }
                 _notes.Text = body;
                 _status.Text = string.Format(DisplayString.Translate("Download size: {0}"),

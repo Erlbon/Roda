@@ -434,7 +434,7 @@
       "asset": "ImageMagick-*-portable-Q16-x64.7z",
       "folder": "drive:ImageMagick",
       "check": "magick.exe",
-      "licence": "ImageMagick License, a program of its own by ImageMagick Studio LLC, fetched from ImageMagick's own releases and checked against GitHub's fingerprint; Roda never ships it",
+      "licence": "ImageMagick License. A separate program by ImageMagick Studio LLC. Roda downloads it from ImageMagick's own releases and checks it against GitHub's fingerprint. It is not part of Roda.",
       "neededBy": "Spoke-Imaguncula"
     },
     {
@@ -482,6 +482,20 @@
       "check": "dotnet.exe",
       "licence": "MIT, by Microsoft and the .NET contributors; Roda never ships this copy",
       "neededBy": "Spokes that share it; it comes with the first of them"
+    },
+    {
+      "id": "vlc",
+      "name": "VLC",
+      "kind": "program",
+      "about": "The engine of VLC media player. The deck in the Media room plays tapes, CDs, radio, TV channels and films through it.",
+      "repository": "videolan/vlc",
+      "download": "https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.zip",
+      "sha256": "fcf30850371ad10c9373cc4f0f4501e7dee49e3e9ae9f20c72fb2661a1ca6323",
+      "version": "3.0.24",
+      "folder": "drive:VLC",
+      "check": "libvlc.dll",
+      "licence": "GPL-2.0 (its engine, libVLC, LGPL-2.1), a program of its own, fetched from videolan.org and checked against the checksum in Roda's list; Roda never ships it",
+      "neededBy": "The tape and CD deck in the Media room"
     }
   ]
 }

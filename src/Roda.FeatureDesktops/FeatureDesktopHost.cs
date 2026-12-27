@@ -99,6 +99,7 @@ namespace Roda.FeatureDesktops
             _programs.Add(new GamePrograms(() => _steam, IsConsoleGameProgram));   // the Games list (2241A, 2242B), with the console game (E3)
 #if !RODAPE
             _programs.Add(new ProfilePrograms(FeatureKinds.Ai));   // the AI list: the client profiles of kind "ai" (1988A)
+            _programs.Add(DeckPlayer);                             // the deck's film window (4342B)
 #endif
             _winEvent = OnWinEvent;
             _arrangeSoon = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
@@ -264,6 +265,9 @@ namespace Roda.FeatureDesktops
 #endif
             CloseLibraries();
             CloseBars(_ => false);
+#if !RODAPE
+            StopDeck();
+#endif
             Roda.Common.FeatureScreens.RoomWindowOf = null;
             foreach (FeatureDesktop d in _roomWindows.Keys.ToList()) CloseRoomWindow(d);
         }
@@ -396,6 +400,9 @@ namespace Roda.FeatureDesktops
                 }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: no bar on " + s.Screen.DeviceName + ": " + ex.Message); }
             }
+#if !RODAPE
+            BuildDecks(all);
+#endif
             BuildWalls();
         }
 
@@ -415,6 +422,11 @@ namespace Roda.FeatureDesktops
             bar.RoomTray = RoomTray?.Invoke(d.Kind);   // 3700A
 #endif
 #if !RODAPE
+            if (IsMedia(d))
+            {
+                bar.ShowDeckButton();   // 4343B: folds the deck away and back
+                bar.DeckPressed += _ => ToggleDeck();
+            }
             bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
             bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel
             bar.JobCreate = AiJobCreate;                                     // the New job form
@@ -1246,6 +1258,9 @@ namespace Roda.FeatureDesktops
 
                 // read while a media desktop is set up, plugged in or not (an unplug pause must still go out)
                 MediaWhenNeeded(_set.Desktops.Any(d => string.Equals(d.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase)));
+#if !RODAPE
+                if (!_set.Desktops.Any(IsMedia)) StopDeck();
+#endif
                 RefreshPlaying();
                 GamesWhenNeeded();
                 PlaceWalls();   // 2192A: back just above the desktop, over the area under the bars
