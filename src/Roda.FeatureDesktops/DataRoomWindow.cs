@@ -57,8 +57,6 @@ namespace Roda.FeatureDesktops
         private string _showing;   // the address the environment's page was last sent to
         private Action _noteClick;
 
-        public IntPtr Handle => new System.Windows.Interop.WindowInteropHelper(this).Handle;
-
         public DataRoomWindow(FeatureDesktop desktop, Action save)
         {
             _desktop = desktop;

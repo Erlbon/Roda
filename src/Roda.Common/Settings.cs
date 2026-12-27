@@ -771,6 +771,15 @@ namespace Roda.Common
             set => Set(ref _featureDesktops, value ?? "");
         }
 
+        // Roda addition (27 Dec 2026, 1968A): the readings on the Hardware room's tiles, as JSON, in the order they were picked.
+        // Empty until the person picks. The PC's own and not a room's: a room that is closed takes nothing with it.
+        private string _hardwareReadings = "";
+        public string HardwareReadings
+        {
+            get => _hardwareReadings;
+            set => Set(ref _hardwareReadings, value ?? "");
+        }
+
         // Roda addition (13 Dec 2026, 2870A): what a remote session did with the PC's screens (the desktops it made, the
         // windows it moved), as JSON, so it is undone back at the PC even after a restart. Empty = nothing to undo.
         private string _sessionScreens = "";

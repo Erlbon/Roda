@@ -132,7 +132,13 @@ namespace Roda.ActionCentre
 
         private static Alert ReadCpu()
         {
-            double? c = CpuTemperature.TryRead();
+            double? c = null;
+#if !RODAPE
+            // the helper reads the processor itself; Windows' thermal zone is some place in the PC
+            if (Roda.Common.SincereClient.HelperOn && Roda.Common.SincereClient.AskAsync(processorOnly: true).GetAwaiter().GetResult() is { } answer)
+                c = Roda.Common.SincereClient.ProcessorTemperature(answer.Readings);
+#endif
+            c ??= CpuTemperature.TryRead();
             return c.HasValue ? AlertRules.CpuTemperature(c.Value) : null;
         }
 

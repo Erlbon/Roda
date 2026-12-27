@@ -339,7 +339,7 @@ namespace Roda.FeatureDesktops
             {
 #if !RODAPE
                 if (IsWeb(gone)) { WebScreenGone(gone); continue; }
-                if (IsData(gone)) { DataScreenGone(gone); continue; }
+                if (HasOwnPage(gone)) { OwnPageScreenGone(gone); continue; }
 #endif
                 List<IntPtr> windows = WindowsOfDesktopAnywhere(gone).ToList();
                 if (string.Equals(gone.Kind, FeatureKinds.Media, StringComparison.OrdinalIgnoreCase))
@@ -368,7 +368,7 @@ namespace Roda.FeatureDesktops
                 foreach (FeatureDesktop d in back)
                 {
                     if (IsWeb(d)) WebScreenBack(d);
-                    if (IsData(d)) DataScreenBack(d);
+                    if (HasOwnPage(d)) OwnPageScreenBack(d);
                 }
 #endif
             }
@@ -556,8 +556,14 @@ namespace Roda.FeatureDesktops
             }
             else if (string.Equals(d.Kind, FeatureKinds.Machine, StringComparison.OrdinalIgnoreCase))
                 menu.Items.Add(new MenuItem { Header = "The machine list... (later)", IsEnabled = false });
-            else if (string.Equals(d.Kind, FeatureKinds.Hardware, StringComparison.OrdinalIgnoreCase))
-                menu.Items.Add(new MenuItem { Header = "The hardware list... (later)", IsEnabled = false });
+#if !RODAPE
+            else if (d.Kind == FeatureKinds.Hardware && SincereClient.HelperOn)
+            {
+                var off = new MenuItem { Header = "Turn off the sensor helper" };
+                off.Click += (s, e) => _ = SincereClient.TurnOffHelperAsync();
+                menu.Items.Add(off);
+            }
+#endif
             if (menu.Items.Count > before && !(menu.Items[menu.Items.Count - 1] is Separator)) menu.Items.Add(new Separator());
 
             var layouts = new MenuItem { Header = "Layout" };
@@ -682,10 +688,9 @@ namespace Roda.FeatureDesktops
 
         public static readonly IReadOnlyList<string> AllKinds = new[] { FeatureKinds.Media, FeatureKinds.Games, FeatureKinds.Machine, FeatureKinds.Hardware, FeatureKinds.Web, FeatureKinds.Data, FeatureKinds.Ai };
 
-        /// <summary>Media, Games, Web page, Data and AI are built (AI folded in from its own base, 2295A); the other kinds
-        /// come in later builds. Web page and AI are not in RodaPE.</summary>
+        /// <summary>All but Machine are built (AI folded in from its own base, 2295A). RodaPE has only Media and Games.</summary>
 #if !RODAPE
-        public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games || kind == FeatureKinds.Web || kind == FeatureKinds.Data || kind == FeatureKinds.Ai;
+        public static bool IsBuilt(string kind) => kind != FeatureKinds.Machine;
 #else
         public static bool IsBuilt(string kind) => kind == FeatureKinds.Media || kind == FeatureKinds.Games;
 #endif
@@ -1173,7 +1178,7 @@ namespace Roda.FeatureDesktops
                     HashSet<IntPtr> keep = d.VirtualDesktop == null && d.Window == null ? keepFrameless : onRoomDesktops;
                     bool web = false;
 #if !RODAPE
-                    web = IsWeb(d) || IsData(d);
+                    web = IsWeb(d) || HasOwnPage(d);
                     if (web && d.VirtualDesktop != null) BringPagesHere(d);
 #endif
                     List<IntPtr> mine = web
