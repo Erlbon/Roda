@@ -13,16 +13,21 @@ using ManagedShell.Common.Logging;
 
 namespace Roda.Common
 {
-    /// <summary>One hook on object events (0x8000 and up) or on the window in front (3); Dispose ends it. Neither waits for the
+    /// <summary>One hook on object events (0x8000 and up) or on the window in front (3); one from <see cref="Reordered"/> tells
+    /// that the programs' windows lie in another order, with Windows' own desktop as the window. Dispose ends it. Neither waits for the
     /// hooks' thread, which can be busy with a flood.</summary>
     public sealed class ObjectEvents : IDisposable
     {
+        /// <summary>EVENT_OBJECT_REORDER. Every list and toolbar sends it too; those are left out.</summary>
+        public const uint Reordered = 0x8004;
+
         private static readonly Lazy<Dispatcher> HookThread = new Lazy<Dispatcher>(StartThread);
 
         private readonly Dispatcher _caller = Dispatcher.CurrentDispatcher;
         private readonly Action<uint, IntPtr> _handler;
         private readonly WinEventProc _proc;   // kept alive: Windows calls it
         private readonly HashSet<(uint Event, IntPtr Window)> _waiting = new HashSet<(uint, IntPtr)>();
+        private readonly bool _order;
         private IntPtr _hook;
         private volatile bool _disposed;
 
@@ -32,6 +37,7 @@ namespace Roda.Common
         public ObjectEvents(uint first, uint last, uint processId, bool skipOwnProcess, Action<uint, IntPtr> handler)
         {
             _handler = handler;
+            _order = first == Reordered;
             _proc = OnEvent;
             HookThread.Value.BeginInvoke(new Action(() =>
             {
@@ -54,7 +60,8 @@ namespace Roda.Common
 
         private void OnEvent(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
         {
-            if (_disposed || idObject != OBJID_WINDOW || idChild != 0 || hwnd == IntPtr.Zero) return;
+            if (_disposed || idChild != 0 || hwnd == IntPtr.Zero) return;
+            if (_order ? idObject != OBJID_CLIENT || hwnd != GetDesktopWindow() : idObject != OBJID_WINDOW) return;
             lock (_waiting)
                 if (!_waiting.Add((evt, hwnd))) return;
             _caller.BeginInvoke(new Action(() =>
@@ -78,11 +85,12 @@ namespace Roda.Common
             return dispatcher;
         }
 
-        private const int OBJID_WINDOW = 0;
+        private const int OBJID_WINDOW = 0, OBJID_CLIENT = -4;
         private const uint WINEVENT_SKIPOWNPROCESS = 2;   // out of context is 0
 
         private delegate void WinEventProc(IntPtr hook, uint evt, IntPtr hwnd, int idObject, int idChild, uint thread, uint time);
         [DllImport("user32.dll", SetLastError = true)] private static extern IntPtr SetWinEventHook(uint min, uint max, IntPtr module, WinEventProc proc, uint pid, uint thread, uint flags);
+        [DllImport("user32.dll")] private static extern IntPtr GetDesktopWindow();
         [DllImport("user32.dll")] private static extern bool UnhookWinEvent(IntPtr hook);
     }
 }

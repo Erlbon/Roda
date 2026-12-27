@@ -6,11 +6,12 @@ namespace Roda.Common
 {
     /// <summary>For a window that lies under all programs (the desktop, the Games library). Windows opens a program's window
     /// behind the one in front when that was clicked while the program started: clicked, the desktop hid it. So while this window
-    /// is the one in front, it takes its place at the bottom again each time a window opens.</summary>
+    /// is the one in front, it takes its place at the bottom again each time a window opens or their order changes: Windows can put
+    /// the new one behind only after it has shown it.</summary>
     public sealed class NewWindowsOnTop
     {
         private readonly Action _toBottom;
-        private ObjectEvents _shown;
+        private ObjectEvents _shown, _reordered;
 
         public NewWindowsOnTop(Action toBottom) => _toBottom = toBottom;
 
@@ -19,9 +20,11 @@ namespace Roda.Common
         {
             if (msg != WM_ACTIVATE && msg != WM_DESTROY) return;
             _shown?.Dispose();
-            _shown = msg == WM_ACTIVATE && (wParam.ToInt64() & 0xFFFF) != 0
-                ? new ObjectEvents(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, 0, skipOwnProcess: true, (e, window) => { if (GetAncestor(window, GA_ROOT) == window) _toBottom(); })
-                : null;
+            _reordered?.Dispose();
+            _shown = _reordered = null;
+            if (msg != WM_ACTIVATE || (wParam.ToInt64() & 0xFFFF) == 0) return;
+            _shown = new ObjectEvents(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, 0, skipOwnProcess: true, (e, window) => { if (GetAncestor(window, GA_ROOT) == window) _toBottom(); });
+            _reordered = new ObjectEvents(ObjectEvents.Reordered, ObjectEvents.Reordered, 0, skipOwnProcess: false, (e, desktop) => _toBottom());
         }
 
         private const int WM_DESTROY = 0x0002, WM_ACTIVATE = 0x0006;
