@@ -267,16 +267,15 @@ namespace Roda.FeatureDesktops
                 foreach (TextBlock name in _names) name.MaxWidth = NameWidth;
                 foreach (FrameworkElement tab in _programs.Children) tab.Visibility = Visibility.Visible;
                 _more.Visibility = Visibility.Collapsed;
-                var any = new Size(double.PositiveInfinity, double.PositiveInfinity);
-                _programs.Measure(any);
+                MeasureTabs();
                 List<double> widths = _names.Select(n => n.DesiredSize.Width).ToList();
                 double most = LongestName(widths, widths.Sum() - (_programs.DesiredSize.Width - (dock.ActualWidth - taken)));
                 foreach (TextBlock name in _names) name.MaxWidth = Math.Min(NameWidth, most);
                 int hidden = 0;
                 foreach (FrameworkElement tab in _programs.Children.Cast<FrameworkElement>().Reverse().OrderBy(x => ((BarProgram)x.Tag).Front))
                 {
-                    _programs.Measure(any);
-                    _more.Measure(any);
+                    MeasureTabs();
+                    _more.Measure(Any);
                     if (_programs.DesiredSize.Width + _more.DesiredSize.Width <= dock.ActualWidth - taken + 0.5) break;
                     tab.Visibility = Visibility.Collapsed;
                     _more.Visibility = Visibility.Visible;
@@ -522,6 +521,16 @@ namespace Roda.FeatureDesktops
         private readonly List<TextBlock> _names = new List<TextBlock>();
         private readonly Button _more = new Button { Height = TabHeight, Padding = new Thickness(6, 0, 6, 0), Focusable = false, ToolTip = "More programs", Visibility = Visibility.Collapsed };
         private readonly Action _fitTabs;
+        private static readonly Size Any = new Size(double.PositiveInfinity, double.PositiveInfinity);
+
+        /// <summary>The tabs' width as their names are now: WPF itself would tell what a name stands in of its new width only later.</summary>
+        private void MeasureTabs()
+        {
+            foreach (TextBlock name in _names)
+                for (UIElement x = name; x != null && x != _programs; x = VisualTreeHelper.GetParent(x) as UIElement) x.InvalidateMeasure();
+            _programs.InvalidateMeasure();
+            _programs.Measure(Any);
+        }
 
         /// <summary>The width no name may pass for all of them to fit in <paramref name="room"/>: the short ones stay whole.</summary>
         internal static double LongestName(IReadOnlyList<double> widths, double room)
