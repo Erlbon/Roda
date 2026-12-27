@@ -56,6 +56,7 @@ namespace Roda.FeatureDesktops
                 bool off = Distance(WinApi.VisibleRect(h), want) > 4;
                 if (!off) p.Tries = 0;
                 if (!changed && !off) continue;
+                if (!WinApi.Answers(h)) continue;   // the safety scan comes back to it
                 if (!changed && off && ++p.Tries > 3) continue;   // a window that will not take the size: no fight
                 bool stack = changed && d.Layout != FeatureLayout.Grid && d.Window == null;   // a room in a window: StackRoom
                 IntPtr after = i == 0 ? IntPtr.Zero /* HWND_TOP */ : windows[i - 1];
@@ -90,8 +91,8 @@ namespace Roda.FeatureDesktops
             }
             try
             {
-                if (!_strips.TryGetValue(d, out StripWindow strip)) _strips[d] = strip = new StripWindow(this, d.Window == null ? IntPtr.Zero : _roomWindows[d].Handle);
-                strip.Show(Rect(plan.Strip), plan.Slots.Select(Rect).ToList(), windows.Skip(1).Select(w => w.ToInt64()).ToList());
+                if (!_strips.TryGetValue(d, out StripWindow strip)) _strips[d] = strip = new StripWindow(this);
+                strip.Show(Rect(plan.Strip), plan.Slots.Select(Rect).ToList(), windows.Skip(1).Select(w => w.ToInt64()).ToList(), raise: d.Window == null);
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: the strip: " + ex.Message); }
         }

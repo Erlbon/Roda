@@ -100,6 +100,13 @@ namespace Roda.FeatureDesktops
             return r.ToRectangle();
         }
 
+        /// <summary>Whether the window's program takes a message now. To move the window of one that does not, or to take its frame, is
+        /// to wait for it, and Windows itself calls a program hung only after five seconds.</summary>
+        internal static bool Answers(IntPtr h) =>
+            SendMessageTimeout(h, 0 /* WM_NULL */, IntPtr.Zero, IntPtr.Zero, 0x0002 /* SMTO_ABORTIFHUNG */, 100, out _) != IntPtr.Zero;
+
+        [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
+
         /// <summary>Moves a window so that what the eye sees fills the target (the invisible borders go outside it).</summary>
         internal static void Place(IntPtr h, Rectangle target, IntPtr insertAfter, bool zOrder)
         {

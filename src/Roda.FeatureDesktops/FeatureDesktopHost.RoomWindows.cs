@@ -81,10 +81,11 @@ namespace Roda.FeatureDesktops
             System.Windows.Forms.Screen screen = System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Control.MousePosition);
             Rectangle work = screen.WorkingArea;
             int width = work.Width * 7 / 10, height = work.Height * 7 / 10;
+            int step = _roomWindows.Count * 32;   // the bar of the room under it stays in sight
             d = _set.MakeInWindow(kind, new RoomPlace
             {
                 Monitor = MonitorIdOf(screen.DeviceName),
-                Left = work.Left - screen.Bounds.Left + (work.Width - width) / 2, Top = work.Top - screen.Bounds.Top + (work.Height - height) / 2,
+                Left = work.Left - screen.Bounds.Left + (work.Width - width) / 2 + step, Top = work.Top - screen.Bounds.Top + (work.Height - height) / 2 + step,
                 Width = width, Height = height, Desktop = desktop,
             });
             Save();
@@ -128,10 +129,11 @@ namespace Roda.FeatureDesktops
             w.RaisePrograms = () => Raise(PileOf(d));
             w.DragStarted += x => NoteDrag(x);
             w.PlaceChanged += OnRoomPlace;
-            w.DragEnded += x => { _drag = null; RememberPlace(x); ArrangeAll(); };
+            w.DragEnded += x => { _drag = null; RememberPlace(x); ArrangeAll(); GiveKeyboard(x); };
             w.StateChanged += (s, e) => OnRoomState(w);
             w.CloseAsked += x => Unmake(x.Desktop);
-            w.CameForward += GiveKeyboard;
+            w.CameForward += OnRoomInFront;
+            w.Bar.MenuLeft += () => GiveKeyboard(w);
             _roomWindows[d] = w;
             new WindowInteropHelper(w).EnsureHandle();
             PutRoom(w);
@@ -152,7 +154,7 @@ namespace Roda.FeatureDesktops
             foreach (IntPtr x in _inRoom.Where(p => p.Value == d).Select(p => p.Key).ToList()) LeaveRoom(x);
             _roomsAway.Remove(d);
             _notFilled.Remove(d);
-            if (_roomWindows.Remove(d, out RoomWindow w)) w.Close();
+            if (_roomWindows.Remove(d, out RoomWindow w)) w.End();
         }
 
         #endregion
@@ -252,14 +254,27 @@ namespace Roda.FeatureDesktops
 
         /// <summary>The room's programs in the layout's order, the front first. Not one that hangs: moving it would hang Roda too.</summary>
         private List<IntPtr> LaidOutIn(FeatureDesktop d) =>
-            OrderOf(d).All.Select(x => new IntPtr(x)).Where(x => IsWindow(x) && !Native.IsIconic(x) && !IsHungAppWindow(x)).ToList();
+            OrderOf(d).All.Select(x => new IntPtr(x)).Where(x => IsWindow(x) && !Native.IsIconic(x) && WinApi.Answers(x)).ToList();
 
-        /// <summary>All that lies over the room's window: its programs, and under them the games library.</summary>
+        /// <summary>All that lies over the room's window: its programs, the strip, and under them the games library.</summary>
         private List<IntPtr> PileOf(FeatureDesktop d)
         {
             List<IntPtr> windows = LaidOutIn(d);
+            if (_strips.TryGetValue(d, out StripWindow strip) && strip.Visible) windows.Add(strip.Handle);
             if (_libraries.TryGetValue(d, out Games.GameLibraryWindow library)) windows.Add(new WindowInteropHelper(library).Handle);
             return windows;
+        }
+
+        /// <summary>The room's window has the keyboard: all of the room comes to the top. Only now that Roda is the program in use does
+        /// Windows put other programs' windows there.</summary>
+        private void OnRoomInFront(RoomWindow w, bool clicked)
+        {
+            if (Native.GetForegroundWindow() != w.Handle) return;
+            List<IntPtr> pile = PileOf(w.Desktop);
+            pile.Add(w.Handle);
+            if (!StandsTogether(pile, out int first) || first > 0)
+                foreach (IntPtr x in Enumerable.Reverse(pile)) WinApi.Raise(x);
+            if (!clicked) GiveKeyboard(w);   // a click may be on one of the bar's buttons, and a change of window calls it off
         }
 
         /// <summary>The room is in front: what one types goes to its program in front.</summary>
@@ -286,7 +301,6 @@ namespace Roda.FeatureDesktops
                 const uint flags = Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE | WinApi.SWP_NOOWNERZORDER | WinApi.SWP_ASYNCWINDOWPOS;
                 foreach (var (x, r) in _drag.Value.Windows)
                     Native.SetWindowPos(x, IntPtr.Zero, r.Left + now.Left - from.Left, r.Top + now.Top - from.Top, 0, 0, flags);
-                if (_strips.TryGetValue(w.Desktop, out StripWindow strip)) strip.MoveBy(right, down);
                 _hand.GetValueOrDefault(w.Desktop)?.Shift(right, down);
                 return;
             }
@@ -301,6 +315,7 @@ namespace Roda.FeatureDesktops
             FeatureDesktop d = w.Desktop;
             if (w.WindowState == WindowState.Minimized)
             {
+                if (_strips.TryGetValue(d, out StripWindow strip)) strip.HideStrip();
                 // the one in use last: Windows then turns to a window outside the room
                 IntPtr inUse = Native.GetForegroundWindow();
                 foreach (IntPtr x in _inRoom.Where(p => p.Value == d).Select(p => p.Key).OrderBy(x => x == inUse).ToList())
@@ -308,14 +323,14 @@ namespace Roda.FeatureDesktops
                     if (!Native.IsWindowVisible(x) || Native.IsIconic(x) || WinApi.Pid(x) == (uint)Environment.ProcessId) continue;
                     _downWithRoom.Add(x);
                     int how = x == inUse ? Native.SW_MINIMIZE : WinApi.SW_SHOWMINNOACTIVE;
-                    if (IsHungAppWindow(x)) WinApi.ShowWindowAsync(x, how); else Native.ShowWindow(x, how);
+                    if (WinApi.Answers(x)) Native.ShowWindow(x, how); else WinApi.ShowWindowAsync(x, how);
                 }
                 return;
             }
             foreach (IntPtr x in _downWithRoom.Where(x => _inRoom.GetValueOrDefault(x) == d).ToList())
             {
                 _downWithRoom.Remove(x);
-                if (IsHungAppWindow(x)) WinApi.ShowWindowAsync(x, Native.SW_SHOWNOACTIVATE); else Native.ShowWindow(x, Native.SW_SHOWNOACTIVATE);
+                if (WinApi.Answers(x)) Native.ShowWindow(x, Native.SW_SHOWNOACTIVATE); else WinApi.ShowWindowAsync(x, Native.SW_SHOWNOACTIVATE);
             }
             if (!_roomsAway.Contains(d)) RememberPlace(w);
             ArrangeAll();
@@ -333,7 +348,7 @@ namespace Roda.FeatureDesktops
         private static IntPtr Raise(List<IntPtr> windows)
         {
             if (windows.Count == 0) return IntPtr.Zero;
-            if (!StandsTogether(windows, TopWindows(), out int first) || first > 0)
+            if (!StandsTogether(windows, out int first) || first > 0)
                 foreach (IntPtr x in Enumerable.Reverse(windows)) WinApi.RaiseFromBehind(x);
             return windows[^1];
         }
@@ -345,19 +360,24 @@ namespace Roda.FeatureDesktops
             if (!_roomWindows.TryGetValue(d, out RoomWindow w) || IsDown(d)) return;
             List<IntPtr> pile = PileOf(d);
             pile.Add(w.Handle);
-            if (StandsTogether(pile, TopWindows(), out _)) return;
+            if (StandsTogether(pile, out _)) return;
             for (int i = 1; i < pile.Count; i++)
                 Native.SetWindowPos(pile[i], pile[i - 1], 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE | WinApi.SWP_NOOWNERZORDER);
         }
 
         /// <summary>Whether these windows follow each other from the front in this order with none between them, their own dialogs
         /// aside.</summary>
-        /// <param name="topDown">Every window, the front first.</param>
-        private static bool StandsTogether(List<IntPtr> pile, List<IntPtr> topDown, out int first)
+        /// <param name="first">How many windows are in front of them.</param>
+        private static bool StandsTogether(List<IntPtr> pile, out int first)
         {
+            var topDown = new List<IntPtr>();
+            EnumWindows((x, p) =>
+            {
+                if (pile.Contains(x) || (IsTopWindow(x) && !pile.Contains(Native.GetAncestor(x, WinApi.GA_ROOTOWNER)))) topDown.Add(x);
+                return true;
+            }, IntPtr.Zero);
             first = topDown.FindIndex(pile.Contains);
-            return first >= 0 && topDown.Skip(first).Where(x => pile.Contains(x) || !pile.Contains(Native.GetAncestor(x, WinApi.GA_ROOTOWNER)))
-                .Take(pile.Count).SequenceEqual(pile);
+            return first >= 0 && topDown.Skip(first).Take(pile.Count).SequenceEqual(pile);
         }
 
         /// <summary>A window came to the front: in its room it takes the large place (2297A), and the room comes up with it.</summary>
