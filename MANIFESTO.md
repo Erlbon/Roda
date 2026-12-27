@@ -12,7 +12,7 @@ The name comes from Roda Island in Cairo. Roda began as a fork of the Cairo desk
 
 Windows 11 is, to be charitable, a mixed bag. It has more than forty years of history behind it, but the last ten have not been good to the people who use it.
 
-Do we still use a program that we own? Or are we the product, sold to others as data about what we do? Our consent, if anyone asks for it, is the minimum that the law asks for.
+Do we still use a program that we own? Or are we the product, sold to others as data about what we do? If anyone asks for our consent, they ask only as much as the law demands.
 
 **That is not okay.**
 
