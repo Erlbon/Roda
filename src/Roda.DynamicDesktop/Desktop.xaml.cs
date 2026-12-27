@@ -586,7 +586,8 @@ namespace Roda.DynamicDesktop
                     Task<BitmapImage> decoding = Task.Run(() => DecodeWallpaper(backgroundImageUri, scaled, area));
                     if (!decoding.Wait(WallpaperDecode.Limit))
                     {
-                        ShellLogger.Warning($"Desktop: the wallpaper {wallpaper} did not load in {WallpaperDecode.Limit.TotalSeconds:0} s; the plain ground is shown");
+                        ShellLogger.Warning($"Desktop: the wallpaper {wallpaper} did not load in {WallpaperDecode.Limit.TotalSeconds:0} s; the plain ground is shown until it does");
+                        decoding.ContinueWith(_ => Dispatcher.BeginInvoke(new Action(() => ReloadBackground())), TaskContinuationOptions.OnlyOnRanToCompletion);
                         return null;
                     }
                     BitmapImage backgroundBitmapImage = decoding.Result;
