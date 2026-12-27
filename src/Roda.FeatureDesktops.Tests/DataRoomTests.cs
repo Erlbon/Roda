@@ -324,7 +324,7 @@ namespace Roda.FeatureDesktops.Tests
             .Select(i => VisualTreeHelper.GetChild(under, i)).SelectMany(child => All(child).Prepend(child));
 
         /// <summary>The words that are drawn.</summary>
-        private static IEnumerable<string> Words(DependencyObject under) => under is TextBlock text ? new[] { text.Text }
+        internal static IEnumerable<string> Words(DependencyObject under) => under is TextBlock text ? new[] { text.Text }
             : Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(under)).SelectMany(i => Words(VisualTreeHelper.GetChild(under, i)));
 
         /// <summary>What a screen reader finds as a button and the keyboard stops at.</summary>

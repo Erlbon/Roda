@@ -20,7 +20,8 @@
 //         "folder": "roda:Wallpapers",     where it goes (see PartPlaces): roda:<name> next to Roda.exe, drive:<name>
 //                                          in C:\Roda (QEMU, 2642B), programs:Spoke-<name> in the Roda folder's
 //                                          Spokes\<name> (2771B; was %LOCALAPPDATA%\Programs\Spoke-<name>, 2625B)
-//         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold)
+//         "check": "wallpapers.json",      a file that is there when the part is (and that the package must hold);
+//                                          it may be in one folder in there, "bin\\ffmpeg.exe"
 //         "opens": true,                   optional: "check" is a program with a window of its own that starts without
 //                                          options; its row then has an Open button (24 Dec 2026)
 //         "asksFolder": "Choose the ...",  optional, with "opens": the program works in the folder it starts from, so Open
@@ -44,7 +45,9 @@
 //         "sha256": "<64 hex>", "version": "2.0.3",   optional, with "download" (3381C, 17 Dec 2026): a project with no
 //                                          release or tag at all (GeneralUser GS): "download" is one fixed https file (no
 //                                          "{version}", any kind of file), checked against this SHA-256 and copied into the
-//                                          folder as it is; its name is the "check"; a newer file needs a new list
+//                                          folder as it is; its name is the "check"; a newer file needs a new list. A .zip
+//                                          whose name is not the "check" is unpacked (VLC 4342B, ffmpeg 4402A); a Roda
+//                                          from before that leaves the part out
 //         "packages": [ { "url": "https://...zip", "sha512": "<128 hex>", "size": 1 } ], "version": "10.0.16",
 //                                          optional, instead of "asset" (26 Dec 2026): .NET, whose zips come from Microsoft,
 //                                          checked against the SHA-512 Microsoft publishes; a newer one needs a new list
@@ -185,6 +188,9 @@ namespace Roda.Common.Spokes
         private static readonly Regex Sha512Rx = new Regex("^[0-9a-f]{128}$", RegexOptions.CultureInvariant);
         private static readonly Regex FolderNameRx = new Regex(@"^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$", RegexOptions.CultureInvariant);
 
+        // a file name, or one folder and a file name
+        private static readonly Regex CheckRx = new Regex(@"^([^\\/:]+\\)?[^\\/:]+$", RegexOptions.CultureInvariant);
+
         /// <summary>
         /// Reads spokes.json. Null when it cannot be read or is in a newer format than this Roda knows. A line that
         /// breaks a rule (no id, an id twice, a folder outside the places, no repository for a separate part) is left
@@ -312,7 +318,7 @@ namespace Roda.Common.Spokes
             if (!FolderTokenOk(e.Folder, data: false)) return null;
             if (e.Data != null && !FolderTokenOk(e.Data, data: true)) return null;
             if (e.Needs != null && (!IdRx.IsMatch(e.Needs) || e.Needs == e.Id)) return null;
-            if (string.IsNullOrWhiteSpace(e.Check) || e.Check != Path.GetFileName(e.Check)) return null;
+            if (string.IsNullOrWhiteSpace(e.Check) || !CheckRx.IsMatch(e.Check) || e.Check.Contains("..")) return null;
             if (e.Opens && !e.Check.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
             return e;
         }

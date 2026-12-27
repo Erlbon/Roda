@@ -386,8 +386,7 @@ namespace Roda
         {
             var manager = SpokeManager.Instance;
             // 3664A: a part that needs another (PhoneBox needs scrcpy's adb) adds that one first, with its own question
-            PartEntry needed = part.Needs == null ? null : manager.Find(part.Needs);
-            if (needed != null && !manager.IsThere(needed) && !await addOrUpdatePart(needed)) return false;
+            if (manager.MissingFor(part) is { } needed && !await addOrUpdatePart(needed)) return false;
             if (!_busyParts.Add(part.Id)) return false;
             showSpokes();
             try
@@ -531,8 +530,12 @@ namespace Roda
             showUpdateAll();
             try
             {
-                var results = await Task.WhenAll(parts.Select(async part => (part, ok: await installPart(part))));
-                foreach (var r in results) if (!r.ok) failed.Add(r.part.ShownName);
+                // what another part needs goes first
+                foreach (var together in parts.GroupBy(p => parts.Any(q => q.Needs == p.Id)).OrderByDescending(g => g.Key))
+                {
+                    var results = await Task.WhenAll(together.Select(async part => (part, ok: await installPart(part))));
+                    foreach (var r in results) if (!r.ok) failed.Add(r.part.ShownName);
+                }
                 if (apps.Count > 0) await Roda.MenuBar.AndroidRoomService.Instance.UpdateAllAsync();
             }
             finally
