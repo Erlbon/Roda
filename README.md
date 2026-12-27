@@ -82,10 +82,9 @@ Everything is in the folder you chose:
 
 ## Why Roda
 
-Your PC is yours, and your desktop must work for you. Windows 11 often works for someone else. Roda goes one step back,
-to a simpler desktop, and from there two steps forward.
+Are we still users? Or are we being used? Your PC is yours, and your desktop must work for you, and for no one else.
 
-[The Roda manifesto](MANIFESTO.md) says what Roda is, why it exists and how it is made.
+[The Roda manifesto](MANIFESTO.md) says what Roda is, and why.
 
 ## For developers
 
