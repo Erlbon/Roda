@@ -132,7 +132,7 @@
                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" common:IconLine.Thin="True"
                       Data="M7 6a7.75 7.75 0 1 0 10 0 M12 3v9" />
             </Viewbox>
-            <TextBlock Text="Shut down" FontSize="11" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" Visibility="Hidden" />
+            <TextBlock Text="Shut down" FontSize="{DynamicResource SmallFontSize}" FontFamily="{DynamicResource SmallFontFamily}" Margin="0,2,0,0" Visibility="Hidden" />
         </StackPanel>
     </DataTemplate>
     <!-- yin and yang (16 Dec 2026, the owner: "that clear yin-yang icon ... is superior"): Tabler Icons' outline yin-yang
