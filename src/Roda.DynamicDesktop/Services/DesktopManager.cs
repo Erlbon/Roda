@@ -29,6 +29,8 @@ namespace Roda.DynamicDesktop.Services
 
         public ShellWindow ShellWindow { get; private set; }
 
+        private NewWindowsOnTop _newOnTop;
+
         private bool _isOverlayOpen;
         private bool _isOverlayClosing;
         private int _renderOverlayFrames;
@@ -367,9 +369,8 @@ namespace Roda.DynamicDesktop.Services
             {
                 // Windows keeps its shell window under all others, but its app host (WindowsAppsHost) holds that place
                 ShellWindow.MessageReceived += StayAtBottom;
-                var newOnTop = new NewWindowsOnTop(ToBottom);
-                ShellWindow.MessageReceived += (ref Message m, ref bool handled) => newOnTop.OnMessage(m.Msg, m.WParam);
                 ToBottom();
+                _newOnTop = new NewWindowsOnTop(ToBottom);
             }
         }
 
@@ -391,6 +392,7 @@ namespace Roda.DynamicDesktop.Services
             if (ShellWindow == null)
                 return;
 
+            _newOnTop?.Dispose();
             ShellWindow.WallpaperChanged -= WallpaperChanged;
             ShellWindow?.Dispose();
             ShellWindow = null;
