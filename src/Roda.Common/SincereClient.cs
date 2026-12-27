@@ -99,7 +99,7 @@ namespace Roda.Common
         /// <summary>Windows leaves a start alone while the helper is just ending, so the task is started again when nothing answers.</summary>
         private static SensorAnswer AskStarted(byte letter)
         {
-            for (int i = 0; i < 3 && StartTask(); i++)
+            for (int i = 0; i < 3 && HelperOn && StartTask(); i++)
                 if (Ask(PipeName, letter, 3500) is { } answer) return answer;
             return null;
         }
