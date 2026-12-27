@@ -95,7 +95,7 @@ namespace Roda.FeatureDesktops
             {
                 try
                 {
-                    foreach (FeatureBar bar in _bars.Where(b => IsAi(b.Desktop))) { bar.SetQuota(AiQuota(true)); bar.SetJobs(AiJobs(true)); }
+                    foreach (RoomBar bar in AllBars.Where(b => IsAi(b.Desktop))) { bar.SetQuota(AiQuota(true)); bar.SetJobs(AiJobs(true)); }
                 }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI quota: " + ex.Message); }
             };
@@ -105,6 +105,7 @@ namespace Roda.FeatureDesktops
         private void FillWalls()
         {
             foreach (FeatureWallpaper wall in _walls) wall.Fill(WallpaperPrograms(wall.Desktop));
+            foreach (var (d, w) in _roomWindows) w.Fill(RoomPage(d));
         }
 
         private void EndAi()
@@ -156,12 +157,12 @@ namespace Roda.FeatureDesktops
         private void ShowJobs()
         {
             JobQueueSnapshot s = AiJobs(true);
-            foreach (FeatureBar b in _bars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
+            foreach (RoomBar b in AllBars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
         }
 
         /// <summary>2754B: Allow (allow = true) or Cancel for a job in the Jobs list: the job's file changes, and every Code
         /// bar shows the queue again. A job that started in the meantime is left as it is; the list shows where it is now.</summary>
-        private void AiJobAction(FeatureBar bar, string id, bool allow)
+        private void AiJobAction(RoomBar bar, string id, bool allow)
         {
             try
             {
@@ -279,13 +280,13 @@ namespace Roda.FeatureDesktops
                     if (IsWindow(h) && Present().Any(IsAi)) Guard(h, WindowEvent.Opened);
                 }
                 _reported.RemoveWhere(k => !IsWindow(new IntPtr(k)));
-                if (_bars.Any(b => IsAi(b.Desktop))) ArrangeSoon();   // the icons and their state dots
+                if (AllBars.Any(b => IsAi(b.Desktop))) ArrangeSoon();   // the icons and their state dots
             }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI session: " + ex.Message); }
         }));
 
         /// <summary>The AI bar's icons (2149A): sessions by state, then AI windows with no session; six at most.</summary>
-        private List<BarProgram> AiBarPrograms(FeatureDesktop d, List<IntPtr> windows, FeatureBar bar)
+        private List<BarProgram> AiBarPrograms(FeatureDesktop d, List<IntPtr> windows, RoomBar bar)
         {
             List<BarIcon> all = AiIcons(windows);
             var (shown, more) = BarIcons.Split(all);

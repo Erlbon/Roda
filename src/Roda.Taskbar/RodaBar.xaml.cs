@@ -377,7 +377,7 @@ namespace Roda.Taskbar
 #if !RODAPE
                 DesktopFilter(wanted);   // Roda addition (7 Dec 2026, 2199A): Windows' "this desktop only / all desktops"
 #endif
-                wanted.RemoveAll(h => !ShowsWindow(h));
+                wanted.RemoveAll(h => !ShowsWindow(h) || RoomOf(h) is var room && room != IntPtr.Zero && room != h);   // 4390A: the room has one button
                 var wantedSet = new HashSet<IntPtr>(wanted);
 
                 for (int i = _entries.Count - 1; i >= 0; i--)
@@ -409,6 +409,7 @@ namespace Roda.Taskbar
                 IntPtr fg = RodaBarNative.GetForegroundWindow();
                 IntPtr fgRoot = fg == IntPtr.Zero ? IntPtr.Zero : GetAncestor(fg, GA_ROOTOWNER);
                 bool fgIsOurs = fg == Handle || (fg != IntPtr.Zero && RodaBarNative.GetProcessId(fg) == RodaBarNative.OwnPid);
+                if (RoomOf(fgRoot) is var frontRoom && frontRoom != IntPtr.Zero) (fg, fgRoot, fgIsOurs) = (frontRoom, frontRoom, false);
                 if (!fgIsOurs) _lastActive = fg;
 
                 foreach (var entry in _entries)
@@ -561,6 +562,9 @@ namespace Roda.Taskbar
                 ShellLogger.Debug($"RodaBar: no button rectangle given: {ex.Message}");
             }
         }
+
+        /// <summary>The window of the room h is in, or h itself when it is one; zero for any other window.</summary>
+        private static IntPtr RoomOf(IntPtr h) => Roda.Common.FeatureScreens.RoomWindowOf?.Invoke(h) ?? IntPtr.Zero;
 
         private static IntPtr RootOf(IntPtr h) => h == IntPtr.Zero ? IntPtr.Zero : GetAncestor(h, GA_ROOTOWNER);
 

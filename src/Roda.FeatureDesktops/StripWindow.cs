@@ -53,8 +53,9 @@ namespace Roda.FeatureDesktops
 
         protected override bool ShowWithoutActivation => true;
 
-        /// <summary>Shows the strip at this place (screen pixels) with one picture per window, in slot order.</summary>
-        public void Show(Rectangle strip, IReadOnlyList<Rectangle> slots, IReadOnlyList<long> windows)
+        /// <summary>Shows the strip at this place (screen pixels) with one picture per window, in slot order; on top of the ordinary
+        /// windows, unless its room is a window, which keeps it among its own.</summary>
+        public void Show(Rectangle strip, IReadOnlyList<Rectangle> slots, IReadOnlyList<long> windows, bool raise)
         {
             bool first = !Visible;
             if (first) base.Show();
@@ -65,7 +66,7 @@ namespace Roda.FeatureDesktops
                 Bounds = strip;
                 WinApi.SetBounds(Handle, strip);
             }
-            WinApi.Raise(Handle);
+            if (raise) WinApi.Raise(Handle);
             var wanted = new List<(long, Rectangle)>();
             for (int i = 0; i < windows.Count && i < slots.Count; i++)
                 wanted.Add((windows[i], new Rectangle(slots[i].Left - strip.Left, slots[i].Top - strip.Top, slots[i].Width, slots[i].Height)));

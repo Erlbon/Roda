@@ -40,6 +40,7 @@ namespace Roda.FeatureDesktops
                 long style = Native.Style(w);
                 long without = style & ~(Native.WS_CAPTION | Native.WS_THICKFRAME);
                 if (without == style) continue;   // draws its own frame (Spotify, browsers): nothing to take
+                if (!WinApi.Answers(w)) continue;
                 _framesTaken[w] = style;
                 Native.SetWindowLongPtr(w, Native.GWL_STYLE, new IntPtr(without));
                 Native.SetWindowPos(w, IntPtr.Zero, 0, 0, 0, 0, SWP_FRAMEONLY);

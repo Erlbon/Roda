@@ -22,7 +22,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ManagedShell.Common.Logging;
 using Roda.Common.Localization;
-using static Roda.FeatureDesktops.FeatureBar;
+using static Roda.FeatureDesktops.RoomBar;
 
 namespace Roda.FeatureDesktops.Games
 {
@@ -225,6 +225,9 @@ namespace Roda.FeatureDesktops.Games
 
         #region Place and z-order (2239A)
 
+        /// <summary>The library of a room in a window: the host keeps it over that window, not just above the desktop.</summary>
+        public bool InRoom { get; set; }
+
         /// <summary>Fills this rectangle (screen pixels: the screen's area between the bars).</summary>
         public void Place(System.Drawing.Rectangle r)
         {
@@ -266,7 +269,7 @@ namespace Roda.FeatureDesktops.Games
             if (msg == WM_WINDOWPOSCHANGING && lParam != IntPtr.Zero)
             {
                 var pos = Marshal.PtrToStructure<WINDOWPOS>(lParam);
-                if ((pos.flags & SWP_NOZORDER) == 0)
+                if (!InRoom && (pos.flags & SWP_NOZORDER) == 0)
                 {
                     IntPtr after = AboveDesktop(hwnd);
                     if (after == IntPtr.Zero) pos.flags |= SWP_NOZORDER;

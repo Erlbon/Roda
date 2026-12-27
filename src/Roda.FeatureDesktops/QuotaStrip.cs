@@ -13,7 +13,7 @@ using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using static Roda.FeatureDesktops.FeatureBar;
+using static Roda.FeatureDesktops.RoomBar;
 
 namespace Roda.FeatureDesktops
 {
