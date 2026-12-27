@@ -72,12 +72,19 @@ namespace Roda.Services
 #if RODAPE
             _commandService.InvokeCommand("ToggleDesktopOverlay");
 #else
-            // Roda change (2 Dec 2026, card 499, question 452A): Win+D shows the desktop as in Windows (RodaBar's
-            // Show-desktop button); the overlay keeps its own button. Without a RodaBar the overlay as before.
-            if (!_commandService.InvokeCommand("ShowDesktop"))
-                _commandService.InvokeCommand("ToggleDesktopOverlay");
+            ShowDesktop(_commandService);
 #endif
         }
+
+#if !RODAPE
+        // Roda change (2 Dec 2026, card 499, question 452A): Win+D shows the desktop as in Windows (RodaBar's
+        // Show-desktop button); the overlay keeps its own button. Without a RodaBar the overlay as before.
+        internal static void ShowDesktop(ICommandService commands)
+        {
+            if (!commands.InvokeCommand("ShowDesktop"))
+                commands.InvokeCommand("ToggleDesktopOverlay");
+        }
+#endif
         
         private void OnWinRCommand(HotKey cmd)
         {

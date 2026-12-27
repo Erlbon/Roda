@@ -108,8 +108,8 @@ with every later Update, which also repairs an Update that failed in the VM.
 | E, built 16 Dec 2026, not tried live | E01 middle-click a bar button (868); E02 End now ("End task" until 24 Dec), Move, Size on its menu (871); E03 drag a file over a button and Show desktop (869); E04 progress strip and badge, set by the script on its own window (870); E05 Settings pages in the search (881: left out while Roda is the shell, shown beside Explorer); E06 word-start search and the launch-count file (879, 878); E07 typed commands (913); E08 Win+1..9 (903); E09 keyboard layout follows the focused window (897). D05 (877) and D06 (900) belong to the same day | Each card's row in `shell-gap-analysis.md` (Has, not tried live, until answered) |
 | Z, ends the session | Z01 one kill, Roda comes back; Z02 two kills, safe mode, then the rescue panel; Z04 Switch user (885); Z03 sign out, restart, shut down, Shift at sign-in | Crash recovery (482); Power and session (483); Switch user |
 
-Not covered here: B19 touch gestures need a touch screen or touchpad, which a Hyper-V VM lacks; answer N and test
-on a laptop later. 890's second route (calling the shell's experience managers from Roda) needs Roda code; this
+Not covered here: B19 touch gestures need a touch screen or touchpad, which a Hyper-V VM lacks; answer N. The touchpad's
+swipes were tried on a laptop on 27 Dec 2026, with Roda beside Explorer (4279A). 890's second route (calling the shell's experience managers from Roda) needs Roda code; this
 round only shows whether the plain routes work.
 
 ## After the run
