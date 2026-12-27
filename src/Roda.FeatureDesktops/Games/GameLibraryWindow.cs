@@ -241,6 +241,8 @@ namespace Roda.FeatureDesktops.Games
             {
                 HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
                 Place(_place);
+                var newOnTop = new NewWindowsOnTop(() => { if (!InRoom) Place(_place); });
+                Closed += (_, _) => newOnTop.Dispose();
             };
         }
 
