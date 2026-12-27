@@ -195,6 +195,9 @@
       "name": "Spoke-Garrio",
       "kind": "spoke",
       "about": "The chat engine: social media and messaging accounts, conversations and messages.",
+      "jobs": [
+        { "text": "Open your chats", "words": "messages messaging whatsapp messenger discord social meldinger samtaler prat", "command": "OpenSoMe" }
+      ],
       "repository": "Erlbon/Spoke-Garrio-releases",
       "asset": "Spoke-Garrio-*-win-x64.zip",
       "folder": "programs:Spoke-Garrio",
@@ -202,7 +205,7 @@
       "check": "garrio-host.exe",
       "needs": "ffmpeg",
       "licence": "GPL-2.0-or-later for the engine; GPL-3.0 with parts under AGPL-3.0 for the package as a whole, since its WhatsApp and Messenger plugin carries libsignal (GPL-3.0), mautrix-meta and AstraCalls (AGPL-3.0); ffmpeg in it is LGPL. A program of its own; its source is beside it on the release",
-      "neededBy": "Garrio (the Roda menu)"
+      "neededBy": "Garrio (the Programs menu and the search)"
     },
     {
       "id": "sincere",

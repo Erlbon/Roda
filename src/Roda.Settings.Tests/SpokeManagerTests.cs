@@ -135,6 +135,8 @@ namespace Roda.Settings.Tests
         [InlineData("find", "Find duplicate files", "Find what fills a disk")]
         [InlineData("dup", "Find duplicate files")]
         [InlineData("disk full", "Find what fills a disk", "Free up space on the Windows drive")]
+        [InlineData("garrio", "Open your chats")]
+        [InlineData("whats", "Open your chats")]
         [InlineData("uplicate")]
         public void What_is_typed_finds_the_jobs(string typed, params string[] jobs) =>
             Assert.Equal(jobs, SpokeJobs.Match(SpokeList.BuiltInList(), typed, 4).Select(x => x.Job.Text));
