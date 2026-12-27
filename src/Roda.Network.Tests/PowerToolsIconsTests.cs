@@ -1,9 +1,11 @@
 // Roda addition (25 Dec 2026, 4325A): the power tools menu (MenuBar.PowerTools.cs), filled without a bar on the screen.
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
@@ -56,5 +58,22 @@ namespace Roda.Network.Tests
             }
             Assert.Empty(lines.GroupBy(l => ((Path)l.Icon).Data.ToString()).Where(same => same.Count() > 1).Select(same => string.Join(", ", same.Select(l => l.Header))));
         });
+
+        [Theory]
+        [InlineData("/c exit 3", true)]     // it failed: Windows' own tool opens
+        [InlineData("/c exit 0", false)]    // a second start that handed its page over
+        [InlineData("/c pause", false)]     // still open when the time is up
+        public async Task Only_a_program_that_ends_with_an_error_counts_as_failed(string arguments, bool failed)
+        {
+            using var program = Process.Start(new ProcessStartInfo("cmd.exe", arguments) { CreateNoWindow = true, RedirectStandardInput = true });
+            try
+            {
+                Assert.Equal(failed, await Roda.MenuBar.MenuBar.FailsWithin(program, TimeSpan.FromSeconds(5)));
+            }
+            finally
+            {
+                program.Kill();
+            }
+        }
     }
 }

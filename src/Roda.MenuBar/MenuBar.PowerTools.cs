@@ -4,6 +4,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -200,10 +202,11 @@ namespace Roda.MenuBar
 
         // Roda addition (24 Dec 2026, cards 4274A 4285A): Services, Event Viewer, Task Scheduler, Device Manager and
         // Registry Editor open a page of Spoke-Aedilis (the administration tools), or come to the page if the Spoke is already open. The Spoke takes its look and language
-        // from Roda's settings file. Where the Spoke is not (RodaPE carries none) or does not start, Windows' own tool opens.
+        // from Roda's settings file. Where the Spoke is not (RodaPE carries none) or does not start, or fails right after
+        // it started, Windows' own tool opens.
         private void AdminTool(string label, string page, string windowsTool) => PowerLine(label, () => StartAdminTool(page, windowsTool));
 
-        private static void StartAdminTool(string page, string windowsTool)
+        private static async void StartAdminTool(string page, string windowsTool)
         {
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
             var part = spokes.Find("aedilis");
@@ -212,8 +215,8 @@ namespace Roda.MenuBar
             {
                 try
                 {
-                    Process.Start(new ProcessStartInfo(Path.Combine(place.Folder, part.Check), $"{page} --settings \"{RodaPaths.SettingsFile}\"") { UseShellExecute = true, WorkingDirectory = place.Folder });
-                    return;
+                    using var started = Process.Start(new ProcessStartInfo(Path.Combine(place.Folder, part.Check), $"{page} --settings \"{RodaPaths.SettingsFile}\"") { UseShellExecute = true, WorkingDirectory = place.Folder });
+                    if (started == null || !await FailsWithin(started, TimeSpan.FromSeconds(30))) return;
                 }
                 catch (System.ComponentModel.Win32Exception)
                 {
@@ -221,6 +224,22 @@ namespace Roda.MenuBar
                 }
             }
             StartTool(windowsTool, false);
+        }
+
+        /// <summary>Whether a program ends with an error before the time is up. Ending with 0 is no error: a second start does so
+        /// when it has handed the page to the window that is already open.</summary>
+        internal static async Task<bool> FailsWithin(Process program, TimeSpan time)
+        {
+            using var limit = new CancellationTokenSource(time);
+            try
+            {
+                await program.WaitForExitAsync(limit.Token);
+                return program.ExitCode != 0;
+            }
+            catch (OperationCanceledException)
+            {
+                return false;   // still running
+            }
         }
 
         private void PowerCommand(string id, string label)
