@@ -10,6 +10,8 @@ using ManagedShell.Common.Logging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,10 +27,10 @@ namespace Roda.Search.Shell
     /// The searching behind Roda's search fields: the box in the menu bar (825B, 826A) and the search in the centre of
     /// the screen on Alt+Space (1629B, 11 Dec 2026). As you type (120 ms pause): a clock request, matching machines, up
     /// to MaxPrograms programs from the Programs list whose names hold every word, then the best MaxFiles files and
-    /// folders from RodaSearchHost over the pipe, then "Show all N in the search window" (RodaFind). Enter with nothing
-    /// chosen does the same as Show all. When the helper is not running the files part offers "Turn on" (one UAC yes,
-    /// 822A). Moved here from FileSearchBox on 11 Dec 2026 so both fields search the same way; the field and the list
-    /// are the host's, and so is what "open" and "close" mean.
+    /// folders from RodaSearchHost over the pipe, then "Show all N in the search window" (RodaFind). Enter opens the
+    /// first matching program; with nothing chosen it does the same as Show all. When the helper is not running the
+    /// files part offers "Turn on" (one UAC yes, 822A). Moved here from FileSearchBox on 11 Dec 2026 so both fields
+    /// search the same way; the field and the list are the host's, and so is what "open" and "close" mean.
     /// </summary>
     internal sealed class SearchSession : IDisposable
     {
@@ -173,7 +175,7 @@ namespace Roda.Search.Shell
             SettingsRows(text);
             _rows.Add(SearchRow.Header("Files and folders"));
             _rows.Add(SearchRow.Message(_turningOn ? "Turning on fast file search..." : "Searching..."));
-            SelectFirst();   // a clock request is chosen, so Enter acts on it
+            SelectFirst();
             _askedAt ??= DateTime.UtcNow;
             _wait.Start();
             ShowWait();
@@ -898,11 +900,7 @@ namespace Roda.Search.Shell
 
                 case SearchRowKind.File:
                     _close();
-                    var hit = (SearchHit)row.Payload;
-                    if (!ShellHelper.StartProcess(hit.FullPath))
-                    {
-                        RodaMessage.Show("Could not open " + hit.FullPath, "Search", MessageBoxButton.OK, RodaMessageImage.Error);
-                    }
+                    OpenFile(((SearchHit)row.Payload).FullPath);
                     break;
 
                 case SearchRowKind.ShowAll:
@@ -1002,6 +1000,19 @@ namespace Roda.Search.Shell
                 }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
+        private void OpenFile(string path)
+        {
+            const int noProgram = 1155;            // ERROR_NO_ASSOCIATION
+            const int programGone = -2147221003;   // CO_E_APPNOTFOUND: linked to a program that is no longer there
+            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); }
+            catch (Win32Exception ex) when (ex.NativeErrorCode is noProgram or programGone) { ShellHelper.ShowOpenWithDialog(path); }
+            catch (Win32Exception ex)
+            {
+                ShellLogger.Warning($"{_logName}: could not open {path}: {ex.Message}");
+                RodaMessage.Show("Could not open " + path, "Search", MessageBoxButton.OK, RodaMessageImage.Error);
+            }
+        }
+
         private void OpenWindow(string text)
         {
             try { AliquidPrograms.OpenWindow(text); }
@@ -1027,27 +1038,11 @@ namespace Roda.Search.Shell
                     e.Handled = true;
                     if (_debounce.IsEnabled)
                     {
-                        // Enter before the debounce pause ran out: run the exact same synchronous command/machine/window
-                        // providers as RunSearch so both paths stay consistent, otherwise open the search window.
+                        // Enter before the debounce pause ran out: the rows are still those of the earlier text
                         _debounce.Stop();
-                        _generation++;   // a file search of an earlier text must not fill the rows below
-                        EndWait();
-                        string raw = _input.Text;
-                        string trimmed = raw.Trim();
-                        _rows.Clear();
-                        PopulateQuickRows(raw, trimmed);
-                        SearchRow firstQuick = _rows.FirstOrDefault(r => r.CanActivate);
-                        if (firstQuick != null)
-                        {
-                            Activate(firstQuick);
-                        }
-                        else
-                        {
-                            _close();
-                            OpenWindow(trimmed);
-                        }
+                        RunSearch();
                     }
-                    else if (_list.SelectedItem is SearchRow row && row.CanActivate)
+                    if (_list.SelectedItem is SearchRow row && row.CanActivate)
                     {
                         Activate(row);
                     }
@@ -1060,8 +1055,8 @@ namespace Roda.Search.Shell
             }
         }
 
-        /// <summary>Nothing is chosen until the user presses Down, so Enter right away means "Show all" (826A); a clock
-        /// request is the exception and is chosen at once (1923B).</summary>
+        /// <summary>What Enter acts on right away: a command, a machine, an open window or a program, in that order. With
+        /// none of them nothing is chosen, and Enter means "Show all" (826A).</summary>
         private void SelectFirst()
         {
             if (_userMoved) return;   // the files arrived after the user pressed Down: the choice stays
@@ -1099,6 +1094,11 @@ namespace Roda.Search.Shell
             foreach (SearchRow r in _rows)
             {
                 if (r.Kind == SearchRowKind.Window) { _list.SelectedItem = r; return; }
+            }
+            // 28 Dec 2026: otherwise the best matching program, so a few letters and Enter start it (1629B)
+            foreach (SearchRow r in _rows)
+            {
+                if (r.Kind == SearchRowKind.Program) { _list.SelectedItem = r; return; }
             }
         }
 
@@ -1141,14 +1141,14 @@ namespace Roda.Search.Shell
         private void ReadProgramsInBackground()
         {
             if (_programReader == null) return;
-            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var clock = Stopwatch.StartNew();
             bool started = _programReader.Start(
                 list => _list.Dispatcher.BeginInvoke(new Action(() =>
                 {
                     ShellLogger.Info($"{_logName}: Programs list read in {clock.ElapsedMilliseconds} ms ({list?.Count ?? 0} programs)");
                     _programs = list;
                     // Show the fresh programs if the field is open with text in it and the user has not chosen a row yet.
-                    if (_isOpen() && _list.SelectedIndex < 0 && !string.IsNullOrWhiteSpace(_input.Text)) RunSearch();
+                    if (_isOpen() && !_userMoved && !string.IsNullOrWhiteSpace(_input.Text)) RunSearch();
                 })),
                 ex => ShellLogger.Warning($"{_logName}: could not read the Programs list: {ex.GetType().Name}: {ex.Message}"));
 
