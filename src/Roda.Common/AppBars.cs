@@ -21,11 +21,26 @@ namespace Roda.Common
 
         private static readonly int TaskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
 
+        private static bool _traySays;
+
+        /// <summary>Starts Roda's tray, which sends every program the message a new Explorer sends, so that they give it their icons.
+        /// Windows hands it to Roda's own windows before the start returns, and they are not to take it for a new Explorer: each start
+        /// made all bars twice (28 Dec 2026).</summary>
+        public static void StartTray(Action start)
+        {
+            _traySays = true;
+            try { start(); }
+            finally { _traySays = false; }
+        }
+
+        /// <summary>The message says that Explorer is new; not when it is Roda's own.</summary>
+        public static bool IsNewExplorer(int msg) => msg == TaskbarCreated && !_traySays;
+
         /// <summary>For a bar's WndProc. An Explorer that was ended and came back knows none of the bars, and maximised windows
         /// go under those that do not register again.</summary>
         public static void RegisterWithNewExplorer(this AppBarWindow bar, AppBarManager manager, int msg)
         {
-            if (msg != TaskbarCreated || EnvironmentHelper.IsAppRunningAsShell) return;
+            if (!IsNewExplorer(msg) || EnvironmentHelper.IsAppRunningAsShell) return;
             bar.Dispatcher.BeginInvoke(new Action(() =>
             {
                 if (!manager.AppBars.Contains(bar)) return;   // closed meanwhile

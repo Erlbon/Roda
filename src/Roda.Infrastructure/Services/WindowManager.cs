@@ -2,8 +2,8 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
-using System.Windows.Threading;
 using Roda.Application.Interfaces;
+using Roda.Common;
 using Roda.Infrastructure.ObjectModel;
 using ManagedShell.AppBar;
 using ManagedShell.Interop;
@@ -15,9 +15,8 @@ namespace Roda.Infrastructure.Services
     {
         private bool _isSettingDisplays;
         private bool hasCompletedInitialDisplaySetup;
-        private int pendingDisplayEvents;
+        private bool _scaleChanged;
         private TaskbarCreatedMonitor _taskbarCreatedMonitor;
-        private static readonly object displaySetupLock = new object();
 
         private readonly IRodaApplication _app;
         private readonly List<IWindowService> _windowServices = new List<IWindowService>();
@@ -64,48 +63,9 @@ namespace Roda.Infrastructure.Services
             _appBarManager = shellManagerService.ShellManager.AppBarManager;
             _logger = logger;
 
-            // a timer to handle orphaned display events
-            // RodaPE change (2 Dec 2026, card 447): the timer runs only while a display event is left waiting (it was
-            // started here and ticked every 100 ms for the life of the program), and the unused second timer is gone.
-            _notificationCheckTimer = new DispatcherTimer(DispatcherPriority.Background, System.Windows.Application.Current.Dispatcher)
-            {
-                Interval = new TimeSpan(0, 0, 0, 0, 100)
-            };
-
-            _notificationCheckTimer.Tick += NotificationCheck_Tick;
+            ScreenWait.Settled += OnScreensSettled;
         }
 
-        private readonly DispatcherTimer _notificationCheckTimer;
-
-        private void NotificationCheck_Tick(object sender, EventArgs e)
-        {
-            if (!IsSettingDisplays && pendingDisplayEvents > 0)
-            {
-                _logger.LogDebug("Processing additional display events");
-                ProcessDisplayChanges(WindowManagerEventReason.Reconciliation);
-            }
-
-            // RodaPE change (2 Dec 2026, card 447): nothing left waiting, so the timer stops until the next one
-            if (pendingDisplayEvents <= 0)
-            {
-                _notificationCheckTimer.Stop();
-            }
-        }
-
-        /// <summary>RodaPE change (2 Dec 2026, card 447): starts the check timer for an event that arrived while the
-        /// displays were being set up (it is handled once that is done).</summary>
-        private void StartNotificationCheck()
-        {
-            if (_notificationCheckTimer.Dispatcher.CheckAccess())
-            {
-                _notificationCheckTimer.Start();
-            }
-            else
-            {
-                _notificationCheckTimer.Dispatcher.BeginInvoke(new Action(_notificationCheckTimer.Start));
-            }
-        }
-        
         public void RegisterWindowService(IWindowService service)
         {
             _windowServices.Add(service);
@@ -117,8 +77,6 @@ namespace Roda.Infrastructure.Services
 
             _taskbarCreatedMonitor = new TaskbarCreatedMonitor(this);
             DisplaySetup(WindowManagerEventReason.FirstRun);
-            // Defer handling TaskbarCreated until after we have sent our own TaskbarCreated message
-            _taskbarCreatedMonitor.HandleTaskbarCreated = true;
 
             hasCompletedInitialDisplaySetup = true;
             IsSettingDisplays = false;
@@ -128,26 +86,22 @@ namespace Roda.Infrastructure.Services
         {
             _logger.LogDebug($"Received {reason} notification");
 
-            if (reason == WindowManagerEventReason.DwmChange)
+            switch (reason)
             {
-                lock (displaySetupLock)
-                {
+                case WindowManagerEventReason.DwmChange:
                     DwmChanged?.Invoke(this, new WindowManagerEventArgs());
-                }
+                    return;
+                // both also come when no screen has changed: any device, and every move of a bar
+                case WindowManagerEventReason.WorkArea:
+                case WindowManagerEventReason.DeviceChange:
+                    if (!HaveDisplaysChanged() && !_windowServices.Any(s => s.Windows.Any(w => w.HasOldScale))) return;
+                    break;
+                case WindowManagerEventReason.DpiChange:
+                    _scaleChanged = true;
+                    break;
             }
-            else
-            {
-                System.Threading.Interlocked.Increment(ref pendingDisplayEvents);
 
-                if (!IsSettingDisplays)
-                {
-                    ProcessDisplayChanges(reason);
-                }
-                else
-                {
-                    StartNotificationCheck(); // RodaPE change (2 Dec 2026, card 447)
-                }
-            }
+            ScreenWait.Heard();
         }
 
         private bool HaveDisplaysChanged()
@@ -182,37 +136,31 @@ namespace Roda.Infrastructure.Services
             return true;
         }
 
-        private void ProcessDisplayChanges(WindowManagerEventReason reason)
+        private void OnScreensSettled(object sender, EventArgs e)
         {
-            lock (displaySetupLock)
+            WindowManagerEventReason reason = _scaleChanged ? WindowManagerEventReason.DpiChange : WindowManagerEventReason.DisplayChange;
+            _scaleChanged = false;
+            IsSettingDisplays = true;
+            try
             {
-                IsSettingDisplays = true;
-                try
+                if (HaveDisplaysChanged())
                 {
-                    while (System.Threading.Volatile.Read(ref pendingDisplayEvents) > 0)
+                    DisplaySetup(reason);
+                }
+                else
+                {
+                    // if this is only a DPI change, screens will be the same but we still need to reposition
+                    RefreshWindows(new WindowManagerEventArgs
                     {
-                        if (HaveDisplaysChanged())
-                        {
-                            DisplaySetup(reason);
-                        }
-                        else if (reason != WindowManagerEventReason.WorkArea || _windowServices.Any(s => s.Windows.Any(w => w.HasOldScale)))
-                        {
-                            // if this is only a DPI change, screens will be the same but we still need to reposition
-                            RefreshWindows(new WindowManagerEventArgs
-                            {
-                                DisplaysChanged = false,
-                                IsFastSetup = false,
-                                Reason = reason
-                            });
-                        }
-
-                        System.Threading.Interlocked.Decrement(ref pendingDisplayEvents);
-                    }
+                        DisplaysChanged = false,
+                        IsFastSetup = false,
+                        Reason = reason
+                    });
                 }
-                finally
-                {
-                    IsSettingDisplays = false;
-                }
+            }
+            finally
+            {
+                IsSettingDisplays = false;
             }
         }
 
@@ -238,7 +186,7 @@ namespace Roda.Infrastructure.Services
 
         /// <summary>
         /// Compares the system screen list to the screens associated with Roda windows, then creates or destroys windows as necessary.
-        /// Runs at startup and when a WM_DEVICECHANGE, WM_DISPLAYCHANGE, or WM_DPICHANGED message is received by the MenuBar window on the primary display.
+        /// Runs at startup and when a change of screens has settled.
         /// </summary>
         private void DisplaySetup(WindowManagerEventReason reason)
         {
@@ -413,9 +361,6 @@ namespace Roda.Infrastructure.Services
         private class TaskbarCreatedMonitor : NativeWindow, IDisposable
         {
             private readonly WindowManager _windowManagerRef;
-            private static readonly int WM_TASKBARCREATEDMESSAGE = NativeMethods.RegisterWindowMessage("TaskbarCreated");
-
-            public bool HandleTaskbarCreated;
 
             public TaskbarCreatedMonitor(WindowManager windowManagerRef)
             {
@@ -425,7 +370,7 @@ namespace Roda.Infrastructure.Services
 
             protected override void WndProc(ref Message m)
             {
-                if (m.Msg == WM_TASKBARCREATEDMESSAGE && HandleTaskbarCreated)
+                if (AppBars.IsNewExplorer(m.Msg))
                 {
                     _windowManagerRef._app.Dispatch(() => {
                         try
@@ -460,6 +405,7 @@ namespace Roda.Infrastructure.Services
 
         public void Dispose()
         {
+            ScreenWait.Settled -= OnScreensSettled;
             _taskbarCreatedMonitor?.Dispose();
         }
     }

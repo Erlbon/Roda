@@ -213,6 +213,7 @@ namespace Roda.MenuBar
             programsMenuControl.MenuBar = this;
             programsMenuControl.Prepare();   // Roda (8 Dec 2026, 2370C): built at start, hidden, so the first open is instant
 
+            _wasFeatureBar = IsFeatureBar;
             setupPlacesMenu();
             setupProgramsMenu();
             ScreenRoles.Changed += ScreenRoles_Changed;   // 2119A: a feature screen's bar is short

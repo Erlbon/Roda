@@ -51,13 +51,13 @@ namespace Roda.MenuBarExtensions
             // a screen that did not answer at sign-in or while waking is asked again when Windows reports a change of screens
             Loaded += async (s, e) =>
             {
-                Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+                ScreenWait.Settled += OnScreensSettled;
                 Show(await Task.Run(ScreenMonitors.Read));
             };
-            Unloaded += (s, e) => Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            Unloaded += (s, e) => ScreenWait.Settled -= OnScreensSettled;
         }
 
-        private void OnDisplaySettingsChanged(object sender, EventArgs e) =>
+        private void OnScreensSettled(object sender, EventArgs e) =>
             Dispatcher.InvokeAsync(async () => Show(await Task.Run(ScreenMonitors.Read)));
 
         private void Show(List<ScreenMonitor> screens)
