@@ -108,6 +108,9 @@ namespace Roda.FeatureDesktops.Games
         /// <summary>3981A: how many minutes Roda has seen a game run.</summary>
         public Func<GameEntry, int> PlayMinutes { get; set; } = g => 0;
 
+        /// <summary>4250B: the frames per second of a game's latest play, as its line says it; null for none.</summary>
+        public Func<GameEntry, string> Frames { get; set; } = g => null;
+
         /// <summary>3672A: a DOS game's music, true for MT-32; null when there are no MT-32 ROMs, and no choice is shown.</summary>
         public Func<GameEntry, bool?> DosMt32 { get; set; } = g => null;
 
@@ -283,6 +286,7 @@ namespace Roda.FeatureDesktops.Games
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
             TextBlock facts = Ink(new TextBlock { Margin = new Thickness(0, 2, 0, 8) }, "RodaBarMuted");
             List<string> parts = FactParts(g, PlayMinutes(g));
+            if (Frames(g) is { } frames) parts.Add(frames);
             for (int i = 0; i < parts.Count; i++)
             {
                 if (i > 0) facts.Inlines.Add(new System.Windows.Documents.Run(" · "));

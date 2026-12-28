@@ -454,6 +454,7 @@ namespace Roda.FeatureDesktops
             ConsoleLibrary.LastPlayed[g.Path] = DateTime.UtcNow;
             SaveConsoleLibrary();
             ShellLogger.Info("Games: started " + g.Name + " (" + g.System.Name + ") with " + Path.GetFileName(start.Program));
+            CountFrames(g.Path, start.ProcessId);
             _ = PutInTab(g.Name, start.ProcessId);
             ArrangeSoon();
         }
@@ -560,6 +561,7 @@ namespace Roda.FeatureDesktops
                 _consoleOwner = _libraries.Values.FirstOrDefault();
                 Native.ProgramPath(Native.GetForegroundWindow(), out uint front);
                 _ = PutInTab(note.Name, note.ProcessId, Tabs.FocusGuard.MayTakeForeground((int)front, Environment.ProcessId, note.ProcessId));
+                CountFrames(note.GamePath, note.ProcessId);
                 _ = FollowRun(note.ProcessId);
                 return;
             }
@@ -693,6 +695,8 @@ namespace Roda.FeatureDesktops
             ReadStores();
             w.Consoles.Starter = StarterFor;
             w.Consoles.PlayMinutes = g => PlayTimes.Minutes(g.Path);
+            w.Consoles.Frames = g => FramesOf(g.Path);
+            w.Frames = g => FramesOf(FramesKey(g));
             w.Consoles.DosMt32 = g => Mt32RomsFound ? ConsoleLibrary.DosMt32.Contains(g.Path) : null;
             w.Consoles.Music = MusicSource;
             w.Consoles.ActionAsked += (g, a) => ActOnConsoleGame(w, g, a);

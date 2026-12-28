@@ -237,6 +237,9 @@ namespace Roda.FeatureDesktops
             try { GiveAllDesktopsBack(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: desktops on exit: " + ex.Message); }
             try { AllFullSpeedBack(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: speed on exit: " + ex.Message); }
             try { StopMedia(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: media on exit: " + ex.Message); }
+#if !RODAPE
+            try { StopFrames(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: frames per second on exit: " + ex.Message); }
+#endif
         }
 
         private void End()

@@ -1,5 +1,6 @@
 // Roda addition (22 Dec 2026, card 3980A; idea from Vela's Home menu, MIT). Licensed under the Apache License 2.0, like
-// the rest of this tree. The menu over a running game: Resume, Close game, Volume, Back to the Games room, Sleep the PC.
+// the rest of this tree. The menu over a running game: its frames per second when they are counted (4250B),
+// Resume, Close game, Volume, Back to the Games room, Sleep the PC.
 // It is Roda's own window, so the focus rule for tabs (3703A) lets it have the focus; closing it by Esc, Resume or by
 // another program coming up hands the focus back to the game.
 
@@ -37,7 +38,7 @@ namespace Roda.FeatureDesktops.Games
         /// <summary>The menu closed without an action (Esc, or another program came up): the game gets the focus back.</summary>
         public event Action Dismissed;
 
-        public GameMenuWindow(string gameName, Action resume, Action closeGame, Action back, Action sleep)
+        public GameMenuWindow(string gameName, Action resume, Action closeGame, Action back, Action sleep, string frames = null)
         {
             Title = "Roda game menu";
             WindowStyle = WindowStyle.None;
@@ -53,6 +54,7 @@ namespace Roda.FeatureDesktops.Games
             var panel = new StackPanel { MinWidth = 300 };
             panel.Children.Add(new TextBlock { Text = gameName, Foreground = Text, FontWeight = FontWeights.SemiBold, Margin = new Thickness(14, 10, 14, 8), TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 420 });
             AutoTranslate.SetKeep(panel.Children[0], true);
+            if (frames != null) panel.Children.Add(new TextBlock { Text = frames, Foreground = Text, Margin = new Thickness(14, 0, 14, 8) });
             Add(panel, "Resume", () => Finish(resume));
             Add(panel, "Close game", () => Finish(closeGame));
             if (SpeakerVolume.Current?.Invoke() is { } level)
