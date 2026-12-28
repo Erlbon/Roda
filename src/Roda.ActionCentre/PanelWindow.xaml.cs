@@ -328,7 +328,7 @@ namespace Roda.ActionCentre
             else
             {
                 var items = _center.Active.Where(a => a.WaitingSince == null)
-                    .GroupBy(a => string.IsNullOrEmpty(a.Group) ? a.Id.ToString() : a.Group + "|" + a.Held + "|" + a.Created.Date.Ticks)
+                    .GroupBy(a => (a.Stack, a.Held, a.Created.Date))
                     .Select(g => AlertItem.FromActive(g.First(), now, _foldChoice.TryGetValue(g.First().Id, out bool open) ? open : (bool?)null, g.Count()))
                     .ToList();
                 AlertList.ItemsSource = ByDay(items);
