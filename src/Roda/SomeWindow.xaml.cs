@@ -2579,9 +2579,24 @@ namespace Roda
         private void SignIn(SomeRoomModel.Account a)
         {
             _signInShown.Add(a.Id);
+            if (a.Protocol != SomeRoomModel.Teams) { SignInAt(a, WebSignIn.For(a.Protocol)); return; }
+            // A guest account signs in on its organization's page, which only the engine knows
+            void Read(string account, Dictionary<string, object> values)
+            {
+                if (account != a.Id) return;
+                _model.SettingsRead -= Read;
+                string organization = values.TryGetValue("tenant", out var set) ? (string)set : "";
+                // After the engine's message has been read: a dialog runs its own message loop
+                Dispatcher.BeginInvoke(new Action(() => SignInAt(a, WebSignIn.For(a.Protocol, organization))));
+            }
+            _model.SettingsRead += Read;
+            if (!_model.AskSettings(a.Id)) _model.SettingsRead -= Read;
+        }
+
+        private void SignInAt(SomeRoomModel.Account a, WebSignIn site)
+        {
             // An account that asks for nothing is switched off (signed out), and has to be switched on again
             bool off = !a.NeedsPassword;
-            var site = WebSignIn.For(a.Protocol);
             var window = new WebSignInWindow(Text($"Sign in to {site.Site}"), site) { Owner = this };
             window.ShowDialog();
             if (window.Session != null && _model.SetPassword(a.Id, window.Session) && off) _model.Retry(a.Id);

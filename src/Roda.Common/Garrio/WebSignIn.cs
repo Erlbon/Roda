@@ -31,21 +31,26 @@ namespace Roda.Common.Garrio
         };
 
         // Teams' own program as Microsoft's sign-in knows it. The page ends at Home, with a code that works once; the
-        // engine trades it for a sign-in that lasts (Spoke-Garrio's docs/INTERFACE.md, 6g).
-        private static readonly WebSignIn Microsoft = new WebSignIn
+        // engine trades it for a sign-in that lasts (Spoke-Garrio's docs/INTERFACE.md, 6g). Both ask the same organization,
+        // given by its name, domain or id; none set: the one the person belongs to.
+        private static WebSignIn Microsoft(string organization) => new WebSignIn
         {
             Site = "Microsoft", Home = new[] { "/common/oauth2/nativeclient" },
-            Page = "https://login.microsoftonline.com/organizations/oauth2/authorize?client_id=1fec8e78-bce4-4aaf-ab1b-5451cc387264"
+            Page = "https://login.microsoftonline.com/"
+                + (organization.Length == 0 ? "organizations"
+                    : organization.Contains('.') || Guid.TryParse(organization, out _) ? Uri.EscapeDataString(organization)
+                    : Uri.EscapeDataString(organization) + ".onmicrosoft.com")
+                + "/oauth2/authorize?client_id=1fec8e78-bce4-4aaf-ab1b-5451cc387264"
                 + "&response_type=code&display=popup&prompt=select_account&amr_values=mfa"
                 + "&redirect_uri=https%3A%2F%2Flogin.microsoftonline.com%2Fcommon%2Foauth2%2Fnativeclient",
         };
 
         /// <summary>How a service is signed in to; null for one that has another way.</summary>
-        public static WebSignIn For(string protocol) => protocol switch
+        public static WebSignIn For(string protocol, string organization = "") => protocol switch
         {
             SomeRoomModel.Messenger => Facebook,
             SomeRoomModel.Instagram => Instagram,
-            SomeRoomModel.Teams => Microsoft,
+            SomeRoomModel.Teams => Microsoft(organization.Trim()),
             _ => null
         };
 
@@ -57,7 +62,7 @@ namespace Roda.Common.Garrio
             if (!Uri.TryCreate(address, UriKind.Absolute, out var page) || page.Scheme != Uri.UriSchemeHttps
                 || page.Host != new Uri(Page).Host || !Home.Contains(page.AbsolutePath))
                 return null;
-            if (this == Microsoft) return page.Query.Length > 0 ? address : null;
+            if (Needed == null) return page.Query.Length > 0 ? address : null;
             var kept = cookies.Where(c => (Needed.Contains(c.Name) || Useful.Contains(c.Name)) && c.Value.Length > 0)
                 .ToDictionary(c => c.Name, c => c.Value);
             return Needed.All(kept.ContainsKey) ? JsonSerializer.Serialize(kept) : null;

@@ -53,6 +53,15 @@ namespace Roda.Settings.Tests
             Assert.Equal("https://login.microsoftonline.com" + end, microsoft.Session("https://login.microsoftonline.com" + end, new[] { ("ESTSAUTH", "s") }));
         }
 
+        [Theory]
+        [InlineData("", "organizations")]
+        [InlineData(" contoso.com ", "contoso.com")]
+        [InlineData("contoso", "contoso.onmicrosoft.com")]
+        [InlineData("11111111-2222-3333-4444-555555555555", "11111111-2222-3333-4444-555555555555")]
+        [InlineData("a/b?c.d", "a%2Fb%3Fc.d")]
+        public void Microsofts_page_is_the_set_organizations(string set, string asked) =>
+            Assert.StartsWith($"https://login.microsoftonline.com/{asked}/oauth2/authorize?", WebSignIn.For(SomeRoomModel.Teams, set).Page);
+
         private void ConnectedDemoAccount()
         {
             _m.AddAccount("prpl-demo", "anna");
