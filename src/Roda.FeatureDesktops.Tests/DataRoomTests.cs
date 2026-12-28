@@ -14,6 +14,7 @@ using System.Windows.Threading;
 using Roda.Common;
 using Roda.Common.Localization;
 using Roda.FeatureDesktops.Games;
+using Roda.VirtualDesktops;
 using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
@@ -319,6 +320,37 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(before, Native.Style(window.Handle));
             Assert.Equal(IntPtr.Zero, Native.GetProp(window.Handle, FeatureDesktopHost.FrameNote));
         });
+
+        /// <summary>28 Dec 2026: the Claude window showed on the Games desktop, still on every desktop after a Roda that hung.</summary>
+        [Fact]
+        public void A_window_that_a_Roda_ended_by_force_left_on_every_desktop_goes_back_to_one() => OnSta(() =>
+        {
+            using var rodas = new HwndSource(new HwndSourceParameters("in a room"));   // never shown
+            using var users = new HwndSource(new HwndSourceParameters("the user's own choice"));
+            var windows = new Pins();
+            windows.On.Add(users.Handle);
+            var room = new HashSet<IntPtr> { rodas.Handle, users.Handle };
+            FeatureDesktopHost.KeepOnEveryDesktop(new HashSet<IntPtr>(), room, windows);
+            Assert.Equal(room, windows.On);
+
+            var next = new HashSet<IntPtr>();   // the next Roda knows only what the windows tell
+            foreach (IntPtr w in room) FeatureDesktopHost.TakeOverEveryDesktop(w, next);
+            FeatureDesktopHost.KeepOnEveryDesktop(next, room, windows);
+            Assert.Equal(room, windows.On);
+
+            FeatureDesktopHost.KeepOnEveryDesktop(next, new HashSet<IntPtr>(), windows);
+            Assert.Equal(new[] { users.Handle }, windows.On);
+            Assert.Equal(IntPtr.Zero, Native.GetProp(rodas.Handle, FeatureDesktopHost.EveryDesktopNote));
+        });
+
+        private sealed class Pins : IEveryDesktopPins
+        {
+            public HashSet<IntPtr> On { get; } = new HashSet<IntPtr>();
+            public bool? IsWindowOnEveryDesktop(IntPtr hwnd) => On.Contains(hwnd);
+            public bool SetWindowOnEveryDesktop(IntPtr hwnd, bool on) => on ? On.Add(hwnd) : On.Remove(hwnd);
+            public bool? IsProgramOnEveryDesktop(IntPtr hwnd) => false;
+            public bool SetProgramOnEveryDesktop(IntPtr hwnd, bool on) => false;
+        }
 
         internal static void OnSta(Action test)
         {

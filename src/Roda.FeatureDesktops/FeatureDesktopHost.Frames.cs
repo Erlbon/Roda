@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using ManagedShell.Common.Logging;
+using Roda.VirtualDesktops;
 
 namespace Roda.FeatureDesktops
 {
@@ -22,7 +23,7 @@ namespace Roda.FeatureDesktops
 
         // What Roda took is also noted on the window itself (a window property): Windows keeps it for as long as the window
         // lives, so the next Roda, or the watchdog, can give it back after a Roda that was ended by force.
-        internal const string FrameNote = "Roda.FrameTaken", TabRowNote = "Roda.TabRowCut", SpeedNote = "Roda.Slowed";
+        internal const string FrameNote = "Roda.FrameTaken", TabRowNote = "Roda.TabRowCut", SpeedNote = "Roda.Slowed", EveryDesktopNote = "Roda.OnEveryDesktop";
 
         /// <summary>What a Roda that was ended by force had taken is this one's from now on: it stays taken in a room, and is
         /// given back everywhere else.</summary>
@@ -33,9 +34,10 @@ namespace Roda.FeatureDesktops
                 if (Native.GetProp(w, FrameNote) is var style && style != IntPtr.Zero) _framesTaken[w] = style.ToInt64();
                 if (Native.GetProp(w, TabRowNote) is var cut && cut != IntPtr.Zero) _cuts[w] = cut.ToInt32();
                 if (Native.GetProp(w, SpeedNote) is var before && before != IntPtr.Zero) _slowed[ProcessOf(w)] = (uint)before.ToInt64();
+                TakeOverEveryDesktop(w, _everyDesktop);
                 return true;
             }, IntPtr.Zero);
-            if (_framesTaken.Count + _cuts.Count + _slowed.Count > 0) ArrangeSoon();
+            if (_framesTaken.Count + _cuts.Count + _slowed.Count + _everyDesktop.Count > 0) ArrangeSoon();
         }
 
         /// <summary>For safe mode and the watchdog, where no rooms start: every program gets back what a Roda that was ended by
@@ -45,6 +47,7 @@ namespace Roda.FeatureDesktops
         internal static void GiveLeftoversBack(IntPtr w)
         {
             if (Native.GetProp(w, SpeedNote) is var before && before != IntPtr.Zero) PutSpeedBack(ProcessOf(w), (uint)before.ToInt64());
+            if (Native.GetProp(w, EveryDesktopNote) != IntPtr.Zero && DesktopService.Start() is { CanManage: true } desktops) PutDesktopBack(w, desktops);
             bool cut = Native.GetProp(w, TabRowNote) != IntPtr.Zero;
             IntPtr style = Native.GetProp(w, FrameNote);
             if ((!cut && style == IntPtr.Zero) || !WinApi.Answers(w)) return;

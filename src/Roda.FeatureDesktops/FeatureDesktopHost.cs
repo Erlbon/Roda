@@ -973,7 +973,7 @@ namespace Roda.FeatureDesktops
                 KeepRoomsTogether();
                 NoticePlaces();
                 List<FeatureDesktop> present = Present();
-                if (present.Count == 0 && _cannotMove.Count == 0) return;
+                if (present.Count == 0 && _cannotMove.Count == 0 && _everyDesktop.Count == 0) return;
                 KeepGamesThere(present);   // first, so a held game is not taken for a stranger on another room's screen
                 foreach (IntPtr w in TopWindows())
                 {

@@ -19,32 +19,44 @@ namespace Roda.FeatureDesktops
 
         private void KeepOnEveryDesktop(ISet<IntPtr> here)
         {
-            DesktopService desktops = DesktopService.Instance;
-            if (desktops == null || !desktops.CanManage) return;
+            if (DesktopService.Instance is { CanManage: true } desktops) KeepOnEveryDesktop(_everyDesktop, here, desktops);
+        }
+
+        internal static void KeepOnEveryDesktop(ISet<IntPtr> kept, ISet<IntPtr> here, IEveryDesktopPins desktops)
+        {
             foreach (IntPtr w in here)
             {
-                if (_everyDesktop.Contains(w)) continue;
+                if (kept.Contains(w)) continue;
                 try
                 {
                     if (desktops.IsWindowOnEveryDesktop(w) == true) continue;   // already so: not Roda's to undo
-                    if (desktops.SetWindowOnEveryDesktop(w, true)) _everyDesktop.Add(w);
+                    Native.SetProp(w, EveryDesktopNote, new IntPtr(1));
+                    if (desktops.SetWindowOnEveryDesktop(w, true)) kept.Add(w);
+                    else Native.RemoveProp(w, EveryDesktopNote);
                 }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: on every desktop: " + ex.Message); }
             }
-            foreach (IntPtr w in _everyDesktop.Where(w => !here.Contains(w)).ToList()) GiveDesktopBack(w);
+            foreach (IntPtr w in kept.Where(w => !here.Contains(w)).ToList())
+            {
+                kept.Remove(w);
+                PutDesktopBack(w, desktops);
+            }
         }
 
-        private void GiveDesktopBack(IntPtr w)
+        internal static void TakeOverEveryDesktop(IntPtr w, ISet<IntPtr> kept)
         {
-            _everyDesktop.Remove(w);
+            if (Native.GetProp(w, EveryDesktopNote) != IntPtr.Zero) kept.Add(w);
+        }
+
+        // Windows refuses for a hidden window (closed to the tray), which it has taken off every desktop itself by then
+        private static void PutDesktopBack(IntPtr w, IEveryDesktopPins desktops)
+        {
             if (!IsWindow(w)) return;
-            try { DesktopService.Instance?.SetWindowOnEveryDesktop(w, false); }
+            try { desktops.SetWindowOnEveryDesktop(w, false); }
             catch (Exception ex) { ShellLogger.Warning("Feature desktops: giving a desktop back: " + ex.Message); }
+            Native.RemoveProp(w, EveryDesktopNote);
         }
 
-        private void GiveAllDesktopsBack()
-        {
-            foreach (IntPtr w in _everyDesktop.ToList()) GiveDesktopBack(w);
-        }
+        private void GiveAllDesktopsBack() => KeepOnEveryDesktop(new HashSet<IntPtr>());
     }
 }
