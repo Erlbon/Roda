@@ -2784,7 +2784,7 @@ namespace Roda
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             // The services chatted with here, WhatsApp first; the engine's IRC and Demo are not offered
-            string[] offered = { SomeRoomModel.WhatsApp, SomeRoomModel.Messenger, SomeRoomModel.Instagram, SomeRoomModel.Discord };
+            string[] offered = { SomeRoomModel.WhatsApp, SomeRoomModel.Messenger, SomeRoomModel.Instagram, SomeRoomModel.Discord, SomeRoomModel.Teams };
             foreach (var p in _model.Protocols.Where(p => offered.Contains(p.Id)).OrderBy(p => Array.IndexOf(offered, p.Id)))
                 service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
             service.SelectedIndex = service.Items.Count > 0 ? 0 : -1;
@@ -2893,6 +2893,7 @@ namespace Roda
                 SomeRoomModel.Messenger => (Color.FromRgb(0x00, 0x84, 0xFF), Color.FromRgb(0xA0, 0x33, 0xFF)),
                 SomeRoomModel.Instagram => (Color.FromRgb(0xE1, 0x30, 0x6C), Color.FromRgb(0xFC, 0xAF, 0x45)),
                 SomeRoomModel.Discord => (Color.FromRgb(0x58, 0x65, 0xF2), Colors.White),
+                SomeRoomModel.Teams => (Color.FromRgb(0x46, 0x4E, 0xB8), Color.FromRgb(0xB4, 0xB8, 0xF5)),
                 _ => default
             };
             bool on = a.Connected, wrong = !on && a.NeedsAttention;
