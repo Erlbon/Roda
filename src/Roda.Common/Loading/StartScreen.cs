@@ -6,6 +6,7 @@
 // Roda's own bars and desktop until all of them are ready. Any other window that comes up meanwhile ends it at once: a message or
 // an alert of Roda's, a question from the watchdog or from Windows, a program.
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -42,10 +43,11 @@ namespace Roda.Common.Loading
         /// <summary>The error it ended with, for the tests; a start never fails because of its wheel.</summary>
         internal static Exception Failed { get; private set; }
 
-        private static volatile string _alert;
+        /// <summary>The last window <see cref="EndFor"/> was called with; ScreenCurtain ends for it too.</summary>
+        internal static volatile string Alert;
 
         /// <summary>A window of Roda's comes up that must be seen, but looks like one of its bars to Windows (WindowsToSee).</summary>
-        public static void EndFor(string window) => _alert = "Roda, " + window;
+        public static void EndFor(string window) => Alert = "Roda, " + window;
 
         internal static Thread Show(int x, int y, int size, bool visible = true, string theme = null)
         {
@@ -64,13 +66,14 @@ namespace Roda.Common.Loading
         internal static void Run(int x, int y, int size, bool visible, string theme, int longestMs)
         {
             var clock = Stopwatch.StartNew();
-            _alert = null;
+            Alert = null;
             WindowsToSee windows = theme == null ? null : new WindowsToSee();
             string there = windows?.New(IntPtr.Zero, IntPtr.Zero, out _), end = "Roda was ready";
             // with a window there already (Roda started again among open programs) only the wheel, which hides nothing
             bool covers = theme != null && there == null;
             var (ground, text) = covers ? StartCover.Colours(theme, AppContext.BaseDirectory, RodaPaths.DataFolder) : default;
             using StartCover cover = covers ? new StartCover(ground) : null;
+            cover?.Show();
             // should this thread hang as well: Windows makes the cover clear without asking it
             using Timer guard = covers ? new Timer(_ => cover.Opacity(0), null, longestMs, Timeout.Infinite) : null;
             string covered = covers ? $"over all screens after {clock.ElapsedMilliseconds} ms" : $"only the wheel, {there} was there";
@@ -99,10 +102,11 @@ namespace Roda.Common.Loading
                 var dispatcher = Dispatcher.CurrentDispatcher;
                 int index = -1;
                 double since = 0, shown = 0, ready = -1;
+                List<ScreenNow> opens = null;
                 void Look()
                 {
                     if (windows == null) return;
-                    string came = windows.New(cover?.Handle ?? IntPtr.Zero, source.Handle, out bool barOver) ?? _alert
+                    string came = windows.New(cover?.Handle ?? IntPtr.Zero, source.Handle, out bool barOver) ?? Alert
                         ?? (clock.ElapsedMilliseconds > longestMs ? "Roda was not ready in time" : null);
                     if (came != null)
                     {
@@ -111,6 +115,7 @@ namespace Roda.Common.Loading
                     }
                     else if (covers && barOver) cover.ToTop(source.Handle);
                 }
+                var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
                 void Frame()
                 {
                     Look();
@@ -129,8 +134,9 @@ namespace Roda.Common.Loading
                         fade = 1 - Math.Clamp((now - ready - 500) / 300, 0, 1);   // whole for a moment, then fades
                         if (covers)   // the desktop is there: the colour and the name do not wait for the wheel
                         {
-                            name.Opacity = 1 - Math.Clamp((now - ready) / 300, 0, 1);
-                            cover.Opacity(name.Opacity);
+                            opens ??= ScreenNow.All();
+                            name.Opacity = cover.Open(SystemParameters.ClientAreaAnimation ? now - ready : StartCover.OpeningMs, opens);
+                            timer.Interval = TimeSpan.FromMilliseconds(15);
                         }
                     }
                     using (var dc = visual.RenderOpen()) WheelArt.Draw(dc, side, shown, WheelArt.Amber, WheelArt.Gold);
@@ -138,7 +144,6 @@ namespace Roda.Common.Loading
                     if (fade <= 0) dispatcher.BeginInvokeShutdown(DispatcherPriority.Send);
                 }
 
-                var timer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
                 timer.Tick += (s, e) => Frame();
                 timer.Start();
                 // a bar is put under the colour as it shows or takes its place, not at the next frame, when it has been seen

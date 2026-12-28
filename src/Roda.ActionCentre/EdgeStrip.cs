@@ -134,7 +134,9 @@ namespace Roda.ActionCentre
             FitBand();
         }
 
-        protected override void OnFullScreenLeave() => Roda.Common.AppBars.RaiseQuietly(this, Handle);
+        protected override void OnFullScreenEnter(FullScreenApp app) => Roda.Common.AppBars.StepAside(this, _fullScreenHelper, app, blurred: false, () => base.OnFullScreenEnter(app));
+
+        protected override void OnFullScreenLeave() => Roda.Common.AppBars.ComeBack(this, Handle, blurred: false);
 
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {

@@ -414,6 +414,19 @@ Jobs list (14) and on the AI room's bar icons (10, with a stronger line on a pie
 | Queued | Hourglass | `RodaBarMuted` |
 | Stopped (cancelled, ended) | Box with cut corners | `RodaBarMuted` |
 
+**When the bars move (4410A, 4411A, 4412A, 28 Dec 2026).** Nobody sees Roda rearrange itself.
+
+- *The screens change* (size, scale, a screen more, Remote Desktop): the wallpaper alone stands over the screens that changed, in
+  their new size, with a small rolling wheel, light or dark after the picture. The other screens stand still. It is up three seconds at
+  most, goes at once for a question or an alert, and does not come over a full-screen program (`ScreenCurtain`).
+- *Coming in*, after that and when Roda starts as the shell: from the middle outwards, in a little over half a second. The desktop
+  button first, the menu bar to both sides from it, the sides downwards, the window bar, and the programs last (`StartCover.Covered`).
+- *A program goes full screen*: every bar slides out over the edge it stands at, all in the same 0.2 seconds, and in again the same
+  way (`AppBars.Slide`). A new bar at a screen's edge does the same: `AppBars.StepAside` and `AppBars.ComeBack`.
+- With Windows' animations turned off nothing slides or fades; it is there or gone at once.
+
+What moves at a change of screens acts on `ScreenWait.Settled`, not on Windows' own messages: it is then hidden, and done once.
+
 ## 7. Words
 
 - **Every visible word goes through the language tables** (`src/Roda.Common/Localization/texts.json`). A literal in XAML
