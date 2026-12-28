@@ -1,11 +1,12 @@
 // Roda addition (new file, 22 Dec 2026). Licensed under the Apache License 2.0.
-// Facebook's or Instagram's own sign-in page, for an account in SoMe. Roda reads no field on it: it waits until the site
+// Facebook's, Instagram's or Slack's own sign-in page, for an account in SoMe. Roda reads no field on it: it waits until the site
 // shows its home page to a signed-in person and keeps that session (WebSignIn). The page is opened in private, so it
 // neither takes over nor ends a sign-in in one of Roda's web pages. Not in RodaPE.
 
 #if !RODAPE
 using System;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -52,6 +53,13 @@ namespace Roda.FeatureDesktops
                 CoreWebView2ControllerOptions options = env.CreateCoreWebView2ControllerOptions();
                 options.IsInPrivateModeEnabled = true;
                 await _view.EnsureCoreWebView2Async(env, options);
+                // Slack opens the workspace in a new window, where Look would not see it
+                if (_signIn.Script != null)
+                    _view.CoreWebView2.NewWindowRequested += (s, e) =>
+                    {
+                        e.Handled = true;
+                        _view.CoreWebView2.Navigate(e.Uri);
+                    };
                 _view.CoreWebView2.Navigate(_signIn.Page);
                 _look.Start();
             }
@@ -72,7 +80,9 @@ namespace Roda.FeatureDesktops
             try
             {
                 var cookies = await _view.CoreWebView2.CookieManager.GetCookiesAsync(_signIn.Page);
-                string session = _signIn.Session(_view.CoreWebView2.Source, cookies.Select(c => (c.Name, c.Value)));
+                string token = _signIn.Script == null ? null
+                    : JsonSerializer.Deserialize<string>(await _view.CoreWebView2.ExecuteScriptAsync(_signIn.Script));
+                string session = _signIn.Session(_view.CoreWebView2.Source, cookies.Select(c => (c.Name, c.Value)), token);
                 // Not enabled any more: closed, or an earlier look has taken the session
                 if (session == null || !_look.IsEnabled) return;
                 _look.Stop();

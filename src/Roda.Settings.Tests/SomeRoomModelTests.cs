@@ -43,6 +43,18 @@ namespace Roda.Settings.Tests
             Assert.Equal(new[] { "csrftoken", "ds_user_id", "mid", "sessionid" }, session.EnumerateObject().Select(c => c.Name).OrderBy(n => n));
         }
 
+        [Fact]
+        public void A_Slack_session_is_the_opened_workspaces_token_and_the_cookie()
+        {
+            var cookies = new[] { ("d", "xoxd-a%2Fb"), ("b", "x") };
+            var slack = WebSignIn.For(SomeRoomModel.Slack);
+            Assert.Null(slack.Session("https://example.slack.com/ssb/redirect", cookies, "xoxc-1"));
+            Assert.Null(slack.Session("https://app.slack.com/client/T1/C1", cookies));
+            Assert.Null(slack.Session("https://app.slack.com/client/T1/C1", new[] { ("b", "x") }, "xoxc-1"));
+            var session = JsonDocument.Parse(slack.Session("https://app.slack.com/client/T1/C1", cookies, "xoxc-1")).RootElement;
+            Assert.Equal(new[] { "d=xoxd-a%2Fb", "token=xoxc-1" }, session.EnumerateObject().Select(p => p.Name + "=" + p.Value.GetString()).OrderBy(n => n));
+        }
+
         private void ConnectedDemoAccount()
         {
             _m.AddAccount("prpl-demo", "anna");

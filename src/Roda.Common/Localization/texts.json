@@ -8899,6 +8899,9 @@
  "_keep": {
     "Facebook": "name of a site, for WebSignIn",
     "Instagram": "name of a site, for WebSignIn",
+    "Slack": "name of a site, for WebSignIn",
+    "(() => { if (location.host !== 'app.slack.com') return null;": "a page script, for WebSignIn",
+    " const teams = JSON.parse(localStorage.getItem('localConfig_v2') || '{}').teams || {};": "a page script, for WebSignIn",
     "BleachBit, gdu": "names of projects, for CreditLine",
     "LittleJS, Puzzles": "names of projects, for CreditLine",
     "ScummVM, GeneralUser GS": "names of projects, for CreditLine",

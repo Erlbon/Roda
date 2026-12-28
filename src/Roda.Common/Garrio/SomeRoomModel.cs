@@ -21,6 +21,7 @@ namespace Roda.Common.Garrio
         public const string Discord = "prpl-garrio-discord";
         public const string Messenger = "prpl-garrio-messenger";
         public const string Instagram = "prpl-garrio-instagram";
+        public const string Slack = "prpl-garrio-slack";
 
         /// <summary>How far a message of one's own has got (3942A), in the order it gets there.</summary>
         public enum Receipt { None, Delivered, Read, Played }
