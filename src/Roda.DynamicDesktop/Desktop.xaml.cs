@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Forms;
@@ -324,8 +325,14 @@ namespace Roda.DynamicDesktop
                 swp |= (int)NativeMethods.SetWindowPosFlags.SWP_NOSIZE;
             }
 
+            // Windows does not tell a child window that the screens grew, and WPF draws it no larger than the size it last heard
+            // (black beyond it): the MINMAXINFO, with this size as its largest
+            SendMessage(Handle, (int)NativeMethods.WM.GETMINMAXINFO, IntPtr.Zero, new[] { 0, 0, width, height, 0, 0, 0, 0, width, height });
             NativeMethods.SetWindowPos(Handle, IntPtr.Zero, left, top, width, height, swp);
         }
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wParam, int[] lParam);
 
         private void setGridPosition()
         {
