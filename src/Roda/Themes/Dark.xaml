@@ -13,4 +13,6 @@
     <sys:Boolean x:Key="EnableDarkMode">True</sys:Boolean>
     <!-- 3280D option C (17 Dec 2026): the hover turns the glyph amber and draws a bar under it, no plate -->
     <SolidColorBrush Color="#FFE8A33D" x:Key="RodaIconHoverMark" />
+    <!-- 3213A: a dark outline on the white battery, mouse and keyboard, where the icon ink is light -->
+    <SolidColorBrush Color="#FF141A24" x:Key="RodaBarBatteryDiscLine" />
 </ResourceDictionary>

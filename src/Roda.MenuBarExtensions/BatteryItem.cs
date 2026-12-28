@@ -9,7 +9,7 @@ namespace Roda.MenuBarExtensions
 {
     /// <summary>
     /// Roda addition (5 Dec 2026, 1761): the battery item, for the action centre and, when moved there, the menu bar.
-    /// A ring for the charge (BatteryRing) with four pieces in the battery; the tooltip says charging or on battery. A PC with no battery shows a dimmed
+    /// A circle for the charge (BatteryRing) with four pieces in the battery; the tooltip says charging or on battery. A PC with no battery shows a dimmed
     /// icon. (The Windows tray's own power icon is left alone.)
     /// </summary>
     public sealed class BatteryItem : UserControl
@@ -22,7 +22,7 @@ namespace Roda.MenuBarExtensions
 
         public BatteryItem()
         {
-            // 3132A, 3134B (15 Dec 2026): the ring, with the battery drawn small inside it
+            // 3132A, 3134B, 3210: the charge circle, with the battery drawn on it
             _icon = new BatteryRing(26) { Pieces = true, Glyph = Geometry.Parse("M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z M22 11v2"), GlyphBody = Geometry.Parse("M4 7h13a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"), VerticalAlignment = VerticalAlignment.Center };
             _text = new TextBlock { Margin = new Thickness(5, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, FontSize = Roda.Common.RodaFonts.NoteSize };
             _text.SetResourceReference(TextBlock.ForegroundProperty, "RodaIconInk");
