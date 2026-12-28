@@ -8,6 +8,8 @@ using Xunit;
 
 namespace Roda.Settings.Tests
 {
+    // the guard's test sends Windows' message that the screens changed, which this one counts
+    [Collection("Screen messages")]
     public class ScreenWaitTests
     {
         /// <summary>Lets the thread's own work go on for a while.</summary>
@@ -33,11 +35,16 @@ namespace Roda.Settings.Tests
                     ScreenWait.MainScreen = () => @"\\.\DISPLAY1";
                     ScreenWait.Settled += (s, e) => heard.Add("bars");
                     ScreenWait.Settled += (s, e) => heard.Add("rooms");
+                    int changing = 0, done = 0;
+                    ScreenWait.Changing += () => changing++;
+                    ScreenWait.Done += () => { done++; Assert.Equal(2, heard.Count); };
 
                     for (int i = 0; i < 4; i++) { ScreenWait.Heard(); Pass(100); }
                     Assert.Empty(heard);
+                    Assert.Equal((4, 0), (changing, done));
                     Pass(600);
                     Assert.Equal(new[] { "bars", "rooms" }, heard);
+                    Assert.Equal((4, 1), (changing, done));
 
                     heard.Clear();
                     ScreenWait.MainScreen = () => "WinDisc";

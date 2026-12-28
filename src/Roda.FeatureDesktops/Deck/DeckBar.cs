@@ -1383,7 +1383,9 @@ namespace Roda.FeatureDesktops.Deck
             Close();
         }
 
-        protected override void OnFullScreenLeave() => AppBars.RaiseQuietly(this, Handle);
+        protected override void OnFullScreenEnter(FullScreenApp app) => AppBars.StepAside(this, _fullScreenHelper, app, blurred: false, () => base.OnFullScreenEnter(app));
+
+        protected override void OnFullScreenLeave() => AppBars.ComeBack(this, Handle, blurred: false);
 
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {

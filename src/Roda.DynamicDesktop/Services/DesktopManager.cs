@@ -110,6 +110,12 @@ namespace Roda.DynamicDesktop.Services
                 DrawSlides = () => DesktopWindow?.ShowSlides(),
                 FullScreenApp = () => _shellManager.FullScreenHelper.FullScreenApps.Count > 0,
             };
+#if !RODAPE
+            // 4410A: from when the start is over; until then the start screen covers it
+            if (!SafeMode.On)
+                System.Windows.Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                    new Action(() => Roda.Common.Loading.ScreenCurtain.Start(() => Desktop.ForCurtain(ShellWindow == null ? null : DesktopWindow, _settings.DesktopBackgroundType == Settings.SolidColour))));
+#endif
         }
 
         private readonly InfoStamp.InfoStampService _infoStamp;

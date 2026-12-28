@@ -519,9 +519,7 @@ namespace Roda.DynamicDesktop
                 }
             }
 
-            var brush = new DrawingBrush(group) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, all.Width, all.Height), Stretch = Stretch.Fill };
-            brush.Freeze();
-            return brush;
+            return Over(group, all);
         }
 
         private Brush GetRodaBackgroundBrush_Windows(System.Drawing.Size area)
@@ -562,9 +560,7 @@ namespace Roda.DynamicDesktop
             }
             if (group.Children.Count == 0) return null;
 
-            var brush = new DrawingBrush(group) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, all.Width, all.Height), Stretch = Stretch.Fill };
-            brush.Freeze();
-            return brush;
+            return Over(group, all);
         }
 
         private Brush GetRodaBackgroundBrush_Image(System.Drawing.Size area)
@@ -601,53 +597,7 @@ namespace Roda.DynamicDesktop
                         decoding.ContinueWith(_ => Dispatcher.BeginInvoke(new Action(() => { _pictureIsSlow = true; ReloadBackground(); })), TaskContinuationOptions.OnlyOnRanToCompletion);
                         return null;
                     }
-                    BitmapImage backgroundBitmapImage = decoding.Result;
-                    backgroundImageBrush = new ImageBrush(backgroundBitmapImage);
-
-                    switch (wallpaperStyle)
-                    {
-                        case RodaWallpaperStyle.Tile:
-                            backgroundImageBrush.AlignmentX = AlignmentX.Left;
-                            backgroundImageBrush.AlignmentY = AlignmentY.Top;
-                            backgroundImageBrush.TileMode = TileMode.Tile;
-                            backgroundImageBrush.Stretch =
-                                Stretch
-                                    .Fill; // stretch to fill viewport, which is pixel size of image, as WPF is DPI-aware
-                            backgroundImageBrush.Viewport = new Rect(0, 0,
-                                (backgroundImageBrush.ImageSource as BitmapSource).PixelWidth,
-                                (backgroundImageBrush.ImageSource as BitmapSource).PixelHeight);
-                            backgroundImageBrush.ViewportUnits = BrushMappingMode.Absolute;
-                            break;
-                        case RodaWallpaperStyle.Center:
-                            // need to find a way to ignore image DPI for this case
-                            backgroundImageBrush.AlignmentX = AlignmentX.Center;
-                            backgroundImageBrush.AlignmentY = AlignmentY.Center;
-                            backgroundImageBrush.TileMode = TileMode.None;
-                            backgroundImageBrush.Stretch = Stretch.None;
-                            break;
-                        case RodaWallpaperStyle.Fit:
-                            backgroundImageBrush.AlignmentX = AlignmentX.Center;
-                            backgroundImageBrush.AlignmentY = AlignmentY.Center;
-                            backgroundImageBrush.TileMode = TileMode.None;
-                            backgroundImageBrush.Stretch = Stretch.Uniform;
-                            break;
-                        case RodaWallpaperStyle.Fill:
-                        case RodaWallpaperStyle.Span: // TODO: Implement multiple monitor backgrounds
-                            backgroundImageBrush.AlignmentX = AlignmentX.Center;
-                            backgroundImageBrush.AlignmentY = AlignmentY.Center;
-                            backgroundImageBrush.TileMode = TileMode.None;
-                            backgroundImageBrush.Stretch = Stretch.UniformToFill;
-                            break;
-                        case RodaWallpaperStyle.Stretch:
-                        default:
-                            backgroundImageBrush.AlignmentX = AlignmentX.Center;
-                            backgroundImageBrush.AlignmentY = AlignmentY.Center;
-                            backgroundImageBrush.TileMode = TileMode.None;
-                            backgroundImageBrush.Stretch = Stretch.Fill;
-                            break;
-                    }
-
-                    backgroundImageBrush.Freeze();
+                    backgroundImageBrush = Fitted(decoding.Result, wallpaperStyle);
                 }
                 catch (Exception ex)
                 {
@@ -656,6 +606,94 @@ namespace Roda.DynamicDesktop
                 }
             }
             return backgroundImageBrush;
+        }
+
+        private static ImageBrush Fitted(BitmapImage picture, RodaWallpaperStyle style)
+        {
+            var brush = new ImageBrush(picture);
+            switch (style)
+            {
+                case RodaWallpaperStyle.Tile:
+                    brush.AlignmentX = AlignmentX.Left;
+                    brush.AlignmentY = AlignmentY.Top;
+                    brush.TileMode = TileMode.Tile;
+                    brush.Stretch = Stretch.Fill; // stretch to fill viewport, which is pixel size of image, as WPF is DPI-aware
+                    brush.Viewport = new Rect(0, 0,
+                        (brush.ImageSource as BitmapSource).PixelWidth,
+                        (brush.ImageSource as BitmapSource).PixelHeight);
+                    brush.ViewportUnits = BrushMappingMode.Absolute;
+                    break;
+                case RodaWallpaperStyle.Center:
+                    // need to find a way to ignore image DPI for this case
+                    brush.AlignmentX = AlignmentX.Center;
+                    brush.AlignmentY = AlignmentY.Center;
+                    brush.TileMode = TileMode.None;
+                    brush.Stretch = Stretch.None;
+                    break;
+                case RodaWallpaperStyle.Fit:
+                    brush.AlignmentX = AlignmentX.Center;
+                    brush.AlignmentY = AlignmentY.Center;
+                    brush.TileMode = TileMode.None;
+                    brush.Stretch = Stretch.Uniform;
+                    break;
+                case RodaWallpaperStyle.Fill:
+                case RodaWallpaperStyle.Span: // TODO: Implement multiple monitor backgrounds
+                    brush.AlignmentX = AlignmentX.Center;
+                    brush.AlignmentY = AlignmentY.Center;
+                    brush.TileMode = TileMode.None;
+                    brush.Stretch = Stretch.UniformToFill;
+                    break;
+                case RodaWallpaperStyle.Stretch:
+                default:
+                    brush.AlignmentX = AlignmentX.Center;
+                    brush.AlignmentY = AlignmentY.Center;
+                    brush.TileMode = TileMode.None;
+                    brush.Stretch = Stretch.Fill;
+                    break;
+            }
+            brush.Freeze();
+            return brush;
+        }
+
+        /// <summary>4410A: the wallpaper on the screens as they are now, for the curtain while they change. Beside Explorer it is Windows' own.
+        /// Null when it could not be read in time. Off the UI thread.</summary>
+        /// <param name="drawsItself">Roda's desktop, when it is the one that draws the wallpaper.</param>
+        /// <param name="plain">Windows shows its colour, though it still names a picture.</param>
+        internal static Brush ForCurtain(Desktop drawsItself, bool plain)
+        {
+            Task<Brush> making = Task.Run(() => drawsItself?.GetRodaBackgroundBrush(SystemInformation.VirtualScreen.Size) ?? WindowsBrush(plain));
+            return making.Wait(CurtainWait) ? making.Result : null;
+        }
+
+        private static readonly TimeSpan CurtainWait = TimeSpan.FromSeconds(1);
+
+        private static Brush WindowsBrush(bool plain)
+        {
+            System.Drawing.Rectangle all = SystemInformation.VirtualScreen;
+            RodaWallpaperStyle style = WindowsWallpaper.Fit();
+            var places = style == RodaWallpaperStyle.Span ? new[] { all } : System.Windows.Forms.Screen.AllScreens.Select(s => s.Bounds).ToArray();
+            var shown = (plain ? null : WindowsWallpaper.ReadScreens()?.Screens) ?? Array.Empty<WindowsWallpaper.Screen>();
+
+            var group = new DrawingGroup();
+            group.Children.Add(new GeometryDrawing(new SolidColorBrush(WindowsWallpaper.Colour()), null, new RectangleGeometry(new Rect(0, 0, all.Width, all.Height))));
+            foreach (System.Drawing.Rectangle place in places)
+            {
+                string picture = (shown.FirstOrDefault(s => s.Bounds == place) ?? shown.FirstOrDefault())?.Picture;
+                if (!File.Exists(picture)) continue;   // the plain colour
+                bool scaled = style != RodaWallpaperStyle.Tile && style != RodaWallpaperStyle.Center;
+                var part = new DrawingGroup { Transform = new TranslateTransform(place.X - all.X, place.Y - all.Y) };
+                part.Children.Add(new GeometryDrawing(Fitted(DecodeWallpaper(new Uri(picture), scaled, place.Size), style), null, new RectangleGeometry(new Rect(0, 0, place.Width, place.Height))));
+                group.Children.Add(part);
+            }
+            return Over(group, all);
+        }
+
+        /// <summary>One brush over the whole desktop, from a drawing in its pixels.</summary>
+        private static Brush Over(DrawingGroup group, System.Drawing.Rectangle all)
+        {
+            var brush = new DrawingBrush(group) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(0, 0, all.Width, all.Height), Stretch = Stretch.Fill };
+            brush.Freeze();
+            return brush;
         }
 
         /// <summary>2833 (B7): reads the picture once, no larger than the screen area needs in a scaled style (fill,

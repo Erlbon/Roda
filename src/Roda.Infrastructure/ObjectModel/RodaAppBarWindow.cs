@@ -97,7 +97,11 @@ namespace Roda.Infrastructure.ObjectModel
             _windowManager.NotifyDisplayChange(rodaReason); // update the Roda window list based on new screen setup
         }
 
-        protected override void OnFullScreenLeave() => AppBars.RaiseQuietly(this, Handle);
+        private bool IsBlurred => !AllowAutoHide && TryFindResource("RodaSurfaceBlur") is true;
+
+        protected override void OnFullScreenEnter(FullScreenApp app) => this.StepAside(_fullScreenHelper, app, IsBlurred, () => base.OnFullScreenEnter(app));
+
+        protected override void OnFullScreenLeave() => this.ComeBack(Handle, IsBlurred);
 
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
