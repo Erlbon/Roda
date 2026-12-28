@@ -3,6 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net;
+using System.Net.Sockets;
+using System.Threading.Tasks;
 using Roda.Machines;
 using Roda.Common.Spokes;
 using Xunit;
@@ -100,6 +103,36 @@ namespace Roda.Machines.Tests
             var (rdpHost, rdpPort) = QuadrumLauncher.ParseHostPort("10.0.0.9:3390", 0, 3389);
             Assert.Equal("10.0.0.9", rdpHost);
             Assert.Equal(3390, rdpPort);
+        }
+
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void WhatAnswers_TellsQuadrumFromRemoteDesktop(bool quadrum, bool rdp)
+        {
+            var onQuadrum = new TcpListener(IPAddress.Loopback, 0);
+            var onRdp = new TcpListener(IPAddress.Loopback, 0);
+            onQuadrum.Start();
+            onRdp.Start();
+            int quadrumPort = ((IPEndPoint)onQuadrum.LocalEndpoint).Port, rdpPort = ((IPEndPoint)onRdp.LocalEndpoint).Port;
+            if (!quadrum) onQuadrum.Stop();
+            if (!rdp) onRdp.Stop();
+            try { Assert.Equal((quadrum, rdp), QuadrumLauncher.WhatAnswers("127.0.0.1", quadrumPort, rdpPort)); }
+            finally { onQuadrum.Stop(); onRdp.Stop(); }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task AnswersThroughTunnel_SeesThatTheFarEndRefused(bool farEndThere)
+        {
+            var tunnel = new TcpListener(IPAddress.Loopback, 0);
+            tunnel.Start();
+            var accepted = tunnel.AcceptTcpClientAsync();
+            if (!farEndThere) _ = accepted.ContinueWith(t => t.Result.Close());
+            try { Assert.Equal(farEndThere, QuadrumLauncher.AnswersThroughTunnel(((IPEndPoint)tunnel.LocalEndpoint).Port)); }
+            finally { tunnel.Stop(); (await accepted).Dispose(); }
         }
 
         [Fact]

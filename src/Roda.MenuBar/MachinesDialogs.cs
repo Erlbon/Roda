@@ -599,10 +599,10 @@ namespace Roda.MenuBar
             Drop += OnRdpDrop;
             Closed += (s, e) => { try { _scanCts?.Cancel(); _scanCts?.Dispose(); } catch { } };
 
-            _protocol.Items.Add(L("Remote Desktop (opens Remote Desktop Connection)"));
+            _protocol.Items.Add(L("Remote Desktop"));
             _protocol.Items.Add(L("SSH (opens Windows Terminal)"));
             _protocol.Items.Add(L("VNC (opens Spoke-Quadrum)"));
-            _protocol.Items.Add(L("Quadrum (LAN / Tailscale, opens Spoke-Quadrum)"));
+            _protocol.Items.Add(L("Quadrum (the other computer must share itself with Quadrum)"));
             _protocol.Items.Add(L("TailRemote (Tailscale, opens in your browser)"));
             string initialProto = editing?.Protocol ?? protocol ?? "rdp";
             _protocol.SelectedIndex = string.Equals(initialProto, "ssh", StringComparison.OrdinalIgnoreCase) ? 1
