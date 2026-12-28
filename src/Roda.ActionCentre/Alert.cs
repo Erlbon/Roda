@@ -41,6 +41,9 @@ namespace Roda.ActionCentre
         /// </summary>
         public string Group { get; set; }
 
+        /// <summary>What shares a row: the group, else the very same words (a VM made again has a new key).</summary>
+        internal string Stack => string.IsNullOrEmpty(Group) ? Source + "\n" + Title + "\n" + Message : Group;
+
         /// <summary>Where it came from: "Disk", "CPU", "Windows Update", a program name.</summary>
         public string Source { get; set; }
 

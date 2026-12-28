@@ -270,6 +270,25 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void TheSameWordsUnderNewKeysStack_andGoTogether()   // a test VM made again between two stops
+        {
+            var c = Make();
+            foreach (string key in new[] { "machine:1", "machine:2" })
+            {
+                Alert x = A("vm stopped");
+                x.Key = key;
+                c.Post(x);
+            }
+            Alert other = c.Post(A("vm2 stopped"));
+
+            c.DismissBundle(c.Active.First(a => a.Key == "machine:1").Id);
+
+            Assert.Equal(other.Id, Assert.Single(c.Active).Id);
+            HistoryEntry row = Assert.Single(c.History);
+            Assert.Equal("2× vm stopped", AlertItem.FromHistory(row, _now).Title);
+        }
+
+        [Fact]
         public void FromActive_bundleShowsGroupWithCountAndLatestTitle()
         {
             Alert a = A("newest");

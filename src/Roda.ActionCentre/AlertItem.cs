@@ -84,16 +84,16 @@ namespace Roda.ActionCentre
 
         /// <param name="open">The reader's own choice for this alert while the panel has been open (3141A: forgotten when
         /// it closes); null = the starting rule.</param>
-        /// <param name="count">More than 1: the row stands for that many active alerts of <paramref name="a"/>'s group;
+        /// <param name="count">More than 1: the row stands for that many active alerts of <paramref name="a"/>'s stack;
         /// <paramref name="a"/> is the newest of them.</param>
         public static AlertItem FromActive(Alert a, DateTime now, bool? open = null, int count = 1)
         {
             string badge = a.Held ? "Held (do not disturb)" : (a.Urgency == AlertUrgency.Urgent ? "Urgent" : null);
-            bool bundled = count > 1;
+            bool bundled = count > 1 && !string.IsNullOrEmpty(a.Group);
             return new AlertItem
             {
                 Id = a.Id, Source = T(a.Source),
-                Title = bundled ? $"{T(a.Group)} ({count})" : T(a.Title),
+                Title = bundled ? $"{T(a.Group)} ({count})" : Repeated(a, count),
                 Message = bundled ? T("Latest:") + " " + T(a.Title) : T(a.Message),
                 IsOpen = open ?? StartsOpen(a),
                 Detail = a.ExpiresAt.HasValue ? $"{T("expires")} {FormatTime(a.ExpiresAt.Value, now)}" : null,
@@ -103,13 +103,16 @@ namespace Roda.ActionCentre
             };
         }
 
+        // The count stands first: a folded card cuts the end of its headline.
+        private static string Repeated(Alert a, int count) => count > 1 ? $"{count}× {T(a.Title)}" : T(a.Title);
+
         public static AlertItem FromHistory(HistoryEntry h, DateTime now)
         {
-            bool grouped = h.Count > 1;
+            bool grouped = h.Count > 1 && !string.IsNullOrEmpty(h.Alert.Group);
             return new AlertItem
             {
                 Id = h.Alert.Id, Source = T(h.Alert.Source),
-                Title = grouped ? $"{T(h.Alert.Group)} ({h.Count})" : T(h.Alert.Title),
+                Title = grouped ? $"{T(h.Alert.Group)} ({h.Count})" : Repeated(h.Alert, h.Count),
                 Message = grouped ? T("Latest:") + " " + T(h.Alert.Title) : T(h.Alert.Message),
                 Stripe = ColourBrush(h.Alert.Colour),
                 Badge = h.Alert.WaitingSince != null ? null : T(h.Reason == AlertEndReason.Expired ? "Expired" : "Dismissed"),   // 4262A: it was answered, or stopped asking
