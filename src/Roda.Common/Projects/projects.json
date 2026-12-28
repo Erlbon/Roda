@@ -32,6 +32,8 @@
       "what": "Garrio's Messenger and Instagram plugin is adapted from Herrie82's work on it." },
     { "name": "purple-discord", "by": "Eion Robb", "licence": "GPL-3.0-or-later", "url": "https://github.com/EionRobb/purple-discord",
       "what": "Garrio signs in to Discord the way it does." },
+    { "name": "purple-teams", "by": "Eion Robb", "licence": "GPL-3.0-or-later", "url": "https://github.com/EionRobb/purple-teams",
+      "what": "Garrio's Microsoft Teams plugin is ported from it." },
     { "name": "AstraCalls", "by": "AstraOnlineWeb", "licence": "AGPL-3.0", "url": "https://github.com/AstraOnlineWeb/AstraCalls",
       "what": "WhatsApp calls in Garrio are built on it." },
     { "name": "whatsmeow-voip", "by": "fenleon", "licence": "MPL-2.0", "url": "https://github.com/fenleon/whatsmeow-voip",

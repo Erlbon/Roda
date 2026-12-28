@@ -864,6 +864,7 @@ namespace Roda
             By("mautrix-meta", Text("Messenger and Instagram, by Tulir Asokan and contributors"), "mautrix-meta", Link("Source code", "https://github.com/mautrix/meta"));
             By("purple-gowhatsapp #316", Text("The Messenger and Instagram plugin is adapted from Herrie82's work"), "purple-gowhatsapp", Link("Source code", "https://github.com/hoehermann/purple-gowhatsapp/pull/316"));
             By("purple-discord", Text("Discord's sign-in and connection follow it, by Eion Robb"), "purple-discord", Link("Source code", "https://github.com/EionRobb/purple-discord"));
+            By("purple-teams", Text("The Microsoft Teams plugin is ported from it, by Eion Robb"), "purple-teams", Link("Source code", "https://github.com/EionRobb/purple-teams"));
             By("AstraCalls, whatsmeow-voip", Text("WhatsApp calls are built on their code"), "", Link("Source code", "https://github.com/AstraOnlineWeb/AstraCalls"), Link("Voice codec", "https://github.com/fenleon/whatsmeow-voip"));
             By("ffmpeg", Text("Plays videos, and handles the picture in calls"), "ffmpeg", Link("Source code", "https://github.com/FFmpeg/FFmpeg"), Link("Homepage", "https://ffmpeg.org"));
             Part(Text("What we did ourselves"));
