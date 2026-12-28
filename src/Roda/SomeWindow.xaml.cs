@@ -242,7 +242,7 @@ namespace Roda
             Put(_banner, System.Windows.Controls.Dock.Top, root);
 
             var status = new DockPanel();
-            var credit = new CreditLine { Credit = Ffmpeg.Here ? "libpurple, ffmpeg" : "libpurple", Opens = ShowAbout, ToolTip = Text("What Garrio is built on, and who made it"), VerticalAlignment = VerticalAlignment.Center };
+            var credit = new CreditLine { Credit = "libpurple", Opens = ShowAbout, ToolTip = Text("What Garrio is built on, and who made it"), VerticalAlignment = VerticalAlignment.Center };
             Put(credit, System.Windows.Controls.Dock.Right, status);
             var counts = new StackPanel { Orientation = Orientation.Horizontal };
             _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaMuted");

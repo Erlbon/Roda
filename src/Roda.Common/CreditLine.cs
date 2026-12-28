@@ -12,7 +12,7 @@ using Roda.Common.Localization;
 namespace Roda.Common
 {
     /// <summary>4400A: the lowest line of a menu or window that leans on someone else's work, always in the same words: "Built on
-    /// Monitorian by emoacht", or "Built on libpurple and ffmpeg". Each project's name is a link to its page. Roda's own Spokes
+    /// Monitorian by emoacht", or "Built on BleachBit and gdu". Each project's name is a link to its page. Roda's own Spokes
     /// get no line.</summary>
     public class CreditLine : TextBlock
     {
