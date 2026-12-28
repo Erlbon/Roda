@@ -260,7 +260,7 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "vlc" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "presentmon", "vlc" }, list.Select(p => p.Id).ToArray());
             var vlc = list[^1];                                                 // 4342B: a fixed zip, unpacked
             Assert.True(vlc.IsPinned && !vlc.IsOneFile);
             Assert.Equal("libvlc.dll", vlc.Check);

@@ -5,7 +5,6 @@ using System.Threading;
 using System.Windows.Forms;
 using System.Windows.Threading;
 using ManagedShell;
-using Microsoft.Win32;
 
 namespace Roda.ActionCentre
 {
@@ -68,8 +67,8 @@ namespace Roda.ActionCentre
             _panel.WidthChanged += OnWidthChanged;
             _edges.StripEntered += OnStripEntered;
             _edges.Build(_options.Pinned, _panel.WidthDip);
-            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
-            ScreenRoles.Changed += OnDisplaySettingsChanged;   // 7 Dec 2026, 1964B
+            Roda.Common.ScreenWait.Settled += OnScreensChanged;
+            ScreenRoles.Changed += OnScreensChanged;   // 7 Dec 2026, 1964B
             _edgeTimer.Tick += OnTick;
             Roda.Common.EverySecond.Start(OnSlowTick);
             if (!_edges.Any) _edgeTimer.Start();   // no strips (the preview rig): the old check, all the time
@@ -92,18 +91,23 @@ namespace Roda.ActionCentre
             _edgeTimer.Stop();
             Roda.Common.EverySecond.Stop(OnSlowTick);
             _edges.StripEntered -= OnStripEntered;
-            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
-            ScreenRoles.Changed -= OnDisplaySettingsChanged;
+            Roda.Common.ScreenWait.Settled -= OnScreensChanged;
+            ScreenRoles.Changed -= OnScreensChanged;
             _panel?.Close();
             _panel = null;
             _edges.Close();
         }
 
-        private void OnDisplaySettingsChanged(object sender, EventArgs e)
+        private bool _following;
+
+        private void OnScreensChanged(object sender, EventArgs e)
         {
+            if (_panel == null || _following) return;   // the rooms tell of the same change: once, after them and the bars
+            _following = true;
             // Screens came, went or moved: the strips follow, and a pinned app bar follows its strip.
-            _panel?.Dispatcher.BeginInvoke(new Action(() =>
+            _panel.Dispatcher.BeginInvoke(new Action(() =>
             {
+                _following = false;
                 if (_panel == null) return;
                 Native.KeepKeyboard(() =>
                 {

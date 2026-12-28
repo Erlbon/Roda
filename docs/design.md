@@ -77,6 +77,8 @@ column, which reads like a level meter. Shapes are taken and drawn in Roda's own
 **Corners and ornament (2722, 2723).** The owner, 11 Dec 2026: "2722: cut · 2723: double lines". Boxes have a small 45°
 cut on each corner (about 4 px on buttons, 6 px on menus and panels), and thin double lines mark structure: the top of
 a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners are Windows 11's and macOS's shape.
+The window bar has a single line (the owner, 28 Dec 2026): over an empty bar the double one looked like a window trapped
+at the screen's foot. RodaPE's keeps the double line.
 
 **Circles where possible.** The owner, 11 Dec 2026: "Also note a circular theme where possible". Roda is a wheel, so the
 circle is its own shape. Round icon buttons were shown on the corners page (2724) and not taken for now: "2724: no
@@ -413,6 +415,19 @@ Jobs list (14) and on the AI room's bar icons (10, with a stronger line on a pie
 | Failed (or lost) | Cross | `RodaAlertRed` |
 | Queued | Hourglass | `RodaBarMuted` |
 | Stopped (cancelled, ended) | Box with cut corners | `RodaBarMuted` |
+
+**When the bars move (4410A, 4411A, 4412A, 28 Dec 2026).** Nobody sees Roda rearrange itself.
+
+- *The screens change* (size, scale, a screen more, Remote Desktop): the wallpaper alone stands over the screens that changed, in
+  their new size, with a small rolling wheel, light or dark after the picture. The other screens stand still. It is up three seconds at
+  most, goes at once for a question or an alert, and does not come over a full-screen program (`ScreenCurtain`).
+- *Coming in*, after that and when Roda starts as the shell: from the middle outwards, in a little over half a second. The desktop
+  button first, the menu bar to both sides from it, the sides downwards, the window bar, and the programs last (`StartCover.Covered`).
+- *A program goes full screen*: every bar slides out over the edge it stands at, all in the same 0.2 seconds, and in again the same
+  way (`AppBars.Slide`). A new bar at a screen's edge does the same: `AppBars.StepAside` and `AppBars.ComeBack`.
+- With Windows' animations turned off nothing slides or fades; it is there or gone at once.
+
+What moves at a change of screens acts on `ScreenWait.Settled`, not on Windows' own messages: it is then hidden, and done once.
 
 ## 7. Words
 

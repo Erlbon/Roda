@@ -96,10 +96,11 @@ namespace Roda.ActionCentre
         /// <summary>Places a window in device pixels, topmost, without activating it. A window that is already shown and
         /// topmost keeps its place in the stack: every move of the rail, the panel or the clock used to lift it over the
         /// screen grabber's picker, which is topmost too (the owner, 21 Dec 2026).</summary>
-        public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height)
+        /// <param name="show">Not for a window WPF has hidden: WPF shows it itself.</param>
+        public static void PlaceTopmost(IntPtr hwnd, int x, int y, int width, int height, bool show = true)
         {
             bool settled = IsWindowVisible(hwnd) && (GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64() & WS_EX_TOPMOST) != 0;
-            SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | SWP_SHOWWINDOW | (settled ? SWP_NOZORDER : 0));
+            SetWindowPos(hwnd, HWND_TOPMOST, x, y, width, height, SWP_NOACTIVATE | (show ? SWP_SHOWWINDOW : 0) | (settled ? SWP_NOZORDER : 0));
         }
 
         [DllImport("gdi32.dll")]

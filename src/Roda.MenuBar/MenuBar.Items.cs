@@ -40,8 +40,12 @@ namespace Roda.MenuBar
         /// tray, without Programs, Places or the stacks. The feature desktop's own bar sits under it (2142A).</summary>
         private bool IsFeatureBar => Screen != null && ScreenRoles.IsFeature(Screen.DeviceName);
 
+        private bool _wasFeatureBar;
+
         private void ScreenRoles_Changed(object sender, EventArgs e) => Dispatcher.BeginInvoke(new Action(() =>
         {
+            if (IsFeatureBar == _wasFeatureBar) return;   // another screen's change
+            _wasFeatureBar = !_wasFeatureBar;
             setupProgramsMenu();
             setupPlacesMenu();
             setupMachinesMenu();   // 2120

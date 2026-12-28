@@ -1282,17 +1282,21 @@
     {
       "number": "1950A",
       "title": "Roda's own remote desktop window on Windows' remote desktop part",
-      "column": "Decided",
+      "column": "Built",
       "owner": "",
       "risk": "",
       "approver": "",
-      "link": "",
+      "link": "Spoke-Quadrum PR 26",
       "effort": "large",
-      "notes": "Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first\nState: Part built\nMissing: The window is built in Spoke-Quadrum (Devolutions.MsRdpEx). Not built: a window of Roda's own on FreeRDP's core (2107A)\nWaits on: The trial of IronRDP (4251A)",
+      "notes": "Roda's own remote desktop window on Windows' remote desktop part; FreeRDP tried first\nState: Built\nIronRDP's control took the place of Windows' own in Spoke-Quadrum's window (4251A). A window on FreeRDP's core (2107A) is not needed.\nWaits on: A Quadrum release",
       "history": [
         {
           "when": "2026-12-16 14:00",
           "text": "Added from ROADMAP.md (Decided, not built) as Decided"
+        },
+        {
+          "when": "2026-12-28 12:44",
+          "text": "Moved to Built: IronRDP in Spoke-Quadrum (PR 26), tried between two test VMs"
         }
       ]
     },

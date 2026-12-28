@@ -36,16 +36,20 @@ namespace Roda.MenuBarExtensions
             ScreenGrabService.RefreshReaders();
         }
 
-        // 9 Dec 2026 ("Read as"): Windows' own choice first, then every installed reader; the chosen one is ticked.
+        // 9 Dec 2026 ("Read as"): Fanum's own reader first (4252A), then Windows' own choice and every reader installed in
+        // Windows; the chosen one is ticked.
         private void FillReadAs()
         {
             ReadAsItem.Items.Clear();
             var readers = ScreenGrabService.Readers;
             // a chosen reader that was removed from Windows falls back quietly
             string chosen = readers.List.FirstOrDefault(l => string.Equals(l.Tag, ScreenGrabService.TextLanguage, System.StringComparison.OrdinalIgnoreCase))?.Tag ?? "";
-            string windowsName = readers.List.FirstOrDefault(l => l.Tag == readers.Windows)?.Name;
-            AddReadAs(string.IsNullOrEmpty(windowsName) ? "Windows' choice" : $"Windows' choice ({windowsName})", "", chosen.Length == 0);
+            bool windows = readers.List.Count > 0 && ScreenGrabService.TextLanguage == TextReaders.WindowsReader;
+            AddReadAs("Automatic", "", chosen.Length == 0 && !windows);
+            if (readers.List.Count == 0) return;
             ReadAsItem.Items.Add(new Separator());
+            string windowsName = readers.List.FirstOrDefault(l => l.Tag == readers.Windows)?.Name;
+            AddReadAs(string.IsNullOrEmpty(windowsName) ? "Windows' choice" : $"Windows' choice ({windowsName})", TextReaders.WindowsReader, windows);
             foreach (var (tag, name) in readers.List) AddReadAs(name, tag, chosen == tag);
         }
 

@@ -86,6 +86,7 @@ namespace Roda.Taskbar
             Title = "RodaPE window bar";
 #else
             AllowsTransparency = true;   // for every theme: a see-through one can be chosen while the bar stands, and a shown window cannot change this
+            ground.Rule = null;   // 28 Dec 2026, the owner: a single line; over an empty bar the double one looked like a window trapped at the screen's foot
 #endif
             SetResourceReference(SurfaceBlurProperty, "RodaSurfaceBlur");   // 1878B (6 Dec 2026)
             IsVisibleChanged += (s, e) => ShellLogger.Debug($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung; Debug level (card 434A)
@@ -117,7 +118,7 @@ namespace Roda.Taskbar
             EverySecond.Start(Sweep);
 
             Loaded += RodaBar_Loaded;
-            ContentRendered += (s, e) => RepaintLater();
+            ContentRendered += (s, e) => AppBars.RepaintLater(this);
             Bars.Add(this);
             TitleBarPins.Start();   // Roda (3 Dec 2026, 854A): keep-on-top pins on title bars; started once for all bars
             ShellLogger.Info("RodaBar: the RodaPE window bar started (in place of Cairo's dock).");
@@ -204,22 +205,6 @@ namespace Roda.Taskbar
         #endregion
 
         #region Window setup
-        // A bar made where the one just closed stood (Roda makes the bars again after the Windows apps host starts) can
-        // show only part of itself for good; a Win32 redraw makes Windows take the whole window again (seen in the VM).
-        private void RepaintLater()
-        {
-            foreach (int ms in new[] { 300, 1500, 4000 })
-            {
-                var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
-                t.Tick += (s, e) =>
-                {
-                    t.Stop();
-                    if (IsVisible) RodaBarNative.Repaint(Handle);
-                };
-                t.Start();
-            }
-        }
-
         private void RodaBar_Loaded(object sender, RoutedEventArgs e)
         {
             // Never take the focus, like Cairo's dock: the window in front stays the user's window.

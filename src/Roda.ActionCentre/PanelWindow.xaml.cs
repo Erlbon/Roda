@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ManagedShell.AppBar;
 using ManagedShell.Common.Logging;
 using Roda.Common;
 using Roda.Common.Localization;
@@ -232,7 +233,12 @@ namespace Roda.ActionCentre
         {
             if (_yielded == yielded) return;
             _yielded = yielded;
-            Place();
+            // 4412A: over the screen's edge, in the same beat as the bars; the clock stands at the top
+            if (!yielded) Place();
+            bool blurred = TryFindResource("RodaSurfaceBlur") is true;
+            Roda.Common.AppBars.Slide(_corner, AppBarEdge.Top, yielded);
+            Roda.Common.AppBars.Slide(this, OnLeft ? AppBarEdge.Left : AppBarEdge.Right, yielded, blurred,
+                then: () => { if (_yielded) Place(); }, distance: IsShown ? PanelWidthDip : Roda.Common.StatusColumn.RailWidth);
         }
 
         private void StartSlide(bool opening)
@@ -254,8 +260,8 @@ namespace Roda.ActionCentre
                 return;
             }
             if (!_corner.IsVisible) FitRailClock();
+            PlaceAt(XFor(IsShown ? 1 : 0));   // first: the screens may have changed while it was hidden
             if (!IsVisible) Show();
-            PlaceAt(XFor(IsShown ? 1 : 0));
             FollowClock(IsShown ? 1 : 0);
             RailMoved?.Invoke(this, EventArgs.Empty);
         }
@@ -277,7 +283,7 @@ namespace Roda.ActionCentre
         {
             var window = new System.Drawing.Rectangle(x, _target.Top + _barLinePx, _target.Width, _target.Height - _barLinePx);
             if (IsBesideScreen) window.Intersect(_target);
-            Native.PlaceTopmost(_hwnd, window.X, window.Y, window.Width, window.Height);
+            Native.PlaceTopmost(_hwnd, window.X, window.Y, window.Width, window.Height, show: IsVisible);
         }
 
         /// <summary>Another screen begins at the edge the panel stands on.</summary>

@@ -7,7 +7,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Management;
-using System.Security.Principal;
 using System.ServiceProcess;
 
 namespace Roda.Machines
@@ -45,44 +44,10 @@ namespace Roda.Machines
         }
 
         /// <summary>True when this account is in Hyper-V Administrators or runs elevated.</summary>
-        public static bool AccountMayUse()
-        {
-            try
-            {
-                using var identity = WindowsIdentity.GetCurrent();
-                var principal = new WindowsPrincipal(identity);
-                if (principal.IsInRole(new SecurityIdentifier(AdministratorsGroupSid))) return true;
-                return principal.IsInRole(WindowsBuiltInRole.Administrator);
-            }
-            catch
-            {
-                return false;
-            }
-        }
+        public static bool AccountMayUse() => WindowsGroup.Has(AdministratorsGroupSid);
 
-        /// <summary>The account was added to the group but has not signed out and in yet: Windows only reads group
-        /// membership at sign-in. Read from the group itself.</summary>
-        public static bool AddedButNotSignedInAgain()
-        {
-            try
-            {
-                using var identity = WindowsIdentity.GetCurrent();
-                string me = identity.User?.Value;
-                using var searcher = new ManagementObjectSearcher(@"root\cimv2",
-                    $"SELECT * FROM Win32_Group WHERE LocalAccount=TRUE AND SID='{AdministratorsGroupSid}'");
-                foreach (ManagementObject group in searcher.Get())
-                {
-                    foreach (ManagementObject member in group.GetRelated("Win32_Account", "Win32_GroupUser", null, null, "PartComponent", "GroupComponent", false, null))
-                    {
-                        if (string.Equals(member["SID"] as string, me, StringComparison.OrdinalIgnoreCase)) return true;
-                    }
-                }
-            }
-            catch
-            {
-            }
-            return false;
-        }
+        /// <summary>The account was added to the group but has not signed out and in yet.</summary>
+        public static bool AddedButNotSignedInAgain() => WindowsGroup.AddedButNotSignedInAgain(AdministratorsGroupSid);
 
         public static HyperVAvailability Availability()
         {
@@ -243,27 +208,7 @@ namespace Roda.Machines
             using var p = Process.Start(new ProcessStartInfo("mmc.exe", "\"" + ManagerPath + "\"") { UseShellExecute = true });
         }
 
-        /// <summary>1935A: adds this account to Hyper-V Administrators. Windows' own administrator box asks first;
-        /// the group is named by its SID, so a translated Windows works too. Returns false when it was cancelled or
-        /// failed.</summary>
-        public static bool AllowThisAccount()
-        {
-            string account;
-            using (var identity = WindowsIdentity.GetCurrent()) account = identity.Name;
-            string script = Roda.Common.AdministratorScript.OnlyWindowsCommands + "Add-LocalGroupMember -SID " + Roda.Common.AdministratorScript.PsLiteral(AdministratorsGroupSid) + " -Member " + Roda.Common.AdministratorScript.PsLiteral(account) + " -ErrorAction Stop";
-            string encoded = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(script));
-            try
-            {
-                using var p = Process.Start(new ProcessStartInfo(Remote.PowerShellPath,
-                    "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded)
-                { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden });
-                p?.WaitForExit(60000);
-                return p != null && p.HasExited && p.ExitCode == 0;
-            }
-            catch
-            {
-                return false;   // the administrator box was cancelled
-            }
-        }
+        /// <summary>1935A: adds this account to Hyper-V Administrators; false when it was cancelled or failed.</summary>
+        public static bool AllowThisAccount() => WindowsGroup.AddThisAccount(AdministratorsGroupSid);
     }
 }
