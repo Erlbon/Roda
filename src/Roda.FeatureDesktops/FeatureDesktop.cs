@@ -180,6 +180,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>3982A: the game page may ask Steam's public pages about a game (only its number is sent). On by default.</summary>
         [JsonPropertyName("lookUpGameInfo")] public bool LookUpGameInfo { get; set; } = true;
+
+        /// <summary>4250B: count the frames per second of a running game. Off until the person turns it on.</summary>
+        [JsonPropertyName("countFrames")] public bool CountFrames { get; set; }
     }
 
     /// <summary>The feature desktops: one per monitor at most, one per desktop of Windows' (2353A), and one window of each kind

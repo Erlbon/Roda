@@ -487,6 +487,20 @@
       "neededBy": "Spokes that share it; it comes with the first of them"
     },
     {
+      "id": "presentmon",
+      "name": "PresentMon",
+      "kind": "program",
+      "about": "Counts a game's frames per second for the Games room. It reads Windows' own record of when a game shows a picture, and puts nothing into the game.",
+      "repository": "GameTechDev/PresentMon",
+      "download": "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe",
+      "sha256": "809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a",
+      "version": "2.6.1",
+      "folder": "drive:PresentMon",
+      "check": "PresentMon-2.6.1-x64.exe",
+      "licence": "MIT, by Intel Corporation; fetched from its GitHub release and checked against the checksum in Roda's list; Roda never ships it",
+      "neededBy": "Frames per second in the Games room"
+    },
+    {
       "id": "vlc",
       "name": "VLC",
       "kind": "program",
