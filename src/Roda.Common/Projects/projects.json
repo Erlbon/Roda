@@ -21,7 +21,7 @@
   ] },
   { "title": "Chats and calls", "projects": [
     { "name": "libpurple", "by": "the Pidgin project", "licence": "GPL-2.0-or-later", "url": "https://pidgin.im",
-      "what": "Connects Garrio to WhatsApp, Messenger, Instagram and Discord.", "part": "garrio" },
+      "what": "Connects Garrio to WhatsApp, Messenger, Instagram, Discord and Microsoft Teams.", "part": "garrio" },
     { "name": "whatsmeow", "by": "Tulir Asokan", "licence": "MPL-2.0", "url": "https://github.com/tulir/whatsmeow",
       "what": "Speaks to WhatsApp for Garrio." },
     { "name": "purple3-whatsmeow", "by": "Hermann Höhne", "licence": "GPL-3.0-or-later (its bridge; the rest names no licence)", "url": "https://codeberg.org/hoehermann/purple3-whatsmeow",

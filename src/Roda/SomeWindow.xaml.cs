@@ -856,7 +856,7 @@ namespace Roda
                 row.Children.Add(words);
                 panel.Children.Add(row);
             }
-            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger, Instagram and Discord."), "libpurple",
+            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger, Instagram, Discord and Microsoft Teams."), "libpurple",
                 Link("Source code", "https://keep.imfreedom.org/pidgin/pidgin"), Link("Homepage", "https://pidgin.im"));
             Part(Text("What Garrio builds on"));
             By("whatsmeow", Text("WhatsApp, by Tulir Asokan"), "whatsmeow", Link("Source code", "https://github.com/tulir/whatsmeow"));
