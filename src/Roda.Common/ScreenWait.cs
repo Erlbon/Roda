@@ -36,6 +36,12 @@ namespace Roda.Common
             remove => _settled -= value;
         }
 
+        /// <summary>Raised at each message about the screens, before anything of Roda's has moved; on the thread of <see cref="Settled"/>.</summary>
+        public static event Action Changing;
+
+        /// <summary>All of <see cref="Settled"/> have acted and what they moved has been drawn.</summary>
+        public static event Action Done;
+
         /// <summary>A message about the screens has come: on the subscribers' thread.</summary>
         public static void Heard()
         {
@@ -45,6 +51,7 @@ namespace Roda.Common
             _timer.Stop();
             _timer.Interval = Quiet;
             _timer.Start();
+            Changing?.Invoke();
         }
 
         private static void OnTick(object sender, EventArgs e)
@@ -61,6 +68,10 @@ namespace Roda.Common
             if (_settled == null) return;
             // each on its own: one that fails does not keep the change from the others
             foreach (Delegate one in _settled.GetInvocationList()) _timer.Dispatcher.BeginInvoke(one, null, EventArgs.Empty);
+            _timer.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+            {
+                if (!_timer.IsEnabled) Done?.Invoke();   // else another change has begun
+            }));
         }
     }
 }

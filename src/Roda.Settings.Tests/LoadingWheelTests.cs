@@ -287,6 +287,130 @@ namespace Roda.Settings.Tests
             Assert.True(thread.Join(5000));
         });
 
+        // 4410A 4411A
+        [Fact]
+        public void The_curtain_shows_the_wallpaper_over_what_is_there_and_opens_when_all_is_in_place() => OnHiddenDesktop(desktop =>
+        {
+            IntPtr program = Window("Static", WS_EX_APPWINDOW);
+            ScreenCurtain curtain = CurtainHere(desktop, 20000, out var thread, out var end);
+            IntPtr cover = CurtainWithin(10000);
+            Assert.True(cover != IntPtr.Zero, end());
+            ScreenNow main = ScreenNow.All()[0];
+            IntPtr dc = GetDC(cover);
+            Assert.Equal(0x3080C0, GetPixel(dc, main.Bounds.Width / 4, main.Bounds.Height / 4));   // the wallpaper's colour, as Windows writes it
+            ReleaseDC(cover, dc);
+            ShowWindow(program, 0);
+            ShowWindow(program, 4);   // as when Windows moves it
+            Thread.Sleep(500);
+            Assert.True(thread.IsAlive, end());
+
+            curtain.Ready();
+            Assert.True(thread.Join(3000), "did not open");
+            Assert.EndsWith("all was in place", end());
+            DestroyWindow(program);
+        });
+
+        [Fact]
+        public void The_curtain_goes_at_once_for_a_question_or_an_alert_and_in_time_when_Roda_hangs() => OnHiddenDesktop(desktop =>
+        {
+            CurtainHere(desktop, 20000, out var thread, out var end);
+            Assert.True(CurtainWithin(10000) != IntPtr.Zero, end());
+            IntPtr question = Window("Static", WS_EX_APPWINDOW);
+            Assert.True(thread.Join(3000), "still there over a question");
+            DestroyWindow(question);
+
+            CurtainHere(desktop, 20000, out thread, out end);
+            Assert.True(CurtainWithin(10000) != IntPtr.Zero, end());
+            StartScreen.EndFor("ToastWindow");
+            Assert.True(thread.Join(3000), "still there over an alert");
+
+            Assert.InRange(ScreenCurtain.LongestMs, 1, 3000);
+            CurtainHere(desktop, 2000, out thread, out end);
+            Assert.True(thread.Join(12000), "still there after its time");
+            Assert.EndsWith("not ready in time", end());
+        });
+
+        private static ScreenCurtain CurtainHere(IntPtr desktop, int longestMs, out Thread thread, out Func<string> end)
+        {
+            var wallpaper = new SolidColorBrush(Color.FromRgb(0xC0, 0x80, 0x30));
+            wallpaper.Freeze();
+            var curtain = new ScreenCurtain(() => wallpaper, ScreenNow.All(), longestMs);
+            string ended = null;
+            thread = StartOn(desktop, () =>
+            {
+                try { ended = curtain.Run(); }
+                catch (Exception ex) { ended = ex.ToString(); }
+            });
+            end = () => ended;
+            return curtain;
+        }
+
+        private static IntPtr CurtainWithin(int ms)
+        {
+            IntPtr cover = IntPtr.Zero;
+            for (var clock = Stopwatch.StartNew(); cover == IntPtr.Zero && clock.ElapsedMilliseconds < ms; Thread.Sleep(10))
+                EnumWindows((window, _) =>
+                {
+                    var kind = new System.Text.StringBuilder(64);
+                    GetClassNameW(window, kind, kind.Capacity);
+                    if (kind.ToString().StartsWith("Roda curtain") && IsWindowVisible(window)) cover = window;
+                    return cover == IntPtr.Zero;
+                }, IntPtr.Zero);
+            return cover;
+        }
+
+        [Fact]
+        public void A_cover_opens_the_top_bar_from_its_middle_then_the_sides_then_the_bottom_bar_and_the_programs_last()
+        {
+            var screen = new System.Drawing.Rectangle(1920, -100, 1000, 800);
+            var work = System.Drawing.Rectangle.FromLTRB(1930, -70, 2860, 660);
+            bool Covered(double ms, int x, int y) => StartCover.Covered(ms, screen, work).Any(r => r.Contains(screen.X + x, screen.Y + y));
+            (int X, int Y) button = (500, 10), corner = (5, 10), rail = (970, 400), strip = (4, 400), barRight = (930, 790), barLeft = (20, 790), program = (500, 400);
+            var all = new[] { button, corner, rail, strip, barRight, barLeft, program };
+
+            Assert.All(all, p => Assert.True(Covered(0, p.X, p.Y)));
+            var open = new List<(int, int)>();
+            for (int ms = 0; ms <= StartCover.OpeningMs; ms += 5) open.AddRange(all.Where(p => !open.Contains(p) && !Covered(ms, p.X, p.Y)));
+            Assert.Equal(new[] { button, corner, rail, strip, barRight, barLeft }, open);   // the programs fade
+        }
+
+        // 4412A
+        [Fact]
+        public void A_bar_slides_out_over_its_edge_before_it_goes_under_and_comes_in_the_same_way() => OnHiddenDesktop(desktop =>
+        {
+            foreach (bool seeThrough in new[] { true, false })
+            {
+                var bar = new Window { Width = 400, Height = 40, WindowStyle = WindowStyle.None, AllowsTransparency = seeThrough, ShowInTaskbar = false, ShowActivated = false };
+                bar.Show();
+                Pass(100);
+                bool under = false;
+                Roda.Common.AppBars.Slide(bar, ManagedShell.AppBar.AppBarEdge.Top, goes: true, then: () => under = true);
+                var move = ((UIElement)VisualTreeHelper.GetChild(bar, 0)).RenderTransform as TranslateTransform;
+                Assert.Equal(SystemParameters.ClientAreaAnimation, move != null);
+                if (move != null)
+                {
+                    Assert.False(under);
+                    Pass(600);
+                    Assert.Equal(-bar.ActualHeight, move.Y);
+                }
+                Assert.True(under);
+                Roda.Common.AppBars.Slide(bar, ManagedShell.AppBar.AppBarEdge.Top, goes: false);
+                Pass(600);
+                Assert.Equal(0, move?.Y ?? 0);
+                IntPtr handle = new System.Windows.Interop.WindowInteropHelper(bar).Handle;
+                Assert.Equal(0, GetWindowRgnBox(handle, out _));   // none: the whole bar shows
+                bar.Close();
+            }
+        });
+
+        private static void Pass(int milliseconds)
+        {
+            var frame = new DispatcherFrame();
+            var end = new DispatcherTimer(TimeSpan.FromMilliseconds(milliseconds), DispatcherPriority.Normal, (s, e) => frame.Continue = false, Dispatcher.CurrentDispatcher);
+            Dispatcher.PushFrame(frame);
+            end.Stop();
+        }
+
         private static byte Alpha(IntPtr window)
         {
             Assert.True(GetLayeredWindowAttributes(window, out _, out byte alpha, out _));
@@ -375,6 +499,13 @@ namespace Roda.Settings.Tests
         [DllImport("user32.dll")] private static extern int GetWindowThreadProcessId(IntPtr window, IntPtr process);
         [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(int thread, ref GUITHREADINFO info);
         [DllImport("user32.dll")] private static extern bool DestroyWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int how);
+        [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, int max);
+        [DllImport("user32.dll")] private static extern int GetWindowRgnBox(IntPtr window, out RECT box);
+        [DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr window);
+        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr window, IntPtr dc);
+        [DllImport("gdi32.dll")] private static extern int GetPixel(IntPtr dc, int x, int y);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr CreateWindowExW(uint exStyle, string kind, string title, uint style, int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr module, IntPtr data);
     }

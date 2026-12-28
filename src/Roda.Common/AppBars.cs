@@ -4,6 +4,10 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Interop;
@@ -54,7 +58,7 @@ namespace Roda.Common
         /// <summary>For a bar's OnFullScreenLeave, in place of ManagedShell's own, which shows each bar and gives it the keyboard as
         /// it puts it on top again. A bar Roda has hidden, for a game in front, stays hidden, and the keyboard stays with the program
         /// in use. Windows heeds "do not activate" only in the call itself, not when it is added in WM_WINDOWPOSCHANGING.</summary>
-        public static void RaiseQuietly(System.Windows.Window bar, IntPtr handle)
+        public static void RaiseQuietly(Window bar, IntPtr handle)
         {
             _raising = true;
             try
@@ -75,6 +79,90 @@ namespace Roda.Common
             pos.hwndInsertAfter = HWND_TOPMOST;
             pos.UpdateMessage(lParam);
         }
+
+        /// <summary>For a bar's OnFullScreenEnter (4412A): the bar slides out over its edge, all bars in the same beat, and then goes under
+        /// the program.</summary>
+        /// <param name="concede">ManagedShell's own OnFullScreenEnter.</param>
+        public static void StepAside(this AppBarWindow bar, FullScreenHelper programs, FullScreenApp program, bool blurred, Action concede)
+        {
+            // ManagedShell's own rule: a bar that keeps no space free stays for a program that Windows calls full screen and that does not fill the screen
+            var (at, screen) = (program.rect, program.screen.Bounds);
+            if (bar.AppBarMode != AppBarMode.Normal && program.fromTasksService
+                && (at.Left != screen.Left || at.Top != screen.Top || at.Right != screen.Right || at.Bottom != screen.Bottom)) return;
+
+            Slide(bar, bar.AppBarEdge, goes: true, blurred, then: () =>
+            {
+                if (programs.FullScreenApps.Any(p => p.screen.DeviceName == bar.Screen.DeviceName || p.screen.IsVirtualScreen)) concede();
+                else Slide(bar, bar.AppBarEdge, goes: false, blurred);   // over again before the bar was out
+            });
+        }
+
+        /// <summary>For the same bar's OnFullScreenLeave.</summary>
+        public static void ComeBack(this AppBarWindow bar, IntPtr handle, bool blurred)
+        {
+            RaiseQuietly(bar, handle);
+            Slide(bar, bar.AppBarEdge, goes: false, blurred);
+        }
+
+        /// <summary>What a window at the screen's edge shows slides out over that edge, or in again. The window itself stays where it is:
+        /// another screen may begin past the edge. With Windows' animations off it is there or gone at once.</summary>
+        /// <param name="blurred">Windows blurs what is behind the window; it would go on doing so where the content has gone.</param>
+        /// <param name="distance">How far; the window's own size when not said.</param>
+        public static void Slide(Window window, AppBarEdge over, bool goes, bool blurred = false, Action then = null, double? distance = null)
+        {
+            var content = VisualTreeHelper.GetChildrenCount(window) > 0 ? (UIElement)VisualTreeHelper.GetChild(window, 0) : null;
+            var move = content?.RenderTransform as TranslateTransform;
+#if RODAPE
+            bool animate = false;
+#else
+            bool animate = content != null && window.IsVisible && SystemParameters.ClientAreaAnimation;
+#endif
+            if (goes ? !animate : move == null)   // gone at once; or it never went
+            {
+                then?.Invoke();
+                return;
+            }
+
+            IntPtr handle = new WindowInteropHelper(window).Handle;
+            if (move == null)
+            {
+                content.RenderTransform = move = new TranslateTransform();
+                if (!window.AllowsTransparency) move.Changed += (s, e) => ClipTo(window, handle, move);
+            }
+            if (blurred) WindowHelper.SetWindowBlur(handle, false);
+
+            bool sideways = over == AppBarEdge.Left || over == AppBarEdge.Right;
+            DependencyProperty along = sideways ? TranslateTransform.XProperty : TranslateTransform.YProperty;
+            double to = !goes ? 0 : (distance ?? (sideways ? window.ActualWidth : window.ActualHeight)) * (over == AppBarEdge.Left || over == AppBarEdge.Top ? -1 : 1);
+            void End()
+            {
+                if (Math.Abs((double)move.GetValue(along) - to) > 0.5) return;   // it has been turned round since
+                if (!goes)
+                {
+                    move.BeginAnimation(along, null);
+                    if (blurred) WindowHelper.SetWindowBlur(handle, true);
+                }
+                then?.Invoke();
+            }
+            var slide = new DoubleAnimation(to, TimeSpan.FromMilliseconds(animate ? SlideMs : 0)) { EasingFunction = new CubicEase() };
+            slide.Completed += (s, e) => End();
+            move.BeginAnimation(along, slide);
+        }
+
+        private const int SlideMs = 200;
+
+        // where the content of a window that is not see-through has gone, the window would be black
+        private static void ClipTo(Window window, IntPtr handle, TranslateTransform move)
+        {
+            if (move.X == 0 && move.Y == 0) { SetWindowRgn(handle, IntPtr.Zero, true); return; }
+            DpiScale scale = VisualTreeHelper.GetDpi(window);
+            int x = (int)Math.Round(move.X * scale.DpiScaleX), y = (int)Math.Round(move.Y * scale.DpiScaleY);
+            int width = (int)Math.Round(window.ActualWidth * scale.DpiScaleX), height = (int)Math.Round(window.ActualHeight * scale.DpiScaleY);
+            SetWindowRgn(handle, CreateRectRgn(x, y, x + width, y + height), true);   // Windows owns the region from here
+        }
+
+        [DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
+        [DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
 
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, int flags);
