@@ -856,7 +856,7 @@ namespace Roda
                 row.Children.Add(words);
                 panel.Children.Add(row);
             }
-            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger, Instagram and Discord."), "libpurple",
+            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger, Instagram, Discord and Slack."), "libpurple",
                 Link("Source code", "https://keep.imfreedom.org/pidgin/pidgin"), Link("Homepage", "https://pidgin.im"));
             Part(Text("What Garrio builds on"));
             By("whatsmeow", Text("WhatsApp, by Tulir Asokan"), "whatsmeow", Link("Source code", "https://github.com/tulir/whatsmeow"));
@@ -864,10 +864,12 @@ namespace Roda
             By("mautrix-meta", Text("Messenger and Instagram, by Tulir Asokan and contributors"), "mautrix-meta", Link("Source code", "https://github.com/mautrix/meta"));
             By("purple-gowhatsapp #316", Text("The Messenger and Instagram plugin is adapted from Herrie82's work"), "purple-gowhatsapp", Link("Source code", "https://github.com/hoehermann/purple-gowhatsapp/pull/316"));
             By("purple-discord", Text("Discord's sign-in and connection follow it, by Eion Robb"), "purple-discord", Link("Source code", "https://github.com/EionRobb/purple-discord"));
+            By("slack-libpurple", Text("The Slack plugin follows it, by Dylan Simon and contributors"), "slack-libpurple", Link("Source code", "https://github.com/dylex/slack-libpurple"));
+            By("mautrix-slack", Text("The Slack plugin follows it too, by Tulir Asokan and contributors"), "mautrix-slack", Link("Source code", "https://github.com/mautrix/slack"));
             By("AstraCalls, whatsmeow-voip", Text("WhatsApp calls are built on their code"), "", Link("Source code", "https://github.com/AstraOnlineWeb/AstraCalls"), Link("Voice codec", "https://github.com/fenleon/whatsmeow-voip"));
             By("ffmpeg", Text("Plays videos, and handles the picture in calls"), "ffmpeg", Link("Source code", "https://github.com/FFmpeg/FFmpeg"), Link("Homepage", "https://ffmpeg.org"));
             Part(Text("What we did ourselves"));
-            By("Garrio", Text("The chat window, the Discord plugin, and additions to libpurple and to the WhatsApp, Messenger and Instagram plugins, by Erlbon"), "garrio-engine", Link("Source code", "https://github.com/Erlbon/Roda"));
+            By("Garrio", Text("The chat window, the Discord and Slack plugins, and additions to libpurple and to the WhatsApp, Messenger and Instagram plugins, by Erlbon"), "garrio-engine", Link("Source code", "https://github.com/Erlbon/Roda"));
             var close = Btn("Close", dialog.Close);
             close.IsCancel = close.IsDefault = true;
             close.HorizontalAlignment = HorizontalAlignment.Right;
