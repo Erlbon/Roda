@@ -432,8 +432,7 @@ namespace Roda.Machines
                         ConnectVncInQuadrum(m);
                         break;
                     case MachineKind.Quadrum:
-                        MaybeWakeAndLearnMac(m);
-                        ConnectQuadrumHost(m);
+                        ConnectQuadrumHost(m, woken: MaybeWakeAndLearnMac(m));
                         break;
                     case MachineKind.Rdp:
                         MaybeWakeAndLearnMac(m);
@@ -919,14 +918,15 @@ namespace Roda.Machines
             }
         }
 
-        private void ConnectRdp(Machine m)
+        /// <param name="plainHost">The host without its port, for a computer saved with another protocol: its port is not Remote Desktop's.</param>
+        private void ConnectRdp(Machine m, string plainHost = null)
         {
             if (m?.Remote == null) return;
             // Bring an already-open Quadrum or mstsc window to the front before opening a second session
             if (QuadrumLauncher.ShowSession(m.Id) || Remote.ShowConnection(m)) return;
 
             var gateway = Store.FindGateway(m.Remote.GatewayId);
-            var (host, port) = QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 3389);
+            var (host, port) = plainHost != null ? (plainHost, 3389) : QuadrumLauncher.ParseHostPort(m.Remote.Address, m.Remote.Port, 3389);
 
             // 2567A: RDP behind an SSH jump host -> open a local loopback tunnel with Windows' own ssh.exe
             SshTunnel tunnel = null;
@@ -942,10 +942,10 @@ namespace Roda.Machines
                 port = tunnel.LocalPort;
             }
 
-            bool preferMstsc = string.Equals(m.Remote.OpenWith, ClientPrograms.RemoteDesktopConnection.Id, StringComparison.OrdinalIgnoreCase)
+            bool preferMstsc = plainHost == null && (string.Equals(m.Remote.OpenWith, ClientPrograms.RemoteDesktopConnection.Id, StringComparison.OrdinalIgnoreCase)
                 || (string.IsNullOrEmpty(m.Remote.OpenWith)
                     && Store.Data.DefaultPrograms.TryGetValue("rdp", out string defProg)
-                    && string.Equals(defProg, ClientPrograms.RemoteDesktopConnection.Id, StringComparison.OrdinalIgnoreCase));
+                    && string.Equals(defProg, ClientPrograms.RemoteDesktopConnection.Id, StringComparison.OrdinalIgnoreCase)));
 
             string exe = preferMstsc ? null : QuadrumLauncher.FindExe();
             if (exe != null && string.IsNullOrWhiteSpace(m.Remote.RdpFile))
@@ -971,10 +971,10 @@ namespace Roda.Machines
             }
 
             // MSJW fallback: when Spoke-Quadrum is absent (or for imported .rdp files), open Windows' mstsc.exe
-            Remote.ConnectRdp(m.Remote, gateway, tunnel != null ? $"127.0.0.1:{tunnel.LocalPort}" : null, tunnel == null ? null : tunnel.Dispose);
+            Remote.ConnectRdp(m.Remote, gateway, tunnel != null ? $"127.0.0.1:{tunnel.LocalPort}" : plainHost, tunnel == null ? null : tunnel.Dispose);
         }
 
-        private void ConnectQuadrumHost(Machine m)
+        private void ConnectQuadrumHost(Machine m, bool woken)
         {
             if (m?.Remote == null) return;
             if (QuadrumLauncher.ShowSession(m.Id)) return;
@@ -1007,8 +1007,44 @@ namespace Roda.Machines
                     Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = tunErr, IsFailure = true });
                     return;
                 }
+                if (!QuadrumLauncher.AnswersThroughTunnel(tunnel.LocalPort))
+                {
+                    tunnel.Dispose();
+                    ConnectRdp(m, host);
+                    return;
+                }
                 host = "127.0.0.1";
                 port = tunnel.LocalPort;
+            }
+            else
+            {
+                var answered = QuadrumLauncher.WhatAnswers(host, port);
+                if (woken && !answered.quadrum && !answered.rdp)
+                {
+                    Post(new MachineAlert { Key = "wake:" + m.Id, Title = MachinesText.L("Waking {0}", m.DisplayName), Message = MachinesText.L("Connecting as soon as it answers."), IsFailure = false });
+                    for (var until = DateTime.UtcNow.AddMinutes(1); !answered.quadrum && !answered.rdp && DateTime.UtcNow < until; answered = QuadrumLauncher.WhatAnswers(host, port))
+                        Thread.Sleep(1000);
+                    if (QuadrumLauncher.ShowSession(m.Id)) return;   // clicked again during the wait
+                }
+                // behind an RD Gateway, Remote Desktop's own port cannot be tried from here
+                if (!answered.quadrum && (answered.rdp || gateway?.IsRdGateway == true))
+                {
+                    ConnectRdp(m, host);
+                    return;
+                }
+                if (!answered.quadrum)
+                {
+                    Post(new MachineAlert
+                    {
+                        Key = "machine:" + m.Id,
+                        Title = MachinesText.L("Could not connect to {0}", m.DisplayName),
+                        Message = MachinesText.L("Neither Quadrum nor Remote Desktop answered at {0}. The computer may be off or asleep, or have neither turned on.", host),
+                        IsFailure = true,
+                        ActionText = MachinesText.L("Reconnect"),
+                        Action = () => Connect(m),
+                    });
+                    return;
+                }
             }
             string theme = QuadrumTheme?.Invoke();
             if (!QuadrumLauncher.StartQuadrumSession(exe, m.Id, m.DisplayName, host, port, m.Remote.Devices, theme, exitCode =>
@@ -1074,15 +1110,16 @@ namespace Roda.Machines
         });
 
         // 2569A: wake before connecting when ticked, and passively learn a LAN computer's MAC from ARP when missing
-        private void MaybeWakeAndLearnMac(Machine m)
+        private bool MaybeWakeAndLearnMac(Machine m)
         {
             var pc = m?.Remote;
-            if (pc == null) return;
+            if (pc == null) return false;
+            bool woken = false;
             if (pc.WakeBeforeConnect && WakeOnLan.TryParseMac(pc.MacAddress, out _))
             {
                 var relay = Store.FindGateway(pc.WakeRelayGatewayId);
-                if (WakeOnLan.Wake(pc, relay, out _))
-                    Thread.Sleep(2000);
+                woken = WakeOnLan.Wake(pc, relay, out _);
+                if (woken) Thread.Sleep(2000);
             }
             if (string.IsNullOrWhiteSpace(pc.MacAddress) && !string.IsNullOrWhiteSpace(pc.Address))
             {
@@ -1102,6 +1139,7 @@ namespace Roda.Machines
                     }
                 });
             }
+            return woken;
         }
 
         /// <summary>2641A: before a sign-out or shutdown, saves every running QEMU machine (in parallel), within

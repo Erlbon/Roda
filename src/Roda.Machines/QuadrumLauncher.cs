@@ -10,7 +10,10 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Sockets;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 using Roda.Places;
 
@@ -266,6 +269,45 @@ namespace Roda.Machines
                 Theme = ThemeToken(rodaTheme),
                 ParentPid = Environment.ProcessId,
             }, onExited);
+        }
+
+        /// <summary>Whether the computer shares itself with Quadrum just now, and whether it takes Remote Desktop.</summary>
+        public static (bool quadrum, bool rdp) WhatAnswers(string host, int quadrumPort, int rdpPort = 3389)
+        {
+            var quadrum = Answers(host, quadrumPort);
+            var rdp = Answers(host, rdpPort);
+            return (quadrum.GetAwaiter().GetResult(), rdp.GetAwaiter().GetResult());
+        }
+
+        /// <summary>The tunnel's own end always takes the connection; ssh closes it again when the computer behind it refuses.
+        /// Quadrum waits for the caller to speak first, so silence means that it is there.</summary>
+        public static bool AnswersThroughTunnel(int localPort)
+        {
+            using var tcp = new TcpClient { ReceiveTimeout = 3000 };
+            try
+            {
+                tcp.Connect("127.0.0.1", localPort);
+                return tcp.GetStream().ReadByte() >= 0;
+            }
+            catch (IOException ex)
+            {
+                return (ex.InnerException as SocketException)?.SocketErrorCode == SocketError.TimedOut;
+            }
+        }
+
+        private static async Task<bool> Answers(string host, int port)
+        {
+            using var tcp = new TcpClient();
+            using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            try
+            {
+                await tcp.ConnectAsync(host, port, limit.Token).ConfigureAwait(false);
+                return true;
+            }
+            catch (Exception ex) when (ex is SocketException || ex is OperationCanceledException)
+            {
+                return false;
+            }
         }
 
         /// <summary>Launches one Quadrum.exe process for a LAN/Tailscale Quadrum host session (2563A, 2910A, 2912A, 2914A).</summary>
