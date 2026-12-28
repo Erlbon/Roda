@@ -391,6 +391,9 @@ namespace Roda.FeatureDesktops.Games
             }
         }
 
+        /// <summary>4250B: the frames per second of a game's latest play, as its line says it; null for none.</summary>
+        public Func<SteamGame, string> Frames { get; set; } = g => null;
+
         private void DrawLine(SteamGame g)
         {
             _line.Children.Clear();
@@ -402,6 +405,7 @@ namespace Roda.FeatureDesktops.Games
             // each fact its own run, so Roda's translation (AutoTranslate) finds every one of them in texts.json
             var facts = new TextBlock { Foreground = Dim, Margin = new Thickness(0, 2, 0, 8) };
             List<string> parts = FactParts(g);
+            if (Frames(g) is { } frames) parts.Add(frames);
             for (int i = 0; i < parts.Count; i++)
             {
                 if (i > 0) facts.Inlines.Add(new System.Windows.Documents.Run(" · "));

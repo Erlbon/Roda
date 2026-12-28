@@ -28,6 +28,7 @@ namespace Roda.FeatureDesktops
                 DpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
                 UpdatePosition();
             };
+            ContentRendered += (s, e) => Roda.Common.AppBars.RepaintLater(this);
             Content = Bar;
         }
 
@@ -37,7 +38,15 @@ namespace Roda.FeatureDesktops
             Close();
         }
 
-        protected override void OnFullScreenLeave() => Roda.Common.AppBars.RaiseQuietly(this, Handle);
+        protected override void OnSourceInitialized(object sender, EventArgs e)
+        {
+            base.OnSourceInitialized(sender, e);
+            Roda.Common.AppBars.StartAside(this, _fullScreenHelper, OnFullScreenEnter);
+        }
+
+        protected override void OnFullScreenEnter(FullScreenApp app) => Roda.Common.AppBars.StepAside(this, _fullScreenHelper, app, blurred: false, () => base.OnFullScreenEnter(app));
+
+        protected override void OnFullScreenLeave() => Roda.Common.AppBars.ComeBack(this, Handle, blurred: false);
 
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {

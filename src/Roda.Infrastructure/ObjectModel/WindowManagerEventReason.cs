@@ -7,7 +7,6 @@
         DpiChange,
         DwmChange,
         FirstRun,
-        Reconciliation,
         WorkArea
     }
 }

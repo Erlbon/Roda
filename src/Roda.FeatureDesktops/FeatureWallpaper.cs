@@ -27,6 +27,8 @@ namespace Roda.FeatureDesktops
 
         public FeatureDesktop Desktop { get; }
 
+        public string DeviceName => _screen.DeviceName;
+
         /// <summary>Roda's desktop window when it is there; set by the shell extension that starts the feature desktops.</summary>
         public static Func<IntPtr> RodaDesktopWindow { get; set; }
 

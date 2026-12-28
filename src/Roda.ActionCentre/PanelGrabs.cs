@@ -27,7 +27,7 @@ namespace Roda.ActionCentre
         /// <summary>Opens Save As pre-selected to the given format ("jpg", "png" or "webp").</summary>
         public Action<string> SaveAs { get; set; }
 
-        /// <summary>Reads the text in this grab and copies it (the text extractor); null where Windows has no reader.</summary>
+        /// <summary>Reads the text in this grab and copies it (the text extractor); null in the build without a text reader.</summary>
         public Action CopyText { get; set; }
 
         /// <summary>Copies the uncompressed (lossless) picture to the clipboard.</summary>

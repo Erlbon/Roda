@@ -110,6 +110,12 @@ namespace Roda.DynamicDesktop.Services
                 DrawSlides = () => DesktopWindow?.ShowSlides(),
                 FullScreenApp = () => _shellManager.FullScreenHelper.FullScreenApps.Count > 0,
             };
+#if !RODAPE
+            // 4410A: from when the start is over; until then the start screen covers it
+            if (!SafeMode.On)
+                System.Windows.Application.Current.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                    new Action(() => Roda.Common.Loading.ScreenCurtain.Start(() => Desktop.ForCurtain(ShellWindow == null ? null : DesktopWindow, _settings.DesktopBackgroundType == Settings.SolidColour))));
+#endif
         }
 
         private readonly InfoStamp.InfoStampService _infoStamp;
@@ -314,15 +320,16 @@ namespace Roda.DynamicDesktop.Services
 
             DesktopOverlayWindow?.ResetPosition();
 
-            if (displayChanged && DesktopWindow != null)
-            {
-                DestroyDesktopWindow();
-                CreateDesktopWindow();
-            }
-            else
-            {
-                DesktopWindow?.ResetPosition();
-            }
+            DesktopWindow?.ResetPosition();
+            if (displayChanged) DesktopWindow?.ReloadBackground();   // made for the size and places of the screens
+        }
+
+        // a child of Explorer's desktop goes with it
+        private void MakeDesktopWindowAgain()
+        {
+            if (DesktopWindow == null || !AllowProgmanChild) return;
+            DestroyDesktopWindow();
+            CreateDesktopWindow();
         }
 
         public Rect GetUsableDesktopRect()
@@ -584,23 +591,10 @@ namespace Roda.DynamicDesktop.Services
             }
         }
 
-        private void TaskbarCreated(object sender, EventArgs e)
-        {
-            if (AllowProgmanChild)
-            {
-                ResetPosition(true);
-            }
-        }
+        private void TaskbarCreated(object sender, EventArgs e) => MakeDesktopWindowAgain();
 
-        private void DwmChanged(object sender, WindowManagerEventArgs e)
-        {
-            if (DesktopWindow == null || !AllowProgmanChild)
-                return;
-
-            // When we are a child of progman, we need to handle redrawing when DWM restarts
-            DestroyDesktopWindow();
-            CreateDesktopWindow();
-        }
+        // When we are a child of progman, we need to handle redrawing when DWM restarts
+        private void DwmChanged(object sender, WindowManagerEventArgs e) => MakeDesktopWindowAgain();
 
         private void OnShowDesktop(HotKey hotKey)
         {

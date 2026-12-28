@@ -231,6 +231,9 @@ namespace Roda.FeatureDesktops
             _gamesTimer = null;
             HotKeyManager.UnregisterHotKey(_gameMenuKey);
             _gameMenuKey = null;
+#if !RODAPE
+            StopFrames();
+#endif
             CloseConsoles();
         }
 
@@ -328,6 +331,9 @@ namespace Roda.FeatureDesktops
                 Save();
             });
             menu.Items.Add(lookUp);
+#if !RODAPE
+            FillFramesMenu(d, menu);
+#endif
             bool steam = _steam?.Found == true;
             var big = new MenuItem { Header = "Open Big Picture", IsEnabled = steam };
             big.Click += (s, e) => OpenSteamLink("steam://open/bigpicture");
@@ -439,6 +445,10 @@ namespace Roda.FeatureDesktops
             GameLibraryWindow library = web ?? _libraries.Values.FirstOrDefault(w => w.Tabs.Has((int)pid));
             if (library == null && !IsGame(path)) return;
 
+            string frames = null;
+#if !RODAPE
+            frames = FramesNow((int)pid);
+#endif
             string name = web?.Tabs.ShownName ?? _steam?.GameOf(path)?.Name ?? ConsoleGameNameOnBar(path) ?? Path.GetFileNameWithoutExtension(path);
             void Focus()
             {
@@ -454,7 +464,7 @@ namespace Roda.FeatureDesktops
             {
                 if (library != null) { library.Tabs.ShowHome(); library.Activate(); }
                 else ShowWin(hwnd, SW_MINIMIZE);
-            }, () => SetSuspendState(false, false, false));
+            }, () => SetSuspendState(false, false, false), frames);
             _gameMenu.Dismissed += Focus;
             _gameMenu.Closed += (s, e) => _gameMenu = null;
             var box = Native.ScreenOf(hwnd).Bounds;
@@ -594,8 +604,11 @@ namespace Roda.FeatureDesktops
         private void GamesOnForeground(IntPtr hwnd)
         {
             if (!HasGamesDesktop) return;
-            string path = Native.ProgramPath(hwnd, out _);
+            string path = Native.ProgramPath(hwnd, out uint pid);
             bool game = IsGame(path);
+#if !RODAPE
+            CountStoreGame(path, pid);
+#endif
             string monitor = PlaceOf(hwnd);
             FeatureDesktop here = Present().FirstOrDefault(d => IsGames(d) && string.Equals(d.MonitorId, monitor, StringComparison.OrdinalIgnoreCase));
 

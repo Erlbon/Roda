@@ -177,6 +177,7 @@ namespace Roda.FeatureDesktops
             OpenRoomWindows();
             Roda.Common.FeatureScreens.RoomWindowOf = RoomWindowOf;
             SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+            Roda.Common.ScreenWait.Settled += OnScreensSettled;
             Hook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND);
             Hook(Native.EVENT_SYSTEM_MOVESIZESTART, Native.EVENT_SYSTEM_MOVESIZEEND);
             _objectEvents = new Roda.Common.ObjectEvents(0x8001 /* destroy */, 0x8003 /* hide */, 0, skipOwnProcess: true,   // show is 0x8002
@@ -236,6 +237,9 @@ namespace Roda.FeatureDesktops
             try { GiveAllDesktopsBack(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: desktops on exit: " + ex.Message); }
             try { AllFullSpeedBack(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: speed on exit: " + ex.Message); }
             try { StopMedia(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: media on exit: " + ex.Message); }
+#if !RODAPE
+            try { StopFrames(); } catch (Exception ex) { ShellLogger.Warning("Feature desktops: frames per second on exit: " + ex.Message); }
+#endif
         }
 
         private void End()
@@ -246,6 +250,7 @@ namespace Roda.FeatureDesktops
             _hooks.Clear();
             _objectEvents?.Dispose();
             SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            Roda.Common.ScreenWait.Settled -= OnScreensSettled;
             ProgramFinder.LookedAgain -= FillWallsSoon;
             StopWatchingWindowsDesktops();
             StopScreenDesktops();
@@ -266,6 +271,7 @@ namespace Roda.FeatureDesktops
 #endif
             CloseLibraries();
             CloseBars(_ => false);
+            CloseWalls(_ => false);
 #if !RODAPE
             StopDeck();
 #endif
@@ -322,20 +328,28 @@ namespace Roda.FeatureDesktops
 
         private List<FeatureDesktop> Present() => _set.Present(Screens().Select(s => s.MonitorId).Concat(RoomWindowsHere())).ToList();
 
-        private void OnDisplaySettingsChanged(object sender, EventArgs e) => _dispatcher.BeginInvoke(new Action(() =>
+        // rooms whose screen went away, until the bars have been made for the screen's return
+        private readonly HashSet<FeatureDesktop> _screensGone = new HashSet<FeatureDesktop>();
+
+        private List<FeatureDesktop> RoomsWithBars() => _bars.Select(b => b.Desktop).Concat(_walls.Select(w => w.Desktop)).Distinct().ToList();
+
+        private List<FeatureDesktop> RoomsOnScreens() => Present().Where(d => d.Window == null).ToList();
+
+        // the windows of a screen that goes are noted at once, also when it is soon back; only the bars and wallpapers wait
+        private void OnDisplaySettingsChanged(object sender, EventArgs e) => _dispatcher.BeginInvoke(new Action(ReadScreensAgain));
+
+        private void ReadScreensAgain()
         {
             lock (_screenFacts) _screenFacts.Clear();
             CheckSessionScreens();   // 2870A: before the rooms, which fall to the main screen as they did (1969B)
-            List<FeatureDesktop> before = _bars.Select(b => b.Desktop).Concat(_walls.Select(w => w.Desktop)).Distinct().ToList();
             if (_set.Rekey(ScreensNow())) Save();
             _set.MainScreenIs(MainMonitorId());
-            List<FeatureDesktop> now = Present().Where(d => d.Window == null).ToList();
             RoomScreensChanged();
 
             // 1969B: a feature screen that went away. Media: its players are paused through Windows' media controls
             // and its programs minimised. The other kinds: Windows puts the windows on another screen, as normal
             // windows (frames back); they all come back when that monitor returns.
-            foreach (FeatureDesktop gone in before.Except(now))
+            foreach (FeatureDesktop gone in RoomsWithBars().Except(RoomsOnScreens()).Where(_screensGone.Add).ToList())
             {
 #if !RODAPE
                 if (IsWeb(gone)) { WebScreenGone(gone); continue; }
@@ -350,11 +364,18 @@ namespace Roda.FeatureDesktops
                 }
                 foreach (IntPtr w in windows) _awayForUnplug[w] = gone;
             }
+        }
+
+        private void OnScreensSettled(object sender, EventArgs e)
+        {
+            ReadScreensAgain();
+            List<FeatureDesktop> now = RoomsOnScreens();
+            List<FeatureDesktop> back = now.Except(RoomsWithBars().Except(_screensGone)).ToList();
+            _screensGone.ExceptWith(now);
 
             BuildBars(all: false);
             Changed?.Invoke(this, EventArgs.Empty);
 
-            List<FeatureDesktop> back = now.Except(before).ToList();
             if (back.Count > 0)
             {
                 foreach (IntPtr w in _minimisedForUnplug) Native.ShowWindow(w, Native.SW_SHOWNOACTIVATE);
@@ -376,13 +397,13 @@ namespace Roda.FeatureDesktops
             SyncWebPages();
 #endif
             ArrangeSoon();
-        }));
+        }
 
         #endregion
 
         #region Bars
 
-        /// <param name="all">False: a bar that stands right stays (<see cref="Roda.Common.AppBars.StandsOn"/>).</param>
+        /// <param name="all">False: a bar or wallpaper that stands right stays (<see cref="Roda.Common.AppBars.StandsOn"/>).</param>
         private void BuildBars(bool all = true)
         {
             var screens = Screens();
@@ -404,7 +425,7 @@ namespace Roda.FeatureDesktops
 #if !RODAPE
             BuildDecks(all);
 #endif
-            BuildWalls();
+            BuildWalls(all);
         }
 
         private void WireBar(RoomBar bar)
@@ -450,12 +471,15 @@ namespace Roda.FeatureDesktops
 
         /// <summary>2192A: the feature wallpaper on each feature screen, with or without the bars. It also lies behind
         /// the 6 px gaps between the places (2301A).</summary>
-        private void BuildWalls()
+        private void BuildWalls(bool all)
         {
-            foreach (var s in Screens())
+            var screens = Screens();
+            CloseWalls(w => !all && screens.Any(s => _set.ForMonitor(s.MonitorId) == w.Desktop && s.Screen.DeviceName == w.DeviceName));
+            PlaceWalls();
+            foreach (var s in screens)
             {
                 FeatureDesktop d = _set.ForMonitor(s.MonitorId);
-                if (d == null || IsGames(d)) continue;   // a games screen has its library instead (2239A)
+                if (d == null || IsGames(d) || _walls.Any(w => w.Desktop == d)) continue;   // a games screen has its library instead (2239A)
                 try
                 {
                     var wall = new FeatureWallpaper(s.Screen, d, WallpaperPrograms(d));
@@ -499,7 +523,11 @@ namespace Roda.FeatureDesktops
         /// <summary>2164A: the bars dock again, under a menu bar that opened on their screen after them.</summary>
         public void RedockBars()
         {
-            BuildBars();
+            CloseBars(_ => false);
+#if !RODAPE
+            CloseDecks(_ => false);
+#endif
+            BuildBars(all: false);
             ArrangeSoon();
         }
 
@@ -511,12 +539,16 @@ namespace Roda.FeatureDesktops
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: closing a bar: " + ex.Message); }
                 _bars.Remove(b);
             }
-            foreach (FeatureWallpaper w in _walls)
+        }
+
+        private void CloseWalls(Func<FeatureWallpaper, bool> stays)
+        {
+            foreach (FeatureWallpaper w in _walls.Where(w => !stays(w)).ToList())
             {
                 try { w.CloseWallpaper(); }
                 catch (Exception ex) { ShellLogger.Warning("Feature desktops: closing a wallpaper: " + ex.Message); }
+                _walls.Remove(w);
             }
-            _walls.Clear();
         }
 
         /// <summary>A menu of Roda's at the pointer.</summary>

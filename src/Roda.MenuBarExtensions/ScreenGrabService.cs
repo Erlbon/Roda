@@ -134,7 +134,7 @@ namespace Roda.MenuBarExtensions
             Grab(kind, fromMenu, GrabTo.Picture);
         }
 
-        // Roda addition (9 Dec 2026): the text extractor. A grab whose text Windows reads and Fanum copies to the
+        // Roda addition (9 Dec 2026): the text extractor. A grab whose text Fanum reads and copies to the
         // clipboard as plain text; the picture itself is neither copied nor saved. Camera menu and Win+Shift+T.
         internal static TextReaders Readers { get; private set; } = TextReaders.None;
 
@@ -143,7 +143,7 @@ namespace Roda.MenuBarExtensions
 
         public static void GrabAndReadText(GrabKind kind, bool fromMenu) => Grab(kind, fromMenu, GrabTo.Text);
 
-        /// <summary>"Read as": the chosen reader's tag, or "" for Windows' own choice.</summary>
+        /// <summary>"Read as": "" for Fanum's own reader, <see cref="TextReaders.WindowsReader"/>, or a Windows reader's tag.</summary>
         internal static string TextLanguage
         {
             get => _settings?.ScreenGrabTextLanguage ?? "";
@@ -255,7 +255,7 @@ namespace Roda.MenuBarExtensions
         {
             UnregisterKeys();
             // Text extractor (9 Dec 2026): Win+Shift+T, the key PowerToys Text Extractor uses. Not Print Screen, so it is
-            // registered in both builds, before the key watcher below; where Windows has no reader (PE) it is left out.
+            // registered in both builds, before the key watcher below; in the build without a reader (PE) it is left out.
             if (Readers.Available)
             {
                 var read = new HotKey(Key.T, HotKeyModifier.Win | HotKeyModifier.Shift | HotKeyModifier.NoRepeat,
