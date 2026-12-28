@@ -1,7 +1,7 @@
 // Roda addition (new file, 9 Dec 2026). Licensed under the Apache License 2.0.
 // The "Screen grabs" block: while the panel is pinned open, a copied grab lands here instead of in the corner picture
 // (PanelGrabs.cs has the rules). Each entry: a thumbnail, the program's name and the time, "Save..." (the grabber's
-// Save As box, 923), "Copy text" (the text extractor, where Windows has a reader) and an x. The last 3, newest on top; "Clear" empties the block, which hides when empty. Kept only
+// Save As box, 923), "Copy text" (the text extractor) and an x. The last 3, newest on top; "Clear" empties the block, which hides when empty. Kept only
 // while Roda runs. Colours are the theme's brushes only.
 
 using System;
@@ -145,7 +145,7 @@ namespace Roda.ActionCentre
             {
                 var copy = new Button
                 {
-                    Content = "Copy text", ToolTip = "Windows reads the text in this grab and Roda copies it to the clipboard",
+                    Content = "Copy text", ToolTip = "Roda reads the text in this grab and copies it to the clipboard",
                     Margin = new Thickness(links.Children.Count > 0 ? 12 : 0, 0, 0, 0)
                 };
                 copy.SetResourceReference(StyleProperty, "RodaLinkButton");

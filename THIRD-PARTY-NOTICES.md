@@ -246,7 +246,10 @@ file-search engine (`Aliquid.Engine`), `RodaFind.exe`, and `RodaSearchHost.exe`.
 
 Source: https://github.com/Erlbon/Spoke-Fanum, in `Spokes/Spoke-Fanum` (a git submodule). Roda's starting
 copy of the screen grabber (`fanum.exe`, `Fanum.Engine`), carrying adapted Captura and PowerToys notices above and shipping `Sdcb.SimdCodecs.Png` and
-`Sdcb.SimdCodecs.Webp` (MIT, Copyright (c) 2026 sdcb, https://github.com/sdcb/SimdCodecs), which land beside `Roda.exe`.
+`Sdcb.SimdCodecs.Webp` (MIT, Copyright (c) 2026 sdcb, https://github.com/sdcb/SimdCodecs), and its text reader:
+`Sdcb.SimdPaddleOCR` (Apache 2.0, Copyright (c) 2026 Sdcb.PaddleOCR contributors, https://github.com/sdcb/SimdPaddleOCR)
+with models from PaddleOCR (Apache 2.0, Copyright (c) 2016 PaddlePaddle Authors,
+https://github.com/PaddlePaddle/PaddleOCR). They land beside `Roda.exe`.
 Their notices are in `Spokes/Spoke-Fanum/THIRD-PARTY-NOTICES.md`.
 
 ## Monitorian (MIT)
