@@ -86,7 +86,7 @@ namespace Roda.MenuBarExtensions
             var ring = new BatteryRing(RingSize)
             {
                 Glyph = keyboard ? KeyboardGlyph : MouseGlyph, GlyphBody = keyboard ? KeyboardBody : MouseBody, GlyphSolid = keyboard ? null : MouseWheel,
-                GlyphFillsDisc = true, VerticalAlignment = VerticalAlignment.Center
+                VerticalAlignment = VerticalAlignment.Center
             };
             if (OnRail) ring.LayoutTransform = new ScaleTransform(RailScale, RailScale);
             FrameworkElement item = IsKeyboard(d.Kind) ? KeyboardButton(ring) : MouseRing(ring);
