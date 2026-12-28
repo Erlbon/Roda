@@ -207,6 +207,24 @@ namespace Roda.Services
         public void SetTheme(string theme)
         {
             string display = ThemeNames.ToDisplay(theme);
+            // the open windows hear of the whole theme at once, not of each part of it
+            RodaApplication.Current.Resources.BeginInit();
+            try { LoadTheme(display); }
+            finally { RodaApplication.Current.Resources.EndInit(); }
+            CheckForDynamicColor();
+            SetDarkMode();
+            IconFrame.RefreshAll();
+            // Roda change (7 Dec 2026, 2170B): the window icon is the light or dark Roda mark, as the theme is
+            bool dark = RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false;
+            RodaMark.Apply(dark);
+#if !RODAPE
+            // Roda addition (11 Dec 2026): Roda's mouse cursors, the light or dark ones as the theme is
+            RodaCursorService.Apply(_settings, dark, picked: false);
+#endif
+        }
+
+        private void LoadTheme(string display)
+        {
             RodaApplication.Current.Resources.MergedDictionaries.Clear();
             LoadThemeFile(THEME_DEFAULT);
             LoadThemeFile(display);
@@ -219,16 +237,6 @@ namespace Roda.Services
             IconSets.Load(RodaApplication.Current.Resources, iconSet, THEME_LOCATIONS,
                 RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false);
             ApplyCodeValues();
-            CheckForDynamicColor();
-            SetDarkMode();
-            IconFrame.RefreshAll();
-            // Roda change (7 Dec 2026, 2170B): the window icon is the light or dark Roda mark, as the theme is
-            bool dark = RodaApplication.Current.TryFindResource("EnableDarkMode") as bool? != false;
-            RodaMark.Apply(dark);
-#if !RODAPE
-            // Roda addition (11 Dec 2026): Roda's mouse cursors, the light or dark ones as the theme is
-            RodaCursorService.Apply(_settings, dark, picked: false);
-#endif
         }
 
         /// <summary>
