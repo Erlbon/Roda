@@ -98,7 +98,7 @@ namespace Roda.Common.Garrio
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is EgoRpcException || ex is ArgumentException)
             {
-                // Ego refused it, or Credential Manager did (which takes 1280 characters at most)
+                // Ego refused it, or Credential Manager did (which takes 2557 characters at most)
                 ShellLogger.Warning($"Garrio: a sign-in could not be stored ({ex.GetType().Name})");
                 _notStored[(protocol, name)] = secret;
                 SignInNotStored?.Invoke(name);

@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace Roda.Common.Garrio
 {
     /// <summary>A service signed in to on its website: when its own page has signed the person in, and what of it is kept,
-    /// the session's cookies, which the engine takes as the account's password.</summary>
+    /// which the engine takes as the account's password: the session's cookies, or the address Microsoft's page ends at.</summary>
     public sealed class WebSignIn
     {
         public string Site { get; private init; }
@@ -30,11 +30,22 @@ namespace Roda.Common.Garrio
             Needed = new[] { "sessionid", "csrftoken", "ds_user_id" }, Useful = new[] { "mid", "ig_did", "datr", "rur" },
         };
 
+        // Teams' own program as Microsoft's sign-in knows it. The page ends at Home, with a code that works once; the
+        // engine trades it for a sign-in that lasts (Spoke-Garrio's docs/INTERFACE.md, 6g).
+        private static readonly WebSignIn Microsoft = new WebSignIn
+        {
+            Site = "Microsoft", Home = new[] { "/common/oauth2/nativeclient" },
+            Page = "https://login.microsoftonline.com/organizations/oauth2/authorize?client_id=1fec8e78-bce4-4aaf-ab1b-5451cc387264"
+                + "&response_type=code&display=popup&prompt=select_account&amr_values=mfa"
+                + "&redirect_uri=https%3A%2F%2Flogin.microsoftonline.com%2Fcommon%2Foauth2%2Fnativeclient",
+        };
+
         /// <summary>How a service is signed in to; null for one that has another way.</summary>
         public static WebSignIn For(string protocol) => protocol switch
         {
             SomeRoomModel.Messenger => Facebook,
             SomeRoomModel.Instagram => Instagram,
+            SomeRoomModel.Teams => Microsoft,
             _ => null
         };
 
@@ -46,6 +57,7 @@ namespace Roda.Common.Garrio
             if (!Uri.TryCreate(address, UriKind.Absolute, out var page) || page.Scheme != Uri.UriSchemeHttps
                 || page.Host != new Uri(Page).Host || !Home.Contains(page.AbsolutePath))
                 return null;
+            if (this == Microsoft) return page.Query.Length > 0 ? address : null;
             var kept = cookies.Where(c => (Needed.Contains(c.Name) || Useful.Contains(c.Name)) && c.Value.Length > 0)
                 .ToDictionary(c => c.Name, c => c.Value);
             return Needed.All(kept.ContainsKey) ? JsonSerializer.Serialize(kept) : null;

@@ -16,6 +16,9 @@ namespace Roda.Common.Garrio
         private const int ErrorNotFound = 1168;
         private const int MaxBlobBytes = 2560;   // CRED_MAX_CREDENTIAL_BLOB_SIZE
 
+        // Before a secret kept as UTF-8: one that is too long as UTF-16, such as a sign-in to Microsoft, then has twice the room
+        private static readonly byte[] Utf8Mark = { 0xEF, 0xBB, 0xBF };
+
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         private struct Credential
         {
@@ -64,7 +67,9 @@ namespace Roda.Common.Garrio
         {
             var bytes = new byte[credential.CredentialBlobSize];
             if (bytes.Length > 0) Marshal.Copy(credential.CredentialBlob, bytes, 0, bytes.Length);
-            return Encoding.Unicode.GetString(bytes);
+            return bytes.AsSpan().StartsWith(Utf8Mark)
+                ? Encoding.UTF8.GetString(bytes, Utf8Mark.Length, bytes.Length - Utf8Mark.Length)
+                : Encoding.Unicode.GetString(bytes);
         });
 
         /// <summary>When the secret was last written; null when there is none.</summary>
@@ -93,8 +98,15 @@ namespace Roda.Common.Garrio
         public static void Write(string target, string secret)
         {
             byte[] bytes = Encoding.Unicode.GetBytes(secret);
+            if (bytes.Length > MaxBlobBytes)
+            {
+                Array.Clear(bytes, 0, bytes.Length);
+                bytes = new byte[Utf8Mark.Length + Encoding.UTF8.GetByteCount(secret)];
+                Utf8Mark.CopyTo(bytes, 0);
+                Encoding.UTF8.GetBytes(secret, 0, secret.Length, bytes, Utf8Mark.Length);
+            }
             if (bytes.Length == 0 || bytes.Length > MaxBlobBytes)
-                throw new ArgumentException("A stored secret must be 1 to " + MaxBlobBytes / 2 + " characters.", nameof(secret));
+                throw new ArgumentException("A stored secret must be 1 to " + (MaxBlobBytes - Utf8Mark.Length) + " bytes.", nameof(secret));
             IntPtr blob = Marshal.AllocHGlobal(bytes.Length);
             try
             {

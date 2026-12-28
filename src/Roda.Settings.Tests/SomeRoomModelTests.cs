@@ -43,6 +43,16 @@ namespace Roda.Settings.Tests
             Assert.Equal(new[] { "csrftoken", "ds_user_id", "mid", "sessionid" }, session.EnumerateObject().Select(c => c.Name).OrderBy(n => n));
         }
 
+        [Fact]
+        public void Microsofts_page_gives_the_address_it_ends_at_and_nothing_before()
+        {
+            var microsoft = WebSignIn.For(SomeRoomModel.Teams);
+            Assert.Null(microsoft.Session(microsoft.Page, new[] { ("ESTSAUTH", "s") }));
+            const string end = "/common/oauth2/nativeclient?code=0.AX&session_state=1";
+            Assert.Null(microsoft.Session("https://example.com" + end, new[] { ("ESTSAUTH", "s") }));
+            Assert.Equal("https://login.microsoftonline.com" + end, microsoft.Session("https://login.microsoftonline.com" + end, new[] { ("ESTSAUTH", "s") }));
+        }
+
         private void ConnectedDemoAccount()
         {
             _m.AddAccount("prpl-demo", "anna");
