@@ -86,6 +86,7 @@ namespace Roda.Taskbar
             Title = "RodaPE window bar";
 #else
             AllowsTransparency = true;   // for every theme: a see-through one can be chosen while the bar stands, and a shown window cannot change this
+            ground.Rule = null;   // 28 Dec 2026, the owner: a single line; over an empty bar the double one looked like a window trapped at the screen's foot
 #endif
             SetResourceReference(SurfaceBlurProperty, "RodaSurfaceBlur");   // 1878B (6 Dec 2026)
             IsVisibleChanged += (s, e) => ShellLogger.Debug($"RodaBar: visible = {e.NewValue}");   // RodaPE (1 Dec): hidden vs hung; Debug level (card 434A)
