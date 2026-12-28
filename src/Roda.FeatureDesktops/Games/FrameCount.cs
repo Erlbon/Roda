@@ -16,7 +16,7 @@ using ManagedShell.Common.Logging;
 namespace Roda.FeatureDesktops.Games
 {
     /// <summary>What one play counted: whole frames per second. The lowest is the figure only one second in a hundred was
-    /// below (in a play under about three minutes the lowest second itself), so one loading screen does not stand for the game.</summary>
+    /// below (in a play of up to 100 seconds the lowest second itself), so one loading screen does not stand for the game.</summary>
     public sealed record FrameRun(DateTime Started, int Average, int Lowest);
 
     /// <summary>PresentMon's lines, counted per second. The lines come on another thread than the questions.</summary>
