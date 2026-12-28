@@ -870,8 +870,9 @@ namespace Roda.Common
             set => Set(ref _screenGrabShowSendToAi, value);
         }
 
-        // Roda addition (9 Dec 2026): the text extractor's reader ("Read as" in the camera menu): a language tag such as
-        // "fr-FR", or "" for Windows' own choice (the first language in the Windows language list that has a reader).
+        // Roda addition (9 Dec 2026): the text extractor's reader ("Read as" in the camera menu): "" for Fanum's own
+        // (4252A), "windows" for Windows' own choice (the first language in the Windows language list that has a reader), or
+        // the language tag of one of Windows' readers, such as "fr-FR".
         private string _screenGrabTextLanguage = "";
         public string ScreenGrabTextLanguage
         {

@@ -16,7 +16,7 @@ namespace Roda.Common
     /// get no line.</summary>
     public class CreditLine : TextBlock
     {
-        /// <summary>One or two names from <see cref="Project.Groups"/>, with ", " between.</summary>
+        /// <summary>One to three names from <see cref="Project.Groups"/>, with ", " between.</summary>
         public string Credit { get; set; }
 
         /// <summary>What a press on a name does, for a window that tells more itself (Garrio's About); null opens the project's page.</summary>
@@ -43,7 +43,7 @@ namespace Roda.Common
             var projects = Credit.Split(", ").Select(Project.Named).ToArray();
             var pieces = projects.Length == 1
                 ? Pieces(AutoTranslate.Text("Built on {0} by {1}"), (projects[0].Name, projects[0].Url), (AutoTranslate.Text(projects[0].By), null))
-                : Pieces(AutoTranslate.Text("Built on {0} and {1}"), (projects[0].Name, projects[0].Url), (projects[1].Name, projects[1].Url));
+                : Pieces(AutoTranslate.Text(projects.Length == 2 ? "Built on {0} and {1}" : "Built on {0}, {1} and {2}"), projects.Select(p => (p.Name, p.Url)).ToArray());
             foreach ((string text, string url) in pieces)
             {
                 if (url == null) { Inlines.Add(new Run(text)); continue; }

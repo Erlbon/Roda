@@ -42,9 +42,13 @@ namespace Roda.Common.Fanum
 
     public sealed record TextReader(string Tag, string Name);
 
-    /// <summary>Windows' text readers; <see cref="Windows"/> is the one Windows picks itself.</summary>
+    /// <summary>The text readers. <see cref="Available"/>: Fanum can read text. The rest are Windows' readers;
+    /// <see cref="Windows"/> is the one Windows picks itself.</summary>
     public sealed record TextReaders(bool Available, string Windows, IReadOnlyList<TextReader> List)
     {
+        /// <summary>The "language" that asks for Windows' own choice; "" is Fanum's own reader (4252A).</summary>
+        public const string WindowsReader = "windows";
+
         public static readonly TextReaders None = new TextReaders(false, "", Array.Empty<TextReader>());
     }
 

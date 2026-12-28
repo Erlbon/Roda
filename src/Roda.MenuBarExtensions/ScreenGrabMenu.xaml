@@ -35,19 +35,19 @@
                       InputGestureText="Ctrl+Shift+Print Screen"
                       Click="AllScreens_Click"
                       Style="{StaticResource {x:Type MenuItem}}" />
-            <!-- Roda addition (9 Dec 2026): the text extractor. Crop an area; Windows reads its text and Roda copies it.
-                 Hidden where Windows has no text reader (RodaPE). -->
+            <!-- Roda addition (9 Dec 2026): the text extractor. Crop an area; Fanum reads its text and copies it.
+                 Hidden in the build without a text reader (RodaPE). -->
             <Separator x:Name="CopyTextSeparator" />
             <MenuItem x:Name="CopyTextItem"
                       Header="Copy text from an area"
                       InputGestureText="Win+Shift+T"
-                      ToolTip="Crop an area; Windows reads the text in it and Roda copies the text to the clipboard."
+                      ToolTip="Crop an area; Roda reads the text in it and copies it to the clipboard."
                       Click="CopyText_Click"
                       Style="{StaticResource {x:Type MenuItem}}" />
-            <!-- "Read as": the readers installed in Windows, the chosen one ticked; filled when the menu opens -->
+            <!-- "Read as": Fanum's own reader and the ones installed in Windows, the chosen one ticked; filled when the menu opens -->
             <MenuItem x:Name="ReadAsItem"
                       Header="Read as"
-                      ToolTip="The language Windows reads the text in. More languages: Windows Settings, Time &amp; language, Language &amp; region, the language's options, Optical character recognition."
+                      ToolTip="Automatic needs no language: it reads Latin letters, Chinese and Japanese. Try one of Windows' readers for other alphabets, or when a file path comes out wrong. More of them: Windows Settings, Time &amp; language, Language &amp; region, the language's options, Optical character recognition."
                       Style="{StaticResource {x:Type MenuItem}}" />
             <!-- Roda addition (7 Dec 2026, 1979A, 2135A): the same three grabs, sent to the AI window used last (Shift
                  held: pick the window). Hidden where Send to AI is not part of the build (RodaPE). -->
@@ -76,7 +76,7 @@
             <MenuItem StaysOpenOnClick="True" Focusable="False" AutomationProperties.Name="What Roda is built on">
                 <MenuItem.Template>
                     <ControlTemplate TargetType="{x:Type MenuItem}">
-                        <deco:CreditLine Credit="Captura, Microsoft PowerToys" Margin="14,5,8,6" />
+                        <deco:CreditLine Credit="Captura, Microsoft PowerToys, SimdPaddleOCR" Margin="14,5,8,6" />
                     </ControlTemplate>
                 </MenuItem.Template>
             </MenuItem>
