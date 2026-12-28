@@ -1,8 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Roda.Common;
+using Roda.DynamicDesktop;
 using Xunit;
 
 namespace Roda.Settings.Tests
@@ -171,6 +176,39 @@ namespace Roda.Settings.Tests
             int w = WallpaperDecode.Width(8000, 6000, 1920, 1080, true);
             Assert.True(w >= 1920);
             Assert.True(6000.0 * w / 8000 >= 1080);
+        }
+
+        /// <summary>Ianitor redraws its picture under the same file name when the PC gets an address.</summary>
+        [Fact]
+        public void A_picture_saved_again_under_the_same_name_is_read_again()
+        {
+            string file = Path.Combine(Path.GetTempPath(), $"roda-wallpaper-{Guid.NewGuid():N}.bmp");
+            try
+            {
+                Save(file, Colors.Red);
+                BitmapImage shown = Desktop.DecodeWallpaper(new Uri(file), true, new System.Drawing.Size(32, 32));
+                Save(file, Colors.Blue);
+                Assert.Equal(Colors.Blue, FirstPixel(Desktop.DecodeWallpaper(new Uri(file), true, new System.Drawing.Size(32, 32))));
+                Assert.Equal(Colors.Red, FirstPixel(shown));   // the picture on the desktop is still in memory here
+            }
+            finally { File.Delete(file); }
+        }
+
+        private static void Save(string file, Color color)
+        {
+            var pixels = new byte[64 * 64 * 4];
+            for (int i = 0; i < pixels.Length; i += 4) (pixels[i], pixels[i + 1], pixels[i + 2]) = (color.B, color.G, color.R);
+            var encoder = new BmpBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(BitmapSource.Create(64, 64, 96, 96, PixelFormats.Bgr32, null, pixels, 64 * 4)));
+            using var stream = File.Create(file);
+            encoder.Save(stream);
+        }
+
+        private static Color FirstPixel(BitmapSource picture)
+        {
+            var pixel = new byte[4];
+            new FormatConvertedBitmap(picture, PixelFormats.Bgr32, null, 0).CopyPixels(new Int32Rect(0, 0, 1, 1), pixel, 4, 0);
+            return Color.FromRgb(pixel[2], pixel[1], pixel[0]);
         }
     }
 }

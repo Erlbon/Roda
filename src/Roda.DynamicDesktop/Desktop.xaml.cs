@@ -706,7 +706,7 @@ namespace Roda.DynamicDesktop
 
         /// <summary>2833 (B7): reads the picture once, no larger than the screen area needs in a scaled style (fill,
         /// fit, stretch); centre and tile show it at its own size, so it is decoded whole there.</summary>
-        private static BitmapImage DecodeWallpaper(Uri uri, bool scaled, System.Drawing.Size area)
+        internal static BitmapImage DecodeWallpaper(Uri uri, bool scaled, System.Drawing.Size area)
         {
             int width = 0;
             if (scaled)
@@ -719,6 +719,7 @@ namespace Roda.DynamicDesktop
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;   // read whole now, off the UI thread; the file is let go
+            image.CreateOptions = BitmapCreateOptions.IgnoreImageCache;   // the same file name can hold a new picture
             image.UriSource = uri;
             if (width > 0) image.DecodePixelWidth = width;
             image.EndInit();

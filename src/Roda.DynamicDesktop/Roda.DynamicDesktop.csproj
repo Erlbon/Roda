@@ -15,4 +15,8 @@
 		<ProjectReference Include="..\Roda.InfoStamp\Roda.InfoStamp.csproj" /> <!-- 2002C: the info stamp's logic -->
 	</ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="Roda.Settings.Tests" />
+	</ItemGroup>
+
 </Project>
