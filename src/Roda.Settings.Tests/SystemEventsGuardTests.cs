@@ -9,6 +9,7 @@ using Xunit;
 namespace Roda.Settings.Tests
 {
     // 19 Dec 2026, the start-up deadlock: SystemEvents calls Send on the context a handler was added with.
+    [Collection("Screen messages")]
     public class SystemEventsGuardTests
     {
         private sealed class UiThread : SynchronizationContext

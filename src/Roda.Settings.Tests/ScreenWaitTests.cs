@@ -8,6 +8,8 @@ using Xunit;
 
 namespace Roda.Settings.Tests
 {
+    // the guard's test sends Windows' message that the screens changed, which this one counts
+    [Collection("Screen messages")]
     public class ScreenWaitTests
     {
         /// <summary>Lets the thread's own work go on for a while.</summary>
