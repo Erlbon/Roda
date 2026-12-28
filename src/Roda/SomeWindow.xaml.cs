@@ -856,7 +856,7 @@ namespace Roda
                 row.Children.Add(words);
                 panel.Children.Add(row);
             }
-            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger, Instagram, Discord and Microsoft Teams."), "libpurple",
+            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger, Instagram, Discord, Slack and Microsoft Teams."), "libpurple",
                 Link("Source code", "https://keep.imfreedom.org/pidgin/pidgin"), Link("Homepage", "https://pidgin.im"));
             Part(Text("What Garrio builds on"));
             By("whatsmeow", Text("WhatsApp, by Tulir Asokan"), "whatsmeow", Link("Source code", "https://github.com/tulir/whatsmeow"));
@@ -864,11 +864,13 @@ namespace Roda
             By("mautrix-meta", Text("Messenger and Instagram, by Tulir Asokan and contributors"), "mautrix-meta", Link("Source code", "https://github.com/mautrix/meta"));
             By("purple-gowhatsapp #316", Text("The Messenger and Instagram plugin is adapted from Herrie82's work"), "purple-gowhatsapp", Link("Source code", "https://github.com/hoehermann/purple-gowhatsapp/pull/316"));
             By("purple-discord", Text("Discord's sign-in and connection follow it, by Eion Robb"), "purple-discord", Link("Source code", "https://github.com/EionRobb/purple-discord"));
+            By("slack-libpurple", Text("The Slack plugin follows it, by Dylan Simon and contributors"), "slack-libpurple", Link("Source code", "https://github.com/dylex/slack-libpurple"));
+            By("mautrix-slack", Text("The Slack plugin follows it too, by Tulir Asokan and contributors"), "mautrix-slack", Link("Source code", "https://github.com/mautrix/slack"));
             By("purple-teams", Text("The Microsoft Teams plugin is ported from it, by Eion Robb"), "purple-teams", Link("Source code", "https://github.com/EionRobb/purple-teams"));
             By("AstraCalls, whatsmeow-voip", Text("WhatsApp calls are built on their code"), "", Link("Source code", "https://github.com/AstraOnlineWeb/AstraCalls"), Link("Voice codec", "https://github.com/fenleon/whatsmeow-voip"));
             By("ffmpeg", Text("Plays videos, and handles the picture in calls"), "ffmpeg", Link("Source code", "https://github.com/FFmpeg/FFmpeg"), Link("Homepage", "https://ffmpeg.org"));
             Part(Text("What we did ourselves"));
-            By("Garrio", Text("The chat window, the Discord plugin, and additions to libpurple and to the WhatsApp, Messenger and Instagram plugins, by Erlbon"), "garrio-engine", Link("Source code", "https://github.com/Erlbon/Roda"));
+            By("Garrio", Text("The chat window, the Discord and Slack plugins, and additions to libpurple and to the WhatsApp, Messenger and Instagram plugins, by Erlbon"), "garrio-engine", Link("Source code", "https://github.com/Erlbon/Roda"));
             var close = Btn("Close", dialog.Close);
             close.IsCancel = close.IsDefault = true;
             close.HorizontalAlignment = HorizontalAlignment.Right;
@@ -2800,7 +2802,7 @@ namespace Roda
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             // The services chatted with here, WhatsApp first; the engine's IRC and Demo are not offered
-            string[] offered = { SomeRoomModel.WhatsApp, SomeRoomModel.Messenger, SomeRoomModel.Instagram, SomeRoomModel.Discord, SomeRoomModel.Teams };
+            string[] offered = { SomeRoomModel.WhatsApp, SomeRoomModel.Messenger, SomeRoomModel.Instagram, SomeRoomModel.Discord, SomeRoomModel.Slack, SomeRoomModel.Teams };
             foreach (var p in _model.Protocols.Where(p => offered.Contains(p.Id)).OrderBy(p => Array.IndexOf(offered, p.Id)))
                 service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
             service.SelectedIndex = service.Items.Count > 0 ? 0 : -1;
@@ -2909,6 +2911,7 @@ namespace Roda
                 SomeRoomModel.Messenger => (Color.FromRgb(0x00, 0x84, 0xFF), Color.FromRgb(0xA0, 0x33, 0xFF)),
                 SomeRoomModel.Instagram => (Color.FromRgb(0xE1, 0x30, 0x6C), Color.FromRgb(0xFC, 0xAF, 0x45)),
                 SomeRoomModel.Discord => (Color.FromRgb(0x58, 0x65, 0xF2), Colors.White),
+                SomeRoomModel.Slack => (Color.FromRgb(0x4A, 0x15, 0x4B), Color.FromRgb(0xEC, 0xB2, 0x2E)),
                 SomeRoomModel.Teams => (Color.FromRgb(0x46, 0x4E, 0xB8), Color.FromRgb(0xB4, 0xB8, 0xF5)),
                 _ => default
             };

@@ -17,6 +17,9 @@ namespace Roda.Common.Garrio
         private string[] Needed { get; init; }
         private string[] Useful { get; init; }
 
+        /// <summary>Asks the page for the part of the session that is in no cookie; null for a site that has none.</summary>
+        public string Script { get; private init; }
+
         private static readonly WebSignIn Facebook = new WebSignIn
         {
             Site = "Facebook", Page = "https://www.facebook.com/", Home = new[] { "/", "/home.php" },
@@ -28,6 +31,16 @@ namespace Roda.Common.Garrio
             // "onetap" offers to remember the sign-in, which is done by then
             Site = "Instagram", Page = "https://www.instagram.com/accounts/login/", Home = new[] { "/", "/direct/inbox/", "/accounts/onetap/" },
             Needed = new[] { "sessionid", "csrftoken", "ds_user_id" }, Useful = new[] { "mid", "ig_did", "datr", "rur" },
+        };
+
+        // The workspace the person opened, at app.slack.com/client/<workspace>/, names its token in the page's own storage
+        // (Spoke-Garrio's docs/INTERFACE.md, 6f).
+        private static readonly WebSignIn SlackSite = new WebSignIn
+        {
+            Site = "Slack", Page = "https://slack.com/signin", Needed = new[] { "d" }, Useful = Array.Empty<string>(),
+            Script = "(() => { if (location.host !== 'app.slack.com') return null;"
+                + " const teams = JSON.parse(localStorage.getItem('localConfig_v2') || '{}').teams || {};"
+                + " return (teams[location.pathname.split('/')[2]] || Object.values(teams)[0] || {}).token || null; })()",
         };
 
         // Teams' own program as Microsoft's sign-in knows it. The page ends at Home, with a code that works once; the
@@ -50,21 +63,24 @@ namespace Roda.Common.Garrio
         {
             SomeRoomModel.Messenger => Facebook,
             SomeRoomModel.Instagram => Instagram,
+            SomeRoomModel.Slack => SlackSite,
             SomeRoomModel.Teams => Microsoft(organization.Trim()),
             _ => null
         };
 
         /// <summary>The session as the engine reads it, or null while the site still asks something. Only its home page
         /// counts: a code or "was this you" page can carry the cookies before the person has answered. Only what signs in
-        /// again is kept, as Windows Credential Manager holds little.</summary>
-        public string Session(string address, IEnumerable<(string Name, string Value)> cookies)
+        /// again is kept, as Windows Credential Manager holds little. token is what Script gave.</summary>
+        public string Session(string address, IEnumerable<(string Name, string Value)> cookies, string token = null)
         {
             if (!Uri.TryCreate(address, UriKind.Absolute, out var page) || page.Scheme != Uri.UriSchemeHttps
-                || page.Host != new Uri(Page).Host || !Home.Contains(page.AbsolutePath))
+                || !(this == SlackSite ? page.Host == "app.slack.com" && page.AbsolutePath.StartsWith("/client/") && !string.IsNullOrEmpty(token)
+                    : page.Host == new Uri(Page).Host && Home.Contains(page.AbsolutePath)))
                 return null;
             if (Needed == null) return page.Query.Length > 0 ? address : null;
             var kept = cookies.Where(c => (Needed.Contains(c.Name) || Useful.Contains(c.Name)) && c.Value.Length > 0)
                 .ToDictionary(c => c.Name, c => c.Value);
+            if (token != null) kept["token"] = token;
             return Needed.All(kept.ContainsKey) ? JsonSerializer.Serialize(kept) : null;
         }
     }

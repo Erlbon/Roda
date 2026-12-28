@@ -44,6 +44,18 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void A_Slack_session_is_the_opened_workspaces_token_and_the_cookie()
+        {
+            var cookies = new[] { ("d", "xoxd-a%2Fb"), ("b", "x") };
+            var slack = WebSignIn.For(SomeRoomModel.Slack);
+            Assert.Null(slack.Session("https://example.slack.com/ssb/redirect", cookies, "xoxc-1"));
+            Assert.Null(slack.Session("https://app.slack.com/client/T1/C1", cookies));
+            Assert.Null(slack.Session("https://app.slack.com/client/T1/C1", new[] { ("b", "x") }, "xoxc-1"));
+            var session = JsonDocument.Parse(slack.Session("https://app.slack.com/client/T1/C1", cookies, "xoxc-1")).RootElement;
+            Assert.Equal(new[] { "d=xoxd-a%2Fb", "token=xoxc-1" }, session.EnumerateObject().Select(p => p.Name + "=" + p.Value.GetString()).OrderBy(n => n));
+        }
+
+        [Fact]
         public void Microsofts_page_gives_the_address_it_ends_at_and_nothing_before()
         {
             var microsoft = WebSignIn.For(SomeRoomModel.Teams);
