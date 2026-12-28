@@ -260,8 +260,8 @@ namespace Roda.ActionCentre
                 return;
             }
             if (!_corner.IsVisible) FitRailClock();
+            PlaceAt(XFor(IsShown ? 1 : 0));   // first: the screens may have changed while it was hidden
             if (!IsVisible) Show();
-            PlaceAt(XFor(IsShown ? 1 : 0));
             FollowClock(IsShown ? 1 : 0);
             RailMoved?.Invoke(this, EventArgs.Empty);
         }
@@ -283,7 +283,7 @@ namespace Roda.ActionCentre
         {
             var window = new System.Drawing.Rectangle(x, _target.Top + _barLinePx, _target.Width, _target.Height - _barLinePx);
             if (IsBesideScreen) window.Intersect(_target);
-            Native.PlaceTopmost(_hwnd, window.X, window.Y, window.Width, window.Height);
+            Native.PlaceTopmost(_hwnd, window.X, window.Y, window.Width, window.Height, show: IsVisible);
         }
 
         /// <summary>Another screen begins at the edge the panel stands on.</summary>

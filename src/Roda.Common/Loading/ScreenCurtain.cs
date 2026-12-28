@@ -121,6 +121,7 @@ namespace Roda.Common.Loading
                     cover.Open(0, screens);
                     long shown = _clock.ElapsedMilliseconds;
                     cover.Show();
+                    if (last != null) DwmFlush();   // the new one is on the screen before the old one goes
                     last?.Dispose();
                     last = cover;
                     if (Stand(cover, screens, light, windows) is { } end)
@@ -290,6 +291,7 @@ namespace Roda.Common.Loading
             public int Compression, SizeImage, XPerMetre, YPerMetre, Used, Important;
         }
 
+        [DllImport("dwmapi.dll")] private static extern int DwmFlush();
         [DllImport("gdi32.dll")] private static extern IntPtr CreateDIBSection(IntPtr dc, ref BITMAPINFOHEADER form, int usage, out IntPtr pixels, IntPtr section, int offset);
         [DllImport("gdi32.dll")] private static extern IntPtr CreatePatternBrush(IntPtr bitmap);
         [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr thing);

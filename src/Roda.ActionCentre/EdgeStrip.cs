@@ -132,6 +132,7 @@ namespace Roda.ActionCentre
             base.OnSourceInitialized(sender, e);
             Native.AddNoActivate(Handle);
             FitBand();
+            Roda.Common.AppBars.StartAside(this, _fullScreenHelper, OnFullScreenEnter);
         }
 
         protected override void OnFullScreenEnter(FullScreenApp app) => Roda.Common.AppBars.StepAside(this, _fullScreenHelper, app, blurred: false, () => base.OnFullScreenEnter(app));
