@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using ManagedShell.Interop;
@@ -80,6 +81,25 @@ namespace Roda.Common
             pos.UpdateMessage(lParam);
         }
 
+        /// <summary>For a bar's ContentRendered. One made where the one just closed stood can show nothing, or only a part of itself, for
+        /// good (the VM: a room's bar in 1 change of the screens in 10); a Win32 redraw makes Windows take the whole window again.</summary>
+        public static void RepaintLater(Window bar)
+        {
+            foreach (int ms in new[] { 300, 1500, 4000 })
+            {
+                var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+                t.Tick += (s, e) =>
+                {
+                    t.Stop();
+                    if (bar.IsVisible) RedrawWindow(new WindowInteropHelper(bar).Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN | RDW_UPDATENOW | RDW_FRAME);
+                };
+                t.Start();
+            }
+        }
+
+        private const uint RDW_INVALIDATE = 0x1, RDW_ERASE = 0x4, RDW_ALLCHILDREN = 0x80, RDW_UPDATENOW = 0x100, RDW_FRAME = 0x400;
+        [DllImport("user32.dll")] private static extern bool RedrawWindow(IntPtr window, IntPtr rect, IntPtr region, uint flags);
+
         /// <summary>For a bar's OnFullScreenEnter (4412A): the bar slides out over its edge, all bars in the same beat, and then goes under
         /// the program.</summary>
         /// <param name="concede">ManagedShell's own OnFullScreenEnter.</param>
@@ -92,10 +112,21 @@ namespace Roda.Common
 
             Slide(bar, bar.AppBarEdge, goes: true, blurred, then: () =>
             {
-                if (programs.FullScreenApps.Any(p => p.screen.DeviceName == bar.Screen.DeviceName || p.screen.IsVirtualScreen)) concede();
+                if (On(bar, programs) != null) concede();
                 else Slide(bar, bar.AppBarEdge, goes: false, blurred);   // over again before the bar was out
             });
         }
+
+        /// <summary>For the OnSourceInitialized of a bar that is made again when the screens change: ManagedShell tells a bar only of
+        /// programs that go full screen later, so it stood over the game that was there.</summary>
+        /// <param name="enter">The bar's OnFullScreenEnter.</param>
+        public static void StartAside(this AppBarWindow bar, FullScreenHelper programs, Action<FullScreenApp> enter)
+        {
+            if (On(bar, programs) is { } program) enter(program);
+        }
+
+        private static FullScreenApp On(AppBarWindow bar, FullScreenHelper programs) =>
+            programs.FullScreenApps.FirstOrDefault(p => p.screen.DeviceName == bar.Screen.DeviceName || p.screen.IsVirtualScreen);
 
         /// <summary>For the same bar's OnFullScreenLeave.</summary>
         public static void ComeBack(this AppBarWindow bar, IntPtr handle, bool blurred)

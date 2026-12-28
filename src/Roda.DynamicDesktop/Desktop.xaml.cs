@@ -682,7 +682,15 @@ namespace Roda.DynamicDesktop
                 if (!File.Exists(picture)) continue;   // the plain colour
                 bool scaled = style != RodaWallpaperStyle.Tile && style != RodaWallpaperStyle.Center;
                 var part = new DrawingGroup { Transform = new TranslateTransform(place.X - all.X, place.Y - all.Y) };
-                part.Children.Add(new GeometryDrawing(Fitted(DecodeWallpaper(new Uri(picture), scaled, place.Size), style), null, new RectangleGeometry(new Rect(0, 0, place.Width, place.Height))));
+                BitmapImage image = DecodeWallpaper(new Uri(picture), scaled, place.Size);
+                ImageBrush brush = Fitted(image, style).Clone();   // it is frozen
+                if (style == RodaWallpaperStyle.Fill)   // Windows cuts a third of what is too high at the top, not half (measured, 28 Dec 2026)
+                {
+                    double high = Math.Max(place.Height, place.Width * image.Height / image.Width);
+                    brush.Viewport = new Rect(0, (place.Height - high) / 3, place.Width, high);
+                    brush.ViewportUnits = BrushMappingMode.Absolute;
+                }
+                part.Children.Add(new GeometryDrawing(brush, null, new RectangleGeometry(new Rect(0, 0, place.Width, place.Height))));
                 group.Children.Add(part);
             }
             return Over(group, all);

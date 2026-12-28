@@ -28,6 +28,7 @@ namespace Roda.FeatureDesktops
                 DpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
                 UpdatePosition();
             };
+            ContentRendered += (s, e) => Roda.Common.AppBars.RepaintLater(this);
             Content = Bar;
         }
 
@@ -35,6 +36,12 @@ namespace Roda.FeatureDesktops
         {
             AllowClose = true;
             Close();
+        }
+
+        protected override void OnSourceInitialized(object sender, EventArgs e)
+        {
+            base.OnSourceInitialized(sender, e);
+            Roda.Common.AppBars.StartAside(this, _fullScreenHelper, OnFullScreenEnter);
         }
 
         protected override void OnFullScreenEnter(FullScreenApp app) => Roda.Common.AppBars.StepAside(this, _fullScreenHelper, app, blurred: false, () => base.OnFullScreenEnter(app));

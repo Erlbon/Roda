@@ -73,6 +73,7 @@ namespace Roda.FeatureDesktops.Deck
                 DpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
                 UpdatePosition();
             };
+            ContentRendered += (s, e) => AppBars.RepaintLater(this);
             Build();
 
             // the needles move only while the deck is on the screen (4346A)
@@ -1381,6 +1382,12 @@ namespace Roda.FeatureDesktops.Deck
         {
             AllowClose = true;
             Close();
+        }
+
+        protected override void OnSourceInitialized(object sender, EventArgs e)
+        {
+            base.OnSourceInitialized(sender, e);
+            AppBars.StartAside(this, _fullScreenHelper, OnFullScreenEnter);
         }
 
         protected override void OnFullScreenEnter(FullScreenApp app) => AppBars.StepAside(this, _fullScreenHelper, app, blurred: false, () => base.OnFullScreenEnter(app));
