@@ -15,7 +15,13 @@ namespace Roda.Settings.Tests
 
         public OpenedListTests() => Directory.CreateDirectory(Path.Combine(_root, "Recent"));
 
-        public void Dispose() => Directory.Delete(_root, true);
+        public void Dispose()
+        {
+            // ShellLinkHelper leaves its shell objects to the garbage collector, and until then they hold the shortcuts open
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Directory.Delete(_root, true);
+        }
 
         private string Link(string name, string target, DateTime opened)
         {
