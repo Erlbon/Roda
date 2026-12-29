@@ -1,6 +1,7 @@
 // Roda addition (29 Dec 2026, 4272A). Licensed under the Apache License 2.0, like the rest of this tree.
-// Speaking to the PC and having marked text read aloud: the one enuntio.exe (Spoke-Enuntio, EnuntioClient) behind the
-// microphone on the menu bar. Enuntio holds the keys itself (4415A): Win+H to speak, Win+Shift+H to read the marked text.
+// Speaking to the PC, having marked text read aloud, and captions of what the PC plays: the one enuntio.exe (Spoke-Enuntio,
+// EnuntioClient) behind the microphone on the menu bar. Enuntio holds the keys itself (4415A, 4424A): Win+H to speak,
+// Win+Shift+H to read the marked text, Win+Ctrl+L for the captions.
 // It runs only while the Spoke is on this PC (4416A).
 
 using ManagedShell.Common.Logging;
@@ -45,6 +46,9 @@ namespace Roda.MenuBarExtensions
         internal static bool There => _enuntio != null;
         internal static bool Speaking { get; private set; }
         internal static bool Reading { get; private set; }
+        /// <summary>The language of the captions that are on, or null.</summary>
+        internal static string Captions { get; private set; }
+        internal static bool CanCaption { get; private set; }
 
         internal static void Start(Settings settings)
         {
@@ -69,7 +73,8 @@ namespace Roda.MenuBarExtensions
             _enuntio?.Stop();
             _window?.Dispose();
             _window = null;
-            Now(null, speaking: false, reading: false);
+            CanCaption = false;
+            Now(null, speaking: false, reading: false, captions: null);
         }
 
         public static void StartAgain()
@@ -80,16 +85,17 @@ namespace Roda.MenuBarExtensions
             {
                 var enuntio = new EnuntioProgram(folder, keys: true, Said, Failed);
                 _window = new ForegroundWindowTracker();
-                Now(enuntio, speaking: false, reading: false);
+                Now(enuntio, speaking: false, reading: false, captions: null);
                 SendSettings();
             })();
         }
 
-        private static void Now(EnuntioProgram enuntio, bool speaking, bool reading)
+        private static void Now(EnuntioProgram enuntio, bool speaking, bool reading, string captions)
         {
             _enuntio = enuntio;
             Speaking = speaking;
             Reading = reading;
+            Captions = captions;
             Changed?.Invoke();
         }
 
@@ -104,24 +110,30 @@ namespace Roda.MenuBarExtensions
             switch (e.Event)
             {
                 case "ready":
+                    CanCaption = e.CanCaption;
                     if (e.Keys) ListKeys();
                     else ShellLogger.Warning("Enuntio: Windows gave it no key watcher; use the microphone on the menu bar");
                     break;
-                case "state": Now(_enuntio, e.Speaking, e.Reading); break;
+                case "state":
+                    if (e.Captions != null) _settings.CaptionsLanguage = e.Captions;
+                    Now(_enuntio, e.Speaking, e.Reading, e.Captions);
+                    break;
+                case "place": _settings.CaptionsPlace = e.Place; break;
                 case "missing": GetPart?.Invoke($"{PartId}-{e.Part}"); break;
             }
         }
 
         private static void ListKeys()
         {
-            void List(HotKeyModifier modifiers, string what)
+            void List(HotKeyModifier modifiers, string what, Key letter = Key.H)
             {
-                var key = new HotKey(Key.H, modifiers, null, register: false, description: what);
+                var key = new HotKey(letter, modifiers, null, register: false, description: what);
                 key.HoldWithoutRegistering();
                 _keys.Add(key);
             }
             List(HotKeyModifier.Win, "Speak for as long as you hold it, and the words are written");
             List(HotKeyModifier.Win | HotKeyModifier.Shift, "Read the marked text aloud, or stop");
+            if (CanCaption) List(HotKeyModifier.Win | HotKeyModifier.Ctrl, "Captions of what the PC plays, on or off", Key.L);
         }
 
         // ---- the microphone's menu (4416A)
@@ -146,6 +158,9 @@ namespace Roda.MenuBarExtensions
             else _ = Part.Guard(() => InTheWindow(e => e.Read()))();
         }
 
+        /// <summary>Captions in this language, or none with null (4425A).</summary>
+        internal static void Caption(string language) => _enuntio?.Caption(language);
+
         /// <summary>The language you speak (4418A). Until you choose, Norwegian where Roda is in Norwegian.</summary>
         internal static string Language
         {
@@ -168,7 +183,8 @@ namespace Roda.MenuBarExtensions
         {
             var voices = Voices.Select(v => v.Id).Append("norwegian").Select(v => (v, Folder: PartFolder($"{PartId}-{v}")))
                 .Where(v => v.Folder != null).ToDictionary(v => v.v, v => v.Folder);
-            _enuntio?.Set(Language, Voice, PartFolder($"{PartId}-speech"), voices);
+            _enuntio?.Set(Language, Voice, PartFolder($"{PartId}-speech"), voices,
+                _settings.CaptionsLanguage is { Length: > 0 } last ? last : null, _settings.CaptionsPlace is { Length: > 0 } place ? place : null);
         }
     }
 }

@@ -896,6 +896,22 @@ namespace Roda.Common
             set => Set(ref _speechVoice, value ?? "");
         }
 
+        // 4425A: the language of the captions used last, "no" or "en"; "" until they were on once.
+        private string _captionsLanguage = "";
+        public string CaptionsLanguage
+        {
+            get => _captionsLanguage;
+            set => Set(ref _captionsLanguage, value ?? "");
+        }
+
+        // 4423B: where the captions were dragged to, as Enuntio says it; "" for low in the middle.
+        private string _captionsPlace = "";
+        public string CaptionsPlace
+        {
+            get => _captionsPlace;
+            set => Set(ref _captionsPlace, value ?? "");
+        }
+
         // 924: the type the Save As box starts with, "jpg" (default) or "png".
         private string _screenGrabFormat = "jpg";
         public string ScreenGrabFormat

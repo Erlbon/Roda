@@ -475,6 +475,16 @@ How 4272A is made (a page of 29 Dec 2026, all eight answered A):
 | 4419A | The Piper voice "talesyntese" reads Norwegian text at its own speed, and a British voice reads English text. The Norwegian voice is a download of its own |
 | 4420A | espeak-ng, which says how words are pronounced, is built from its makers' source. It stays a program of its own (GPL-3.0) |
 
+Its captions (a second page of 29 Dec 2026):
+
+| Card | Decided |
+|---|---|
+| 4421C | Two speech models are tried on the same recordings and shown side by side, and then the owner chooses |
+| 4422A | Captions are of what the PC plays, from any program. The microphone is never opened for them |
+| 4423B | The box starts low in the middle. It can be dragged anywhere, also to another screen, and it remembers the place. A small cross turns the captions off |
+| 4424A | A line in the microphone's menu, and Win+Ctrl+L. Windows' own captions no longer open with that key while the Spoke is in use |
+| 4425A | The captions have a language of their own: Off, Norwegian or English. The key turns on the one used last |
+
 ### Section 3ap: Roda as the shell fails gracefully (12 Dec 2026, cards 2810-2817)
 
 Detail rows: [section 3ap](#3ap-decided-roda-as-the-shell-fails-gracefully-12-dec-2026-cards-2810-2854). The design and its evidence: `docs/shell-robustness.md`.
