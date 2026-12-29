@@ -1,7 +1,7 @@
 // Roda addition (new file, 16 Dec 2026, cards 3240A-3247B). Licensed under the Apache License 2.0. Desktop build only.
 // The first SoMe window: a tab per service (19 Dec 2026, changing 3241A's one list), in it that service's accounts with their
 // conversations on the left, messages with send on the right, a strip when the engine is not connected (3242A) and one for a
-// closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio), which holds the rules. On WhatsApp and Messenger also: files,
+// closed history (3245A). It only draws SomeRoomModel (Roda.Common/Garrio), which holds the rules. On WhatsApp, Messenger and Instagram also: files,
 // replies, read marks, online and typing, pictures, groups and signing out (cards 3940-3949, 21 Dec 2026).
 // "Get Spoke-Garrio..." is a line under the greyed SoMe line of the Roda menu (3251A), not in this window.
 
@@ -856,18 +856,18 @@ namespace Roda
                 row.Children.Add(words);
                 panel.Children.Add(row);
             }
-            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger and Discord."), "libpurple",
+            By("libpurple", Text("Free chat software from the Pidgin project. It connects Garrio to WhatsApp, Messenger, Instagram and Discord."), "libpurple",
                 Link("Source code", "https://keep.imfreedom.org/pidgin/pidgin"), Link("Homepage", "https://pidgin.im"));
             Part(Text("What Garrio builds on"));
             By("whatsmeow", Text("WhatsApp, by Tulir Asokan"), "whatsmeow", Link("Source code", "https://github.com/tulir/whatsmeow"));
             By("purple3-whatsmeow", Text("The WhatsApp plugin, by Hermann Höhne"), "purple3-whatsmeow", Link("Source code", "https://codeberg.org/hoehermann/purple3-whatsmeow"));
-            By("mautrix-meta", Text("Facebook Messenger, by Tulir Asokan and contributors"), "mautrix-meta", Link("Source code", "https://github.com/mautrix/meta"));
-            By("purple-gowhatsapp #316", Text("The Messenger plugin is adapted from Herrie82's work"), "purple-gowhatsapp", Link("Source code", "https://github.com/hoehermann/purple-gowhatsapp/pull/316"));
+            By("mautrix-meta", Text("Messenger and Instagram, by Tulir Asokan and contributors"), "mautrix-meta", Link("Source code", "https://github.com/mautrix/meta"));
+            By("purple-gowhatsapp #316", Text("The Messenger and Instagram plugin is adapted from Herrie82's work"), "purple-gowhatsapp", Link("Source code", "https://github.com/hoehermann/purple-gowhatsapp/pull/316"));
             By("purple-discord", Text("Discord's sign-in and connection follow it, by Eion Robb"), "purple-discord", Link("Source code", "https://github.com/EionRobb/purple-discord"));
             By("AstraCalls, whatsmeow-voip", Text("WhatsApp calls are built on their code"), "", Link("Source code", "https://github.com/AstraOnlineWeb/AstraCalls"), Link("Voice codec", "https://github.com/fenleon/whatsmeow-voip"));
             By("ffmpeg", Text("Plays videos, and handles the picture in calls"), "ffmpeg", Link("Source code", "https://github.com/FFmpeg/FFmpeg"), Link("Homepage", "https://ffmpeg.org"));
             Part(Text("What we did ourselves"));
-            By("Garrio", Text("The chat window, the Discord plugin, and additions to libpurple and to the WhatsApp and Messenger plugins, by Erlbon"), "garrio-engine", Link("Source code", "https://github.com/Erlbon/Roda"));
+            By("Garrio", Text("The chat window, the Discord plugin, and additions to libpurple and to the WhatsApp, Messenger and Instagram plugins, by Erlbon"), "garrio-engine", Link("Source code", "https://github.com/Erlbon/Roda"));
             var close = Btn("Close", dialog.Close);
             close.IsCancel = close.IsDefault = true;
             close.HorizontalAlignment = HorizontalAlignment.Right;
@@ -1151,16 +1151,16 @@ namespace Roda
             OpenWaitingSignIns();
         }
 
-        /// <summary>Nothing can be done with an account before its phone has scanned the code, or before Facebook has been
-        /// signed in to, so the code or the sign-in page opens by itself. Once: after Close it is behind "Show code..." or
-        /// "Sign in...". A sign-in Facebook refused is not opened by itself: its reason is read first.</summary>
+        /// <summary>Nothing can be done with an account before its phone has scanned the code, or before Facebook or
+        /// Instagram has been signed in to, so the code or the sign-in page opens by itself. Once: after Close it is behind "Show code..." or
+        /// "Sign in...". A sign-in the site refused is not opened by itself: its reason is read first.</summary>
         private void OpenWaitingSignIns()
         {
-            bool Facebook(SomeRoomModel.Account a) => a.Protocol == SomeRoomModel.Messenger && a.NeedsPassword && !a.PasswordRejected;
+            bool OnTheWeb(SomeRoomModel.Account a) => WebSignIn.For(a.Protocol) != null && a.NeedsPassword && !a.PasswordRejected;
             foreach (var a in _model.Accounts)
             {
                 if (a.Connected) _signInShown.Remove(a.Id);
-                else if ((a.LinkQr != null || Facebook(a)) && _signInShown.Add(a.Id))
+                else if ((a.LinkQr != null || OnTheWeb(a)) && _signInShown.Add(a.Id))
                 {
                     var account = a;
                     // Opened after this redraw: a dialog runs its own message loop. The code may be gone by then
@@ -1168,7 +1168,7 @@ namespace Roda
                     {
                         if (!_model.Accounts.Contains(account)) return;
                         if (account.LinkQr != null) ShowLinkCode(account);
-                        else if (Facebook(account)) SignIn(account);
+                        else if (OnTheWeb(account)) SignIn(account);
                     }));
                 }
             }
@@ -1357,8 +1357,8 @@ namespace Roda
                 Folder(a.Id + "/" + kept, Text(kept), false, fresh.Where(p => p.At.Ours && p.At.Folder == kept).ToList());
             Folder(a.Id + "/Older", Text("Older"), false, older, full: true);
 
-            // Messenger has no invitation links
-            if (!a.Connected || !_model.Extras(a.Protocol) || a.Protocol == SomeRoomModel.Messenger) return;
+            // Messenger and Instagram have no invitation links
+            if (!a.Connected || !_model.Extras(a.Protocol) || WebSignIn.For(a.Protocol) != null) return;
             var join = Btn("Join a group...", () => AskGroupLink(a));
             join.HorizontalAlignment = HorizontalAlignment.Left;
             join.Margin = new Thickness(18, 6, 0, 6);
@@ -1431,14 +1431,14 @@ namespace Roda
             var account = a;
             string why;
             Button fix;
-            // Messenger's password is a sign-in on Facebook's page, and the engine says in words why one was refused
-            bool facebook = a.Protocol == SomeRoomModel.Messenger;
+            // The password is then a sign-in on the site's own page, and the engine says in words why one was refused
+            var web = WebSignIn.For(a.Protocol);
             if (a.NeedsAttention)
             {
-                why = a.NeedsPassword && facebook ? (a.PasswordRejected ? Text(a.Error) : Text("Sign in to Facebook"))
+                why = a.NeedsPassword && web != null ? Text(a.PasswordRejected ? a.Error : $"Sign in to {web.Site}")
                     : a.NeedsPassword ? Text(a.PasswordRejected ? "The password was not accepted." : "Needs its password.")
                     : a.LinkQr != null ? Text("Waiting to be linked to your phone.") : Text(a.Error);
-                fix = a.NeedsPassword && facebook ? Btn("Sign in...", () => SignIn(account))
+                fix = a.NeedsPassword && web != null ? Btn("Sign in...", () => SignIn(account))
                     : a.NeedsPassword ? Btn("Password...", () => AskPassword(account))
                     : a.LinkQr != null ? Btn("Show code...", () => ShowLinkCode(account))
                     : Btn("Try again", () => _model.Retry(account.Id));
@@ -1447,7 +1447,7 @@ namespace Roda
             else if (_model.Extras(a.Protocol) && (a.SignedOut || a.State == 0))
             {
                 why = Text(a.SignedOut ? "Signed out" : "Not connected");
-                fix = facebook ? Btn("Sign in...", () => SignIn(account)) : Btn("Link again...", () => LinkAgain(account));
+                fix = web != null ? Btn("Sign in...", () => SignIn(account)) : Btn("Link again...", () => LinkAgain(account));
             }
             else return;
             var line = new DockPanel { Margin = new Thickness(18, 2, 16, 0) };
@@ -2574,13 +2574,14 @@ namespace Roda
             if (_model.Retry(a.Id)) ShowLinkCode(a);
         }
 
-        /// <summary>Facebook's own sign-in page; the session it gives is this account's password.</summary>
+        /// <summary>Facebook's or Instagram's own sign-in page; the session it gives is this account's password.</summary>
         private void SignIn(SomeRoomModel.Account a)
         {
             _signInShown.Add(a.Id);
             // An account that asks for nothing is switched off (signed out), and has to be switched on again
             bool off = !a.NeedsPassword;
-            var window = new FacebookSignInWindow(Text("Sign in to Facebook")) { Owner = this };
+            var site = WebSignIn.For(a.Protocol);
+            var window = new WebSignInWindow(Text($"Sign in to {site.Site}"), site) { Owner = this };
             window.ShowDialog();
             if (window.Session != null && _model.SetPassword(a.Id, window.Session) && off) _model.Retry(a.Id);
         }
@@ -2783,7 +2784,7 @@ namespace Roda
             var panel = new StackPanel { Margin = new Thickness(14) };
             var service = new ComboBox { Margin = new Thickness(0, 2, 0, 8) };
             // The services chatted with here, WhatsApp first; the engine's IRC and Demo are not offered
-            string[] offered = { SomeRoomModel.WhatsApp, SomeRoomModel.Messenger, SomeRoomModel.Discord };
+            string[] offered = { SomeRoomModel.WhatsApp, SomeRoomModel.Messenger, SomeRoomModel.Instagram, SomeRoomModel.Discord };
             foreach (var p in _model.Protocols.Where(p => offered.Contains(p.Id)).OrderBy(p => Array.IndexOf(offered, p.Id)))
                 service.Items.Add(new ComboBoxItem { Content = p.Name, Tag = p.Id });
             service.SelectedIndex = service.Items.Count > 0 ? 0 : -1;
@@ -2890,6 +2891,7 @@ namespace Roda
             {
                 SomeRoomModel.WhatsApp => (Color.FromRgb(0x25, 0xD3, 0x66), Colors.White),
                 SomeRoomModel.Messenger => (Color.FromRgb(0x00, 0x84, 0xFF), Color.FromRgb(0xA0, 0x33, 0xFF)),
+                SomeRoomModel.Instagram => (Color.FromRgb(0xE1, 0x30, 0x6C), Color.FromRgb(0xFC, 0xAF, 0x45)),
                 SomeRoomModel.Discord => (Color.FromRgb(0x58, 0x65, 0xF2), Colors.White),
                 _ => default
             };
@@ -2955,16 +2957,16 @@ namespace Roda
             else if (_model.Extras(a.Protocol))
             {
                 // 3949A
-                // Messenger signs in on Facebook's own page; the others by a code the phone scans
-                bool facebook = a.Protocol == SomeRoomModel.Messenger;
+                // Messenger and Instagram sign in on the site's own page; the others by a code the phone scans
+                var web = WebSignIn.For(a.Protocol);
                 if (a.Connected)
                     Icon("Sign out", "M5,1 H1 V10 H5 M4,5.5 H10.5 M8,3 L10.5,5.5 L8,8", () => RodaMessage.ShowOkCancel(dialog,
-                        Text(facebook ? "This PC signs out of Facebook. Your saved chats stay on this PC. To come back, sign in again."
+                        Text(web != null ? $"This PC signs out of {web.Site}. Your saved chats stay on this PC. To come back, sign in again."
                             : "This PC leaves your phone's Linked devices. Your saved chats stay on this PC. To come back, scan a new code."),
                         Text($"Sign out of {a.Title}?"), RodaMessageImage.Warning, Text("Sign out"), Text("Cancel"),
                         result => { if (result == true) _model.SignOut(a.Id); }));
                 else if (a.SignedOut || a.State == 0)
-                    Icon("Sign in", "M6,1 H10 V10 H6 M0.5,5.5 H7 M4.5,3 L7,5.5 L4.5,8", () => { dialog.Close(); if (facebook) SignIn(a); else LinkAgain(a); });
+                    Icon("Sign in", "M6,1 H10 V10 H6 M0.5,5.5 H7 M4.5,3 L7,5.5 L4.5,8", () => { dialog.Close(); if (web != null) SignIn(a); else LinkAgain(a); });
             }
             // The others switch off and on, keeping their sign-in
             else if (a.Connected)

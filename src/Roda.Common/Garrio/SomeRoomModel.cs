@@ -20,6 +20,7 @@ namespace Roda.Common.Garrio
         public const string WhatsApp = "prpl-hehoe-whatsmeow";
         public const string Discord = "prpl-garrio-discord";
         public const string Messenger = "prpl-garrio-messenger";
+        public const string Instagram = "prpl-garrio-instagram";
 
         /// <summary>How far a message of one's own has got (3942A), in the order it gets there.</summary>
         public enum Receipt { None, Delivered, Read, Played }
@@ -347,7 +348,7 @@ namespace Roda.Common.Garrio
         }
 
         /// <summary>What a person or chat is called on screen, never a raw id: without a name, the WhatsApp number, else
-        /// plain words. Messenger's and Discord's ids are bare numbers; other services' ids are names already.</summary>
+        /// plain words. Messenger's, Instagram's and Discord's ids are bare numbers; other services' ids are names already.</summary>
         public static string Called(string name, string id, bool group = false)
         {
             bool Jid(string s) => s.EndsWith("@s.whatsapp.net", StringComparison.Ordinal) || s.EndsWith("@lid", StringComparison.Ordinal)
@@ -881,10 +882,10 @@ namespace Roda.Common.Garrio
         }
 
         /// <summary>Whether this service's engine does files, replies, read marks, presence, pictures, groups and signing out
-        /// (3940B-3949A). WhatsApp's newer plugin and Messenger do, told by the setting they bring: an older WhatsApp one
+        /// (3940B-3949A). WhatsApp's newer plugin, Messenger and Instagram do, told by the setting they bring: an older WhatsApp one
         /// would drop an attached file without a word.</summary>
         public bool Extras(string protocol) =>
-            (protocol == WhatsApp || protocol == Messenger) && _settings.TryGetValue(protocol, out var all) && all.Any(s => s.Key == "send_receipts");
+            protocol is WhatsApp or Messenger or Instagram && _settings.TryGetValue(protocol, out var all) && all.Any(s => s.Key == "send_receipts");
 
         public bool HasExtras(Conversation c) => c != null && Extras(ProtocolOf(c));
 

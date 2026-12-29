@@ -26,13 +26,21 @@ namespace Roda.Settings.Tests
         private object Field(string cmd, string key) => _sent.Last(s => s.Cmd == cmd).Fields.First(f => f.Key == key).Value;
 
         [Fact]
-        public void A_Facebook_session_is_taken_only_once_the_home_page_is_reached()
+        public void A_session_on_the_web_is_taken_only_once_the_home_page_is_reached()
         {
             var cookies = new[] { ("c_user", "100"), ("xs", "s"), ("datr", "d"), ("locale", "nb_NO") };
-            Assert.Null(FacebookSession.From("https://www.facebook.com/checkpoint/?next=x", cookies));
-            Assert.Null(FacebookSession.From("https://www.facebook.com/", new[] { ("datr", "d") }));
-            var session = JsonDocument.Parse(FacebookSession.From("https://www.facebook.com/?sk=welcome", cookies)).RootElement;
+            var facebook = WebSignIn.For(SomeRoomModel.Messenger);
+            Assert.Null(facebook.Session("https://www.facebook.com/checkpoint/?next=x", cookies));
+            Assert.Null(facebook.Session("https://www.facebook.com/", new[] { ("datr", "d") }));
+            var session = JsonDocument.Parse(facebook.Session("https://www.facebook.com/?sk=welcome", cookies)).RootElement;
             Assert.Equal(new[] { "c_user", "datr", "xs" }, session.EnumerateObject().Select(c => c.Name).OrderBy(n => n));
+
+            cookies = new[] { ("sessionid", "s"), ("csrftoken", "c"), ("ds_user_id", "7"), ("mid", "m"), ("ig_nrcb", "1") };
+            var instagram = WebSignIn.For(SomeRoomModel.Instagram);
+            Assert.Null(instagram.Session("https://www.instagram.com/challenge/", cookies));
+            Assert.Null(instagram.Session("https://www.instagram.com/", new[] { ("csrftoken", "c"), ("mid", "m") }));
+            session = JsonDocument.Parse(instagram.Session("https://www.instagram.com/accounts/onetap/?next=%2F", cookies)).RootElement;
+            Assert.Equal(new[] { "csrftoken", "ds_user_id", "mid", "sessionid" }, session.EnumerateObject().Select(c => c.Name).OrderBy(n => n));
         }
 
         private void ConnectedDemoAccount()
@@ -211,11 +219,13 @@ namespace Roda.Settings.Tests
             Assert.Equal(new[] { "g", "f" }, kari.Lines.Select(l => l.Id));
         }
 
-        [Fact]
-        public void AMessengerAccountDoesWhatWhatsAppDoesAndShowsNoRawId()
+        [Theory]
+        [InlineData(SomeRoomModel.Messenger)]
+        [InlineData(SomeRoomModel.Instagram)]
+        public void AMessengerOrInstagramAccountDoesWhatWhatsAppDoesAndShowsNoRawId(string protocol)
         {
-            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + SomeRoomModel.Messenger + "\",\"name\":\"Facebook Messenger\",\"settings\":[{\"key\":\"send_receipts\",\"type\":\"bool\"}]}]}");
-            Account("fb", SomeRoomModel.Messenger);
+            Event("{\"event\":\"protocols\",\"items\":[{\"id\":\"" + protocol + "\",\"name\":\"Any\",\"settings\":[{\"key\":\"send_receipts\",\"type\":\"bool\"}]}]}");
+            Account("fb", protocol);
             Assert.Equal("fb", Field("groups", "account"));
             Event("{\"event\":\"groups\",\"account\":\"fb\",\"items\":[{\"id\":\"555\",\"name\":\"\"}]}");
             Assert.Equal("Unnamed group", _m.Accounts.Single().Groups.Single().Name);
