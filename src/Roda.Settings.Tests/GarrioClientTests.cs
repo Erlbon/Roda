@@ -141,7 +141,7 @@ namespace Roda.Settings.Tests
             using var reader = new StreamReader(server);
             using var writer = new StreamWriter(server) { AutoFlush = true };
 
-            string token = new string('t', 5000);   // Credential Manager takes 1280 characters
+            string token = new string('t', 5000);   // Credential Manager takes 2557 characters
             writer.WriteLine("{\"event\":\"password_changed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\",\"password\":\"" + token + "\"}");
             writer.WriteLine("{\"event\":\"password_needed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\"}");
 
@@ -625,15 +625,18 @@ namespace Roda.Settings.Tests
 
     public class WindowsCredentialsTests
     {
-        [Fact]
-        public void ASecretIsWrittenReadBackAndDeleted()
+        public static TheoryData<string> Secrets => new() { "pässword with ünicode", new string('t', 2557) };
+
+        [Theory]
+        [MemberData(nameof(Secrets))]
+        public void ASecretIsWrittenReadBackAndDeleted(string secret)
         {
             string target = "Roda/Garrio/test-" + Guid.NewGuid().ToString("N");
             try
             {
                 Assert.Null(WindowsCredentials.Read(target));
-                WindowsCredentials.Write(target, "pässword with ünicode");
-                Assert.Equal("pässword with ünicode", WindowsCredentials.Read(target));
+                WindowsCredentials.Write(target, secret);
+                Assert.Equal(secret, WindowsCredentials.Read(target));
             }
             finally
             {

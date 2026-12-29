@@ -43,6 +43,37 @@ namespace Roda.Settings.Tests
             Assert.Equal(new[] { "csrftoken", "ds_user_id", "mid", "sessionid" }, session.EnumerateObject().Select(c => c.Name).OrderBy(n => n));
         }
 
+        [Fact]
+        public void A_Slack_session_is_the_opened_workspaces_token_and_the_cookie()
+        {
+            var cookies = new[] { ("d", "xoxd-a%2Fb"), ("b", "x") };
+            var slack = WebSignIn.For(SomeRoomModel.Slack);
+            Assert.Null(slack.Session("https://example.slack.com/ssb/redirect", cookies, "xoxc-1"));
+            Assert.Null(slack.Session("https://app.slack.com/client/T1/C1", cookies));
+            Assert.Null(slack.Session("https://app.slack.com/client/T1/C1", new[] { ("b", "x") }, "xoxc-1"));
+            var session = JsonDocument.Parse(slack.Session("https://app.slack.com/client/T1/C1", cookies, "xoxc-1")).RootElement;
+            Assert.Equal(new[] { "d=xoxd-a%2Fb", "token=xoxc-1" }, session.EnumerateObject().Select(p => p.Name + "=" + p.Value.GetString()).OrderBy(n => n));
+        }
+
+        [Fact]
+        public void Microsofts_page_gives_the_address_it_ends_at_and_nothing_before()
+        {
+            var microsoft = WebSignIn.For(SomeRoomModel.Teams);
+            Assert.Null(microsoft.Session(microsoft.Page, new[] { ("ESTSAUTH", "s") }));
+            const string end = "/common/oauth2/nativeclient?code=0.AX&session_state=1";
+            Assert.Null(microsoft.Session("https://example.com" + end, new[] { ("ESTSAUTH", "s") }));
+            Assert.Equal("https://login.microsoftonline.com" + end, microsoft.Session("https://login.microsoftonline.com" + end, new[] { ("ESTSAUTH", "s") }));
+        }
+
+        [Theory]
+        [InlineData("", "organizations")]
+        [InlineData(" contoso.com ", "contoso.com")]
+        [InlineData("contoso", "contoso.onmicrosoft.com")]
+        [InlineData("11111111-2222-3333-4444-555555555555", "11111111-2222-3333-4444-555555555555")]
+        [InlineData("a/b?c.d", "a%2Fb%3Fc.d")]
+        public void Microsofts_page_is_the_set_organizations(string set, string asked) =>
+            Assert.StartsWith($"https://login.microsoftonline.com/{asked}/oauth2/authorize?", WebSignIn.For(SomeRoomModel.Teams, set).Page);
+
         private void ConnectedDemoAccount()
         {
             _m.AddAccount("prpl-demo", "anna");
