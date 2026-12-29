@@ -28,6 +28,9 @@ namespace Roda.MenuBarExtensions.Emoji
         private readonly EmojiGrid _grid;
         private int _tab;
         private IntPtr _target;
+        // set while a window of Roda's own asks for an emoji: what gets the pick, and where the panel stands
+        private Action<string> _asked;
+        private System.Drawing.Rectangle? _beside;
         private bool _suppressDeactivate;
 
         /// <summary>Opens the panel over the window the user is typing in, or closes it when it is open.</summary>
@@ -39,13 +42,22 @@ namespace Roda.MenuBarExtensions.Emoji
                 return;
             }
 
-            IntPtr target = MenuKeyboard.WindowInUse;
+            Ready().Open(MenuKeyboard.WindowInUse, null, null);
+        }
+
+        /// <summary>Opens the panel for a window of Roda's own: the pick goes to <paramref name="picked"/> and is not typed.</summary>
+        /// <param name="beside">In the screens' pixels.</param>
+        public static void Ask(Window owner, System.Drawing.Rectangle beside, Action<string> picked) =>
+            Ready().Open(new System.Windows.Interop.WindowInteropHelper(owner).Handle, beside, picked);
+
+        private static EmojiPanelWindow Ready()
+        {
             if (_instance == null)
             {
                 EmojiGlyphs glyphs = EmojiGlyphs.Load();
                 _instance = new EmojiPanelWindow(EmojiCatalog.Load(glyphs.CanDraw), glyphs);
             }
-            _instance.Open(target);
+            return _instance;
         }
 
         private EmojiPanelWindow(EmojiCatalog catalog, EmojiGlyphs glyphs)
@@ -70,9 +82,9 @@ namespace Roda.MenuBarExtensions.Emoji
             this.HideInsteadOfClose(Dismiss);
         }
 
-        private void Open(IntPtr target)
+        private void Open(IntPtr target, System.Drawing.Rectangle? beside, Action<string> asked)
         {
-            _target = target;
+            (_target, _beside, _asked) = (target, beside, asked);
             _suppressDeactivate = true;
             txtSearch.Clear();
             ShowTab(EmojiRecent.Read(EmojiRecent.DefaultFile).Count > 0 ? 0 : 1);
@@ -99,6 +111,12 @@ namespace Roda.MenuBarExtensions.Emoji
         {
             EmojiRecent.Add(EmojiRecent.DefaultFile, emoji.Text);
             Hide();
+            if (_asked != null)
+            {
+                _asked(emoji.Text);
+                await ForegroundWindowTracker.RestoreFocusAsync(_target, "Emoji panel");
+                return;
+            }
             await ForegroundWindowTracker.RestoreFocusAndTypeAsync(_target, emoji.Text);
         }
 
@@ -175,7 +193,7 @@ namespace Roda.MenuBarExtensions.Emoji
             Matrix toDevice = PresentationSource.FromVisual(this).CompositionTarget.TransformToDevice;
             double width = ActualWidth * toDevice.M11, height = ActualHeight * toDevice.M22;
 
-            System.Drawing.Rectangle? caret = CaretOnScreen(target);
+            System.Drawing.Rectangle? caret = _beside ?? CaretOnScreen(target);
             System.Drawing.Rectangle work = (caret is System.Drawing.Rectangle c0
                 ? System.Windows.Forms.Screen.FromRectangle(c0) : System.Windows.Forms.Screen.FromHandle(target)).WorkingArea;
 

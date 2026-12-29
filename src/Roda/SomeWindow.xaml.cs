@@ -67,6 +67,9 @@ namespace Roda
         // What waits to be sent belongs to the chat that is open: it is dropped when another is opened
         private readonly List<(string Path, SomeRoomModel.FileKind Kind, long Size)> _files = new List<(string, SomeRoomModel.FileKind, long)>();
         private SomeRoomModel.Line _replyTo;
+        private SomeRoomModel.Line _editing;
+        private string _draft = "";   // what stood in the field when the edit began
+        private static Roda.Common.Emoji.EmojiGlyphs _emoji;
         private SomeRoomModel.Conversation _draftFor;
         private bool _infoOpen;
         private readonly Dictionary<string, ImageSource> _images = new Dictionary<string, ImageSource>();
@@ -89,6 +92,7 @@ namespace Roda
         private const string UpArrow = "M0.5,7.5 L5,3 L9.5,7.5";
         private const string ClosedFold = "M3,0.5 L7.5,5 L3,9.5";
         private const string Grip = "M3,1.5 V2.5 M7,1.5 V2.5 M3,4.5 V5.5 M7,4.5 V5.5 M3,7.5 V8.5 M7,7.5 V8.5";
+        private const string Pencil = "M2,9.5 L2.5,7 L8,1.5 L10,3.5 L4.5,9 Z M6.8,2.7 L8.8,4.7";
         private const string Star = "M5.5,0.8 L6.9,4 L10.4,4.3 L7.8,6.6 L8.6,10 L5.5,8.2 L2.4,10 L3.2,6.6 L0.6,4.3 L4.1,4 Z";
         private readonly TextBlock _status = new TextBlock { FontSize = RodaFonts.MediumSize };
         private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
@@ -187,7 +191,9 @@ namespace Roda
 
         private void ShowFailure(string command, string why)
         {
-            if (command == "delete")
+            if (command is "react" or "edit")
+                RodaMessage.Show(why, Text(command == "react" ? "Could not react" : "Could not edit the message"), RodaMessageImage.Warning);
+            else if (command == "delete")
                 RodaMessage.Show(Text("Could not delete this message. Try again."), "Garrio", RodaMessageImage.Warning);
             else if (command == "wipe")
                 RodaMessage.Show(Text("The message is deleted, but it could not be removed from your history yet. Garrio will try again."), "Garrio", RodaMessageImage.Warning);
@@ -305,7 +311,7 @@ namespace Roda
             var named = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var titled = new StackPanel { Orientation = Orientation.Horizontal };
             titled.Children.Add(_title);
-            _rename = Corner("Rename", "M2,9.5 L2.5,7 L8,1.5 L10,3.5 L4.5,9 Z M6.8,2.7 L8.8,4.7", () => AskName(_model.Selected.AccountId, _model.Selected.Id, _model.Selected.Title));
+            _rename = Corner("Rename", Pencil, () => AskName(_model.Selected.AccountId, _model.Selected.Id, _model.Selected.Title));
             _rename.Margin = new Thickness(8, 0, 0, 0);
             titled.Children.Add(_rename);
             _star = Corner("Add to favourites", Star, () =>
@@ -339,7 +345,11 @@ namespace Roda
             _send.Padding = new Thickness(16, 6, 16, 6);
             Put(_send, System.Windows.Controls.Dock.Right, line);
             _input.Style = (Style)FindResource("RodaTextBox");
-            _input.KeyDown += (s, e) => { if (e.Key == Key.Enter) { e.Handled = true; Send(); } };
+            _input.KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Enter) { e.Handled = true; Send(); }
+                else if (e.Key == Key.Escape && _editing != null) { e.Handled = true; EndEdit(); }
+            };
             _input.TextChanged += (s, e) =>
             {
                 _typedPause.Stop();
@@ -1125,12 +1135,13 @@ namespace Roda
                 _find.Clear();
                 _files.Clear();
                 _replyTo = null;
+                EndEdit();
                 DrawWaiting();
             }
             bool whatsapp = _model.HasExtras(open);
             _send.IsEnabled = on && open != null && !_model.Sending(open);
             _input.IsEnabled = on && open != null;
-            _attach.Visibility = whatsapp ? Visibility.Visible : Visibility.Collapsed;
+            _attach.Visibility = whatsapp && _editing == null ? Visibility.Visible : Visibility.Collapsed;
             _attach.IsEnabled = on && whatsapp;
             _input.Padding = new Thickness(12, 2, whatsapp ? 32 : 12, 2);
 
@@ -1799,7 +1810,7 @@ namespace Roda
 
         private UIElement MessageRow(SomeRoomModel.Conversation c, SomeRoomModel.Line l, string mark)
         {
-            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Failed ? "  " + Text("not sent") + (l.Reason.Length > 0 ? ": " + l.Reason : "") : l.Sending ? "  " + Text("sending...") : ""), RodaFonts.MediumSize);
+            var who = Muted(Sender(l.Own ? l.From : _model.NameOf(c.AccountId, l.SenderId, l.From)) + " " + l.Time.ToString("HH:mm") + (l.Edited && !l.Deleted ? ", " + Text("edited") : "") + (l.Failed ? "  " + Text("not sent") + (l.Reason.Length > 0 ? ": " + l.Reason : "") : l.Sending ? "  " + Text("sending...") : ""), RodaFonts.MediumSize);
             var side = l.Own ? HorizontalAlignment.Right : HorizontalAlignment.Left;
             who.HorizontalAlignment = side;
             who.Margin = new Thickness(6, 12, 6, 3);
@@ -1813,9 +1824,9 @@ namespace Roda
             if (l.ReplyTo != null) said.Children.Add(QuoteBox(Sender(l.ReplyTo.From), l.ReplyTo.Text));
             // Status updates cannot be answered, nor can a line the engine gave no id (3941A)
             bool whatsapp = _model.HasExtras(c), answers = whatsapp && !l.Deleted && l.Id != null && c.Id != "status@broadcast";
-            bool copies = l.Text.Length > 0 || l.Attachments.Any(CanCopy), deletes = _model.CanDelete(c, l);
+            bool copies = l.Text.Length > 0 || l.Attachments.Any(CanCopy), deletes = _model.CanDelete(c, l), reacts = _model.CanReact(c, l), edits = _model.CanEdit(c, l);
             // Room in the bubble's upper right corner for its icons, so that they cover no words
-            int icons = (copies ? 1 : 0) + (deletes ? 1 : 0);
+            int icons = (reacts ? 1 : 0) + (edits ? 1 : 0) + (copies ? 1 : 0) + (deletes ? 1 : 0);
             if (Math.Max(icons, answers ? 1 : 0) is var room && room > 0) said.Margin = new Thickness(18, 10, 8 + 26 * room, 10);
             var links = SomeRoomModel.Links(l.Text);
             ContextMenu Menu(TextBox marked = null)
@@ -1837,6 +1848,7 @@ namespace Roda
                 }
                 if (copies) Item("Copy message", () => CopyMessage(l));
                 if (answers) Item("Reply", () => ReplyTo(l));
+                if (edits) Item("Edit", () => EditLine(c, l));
                 if (c.Group && !l.Own && l.SenderId.Length > 0)
                 {
                     var rename = new MenuItem { Header = Text("Rename sender") + "..." };
@@ -1877,7 +1889,7 @@ namespace Roda
                 if ((PictureOf(c, attachment) ?? VideoOf(c, attachment)) is { } shown) said.Children.Add(shown);
                 said.Children.Add(AttachmentRow(attachment, sent));
             }
-            if (l.Reactions.Count > 0) box.Children.Add(Reactions(l.Reactions, side));
+            if (l.Reactions.Count > 0) box.Children.Add(Reactions(c, l, side));
             if (mark != null)
             {
                 var word = Muted(mark);
@@ -1896,6 +1908,7 @@ namespace Roda
             }
             var beside = new DockPanel { HorizontalAlignment = box.HorizontalAlignment };
             var hidden = new List<FrameworkElement>();
+            Button pencil = null;
             if (answers)
             {
                 var reply = Corner("Reply", "M5,1.5 L1.5,5 L5,8.5 M1.5,5 H7 C9,5 10,6.5 10,10", () => ReplyTo(l));
@@ -1908,6 +1921,13 @@ namespace Roda
             if (icons > 0)
             {
                 var corner = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 4, 0) };
+                if (reacts)
+                {
+                    Button react = null;
+                    react = Corner("React", "M5.5,0.5 A5,5 0 1 1 5.49,0.5 Z M3.7,3.8 V4.6 M7.3,3.8 V4.6 M3,6.8 Q5.5,9.4 8,6.8", () => PickReaction(c, l, react));
+                    corner.Children.Add(react);
+                }
+                if (edits) corner.Children.Add(pencil = Corner("Edit", Pencil, () => EditLine(c, l)));
                 if (copies)
                 {
                     Button copy = null;
@@ -1921,7 +1941,12 @@ namespace Roda
             if (hidden.Count > 0)
             {
                 // Not Hidden but see-through: Tab still reaches them
-                void See() => hidden.ForEach(part => part.Opacity = row.IsMouseOver || hidden.Any(p => p.IsKeyboardFocusWithin) ? 1 : 0);
+                void See()
+                {
+                    hidden.ForEach(part => part.Opacity = row.IsMouseOver || hidden.Any(p => p.IsKeyboardFocusWithin) ? 1 : 0);
+                    // The time to edit may have run out since the row was drawn
+                    if (pencil != null) pencil.Visibility = _model.CanEdit(c, l) ? Visibility.Visible : Visibility.Collapsed;
+                }
                 See();
                 row.MouseEnter += (s, e) => See();
                 row.MouseLeave += (s, e) => See();
@@ -1933,22 +1958,87 @@ namespace Roda
             return row;
         }
 
-        /// <summary>What people put on the message, under it; yours has the accent around it.</summary>
-        private static UIElement Reactions(List<SomeRoomModel.Reaction> reactions, HorizontalAlignment side)
+        /// <summary>What people put on the message, under it; yours has the accent around it. A click joins one, or takes yours
+        /// back.</summary>
+        private UIElement Reactions(SomeRoomModel.Conversation c, SomeRoomModel.Line l, HorizontalAlignment side)
         {
             var row = new WrapPanel { HorizontalAlignment = side, Margin = new Thickness(2, 3, 2, 0) };
-            foreach (var r in reactions)
+            bool can = _model.CanReact(c, l);
+            foreach (var r in l.Reactions)
             {
-                var chip = new Border
+                var inside = new StackPanel { Orientation = Orientation.Horizontal };
+                inside.Children.Add(Emoji(r.Emoji, 16, "RodaBarText"));
+                inside.Children.Add(new TextBlock { Text = r.Count.ToString(), FontSize = RodaFonts.MediumSize, Margin = new Thickness(5, 0, 0, 0) });
+                inside.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+                var chip = new Button
                 {
-                    Child = new TextBlock { Text = r.Emoji + " " + r.Count, FontSize = RodaFonts.MediumSize }, CornerRadius = new CornerRadius(9),
-                    BorderThickness = new Thickness(1), Padding = new Thickness(8, 1, 8, 2), Margin = new Thickness(0, 0, 4, 3)
+                    Style = (Style)FindResource("SomeReaction"), Content = inside, Tag = r.Own ? "own" : null, Margin = new Thickness(0, 0, 4, 3),
+                    IsHitTestVisible = can || r.Who.Length > 0, Focusable = can, ToolTip = r.Who.Length > 0 ? r.Who : null
                 };
-                chip.SetResourceReference(Border.BackgroundProperty, "RodaBarHover");
-                chip.SetResourceReference(Border.BorderBrushProperty, r.Own ? "RodaAccent" : "RodaBarLine");
+                System.Windows.Automation.AutomationProperties.SetName(chip, r.Emoji + " " + r.Count);
+                chip.Click += (s, e) => _model.React(c, l, r.Emoji);
                 row.Children.Add(chip);
             }
             return row;
+        }
+
+        /// <summary>An emoji in the thin lines of Roda's emoji panel (4270A); one its font lacks, and a server's own ":name:",
+        /// as text.</summary>
+        private static FrameworkElement Emoji(string emoji, double size, string ink)
+        {
+            _emoji ??= Roda.Common.Emoji.EmojiGlyphs.Load();
+            if (_emoji.Outline(emoji) is not { } shape) return new TextBlock { Text = emoji, FontSize = RodaFonts.MediumSize };
+            var mark = new System.Windows.Shapes.Path { Data = shape, Stretch = Stretch.Uniform, Width = size, Height = size, VerticalAlignment = VerticalAlignment.Center };
+            mark.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, ink);
+            return mark;
+        }
+
+        private static string ReactionName(string emoji) => emoji switch
+        {
+            "👍" => "Thumbs up", "❤️" => "Heart", "😂" or "😆" => "Laughing", "😮" => "Surprised", "😢" => "Sad", "🙏" => "Thanks", _ => "Angry"
+        };
+
+        /// <summary>The reactions offered first, under the message's smiley, and the emoji panel for the rest.</summary>
+        private void PickReaction(SomeRoomModel.Conversation c, SomeRoomModel.Line l, Button smiley)
+        {
+            var at = smiley.PointToScreen(new Point());
+            var end = smiley.PointToScreen(new Point(smiley.ActualWidth, smiley.ActualHeight));
+            var beside = System.Drawing.Rectangle.FromLTRB((int)at.X, (int)at.Y, (int)end.X, (int)end.Y);
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6, 5, 6, 5) };
+            var card = new DecoBorder { Child = row, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1) };
+            card.SetResourceReference(Border.BackgroundProperty, "MenuBackgroundGradient");
+            card.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
+            AutoTranslate.SetKeep(card, true);   // as this window
+            var popup = new System.Windows.Controls.Primitives.Popup
+            {
+                Child = card, PlacementTarget = smiley, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom, VerticalOffset = 4,
+                StaysOpen = false, AllowsTransparency = true
+            };
+            foreach (string emoji in _model.QuickReactions(c))
+            {
+                var one = Glyph(ReactionName(emoji), Emoji(emoji, 20, "RodaIconInk"), () => { popup.IsOpen = false; _model.React(c, l, emoji); });
+                one.Width = 36;
+                one.Height = 32;
+                row.Children.Add(one);
+            }
+            if (_model.AnyReaction(c))
+            {
+                var more = Small("More...", () => { popup.IsOpen = false; Roda.MenuBarExtensions.Emoji.EmojiPanelWindow.Ask(this, beside, emoji => _model.React(c, l, emoji)); });
+                more.FontSize = RodaFonts.MediumSize;
+                more.Margin = new Thickness(6, 0, 2, 0);
+                more.VerticalAlignment = VerticalAlignment.Center;
+                row.Children.Add(more);
+            }
+            popup.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key != Key.Escape) return;
+                e.Handled = true;
+                popup.IsOpen = false;
+                smiley.Focus();
+            };
+            KeyboardNavigation.SetDirectionalNavigation(row, KeyboardNavigationMode.Cycle);
+            popup.Opened += (s, e) => row.Children[0].Focus();
+            popup.IsOpen = true;
         }
 
         /// <summary>The words of a message with its web addresses underlined; a click on one opens it, and the words are
@@ -2077,8 +2167,40 @@ namespace Roda
             return tag;
         }
 
+        private void EditLine(SomeRoomModel.Conversation c, SomeRoomModel.Line line)
+        {
+            if (!StillEditable(_model.CanEdit(c, line))) return;
+            if (_editing == null) _draft = _input.Text;
+            _editing = line;
+            _send.Content = Text("Save");
+            _attach.Visibility = Visibility.Collapsed;
+            _input.Text = line.Words ?? line.Text;
+            _input.CaretIndex = _input.Text.Length;
+            DrawWaiting();
+            _input.Focus();
+        }
+
+        private static bool StillEditable(bool can)
+        {
+            if (!can) RodaMessage.Show(Text("This message can no longer be edited."), "Garrio", RodaMessageImage.Warning);
+            return can;
+        }
+
+        /// <summary>The field goes back to what stood in it before.</summary>
+        private void EndEdit()
+        {
+            if (_editing == null) return;
+            _editing = null;
+            _send.Content = Text("Send");
+            _attach.Visibility = _model.HasExtras(_model.Selected) ? Visibility.Visible : Visibility.Collapsed;
+            _input.Text = _draft;
+            _input.CaretIndex = _draft.Length;
+            DrawWaiting();
+        }
+
         private void ReplyTo(SomeRoomModel.Line line)
         {
+            EndEdit();
             _replyTo = line;
             DrawWaiting();
             _input.Focus();
@@ -2088,16 +2210,13 @@ namespace Roda
         private void DrawWaiting()
         {
             _waiting.Children.Clear();
-            if (_replyTo != null)
+            if (_editing != null)
             {
-                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
-                var stop = Small("✕", () => { _replyTo = null; DrawWaiting(); });
-                stop.ToolTip = Text("Stop replying");
-                System.Windows.Automation.AutomationProperties.SetName(stop, Text("Stop replying"));
-                Put(stop, System.Windows.Controls.Dock.Right, row);
-                row.Children.Add(QuoteBox(Text($"Replying to {Sender(_replyTo.From)}"), SomeRoomModel.QuoteText(_replyTo)));
-                _waiting.Children.Add(row);
+                Above("Stop editing", EndEdit, Text("Editing your message"), _editing.Words ?? _editing.Text);
+                return;
             }
+            if (_replyTo != null)
+                Above("Stop replying", () => { _replyTo = null; DrawWaiting(); }, Text($"Replying to {Sender(_replyTo.From)}"), SomeRoomModel.QuoteText(_replyTo));
             var chips = new WrapPanel();
             foreach (var file in _files)
             {
@@ -2128,6 +2247,16 @@ namespace Roda
                 chips.Children.Add(card);
             }
             if (_files.Count > 0) _waiting.Children.Add(chips);
+
+            void Above(string stopping, Action click, string heading, string words)
+            {
+                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+                var stop = Small("✕", click);
+                Called(stop, stopping);
+                Put(stop, System.Windows.Controls.Dock.Right, row);
+                row.Children.Add(QuoteBox(heading, words));
+                _waiting.Children.Add(row);
+            }
         }
 
         private void PickFiles()
@@ -2554,6 +2683,14 @@ namespace Roda
 
         private void Send()
         {
+            if (_editing != null)
+            {
+                string words = _input.Text.Trim();
+                if (words.Length == 0) return;
+                if (words != (_editing.Words ?? _editing.Text) && !StillEditable(_model.Edit(_model.Selected, _editing, words))) return;
+                EndEdit();
+                return;
+            }
             // A file moved or deleted since it was picked is taken out instead of sent
             if (_files.RemoveAll(file => !File.Exists(file.Path)) > 0)
             {

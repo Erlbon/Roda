@@ -57,6 +57,9 @@ namespace Roda.Common.Emoji
 
         public bool CanDraw(string emoji) => TryGlyph(emoji, out _);
 
+        /// <summary>The picture as a shape, for an emoji that stands alone on a button; null when the font has none.</summary>
+        public Geometry Outline(string emoji) => TryGlyph(emoji, out ushort glyph) ? _face.GetGlyphOutline(glyph, 32, 32) : null;
+
         /// <summary>Draws the glyph with its middle at <paramref name="middle"/>; <paramref name="size"/> is the font size, so
         /// the picture is about 1.27 times as wide and 1.17 times as high.</summary>
         public void Draw(DrawingContext dc, ushort glyph, Point middle, double size, Brush brush, double pixelsPerDip)
