@@ -2,8 +2,9 @@
 // License 2.0, like the rest of this tree.
 //
 // Roda runs a few programs with administrator rights: PEroxide's python.exe (Clean), RodaPrograms.exe (the program
-// helper) and Spoke-Sincere's sincere.exe (the sensors). Started from a folder the signed-in user can write to, any
-// program of the user's could swap a file there and be run as administrator. So those programs run only from %ProgramFiles%\Roda, where only administrators can write.
+// helper), Spoke-Sincere's sincere.exe (the sensors) and Spoke-Aliquid's RodaSearchHost.exe (fast file search).
+// Started from a folder the signed-in user can write to, any program of the user's could swap a file there and be run as
+// administrator. So those programs run only from %ProgramFiles%\Roda, where only administrators can write.
 // One elevated step makes that copy: Windows' own powershell.exe runs a fixed script that downloads the release from
 // GitHub, checks it against the release's SHA256SUMS and unpacks it into a locked folder. Roda never gives that step a
 // path or a hash from a folder the user can write to; it only says which part and which release tag. Before Roda elevates
@@ -36,16 +37,18 @@ namespace Roda.Common
 
     public static class ProtectedFolder
     {
-        /// <param name="Task">The Windows task that runs the program (its "serve --install" makes it); empty for a program that
-        /// Roda starts itself.</param>
-        private sealed record Place(string Name, string Folder, string Repository, string Asset, string Check, string Task = "");
+        /// <param name="Task">The Windows task that runs the program; empty for a program that Roda starts itself.</param>
+        /// <param name="MakeTask">What the program is started with to make that task; PERSON becomes the account Roda runs as,
+        /// which is not the administrator's when somebody else types the password.</param>
+        private sealed record Place(string Name, string Folder, string Repository, string Asset, string Check, string Task = "", string MakeTask = "");
 
         // The only parts that are ever elevated. The elevated script is given the name and looks the rest up here.
         private static readonly Place[] Places =
         {
             new("peroxide", "PEroxide", "Erlbon/Ianitor", "peroxide-engine*.zip", "python.exe"),
             new("roda", "Roda", "Erlbon/Roda", "roda-*-x64.zip", "RodaPrograms.exe"),
-            new("sincere", "Sincere", "Erlbon/Spoke-Sincere", "Spoke-Sincere-*-sensors.zip", "sincere.exe", "Spoke-Sincere sensors"),
+            new("sincere", "Sincere", "Erlbon/Spoke-Sincere", "Spoke-Sincere-*-sensors.zip", "sincere.exe", "Spoke-Sincere sensors", "serve --install"),
+            new("aliquid", "SearchHost", "Erlbon/Spoke-Aliquid", "Spoke-Aliquid-*-win-x64.zip", "RodaSearchHost.exe", "Roda search", "--install PERSON"),
         };
 
         private const string TagFile = ".roda-tag";
@@ -71,6 +74,9 @@ namespace Roda.Common
                 return version == null ? null : UpdateRules.TagPrefix + version;
             }
         }
+
+        /// <summary>The release tag a Spoke's program says it is from ("v0.1.0.4").</summary>
+        public static string TagOf(string exe) => "v" + FileVersionInfo.GetVersionInfo(exe).ProductVersion.Split('+')[0];
 
         // ---- is it protected ----------------------------------------------------------------------------------------------
 
@@ -218,7 +224,7 @@ namespace Roda.Common
             var place = Find(part);
             string folder = PathOf(part);
             if (tag == null || !TagOk(tag)) return new ProtectedCopy(null, true, null, false);
-            if (IsCurrent(part, tag)) return new ProtectedCopy(folder, false, null, false);
+            if (IsCurrent(part, tag) && (place.Task.Length == 0 || StartTask(place.Task))) return new ProtectedCopy(folder, false, null, false);
 
             var (exists, sums, error) = await ReleaseFetch.SumsOfTagAsync(place.Repository, tag, cancel).ConfigureAwait(false);
             if (error != null) return new ProtectedCopy(null, false, "Roda could not ask GitHub: " + error, false);
@@ -253,6 +259,17 @@ namespace Roda.Common
             if (why == null) return protectedFile;
             problem = "the copy in " + copy.Folder + " did not pass Roda's check: " + why;
             return null;
+        }
+
+        /// <summary>Has Windows run a part's task, as the user. False when Windows does not, for example when there is no such task.</summary>
+        public static bool StartTask(string name)
+        {
+            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), $"/Run /TN \"{name}\"")
+            { UseShellExecute = false, CreateNoWindow = true };
+            using Process p = Process.Start(start);
+            p.WaitForExit();
+            if (p.ExitCode != 0) ShellLogger.Warning($"Protected: Windows did not start the task {name} ({p.ExitCode})");
+            return p.ExitCode == 0;
         }
 
         private static bool TagOk(string tag) => System.Text.RegularExpressions.Regex.IsMatch(tag, "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$");
@@ -307,12 +324,13 @@ namespace Roda.Common
         {
             Find(part);
             if (!TagOk(tag)) throw new ArgumentException("not a release tag: " + tag);
-            return Functions + $"\ntry {{ Install-Part '{part}' '{tag}' }} catch {{ Write-Failure $_.Exception.Message; exit 1 }}\n";
+            using var person = WindowsIdentity.GetCurrent();
+            return Functions + $"\n$person = '{person.User.Value}'\ntry {{ Install-Part '{part}' '{tag}' }} catch {{ Write-Failure $_.Exception.Message; exit 1 }}\n";
         }
 
         internal static string Functions =>
             AdministratorScript.OnlyWindowsCommands + "\n$ErrorActionPreference = 'Stop'\n$root = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Roda'\n"
-            + "$Parts = @{ " + string.Join("; ", Places.Select(p => $"'{p.Name}' = @{{ Folder = '{p.Folder}'; Repo = '{p.Repository}'; Asset = '{p.Asset}'; Check = '{p.Check}'; Task = '{p.Task}' }}")) + " }\n"
+            + "$Parts = @{ " + string.Join("; ", Places.Select(p => $"'{p.Name}' = @{{ Folder = '{p.Folder}'; Repo = '{p.Repository}'; Asset = '{p.Asset}'; Check = '{p.Check}'; Task = '{p.Task}'; MakeTask = '{p.MakeTask}' }}")) + " }\n"
             + $"$TagFile = '{TagFile}'\n$ErrorFile = '{ErrorFile}'\n"
             + Body;
 
@@ -413,15 +431,18 @@ function Install-Part([string]$part, [string]$tag) {
     $folder = [System.IO.Path]::Combine($root, $p.Folder)
     try {
         Remove-Task $p.Task   # also one that somebody else made under this name
-        Add-Task ([System.IO.Path]::Combine($folder, $p.Check))
+        Add-Task ([System.IO.Path]::Combine($folder, $p.Check)) $p.MakeTask
     }
     catch { [System.IO.File]::Delete([System.IO.Path]::Combine($folder, $TagFile)); throw }   # not whole without its task: the next try starts over
 }
 
 # The program just installed makes its own Windows task.
-function Add-Task([string]$exe) {
-    $null = & $exe serve --install
-    if ($LASTEXITCODE -ne 0) { throw "$exe serve --install ended with $LASTEXITCODE" }
+function Add-Task([string]$exe, [string]$how) {
+    $words = @(foreach ($word in $how.Split(' ')) {
+        if ($word -ceq 'PERSON') { (New-Object System.Security.Principal.SecurityIdentifier($person)).Translate([System.Security.Principal.NTAccount]).Value } else { $word }
+    })
+    & $exe $words | Out-Null   # the pipe is what makes PowerShell wait for a program without a console; $null = does not
+    if ($LASTEXITCODE -ne 0) { throw "$exe $how ended with $LASTEXITCODE" }
 }
 
 $schtasks = [System.IO.Path]::Combine([Environment]::SystemDirectory, 'schtasks.exe')

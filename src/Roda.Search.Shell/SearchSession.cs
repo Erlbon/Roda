@@ -54,6 +54,7 @@ namespace Roda.Search.Shell
         private int _generation;
         private bool _userMoved;
         private bool _turningOn;
+        private string _turnOnProblem;   // why the last try did not turn it on
 
         /// <param name="input">The text field the user types in.</param>
         /// <param name="list">The list the rows are shown in.</param>
@@ -787,8 +788,8 @@ namespace Roda.Search.Shell
                     {
                         Kind = SearchRowKind.TurnOn,
                         Title = Text("Fast file search is off - Turn on"),
-                        Subtitle = Text("Asks once for administrator rights"),
-                        ToolTip = Text("Starts Roda's file search helper now and each time you sign in.")
+                        Subtitle = _turnOnProblem ?? Text("Downloads the helper and asks once for administrator rights"),
+                        ToolTip = _turnOnProblem ?? Text("Starts Roda's file search helper now and each time you sign in.")
                     });
                 }
                 SelectFirst();
@@ -986,15 +987,17 @@ namespace Roda.Search.Shell
         {
             if (_turningOn) return;
             _turningOn = true;
+            _turnOnProblem = null;
             RunSearch();
             Task.Run(() => AliquidPrograms.TurnOn())
                 .ContinueWith(t =>
                 {
                     _turningOn = false;
-                    bool on = !t.IsFaulted && t.Result;
-                    if (!on)
+                    string problem = t.IsFaulted ? t.Exception.InnerException.Message : t.Result.Problem;
+                    if (problem != null)
                     {
-                        ShellLogger.Info($"{_logName}: fast file search was not turned on (UAC no, or the helper did not start)");
+                        _turnOnProblem = Text("The helper was not turned on:") + " " + problem;
+                        ShellLogger.Warning($"{_logName}: fast file search was not turned on: {problem}");
                     }
                     if (!string.IsNullOrWhiteSpace(_input.Text)) RunSearch();
                 }, TaskScheduler.FromCurrentSynchronizationContext());
