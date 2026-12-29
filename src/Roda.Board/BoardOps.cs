@@ -32,13 +32,29 @@ namespace Roda.Board
         public static Card? Find(Board board, string number) =>
             board.Cards.FirstOrDefault(c => string.Equals(c.Number, number.Trim(), StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>A number for a new card (4431A): one past the highest a card here starts with. Only a suggestion.</summary>
+        public static string NextNumber(Board board)
+        {
+            int highest = board.Cards.Select(c => int.TryParse(new string(c.Number.TakeWhile(char.IsAsciiDigit).ToArray()), out int n) ? n : 0)
+                .DefaultIfEmpty().Max();
+            return highest == 0 ? "1" : (highest + 1).ToString(CultureInfo.InvariantCulture) + "A";
+        }
+
+        /// <summary>What 3197B still asks of a card before it can be released.</summary>
+        public static (bool Approver, bool Link) Missing(Card card) =>
+            (string.IsNullOrWhiteSpace(card.Approver), string.IsNullOrWhiteSpace(card.Link));
+
+        /// <summary>The find box (4435A): the number, title, owner or notes hold the text.</summary>
+        public static bool Matches(Card card, string find) =>
+            string.IsNullOrWhiteSpace(find) || new[] { card.Number, card.Title, card.Owner, card.Notes }
+                .Any(v => v.Contains(find.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
         /// <summary>Moves a card. Returns why it was refused, or null when it moved (or was already there).</summary>
         public static string? Move(Card card, string column, DateTime now)
         {
             if (!BoardColumns.All.Contains(column)) return "There is no such column.";
             if (card.Column == column) return null;
-            if (column == BoardColumns.Released &&
-                (string.IsNullOrWhiteSpace(card.Approver) || string.IsNullOrWhiteSpace(card.Link)))
+            if (column == BoardColumns.Released && Missing(card) != (false, false))
                 return "A card needs an approver and a linked PR or commit before it moves to Released.";
             Log(card, now, card.Column + " to " + column);
             card.Column = column;

@@ -34,6 +34,22 @@ namespace Roda.Board.Tests
         }
 
         [Fact]
+        public void The_next_number_follows_the_highest_and_the_find_box_reads_number_title_owner_and_notes()
+        {
+            var board = new Board();
+            Assert.Equal("1", BoardOps.NextNumber(board));
+            NewCard(board, "3190B-3197B");
+            var card = NewCard(board, "4401A", "Due dates");
+            NewCard(board, "NEW-1");
+            Assert.Equal("4402A", BoardOps.NextNumber(board));
+
+            card.Notes = "Ask Kim";
+            Assert.True(BoardOps.Matches(card, " kim "));
+            Assert.True(BoardOps.Matches(card, "due"));
+            Assert.False(BoardOps.Matches(card, "3190"));
+        }
+
+        [Fact]
         public void A_number_is_used_once()
         {
             var board = new Board();
