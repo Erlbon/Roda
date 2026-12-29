@@ -13,10 +13,10 @@ namespace Roda.ActionCentre.Tests
     public class PlacementsTests
     {
         [Fact]
-        public void FreshInstall_everyObjectButNowPlayingInThePanel_andSavesEmptyText()
+        public void FreshInstall_everyObjectButNowPlayingAndTheMicrophoneInThePanel_andSavesEmptyText()
         {
             var p = new Placements();
-            Assert.Equal(new[] { BarObject.NowPlaying }, p.In(BarPlace.MenuBar));   // 1927A
+            Assert.Equal(new[] { BarObject.NowPlaying, BarObject.Speech }, p.In(BarPlace.MenuBar));   // 1927A, 4416A
             Assert.Equal("", p.ToString());
         }
 
@@ -79,7 +79,7 @@ namespace Roda.ActionCentre.Tests
             Assert.Equal(new[]
             {
                 BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
-                BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers, BarObject.NowPlaying,
+                BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers, BarObject.NowPlaying, BarObject.Speech,
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, Placements.All);
@@ -182,7 +182,7 @@ namespace Roda.ActionCentre.Tests
                 BarObject.Tray,
                 BarObject.Dnd, BarObject.Presenting
             }, p.In(BarPlace.Panel));
-            Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark, BarObject.NowPlaying }, p.In(BarPlace.MenuBar));
+            Assert.Equal(new[] { BarObject.Volume, BarObject.LightDark, BarObject.NowPlaying, BarObject.Speech }, p.In(BarPlace.MenuBar));
         }
 
         [Fact]

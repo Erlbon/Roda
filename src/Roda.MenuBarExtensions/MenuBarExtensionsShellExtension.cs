@@ -94,6 +94,7 @@ namespace Roda.MenuBarExtensions
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Brightness),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.PowerPlan),   // 3830A (18 Dec 2026)
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.NowPlaying),   // 1927A (25 Dec 2026)
+                                new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Speech),   // 4416A (29 Dec 2026)
                                 // Roda change (10 Dec 2026, 2553A): the status panel's three buttons move too
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.LightDark),
                                 new PlacedMenuBarExtension(_settings, Roda.ActionCentre.BarObject.Timers),
@@ -122,6 +123,7 @@ namespace Roda.MenuBarExtensions
             _rodaApplication.Dispatch(() => ScreenGrabService.Start(_settings));
 
 #if !RODAPE
+            _rodaApplication.Dispatch(() => SpeechService.Start(_settings));   // 4272A (29 Dec 2026)
             // Roda addition (24 Dec 2026, 4273A): night light, the Brightness menu's switch. It puts the screens' normal
             // colours back at every end of Roda (Stop below, the process exit, the note at the next start).
             Roda.ActionCentre.NightLightService.Start(_settings);
@@ -441,6 +443,9 @@ namespace Roda.MenuBarExtensions
             }
 
             ScreenGrabService.Stop();
+#if !RODAPE
+            SpeechService.Stop();
+#endif
             MenuExtras.RemoveFrom(_rodaApplication.MenuBarExtensions);
             MenuExtras.Clear();
             MenuExtras = null;

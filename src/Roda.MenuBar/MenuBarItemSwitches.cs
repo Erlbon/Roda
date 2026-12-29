@@ -57,6 +57,7 @@ namespace Roda.MenuBar
                 case MenuBarItemOrder.Battery: return "Battery";
                 case MenuBarItemOrder.PowerPlan: return "Power plan";
                 case MenuBarItemOrder.NowPlaying: return "Now playing";
+                case MenuBarItemOrder.Speech: return "Speech";
                 case MenuBarItemOrder.Bluetooth: return "Bluetooth";
                 case MenuBarItemOrder.Brightness: return "Brightness";
                 case MenuBarItemOrder.ActionCentre: return "Status panel button";
@@ -160,6 +161,8 @@ namespace Roda.MenuBar
                         sw.On = s.EnableMenuExtraSearch; sw.Set = v => s.EnableMenuExtraSearch = v;
                         if (panel && s.EnableMenuExtraSearch) PlaceSwitch(sw, s, BarObject.Search);
                         break;
+                    case MenuBarItemOrder.Speech when !Spokes.SpokeManager.Instance.PlaceOf(Spokes.SpokeManager.Instance.Find("enuntio")).There:
+                        continue;   // 4416A: nothing of it is shown until it is here
                     default:
                         if (!Enum.TryParse(id, out BarObject o)) continue;
                         if (panel) PlaceSwitch(sw, s, o);
