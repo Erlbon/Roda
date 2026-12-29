@@ -48,7 +48,7 @@ namespace Roda.Common
             new("peroxide", "PEroxide", "Erlbon/Ianitor", "peroxide-engine*.zip", "python.exe"),
             new("roda", "Roda", "Erlbon/Roda", "roda-*-x64.zip", "RodaPrograms.exe"),
             new("sincere", "Sincere", "Erlbon/Spoke-Sincere", "Spoke-Sincere-*-sensors.zip", "sincere.exe", "Spoke-Sincere sensors", "serve --install"),
-            new("aliquid", "SearchHost", "Erlbon/Spoke-Aliquid", "Spoke-Aliquid-*-win-x64.zip", "RodaSearchHost.exe", "Roda search", "--install PERSON"),
+            new("aliquid", "SearchHost", "Erlbon/Spoke-Aliquid", "Spoke-Aliquid-*-helper.zip", "RodaSearchHost.exe", "Roda search", "--install PERSON"),
         };
 
         private const string TagFile = ".roda-tag";
