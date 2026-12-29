@@ -2495,6 +2495,7 @@
   "Add a board first.": "Legg til en tavle først.",
   "Add board...": "Legg til tavle...",
   "Add card": "Legg til kort",
+  "The board's file was changed by someone else and has been read again. Make your change once more.": "Filen til tavlen ble endret av noen andre og er lest inn på nytt. Gjør endringen en gang til.",
   "Approver": "Godkjenner",
   "Board removed from the list. Its file is untouched.": "Tavlen er fjernet fra listen. Filen er urørt.",
   "Building": "Under bygging",
