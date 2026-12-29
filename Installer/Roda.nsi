@@ -502,33 +502,7 @@ Section "Uninstall"
     ${EndIf}
   panelDone:
 
-  ; 2825 (12 Dec 2026): the search helper's sign-in task and its copy in %ProgramFiles%\Roda\SearchHost go, with
-  ; administrator rights (Windows asks). A task left behind would start, as administrator, whatever is later put where
-  ; Roda was. Asked only when fast search was turned on.
-  StrCpy $3 "0"
-  IfFileExists "$PROGRAMFILES64\Roda\SearchHost\*.*" 0 +2
-    StrCpy $3 "1"
-  nsExec::Exec '"$SYSDIR\schtasks.exe" /query /tn "Roda search"'
-  Pop $0
-  ${If} $0 == "0"
-    StrCpy $3 "1"
-  ${EndIf}
-  ; Only the administrator-protected copy in %ProgramFiles%\Roda\SearchHost is run with administrator rights (3809A).
-  ${If} $3 == "1"
-    ${If} ${FileExists} "$PROGRAMFILES64\Roda\SearchHost\RodaSearchHost.exe"
-      ExecShellWait "runas" "$PROGRAMFILES64\Roda\SearchHost\RodaSearchHost.exe" "--uninstall"
-    ${Else}
-      StrCpy $UnAdminLeft "$UnAdminLeft$\r$\n- The file search helper's sign-in task stays. In a Command Prompt run as administrator: schtasks /Delete /TN 'Roda search' /F, then delete the folder $PROGRAMFILES64\Roda\SearchHost if it is there."
-    ${EndIf}
-  ${EndIf}
-
-  ; 1967B (27 Dec 2026): the sensor helper's Windows task, with administrator rights (Windows asks). Asked only when it was turned on.
-  nsExec::Exec '"$SYSDIR\schtasks.exe" /query /tn "Spoke-Sincere sensors"'
-  Pop $0
-  ${If} $0 == "0"
-  ${OrIf} ${FileExists} "$PROGRAMFILES64\Roda\Sincere\*.*"
-    ExecShellWait "runas" "$SYSDIR\cmd.exe" '/d /c "$SYSDIR\schtasks.exe /End /TN "Spoke-Sincere sensors" & $SYSDIR\schtasks.exe /Delete /TN "Spoke-Sincere sensors" /F & $SYSDIR\ping.exe -n 3 127.0.0.1 & rmdir /s /q "$PROGRAMFILES64\Roda\Sincere""' SW_HIDE
-  ${EndIf}
+  Call un.ProtectedCopies
 
   ; 11 Dec 2026: one's own mouse cursors come back, if Roda's are in use (their files go with Roda's folder)
   ExecWait '"$INSTDIR\Roda.exe" /cursors-back'
@@ -585,9 +559,41 @@ Section "Uninstall"
     DeleteRegKey HKCU "Software\Roda"
   ${EndIf}
   ${If} $UnAdminLeft != ""
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Roda was removed, but these steps need administrator rights and were skipped, because Roda's protected copy in $PROGRAMFILES64\Roda is not there:$UnAdminLeft" /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Roda was removed, but these steps need administrator rights and were not done:$UnAdminLeft" /SD IDOK
   ${EndIf}
 SectionEnd
+
+; Roda's protected copies in %ProgramFiles%\Roda (ProtectedFolder.cs) and the two Windows tasks that start a helper there go,
+; with administrator rights: Windows asks once, and only when one of them is there. A task left behind would start, as
+; administrator, whatever is later put there. Windows' own commands do it: a helper cannot delete the files it runs from.
+; Roda\StartupTurnedOff stays: it holds the startup files that were turned off for every account.
+Function un.ProtectedCopies
+  Call un.ProtectedLeft
+  ${If} $3 == "1"
+    ExecShellWait "runas" "$SYSDIR\cmd.exe" '/d /c "(for %t in ("Roda search" "Spoke-Sincere sensors") do $SYSDIR\schtasks.exe /End /TN %t & $SYSDIR\schtasks.exe /Delete /TN %t /F) & $SYSDIR\ping.exe -n 3 127.0.0.1 & (for %f in (SearchHost Sincere PEroxide Roda) do rmdir /s /q "$PROGRAMFILES64\Roda\%f") & del /q "$PROGRAMFILES64\Roda\install-error.txt" & rmdir "$PROGRAMFILES64\Roda""' SW_HIDE
+    Call un.ProtectedLeft
+    ${If} $3 == "1"
+      StrCpy $UnAdminLeft "$UnAdminLeft$\r$\n- Roda's helpers stay. In a Command Prompt run as administrator: schtasks /Delete /TN $\"Roda search$\" /F and schtasks /Delete /TN $\"Spoke-Sincere sensors$\" /F. Then delete SearchHost, Sincere, PEroxide and Roda in $PROGRAMFILES64\Roda."
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+; $3 = "1" when a protected copy or its task is there
+Function un.ProtectedLeft
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /query /tn "Roda search"'
+  Pop $0
+  nsExec::Exec '"$SYSDIR\schtasks.exe" /query /tn "Spoke-Sincere sensors"'
+  Pop $1
+  StrCpy $3 "0"
+  ${If} $0 == "0"
+  ${OrIf} $1 == "0"
+  ${OrIf} ${FileExists} "$PROGRAMFILES64\Roda\SearchHost\*.*"
+  ${OrIf} ${FileExists} "$PROGRAMFILES64\Roda\Sincere\*.*"
+  ${OrIf} ${FileExists} "$PROGRAMFILES64\Roda\PEroxide\*.*"
+  ${OrIf} ${FileExists} "$PROGRAMFILES64\Roda\Roda\*.*"
+    StrCpy $3 "1"
+  ${EndIf}
+FunctionEnd
 
 ; Deletes a folder and what is in it, as RMDir /r does, except that a junction or link goes alone: RMDir /r goes through
 ; it and empties the folder it points at. Not SHFileOperation: with one file in use it deletes nothing.
