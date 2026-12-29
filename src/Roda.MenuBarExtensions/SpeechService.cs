@@ -127,16 +127,17 @@ namespace Roda.MenuBarExtensions
         // ---- the microphone's menu (4416A)
 
         // The menu has the keyboard now, and Enuntio works on the window in front
-        private static async Task InTheWindow(Action<EnuntioProgram> work)
+        private static async Task InTheWindow(Action<EnuntioProgram> work, bool alsoWithout = false)
         {
-            await ForegroundWindowTracker.RestoreFocusAsync(_window?.LastExternalWindow ?? IntPtr.Zero, "Enuntio");
-            if (_enuntio != null) work(_enuntio);
+            bool there = await ForegroundWindowTracker.RestoreFocusAsync(_window?.LastExternalWindow ?? IntPtr.Zero, "Enuntio");
+            // without that window the words would be typed into Roda's own menu
+            if (_enuntio != null && (there || alsoWithout)) work(_enuntio);
         }
 
         internal static void SpeakOrWrite()
         {
             bool stop = Speaking;
-            _ = Part.Guard(() => InTheWindow(e => { if (stop) e.Write(); else e.Speak(); }))();
+            _ = Part.Guard(() => InTheWindow(e => { if (stop) e.Write(); else e.Speak(); }, alsoWithout: stop))();
         }
 
         internal static void ReadOrStop()
