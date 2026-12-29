@@ -435,17 +435,26 @@ namespace Roda
             Roda.Common.Aliquid.AliquidPrograms.Folder = () => spokes.PlaceOf(spokes.Find("aliquid")).Folder ?? AppContext.BaseDirectory;   // a later list may name it otherwise
             Roda.ActionCentre.VigilProgram.Folder = () => spokes.PlaceOf(spokes.Find("vigil")).Folder ?? AppContext.BaseDirectory;
             Roda.Programs.CapioClient.Folder = () => spokes.PlaceOf(spokes.Find("capio")).Folder ?? AppContext.BaseDirectory;
-            // Fanum runs as long as Roda does, so it is ended while its files change; Capio's work is waited for
+            // 4272A (29 Dec 2026): Enuntio, its speech model and its voices
+            Roda.MenuBarExtensions.SpeechService.PartFolder = id =>
+            {
+                var place = spokes.PlaceOf(spokes.Find(id));
+                return place.There ? place.Folder : null;
+            };
+            Roda.MenuBarExtensions.SpeechService.GetPart = id => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(id);
+            // Fanum and Enuntio run as long as Roda does, so each is ended while its files change; Capio's work is waited for
             Roda.Common.Fanum.FanumProgram.Folder = () => spokes.PlaceOf(spokes.Find("fanum")).Folder ?? AppContext.BaseDirectory;
             Roda.MenuBar.Spokes.SpokeManager.LetGo = id =>
             {
                 if (id == "fanum") System.Windows.Application.Current.Dispatcher.Invoke(Roda.MenuBarExtensions.ScreenGrabService.StopFanum);
+                else if (id.StartsWith(Roda.MenuBarExtensions.SpeechService.PartId)) System.Windows.Application.Current.Dispatcher.Invoke(Roda.MenuBarExtensions.SpeechService.StopEnuntio);
                 else if (id == "capio") Roda.Programs.ProgramsService.Instance.Pause();
                 else if (id == "ego") EgoRuntime.StopDaemon();
             };
             spokes.Changed += id =>
             {
                 if (id == "fanum") app.Dispatch(Roda.MenuBarExtensions.ScreenGrabService.StartAgain);
+                else if (id?.StartsWith(Roda.MenuBarExtensions.SpeechService.PartId) == true) app.Dispatch(Roda.MenuBarExtensions.SpeechService.StartAgain);
                 else if (id == "capio") Roda.Programs.ProgramsService.Instance.GoOn();
             };
             Roda.FeatureDesktops.Games.OtiumProgram.Folder = () => spokes.PlaceOf(spokes.Find("otium")).Folder ?? AppContext.BaseDirectory;

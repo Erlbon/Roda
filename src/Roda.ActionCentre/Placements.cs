@@ -13,7 +13,8 @@ namespace Roda.ActionCentre
     // Presenting: 3055A (14 Dec 2026), a button of its own beside Do not disturb.
     // PowerPlan: 3830A (18 Dec 2026), the stepped dial for Windows' power plan; Keep awake is its flyout's top switch (3831).
     // NowPlaying: 1927A (25 Dec 2026), what plays on the screen the item is on.
-    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, PowerPlan, NowPlaying }
+    // Speech: 4416A (29 Dec 2026), the microphone; hidden until Spoke-Enuntio is on this PC.
+    public enum BarObject { WiFi, Volume, Battery, Bluetooth, Brightness, Keyboard, LightDark, Timers, Dnd, Tray, Search, Camera, Mouse, Clipboard, Presenting, PowerPlan, NowPlaying, Speech }
 
     public enum BarPlace { Panel, MenuBar }
 
@@ -33,7 +34,7 @@ namespace Roda.ActionCentre
 
     /// <summary>
     /// Where each object sits. An object is in the panel OR the menu bar, never both (no double icons), and on a fresh
-    /// install all but Now Playing are in the panel (1775, 1927A). Saved as one text: "WiFi=MenuBar;Volume=Panel". An
+    /// install all but Now Playing and the microphone are in the panel (1775, 1927A, 4416A). Saved as one text: "WiFi=MenuBar;Volume=Panel". An
     /// object missing from the text is where it starts, so a file saved before 2553A keeps the three buttons in the panel.
     /// The order the rail shows them in (13 Dec 2026, the owner: "add reordering in the rail") is saved in the same text as
     /// "Order=Search,Camera,...", only when it differs from <see cref="All"/>; a name missing from it keeps its place in All.
@@ -44,7 +45,7 @@ namespace Roda.ActionCentre
         public static readonly BarObject[] All =
         {
             BarObject.WiFi, BarObject.Volume, BarObject.Battery, BarObject.PowerPlan, BarObject.Bluetooth, BarObject.Brightness, BarObject.Mouse, BarObject.Keyboard,
-            BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers, BarObject.NowPlaying,
+            BarObject.LightDark, BarObject.Search, BarObject.Clipboard, BarObject.Camera, BarObject.Timers, BarObject.NowPlaying, BarObject.Speech,
             BarObject.Tray,
             BarObject.Dnd, BarObject.Presenting
         };
@@ -217,7 +218,7 @@ namespace Roda.ActionCentre
         }
 
         // 1927A: in the panel Now Playing could only show what plays on the panel's own screen
-        private static BarPlace StartOf(BarObject o) => o == BarObject.NowPlaying ? BarPlace.MenuBar : BarPlace.Panel;
+        private static BarPlace StartOf(BarObject o) => o == BarObject.NowPlaying || o == BarObject.Speech ? BarPlace.MenuBar : BarPlace.Panel;
 
         public BarPlace Get(BarObject o) => _places[o];
 

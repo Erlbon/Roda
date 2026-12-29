@@ -169,12 +169,14 @@ namespace Roda.ActionCentre
             return outcome;
         }
 
-        /// <summary>The parts Roda knows, with the sentences the panel says. Only the screen grabber can be reset and switched off so far.</summary>
+        /// <summary>The parts Roda knows, with the sentences the panel says. Only the screen grabber and speaking can be reset and switched off so far.</summary>
         public static PartList WithKnownParts(Func<DateTime> clock)
         {
             var list = new PartList(clock);
             list.Add("grabber", new[] { "Roda.Common.Fanum", "Roda.MenuBarExtensions.ScreenGrab" }, "The screen grabber had an error",
                 "The screen grabber stopped and is ready again.", "The screen grabber keeps stopping, so Roda has switched it off.");
+            list.Add("speech", new[] { "Roda.Common.Enuntio", "Roda.MenuBarExtensions.Speech" }, "Speaking to the PC had an error",
+                "Speaking to the PC stopped and is ready again.", "Speaking to the PC keeps stopping, so Roda has switched it off.");
             list.Add("search", new[] { "Roda.Search" }, "Search had an error");
             list.Add("machines", new[] { "Roda.Machines" }, "Machines had an error");
             list.Add("desktop", new[] { "Roda.DynamicDesktop" }, "The desktop had an error");

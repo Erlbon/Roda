@@ -880,6 +880,22 @@ namespace Roda.Common
             set => Set(ref _screenGrabTextLanguage, value ?? "");
         }
 
+        // Roda addition (29 Dec 2026, 4418A): the language you speak to Spoke-Enuntio, "no" or "en"; "" until you choose.
+        private string _speechLanguage = "";
+        public string SpeechLanguage
+        {
+            get => _speechLanguage;
+            set => Set(ref _speechLanguage, value ?? "");
+        }
+
+        // 4419A: the voice that reads English text aloud ("alba", "jenny" or "aru").
+        private string _speechVoice = "alba";
+        public string SpeechVoice
+        {
+            get => _speechVoice;
+            set => Set(ref _speechVoice, value ?? "");
+        }
+
         // 924: the type the Save As box starts with, "jpg" (default) or "png".
         private string _screenGrabFormat = "jpg";
         public string ScreenGrabFormat

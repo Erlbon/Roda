@@ -2,18 +2,11 @@
 // Roda's side of Spoke-Fanum, the screen grabber: running fanum.exe and talking to it. Roda loads none of Fanum's code,
 // so a new Fanum needs no new Roda, and an error in it never reaches the shell (2853). The messages are the ones
 // Fanum's README names ("For Roda"); fields are only added.
-using ManagedShell.Common.Logging;
 using Roda.Common.Localization;
+using Roda.Common.Spokes;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Threading.Tasks;
-using System.Windows.Threading;
 
 namespace Roda.Common.Fanum
 {
@@ -55,12 +48,10 @@ namespace Roda.Common.Fanum
     public sealed record ScreenSpot(int X, int Y);
 
     /// <summary>A message from Fanum; which fields are there depends on <see cref="Event"/>.</summary>
-    public sealed class FanumEvent
+    public sealed class FanumEvent : SpokeEvent
     {
-        public string Event { get; set; }
         public bool Keys { get; set; }
         public TextReaders Readers { get; set; }
-        public List<string> Texts { get; set; }
         public GrabKind Kind { get; set; }
         public string Folder { get; set; }
         /// <summary>PNG, as every picture here.</summary>
@@ -77,46 +68,22 @@ namespace Roda.Common.Fanum
         public long Window { get; set; }
     }
 
-    /// <summary>A running fanum.exe. Its events come on the thread that started it.</summary>
-    public sealed class FanumProgram
+    /// <summary>A running fanum.exe.</summary>
+    public sealed class FanumProgram : SpokeProgram<FanumEvent>
     {
         /// <summary>The folder Fanum runs from: beside Roda.exe, where Roda's setup puts its starting copy, until Roda's
         /// start-up names the Spoke Manager, which knows a newer one.</summary>
         public static Func<string> Folder { get; set; } = () => AppContext.BaseDirectory;
 
-        private static readonly JsonSerializerOptions Json = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-        };
-
-        private readonly Process _fanum;
-        private readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
-        private readonly Action<FanumEvent> _said;
-        private readonly Action<int> _failed;
-        private bool _stopped;
-
-        /// <param name="failed">It ended by itself, with this exit code.</param>
         public FanumProgram(bool keys, Action<FanumEvent> said, Action<int> failed)
+            : base(Path.Combine(Folder(), "fanum.exe"), Arguments(keys), said, failed) { }
+
+        private static IEnumerable<string> Arguments(bool keys)
         {
-            _said = said;
-            _failed = failed;
-            var start = new ProcessStartInfo(Path.Combine(Folder(), "fanum.exe"))
-            {
-                UseShellExecute = false,
-                RedirectStandardInput = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                StandardInputEncoding = new UTF8Encoding(false),
-                StandardOutputEncoding = Encoding.UTF8,
-                StandardErrorEncoding = Encoding.UTF8,
-            };
-            foreach (string a in new[] { "serve", "--host", Environment.ProcessId.ToString() }) start.ArgumentList.Add(a);
-            if (keys) start.ArgumentList.Add("--keys");
-            _fanum = Process.Start(start);
-            _fanum.ErrorDataReceived += (s, e) => { if (!string.IsNullOrEmpty(e.Data)) ShellLogger.Warning("Fanum: " + e.Data); };
-            _fanum.BeginErrorReadLine();
-            Task.Run(ListenAsync);
+            yield return "serve";
+            yield return "--host";
+            yield return Environment.ProcessId.ToString();
+            if (keys) yield return "--keys";
         }
 
         public void Grab(GrabKind kind, bool fromMenu, GrabTo to, GrabOptions options, string language) =>
@@ -135,47 +102,6 @@ namespace Roda.Common.Fanum
         public void Note(string english) => Send(new { op = "note", text = AutoTranslate.Text(english) });
 
         public void AskReaders() => Send(new { op = "readers" });
-
-        /// <summary>Ends it, as the end of its input does, and waits until its files are free.</summary>
-        public void Stop()
-        {
-            _stopped = true;
-            try { _fanum.StandardInput.Dispose(); }
-            catch (IOException) { }
-            if (!_fanum.WaitForExit(2000)) _fanum.Kill();
-        }
-
-        private void Send(object message)
-        {
-            try
-            {
-                _fanum.StandardInput.WriteLine(JsonSerializer.Serialize(message, Json));
-                _fanum.StandardInput.Flush();
-            }
-            catch (IOException) { }   // it has just ended; ListenAsync tells
-        }
-
-        private async Task ListenAsync()
-        {
-            string line;
-            while ((line = await _fanum.StandardOutput.ReadLineAsync()) != null)
-            {
-                FanumEvent said;
-                try { said = JsonSerializer.Deserialize<FanumEvent>(line, Json); }
-                catch (JsonException e) { ShellLogger.Warning($"Fanum: a message was not understood: {e.Message}"); continue; }
-                _ = _ui.BeginInvoke(() =>
-                {
-                    if (_stopped) return;
-                    if (said.Event == "ready") Send(new { op = "texts", texts = InTheUsersLanguage(said.Texts) });
-                    _said(said);
-                });
-            }
-            await _fanum.WaitForExitAsync();
-            _ = _ui.BeginInvoke(() => { if (!_stopped) _failed(_fanum.ExitCode); });
-        }
-
-        private static Dictionary<string, string> InTheUsersLanguage(List<string> english) =>
-            english.Distinct().Select(e => (e, AutoTranslate.Exact(e))).Where(t => t.Item2 != null).ToDictionary(t => t.e, t => t.Item2);
     }
 
     /// <summary>Where the camera menu, the AI desktop and Roda's "Send to AI" find each other (1979A, 2135A, 2145A); each is null when that

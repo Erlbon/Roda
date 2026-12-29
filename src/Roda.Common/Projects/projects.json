@@ -179,6 +179,24 @@
     { "name": "libewf", "by": "Joachim Metz", "licence": "LGPL-3.0-or-later", "url": "https://github.com/libyal/libewf",
       "what": "Reads and writes E01 disk images for Generalmajor." }
   ] },
+  { "title": "Speaking and reading aloud", "projects": [
+    { "name": "sherpa-onnx", "by": "the k2-fsa project", "licence": "Apache-2.0", "url": "https://github.com/k2-fsa/sherpa-onnx",
+      "what": "The engine that hears you and reads aloud in Enuntio." },
+    { "name": "Whisper", "by": "OpenAI", "licence": "MIT", "url": "https://github.com/openai/whisper",
+      "what": "Made the model that turns speech into words in Enuntio.", "part": "enuntio-speech" },
+    { "name": "Piper", "by": "the Piper project", "licence": "MIT", "url": "https://github.com/rhasspy/piper",
+      "what": "Trained the voices that read aloud in Enuntio." },
+    { "name": "Talesyntese", "by": "the National Library of Norway", "licence": "CC0 1.0", "url": "https://www.nb.no/sprakbanken/en/resource-catalogue/oai-nb-no-sbr-15/",
+      "what": "The recordings behind the voice that reads Norwegian in Enuntio.", "part": "enuntio-norwegian" },
+    { "name": "Alba", "by": "the University of Edinburgh", "licence": "CC BY 4.0", "url": "https://datashare.ed.ac.uk/handle/10283/3270",
+      "what": "The recordings behind a voice that reads English in Enuntio.", "part": "enuntio-alba" },
+    { "name": "Jenny (Dioco)", "by": "Dioco", "licence": "Free to use when the voice is named", "url": "https://github.com/dioco-group/jenny-tts-dataset",
+      "what": "The recordings behind a voice that reads English in Enuntio.", "part": "enuntio-jenny" },
+    { "name": "Aru", "by": "the University of Liverpool", "licence": "CC BY 4.0", "url": "https://www.liverpool.ac.uk/architecture/research/acoustics-research-unit/speech-corpus/",
+      "what": "The recordings behind a voice that reads English in Enuntio.", "part": "enuntio-aru" },
+    { "name": "espeak-ng", "by": "the eSpeak NG contributors", "licence": "GPL-3.0-or-later", "url": "https://github.com/espeak-ng/espeak-ng",
+      "what": "Tells Enuntio's voices how words are said." }
+  ] },
   { "title": "Clipboard, dates and data", "projects": [
     { "name": "SyncClipboard", "by": "JericX", "licence": "MIT", "url": "https://github.com/Jeric-X/SyncClipboard",
       "what": "The clipboard's history listens to Windows the way it does." },
