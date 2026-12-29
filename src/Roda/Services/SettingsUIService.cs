@@ -35,7 +35,13 @@ namespace Roda.Services
             Roda.MenuBar.Spokes.SpokeManager.RunningQuestion = SomeRoomHost.RunningQuestion;
             Roda.MenuBar.Spokes.SpokeManager.StopRunning = SomeRoomHost.StopForChangeAsync;
             Roda.MenuBar.Spokes.SpokeManager.AddPart = id =>
-                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + id); _ = SettingsUi.AddSpoke(id); }));
+                System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() =>
+                {
+                    Show("spokes:" + id);
+                    // Windows leaves the window behind the others when the key was pressed in another program (4272A)
+                    Roda.FeatureDesktops.Tabs.FocusGuard.Restore(new System.Windows.Interop.WindowInteropHelper(SettingsUi).Handle);
+                    _ = SettingsUi.AddSpoke(id);
+                }));
             Roda.MenuBar.Spokes.SpokeManager.AddParts = ids =>
                 System.Windows.Application.Current?.Dispatcher.BeginInvoke(new System.Action(() => { Show("spokes:" + ids[0]); _ = SettingsUi.AddSpokes(ids); }));
             Roda.MenuBar.Spokes.SpokeManager.CheckForUpdates = () => Roda.Updates.UpdateLook.LookAsync(_settings);

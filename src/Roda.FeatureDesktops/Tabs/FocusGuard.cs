@@ -86,7 +86,7 @@ namespace Roda.FeatureDesktops.Tabs
 
         /// <summary>Windows only lets the program that has the focus hand it on, so this process joins the input of the
         /// window that took it for a moment.</summary>
-        internal static void Restore(IntPtr window)
+        public static void Restore(IntPtr window)
         {
             uint taker = GetWindowThreadProcessId(GetForegroundWindow(), out _);
             uint me = GetCurrentThreadId();
