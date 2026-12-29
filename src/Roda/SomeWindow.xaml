@@ -44,6 +44,29 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- A reaction under a message (29 Dec 2026): a small rounded tag. Yours has Tag "own" -->
+        <Style x:Key="SomeReaction" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Name="Face" CornerRadius="9" Background="{DynamicResource RodaBarHover}" BorderBrush="{DynamicResource RodaBarLine}" BorderThickness="1" Padding="8,1,8,2">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Tag" Value="own">
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource RodaAccent}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource RodaBarActive}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource RodaBarActive}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <!-- Garrio's own windows: the frame of this one, a title and a close button -->
         <Style x:Key="SomeDialog" TargetType="Window">
             <Setter Property="Template">

@@ -136,9 +136,20 @@ namespace Roda.Common.Garrio
             public bool Sending;
             /// <summary>Your own, taken back for everyone (3973).</summary>
             public bool Deleted;
+            public bool Edited;
+            /// <summary>What an edit starts with, when <see cref="Text"/> has a link's preview after the words; else null.</summary>
+            public string Words;
+            /// <summary>WhatsApp, Messenger, Instagram: the message this line edits or reacts to; else null. With that message
+            /// here the line goes into it (<see cref="Fold"/>), else its words stand as they came.</summary>
+            public string About;
+            /// <summary>With <see cref="About"/>: the emoji put on it, "" for one taken back, null for an edit.</summary>
+            public string Emoji;
+            /// <summary>Who reacted with what, where the service tells of each and not of the count; "" is you.</summary>
+            public readonly List<(string Id, string Name, string Emoji)> ReactedBy = new List<(string, string, string)>();
         }
 
-        public readonly record struct Reaction(string Emoji, int Count, bool Own);
+        /// <summary>Who: their names, where the service says who it was.</summary>
+        public readonly record struct Reaction(string Emoji, int Count, bool Own, string Who = "");
 
         public sealed class Quote
         {
@@ -216,6 +227,8 @@ namespace Roda.Common.Garrio
             public int Unread;
             public List<Line> Lines = new List<Line>();
             public readonly HashSet<string> TakenBack = new HashSet<string>();
+            /// <summary>The edits and reactions that stand in their messages: history does not bring them again.</summary>
+            public readonly HashSet<string> Folded = new HashSet<string>();
             public bool HistoryRequested;
             /// <summary>The months of saved history asked for so far, and the next older one; null while the engine has not
             /// said, or when there is none.</summary>
@@ -248,6 +261,7 @@ namespace Roda.Common.Garrio
         public event Action<Call> CallChanged;
 
         private bool _calls;   // the engine has the call commands
+        private bool _reactEdit;   // the engine has "react" and "edit"
 
         public bool Calls(Conversation c) => _calls && c != null && !c.Group && c.Id != "status@broadcast" && ProtocolOf(c) == WhatsApp && Live(c);
 
@@ -901,6 +915,79 @@ namespace Roda.Common.Garrio
                 _send("delete", new (string, object)[] { ("account", c.AccountId), ("conversation", c.Id), ("message_id", l.Id) });
         }
 
+        private bool CanAlter(Conversation c, Line l) =>
+            _reactEdit && l.Id != null && l.About == null && !l.Failed && !l.Sending && !l.Deleted && c != null && c.Id != "status@broadcast"
+            && ProtocolOf(c) is WhatsApp or Messenger or Instagram or Discord or Slack or Teams && Accounts.Any(a => a.Id == c.AccountId && a.Connected);
+
+        public bool CanReact(Conversation c, Line l) => CanAlter(c, l);
+
+        /// <summary>The reactions offered first. Teams takes no others.</summary>
+        public IReadOnlyList<string> QuickReactions(Conversation c) =>
+            ProtocolOf(c) == Teams ? new[] { "👍", "❤️", "😆", "😮", "😢", "😠" } : new[] { "👍", "❤️", "😂", "😮", "😢", "🙏" };
+
+        public bool AnyReaction(Conversation c) => ProtocolOf(c) != Teams;
+
+        /// <summary>Puts your reaction on a message, or takes it back when it is there already.</summary>
+        public void React(Conversation c, Line l, string emoji)
+        {
+            if (!CanReact(c, l)) return;
+            var there = l.Reactions.FirstOrDefault(r => Plain(r.Emoji) == Plain(emoji));
+            _send("react", new (string, object)[]
+            {
+                ("account", c.AccountId), ("conversation", c.Id), ("message_id", l.Id), ("from", l.Own ? "" : l.SenderId),
+                ("reaction", there.Emoji ?? emoji), ("on", !there.Own)
+            });
+        }
+
+        /// <summary>Your own words, for as long as the service lets them be changed. Where that time runs out, a message that
+        /// is a file cannot be edited either.</summary>
+        public bool CanEdit(Conversation c, Line l) =>
+            l.Own && l.Text.Length > 0 && CanAlter(c, l) && ProtocolOf(c) switch
+            {
+                WhatsApp => l.Attachments.Count == 0 && _now() - l.Time < TimeSpan.FromMinutes(20),
+                Messenger or Instagram => l.Attachments.Count == 0 && _now() - l.Time < TimeSpan.FromMinutes(15),
+                _ => true
+            };
+
+        /// <summary>False when the message can no longer be edited. The message changes once the engine says so.</summary>
+        public bool Edit(Conversation c, Line l, string text) => CanEdit(c, l) && _send("edit", new (string, object)[]
+        {
+            ("account", c.AccountId), ("conversation", c.Id), ("message_id", l.Id), ("text", text),
+            ("time", l.Time.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture))
+        });
+
+        // One service writes a heart with the mark that asks for a coloured picture, another without
+        private static string Plain(string emoji) => emoji?.Replace("\uFE0F", "");
+
+        /// <summary>Puts an edit or a reaction into the message it is about; false when that one is not among those loaded.</summary>
+        private static bool Fold(Conversation c, Line line)
+        {
+            // Messenger and Instagram: a file of a message is a line of its own, named after it with "#" and a number
+            var target = c.Lines.LastOrDefault(l => l.Id == line.About && l.About == null)
+                ?? c.Lines.FirstOrDefault(l => l.Id != null && l.About == null && l.Id.StartsWith(line.About + "#", StringComparison.Ordinal));
+            if (target == null) return false;
+            if (line.Emoji == null)
+            {
+                // Only its author can edit a message
+                if (target.Own != line.Own || !line.Own && target.SenderId != line.SenderId) return false;
+                if (!target.Deleted)
+                {
+                    target.Text = line.Text.StartsWith("Edited: ", StringComparison.Ordinal) ? line.Text.Substring("Edited: ".Length) : line.Text;
+                    target.Edited = true;
+                }
+            }
+            else
+            {
+                string who = line.Own ? "" : line.SenderId;
+                target.ReactedBy.RemoveAll(r => r.Id == who);
+                if (line.Emoji.Length > 0) target.ReactedBy.Add((who, line.Own ? AutoTranslate.Text("You") : line.From, line.Emoji));
+                target.Reactions = target.ReactedBy.GroupBy(r => Plain(r.Emoji))
+                    .Select(g => new Reaction(g.First().Emoji, g.Count(), g.Any(r => r.Id == ""), string.Join(", ", g.Select(r => r.Name)))).ToList();
+            }
+            if (line.Id != null) c.Folded.Add(line.Id);
+            return true;
+        }
+
         /// <summary>Empties your deleted messages among those loaded; false if this one is not among them.</summary>
         private static bool TakeBack(Conversation c, string id)
         {
@@ -1096,6 +1183,7 @@ namespace Roda.Common.Garrio
                 case "ready":
                     CallOver("failed");
                     _calls = True(body, "calls");
+                    _reactEdit = True(body, "react_edit");
                     // A new connection, maybe to a new engine: what the last one reported may no longer exist
                     Accounts.Clear();
                     Conversations.Clear();
@@ -1163,7 +1251,7 @@ namespace Roda.Common.Garrio
                     // The other errors change nothing on screen: a lost history key has its own strip
                     string why = Str(body, "text");
                     if (why.StartsWith("Cannot get the file: ", StringComparison.Ordinal) && _asked.Count > 0 && _asked.Dequeue().ToShow) return;
-                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("wipe", "Cannot remove it from history: "), ("damaged", "A saved history file could not be read "), ("call", "Cannot call: "), ("call", "Cannot answer: ") })
+                    foreach (var (command, start) in new[] { ("join", "Cannot join the group: "), ("logout", "Cannot sign out: "), ("file", "Cannot get the file: "), ("delete", "Cannot delete the message: "), ("react", "Cannot react: "), ("edit", "Cannot edit the message: "), ("wipe", "Cannot remove it from history: "), ("damaged", "A saved history file could not be read "), ("call", "Cannot call: "), ("call", "Cannot answer: ") })
                         if (why.StartsWith(start, StringComparison.Ordinal)) Failed?.Invoke(command, why.Substring(start.Length));
                     return;
                 case "account_settings":
@@ -1427,9 +1515,7 @@ namespace Roda.Common.Garrio
             if (body.TryGetProperty("reply_to", out var r) && r.ValueKind == JsonValueKind.Object)
             {
                 reply = new Quote { Id = Str(r, "id"), From = Called(Str(r, "from_name"), Str(r, "from")), Text = Str(r, "text") };
-                // The text starts with the quote as a "> " line, for a client that shows nothing else
-                if (text.StartsWith("> ", StringComparison.Ordinal))
-                    text = text.IndexOf('\n') is var end && end >= 0 ? text.Substring(end + 1) : "";
+                text = Unquoted(text);
             }
             if (!own) Learn(c, Str(body, "from_name"));
             var attachments = Elements(body, "attachments").Select(ReadAttachment).ToList();
@@ -1449,8 +1535,12 @@ namespace Roda.Common.Garrio
                 // Engine 0.1.0 sends no name, only the id
                 Id = id.Length > 0 ? id : null, From = own ? "You" : Called(Str(body, "from_name"), from), Own = own, Text = text,
                 SenderId = from, ReplyTo = reply,
-                Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = attachments, Reactions = ReadReactions(body)
+                Time = LocalTime(Str(body, "time")) ?? _now(), Attachments = attachments, Reactions = ReadReactions(body),
+                Edited = True(body, "edited"), Words = OwnWords(body)
             };
+            if (Str(body, "reacts_to") is { Length: > 0 } reactsTo) (line.About, line.Emoji) = (reactsTo, Str(body, "reaction"));
+            else if (Str(body, "edits") is { Length: > 0 } edits) line.About = edits;
+            if (line.About != null && Fold(c, line)) return;
             // By its own time: messages replayed after a connect are older than what is already on screen
             int at = c.Lines.Count;
             while (at > 0 && c.Lines[at - 1].Time > line.Time) at--;
@@ -1459,6 +1549,12 @@ namespace Roda.Common.Garrio
             if (!own && !old && c != Selected) c.Unread++;
             if (!own && !old && c == Selected) MarkRead();
         }
+
+        // An answer's text starts with the quote as a "> " line, for a client that shows nothing else
+        private static string Unquoted(string text) =>
+            !text.StartsWith("> ", StringComparison.Ordinal) ? text : text.IndexOf('\n') is var end && end >= 0 ? text.Substring(end + 1) : "";
+
+        private static string OwnWords(JsonElement body) => Str(body, "edit_text") is { Length: > 0 } words ? words : null;
 
         private Line ConsumeUnconfirmed(Conversation conversation, string text)
         {
@@ -1626,11 +1722,14 @@ namespace Roda.Common.Garrio
         private void MessageChanged(JsonElement body)
         {
             if (Find(body)?.Lines.FirstOrDefault(l => l.Id == Str(body, "id") && !l.Deleted) is not { } line) return;
-            string text = Str(body, "text");
+            string text = line.ReplyTo != null ? Unquoted(Str(body, "text")) : Str(body, "text");
+            bool edited = True(body, "edited");
             var reactions = ReadReactions(body);
+            line.Words = OwnWords(body);
             var more = Elements(body, "attachments").Select(ReadAttachment).Where(a => line.Attachments.All(had => had.Id != a.Id)).ToList();
-            if (text == line.Text && more.Count == 0 && reactions.SequenceEqual(line.Reactions)) return;
+            if (text == line.Text && edited == line.Edited && more.Count == 0 && reactions.SequenceEqual(line.Reactions)) return;
             line.Text = text;
+            line.Edited = edited;
             line.Reactions = reactions;
             line.Attachments.AddRange(more);
             Revision++;
@@ -1647,7 +1746,7 @@ namespace Roda.Common.Garrio
             var c = FindByHistory(body);
             if (c == null) return;
             DateTime? firstLive = c.Lines.Count > 0 ? c.Lines.Min(l => l.Time) : (DateTime?)null;
-            var live = new HashSet<string>(c.Lines.Where(l => l.Id != null).Select(l => l.Id));
+            var live = new HashSet<string>(c.Lines.Where(l => l.Id != null).Select(l => l.Id).Concat(c.Folded));
             var old = new List<Line>();
             foreach (var row in ParseCsv(Str(body, "csv")))
             {
@@ -1663,19 +1762,26 @@ namespace Roda.Common.Garrio
                 if (id != null ? live.Contains(id) : firstLive != null && local >= firstLive) continue;
                 var files = row.Count > 5 ? ReadAttachments(row[5]) : new List<Attachment>();
                 // A deleted message of your own: its words were taken out of history, the row is kept
-                bool deleted = own && row.Count > 6 && row[6] == "deleted";
+                string about = row.Count > 6 ? row[6] : "";
+                bool deleted = own && about == "deleted";
                 if (!deleted && row[3].Length == 0 && files.Count == 0) continue;
                 // A row holds the sender's id only: in a chat with one person that is the chat's name
                 var book = Accounts.FirstOrDefault(a => a.Id == c.AccountId)?.Contacts.FirstOrDefault(p => p.Id == row[1]).Name;
-                old.Add(new Line
+                var line = new Line
                 {
                     Id = id, From = own ? "You" : !c.Group && row[1] == c.Id ? c.Title : Called(book ?? "", row[1]), SenderId = row[1], Own = own,
                     Text = row[3], Time = local, Attachments = files
-                });
+                };
+                // INTERFACE.md, "history": reaction:<emoji>:<message>, or the id of the message an edit changed
+                if (about.Split(':', 3) is ["reaction", var emoji, var reactsTo]) (line.About, line.Emoji) = (reactsTo, emoji);
+                else if (about.Length > 0 && !deleted) line.About = about;
+                old.Add(line);
                 if (deleted && id != null) c.TakenBack.Add(id);
             }
             c.Lines = old.Concat(c.Lines).OrderBy(l => l.Time).ToList();
             foreach (var id in c.TakenBack.ToList()) TakeBack(c, id);
+            foreach (var line in c.Lines.Where(l => l.About != null).ToList())
+                if (Fold(c, line)) c.Lines.Remove(line);
             // The latest messages are all in the first month read
             if (c == Selected && c.MonthsAsked.Count <= 1) Refresh(c);
             Revision++;

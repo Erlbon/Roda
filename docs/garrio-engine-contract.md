@@ -217,6 +217,11 @@ What the model does with the engine's messages, and where INTERFACE.md leaves it
   that is not shown. An opened chat's id is `garrio-dm-` and the contact's id, which is how a room is known in both lists.
   A room ticked under "Choose rooms..." is opened with `open_dm` without being shown, so that its messages arrive. The
   ticks are kept in `garrio-list.json`; an unticked room's messages still arrive and are saved, but are not counted.
+- Reactions and edits (29 Dec 2026; checked against made-up events, not run with an engine): `react` and `edit` are offered only when
+  `ready` says `react_edit`. WhatsApp, Messenger and Instagram tell of each as a `message` with `reacts_to` or `edits`: it goes into
+  the message it is about when that one is loaded, and counts as nothing unread; else it stands as a line until history brings that
+  message. The seventh column of a saved row says the same. The limits (WhatsApp 20 minutes, Messenger and Instagram 15) are in
+  `SomeRoomModel.CanEdit`; the services have the last word, and a refusal is shown.
 - The strip's "History key..." button opens the key window (Enter after a wrong key, else Make).
 
 ## Developer setting

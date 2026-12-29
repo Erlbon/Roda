@@ -638,6 +638,52 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void ReactionsAndEditsStandInTheirMessageAlsoWhenHistoryBringsThem()
+        {
+            Event("{\"event\":\"ready\",\"react_edit\":true}");
+            var kari = WhatsAppChat();
+            string start = "{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"" + kari.Id + "\",\"time\":\"" + _t0.ToUniversalTime().ToString("s") + "Z\",";
+            Event(start + "\"id\":\"theirs\",\"from\":\"kari\",\"text\":\"hello\"}");
+            Event(start + "\"id\":\"mine\",\"own\":true,\"text\":\"tpyo\"}");
+            var theirs = kari.Lines.Single(l => l.Id == "theirs");
+            var mine = kari.Lines.Single(l => l.Id == "mine");
+
+            _m.React(kari, theirs, "❤️");
+            Assert.Equal(("theirs", "kari", true), (Field("react", "message_id"), Field("react", "from"), Field("react", "on")));
+            Event(start + "\"id\":\"r1\",\"own\":true,\"text\":\"Reacted\",\"reacts_to\":\"theirs\",\"reaction\":\"❤\"}");
+            Event(start + "\"id\":\"r2\",\"from\":\"bo\",\"text\":\"Reacted\",\"reacts_to\":\"theirs\",\"reaction\":\"❤️\"}");
+            Assert.Equal(("❤", 2, true), (Assert.Single(theirs.Reactions).Emoji, theirs.Reactions[0].Count, theirs.Reactions[0].Own));
+            _m.React(kari, theirs, "❤️");
+            Assert.Equal(false, Field("react", "on"));
+            Event(start + "\"id\":\"r3\",\"own\":true,\"text\":\"Removed\",\"reacts_to\":\"theirs\",\"reaction\":\"\"}");
+            Assert.Equal((1, false), (Assert.Single(theirs.Reactions).Count, theirs.Reactions[0].Own));
+
+            // Messenger's name for a message that is a photo
+            Event(start + "\"id\":\"p#1\",\"from\":\"kari\",\"text\":\"\",\"attachments\":[{\"id\":\"p\",\"name\":\"photo.jpg\"}]}");
+            Event(start + "\"id\":\"r4\",\"from\":\"bo\",\"text\":\"Reacted\",\"reacts_to\":\"p\",\"reaction\":\"👍\"}");
+            Assert.Single(kari.Lines.Single(l => l.Id == "p#1").Reactions);
+
+            Assert.False(_m.CanEdit(kari, theirs));
+            Assert.True(_m.Edit(kari, mine, "typo"));
+            Assert.Equal(_t0.ToUniversalTime().ToString("s") + "Z", Field("edit", "time"));
+            Event(start + "\"id\":\"e1\",\"own\":true,\"text\":\"Edited: typo\",\"edits\":\"mine\"}");
+            Assert.Equal(("typo", true), (mine.Text, mine.Edited));
+            // Nobody changes another person's words
+            Event(start + "\"id\":\"e2\",\"from\":\"bo\",\"text\":\"Edited: forged\",\"edits\":\"theirs\"}");
+            Assert.Equal("hello", theirs.Text);
+            Assert.Equal(new[] { "e2", "mine", "p#1", "theirs" }, kari.Lines.Select(l => l.Id).OrderBy(id => id));
+
+            // An older month: what stands in the messages does not come again, and what it brings finds its own message
+            var csv = "time,from,own,text,id,attachments\r\n2026-01-01T10:00:00Z,me,1,Edited: tp,e1,,mine\r\n2026-01-01T10:01:00Z,kari,0,see you,old,\r\n"
+                + "2026-01-01T10:02:00Z,kari,0,Edited: see you soon,e0,,old\r\n2026-01-01T10:03:00Z,me,1,Reacted,r0,,reaction:👍:old\r\n";
+            _m.Handle("history", JsonSerializer.SerializeToElement(new { @event = "history", protocol = SomeRoomModel.WhatsApp, conversation = kari.Id, month = "2026-01", csv }));
+            var old = kari.Lines.Single(l => l.Id == "old");
+            Assert.Equal(("see you soon", true, "👍"), (old.Text, old.Edited, Assert.Single(old.Reactions).Emoji));
+            Assert.Equal("typo", mine.Text);
+            Assert.Equal(5, kari.Lines.Count);
+        }
+
+        [Fact]
         public void AMessageDeletedEarlierIsStillEmptyWhenHistoryBringsItBack()
         {
             var kari = WhatsAppChat();
