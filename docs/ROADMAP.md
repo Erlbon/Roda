@@ -389,6 +389,9 @@ Detail rows: [section 3aa](#3aa-decided-yes-remote-desktop-out-of-this-pc-and-in
 | 2577B | RodaPE connects out through Roda's own FreeRDP client | small | Not built | Not found | "once it is built" (Roda's own client) |
 | 2870A, 2871A, 2873A | The PC's screens in an incoming session: each missing screen becomes a desktop with the screen's own number (since 24 Dec 2026; the next free one before), the main one shown, the others through the desktop button's list, with a live picture on hover | large | Partly built (13-14 Dec 2026; the desktops tried in a test VM with a remote session 14 Dec, with four screens 24 Dec, the live picture seen there in a remote session 16 Dec) | Built: the note of each window's screen, and the desktops made and undone (`FeatureDesktopHost.SessionScreens.cs`); the live picture beside the desktop list (2871A, `DesktopPreview.cs`). Not built: a room on its own desktop (1972A) | 1812C; 1972A |
 | 2579A (and Proxmox part of 2580B) | VNC computers opened in Quadrum or a viewer on the PC; Proxmox machines | small, then medium | Part built | VNC kind in `Roda.Machines` and `Quadrum.exe` (`MarcusW.VncClient`, MIT) + QEMU `-vnc` built (13 Dec 2026, `2940A`); Proxmox not built | Proxmox |
+| 4446B, 4447A, 4448B | Quadrum, sharing this PC: ask before someone gets in, view only for each person, a list of who is connected and a sign on the screen. **First** (4451B) | medium | Not built | All of it (Quadrum's code read 30 Dec 2026) | - |
+| 4440A, 4441B, 4442B, 4443A, 4444A, 4445A | Quadrum, in the session: clipboard (also VNC, off until ticked), files by copy and paste, the shared PC's screens in the list, scroll bars at actual size, the pointer's shape and the other person's pointer. **Second** (4451B) | large | Not built | All of it (Quadrum's code read 30 Dec 2026) | 4443A: one more word from the owner |
+| 4449B, 4450B | Quadrum's start window with the computers used before, and "Share this PC..." with who is connected in Roda's Machines panel. **Third** (4451B) | medium | Not built | All of it (Quadrum's and Roda's code read 30 Dec 2026) | - |
 ### Section 3ad: Android room
 
 Detail rows: [section 3ad](#3ad-decided-yes-the-left-bar-as-a-room-manager-android-apps-its-first-room-10-dec-2026-cards-2650-2669).
@@ -1511,6 +1514,22 @@ TailRemote (13 Dec 2026, cards 3030-3031). TailRemote (github.com/LewisOrton/tai
 |---|---|---|---|
 | 3030A | A TailRemote line in the Machines panel. A saved TailRemote computer (Add, or a Tailscale peer's "Add as a TailRemote computer") and a peer's "Open with TailRemote" open TailRemote's page in the default browser: TailRemote's viewer is a browser page, and Roda runs a program with its own interface where one exists (13 Dec 2026). A short name is widened to the peer's MagicDNS name, which Tailscale's certificate is made for; port 7443 unless the address gives another. Roda carries none of TailRemote's code and never installs it. LAN mode, whose link carries a secret token, is refused, because Roda keeps no secrets. **Built** 13 Dec 2026: `MachineKind.TailRemote` (protocol `tailremote`), `ClientPrograms.TailRemoteLink` and `OpenTailRemote`, tests in `MachinesTests.cs` | small | - |
 | 3031 | Later (section 4): ideas from TailRemote's Windows host for Quadrum's own host, written in our own C# | - | TailRemote (AGPL-3.0, ideas only) |
+
+The gaps in Quadrum (30 Dec 2026, cards 4440-4451; the owner: "are there any other functions we are missing in Quadrum?"; page "Quadrum: the gaps", outside the repo). Built in this order (4451B): sharing (4446B to 4448B), then the session (4440A to 4445A), then starting it (4449B and 4450B).
+
+| Card | What | Size | Where |
+|---|---|---|---|
+| 4440A | Quadrum session: a shared clipboard both ways for text and pictures, on from the start, with a tick for each computer in Roda and one in the sharing window | medium | Spoke-Quadrum, and the tick in Roda |
+| 4441B | VNC session: a shared text clipboard both ways, off until it is ticked for that computer, because VNC is not encrypted. The VNC library already has the clipboard messages | small | Spoke-Quadrum, and the tick in Roda |
+| 4442B | Quadrum session: copy files on one PC and paste them on the other, both ways, as in Remote Desktop; follows the tick of 4440A | large | Spoke-Quadrum |
+| 4443A | Quadrum session: the screens of the shared PC stand at the top of the list of windows; one is shown at a time. 2870A does not cover this: it works only in Windows' own remote sessions, which take the screens away, and a Quadrum session does not. The owner's note with the answer: "I do not get the question. In Roda we build the way to deal with this. Do you mean for Not-Roda?" Explained in chat the same day; ask him once more before it is built | medium | Spoke-Quadrum |
+| 4444A | Scroll bars at actual size, in Quadrum and VNC sessions, when the picture is larger than the window | small | Spoke-Quadrum |
+| 4445A | Quadrum session: your pointer takes the shape it has on the shared PC, and the pointer of the person there shows in the picture when they move it | medium | Spoke-Quadrum |
+| 4446B | Sharing from a window: ask before someone gets in (look, control, refuse; refuses by itself after 30 seconds), with a tick "Ask me first", on from the start. The service never asks | medium | Spoke-Quadrum |
+| 4447A | View only: the shared PC decides for each person, on the way in or later in the list; the strip on the viewer says "View only" | medium | Spoke-Quadrum |
+| 4448B | A list of who is connected, with Disconnect for each person (who then needs a new PIN; the others stay), and a small sign at the top of the screen for as long as someone is connected, which can be dragged but not closed | medium | Spoke-Quadrum |
+| 4449B | A start window when Quadrum is opened without a command: connect, share this PC, About, and the computers used before (name, kind and user name, never a password; each can be removed) | medium | Spoke-Quadrum |
+| 4450B | Roda's Machines panel: "Share this PC..." opens Quadrum's sharing window (Quadrum serves, not Roda: 2927A), and who is connected through Quadrum is shown there, with Disconnect | medium | Roda's Machines panel, Spoke-Quadrum |
 
 ## 3ab. Decided Yes: the desktop button in the middle, and the status panel down the whole right side (10 Dec 2026, cards 2610-2616)
 
