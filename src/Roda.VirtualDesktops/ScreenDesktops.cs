@@ -22,6 +22,8 @@ namespace Roda.VirtualDesktops
     public sealed class ScreenDesktopGroup
     {
         public string Device { get; set; }
+        /// <summary>What the screen is remembered by (2341C); its device name can change.</summary>
+        public string Key { get; set; }
         /// <summary>Windows' number for the screen.</summary>
         public int Screen { get; set; }
         public bool Main { get; set; }
@@ -53,6 +55,9 @@ namespace Roda.VirtualDesktops
         /// <summary>Every screen's desktops, for "Move to desktop".</summary>
         IReadOnlyList<DesktopInfo> All { get; }
 
+        /// <summary>A screen's desktop, current when its screen shows it; also one whose screen is away. Null when there is none.</summary>
+        DesktopInfo Find(Guid id);
+
         /// <summary>The screen desktop a window is on, or null when it is on one of Windows'.</summary>
         Guid? DesktopOf(IntPtr hwnd);
 
@@ -60,12 +65,12 @@ namespace Roda.VirtualDesktops
         /// desktop's own screen.</summary>
         void Show(Guid id, string device = null);
         void Step(string device, int delta);
-        /// <summary>A new desktop on that screen, shown at once when asked.</summary>
-        void New(string device, bool show = true);
+        /// <summary>A new desktop on that screen, shown at once when asked; null where the screen has none of its own.</summary>
+        Guid? New(string device, bool show = true);
         void Rename(Guid id, string name);
         /// <summary>The desktop that takes over if this one is closed (3922D: shown or not); null when it is its screen's only one.</summary>
         DesktopInfo CloseTarget(Guid id);
-        /// <summary>Closes the desktop; its windows go to <see cref="CloseTarget"/>.</summary>
+        /// <summary>Closes the desktop, also one whose screen is away; its windows go to <see cref="CloseTarget"/>.</summary>
         void Close(Guid id);
 
         /// <summary>Moves a window to a screen desktop.</summary>
