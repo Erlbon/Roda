@@ -107,10 +107,10 @@ namespace Roda
             {
                 return apkExit;
             }
-            // "/garrio", "/changeboard" (lines in the Start menu) ask the running Roda for a window and start nothing
-            if (ShortcutSignal.TryRunFromCommandLine(args, out int shortcutExit))
+            // "/garrio" (Garrio's line in the Start menu) asks the running Roda for Garrio's window and starts nothing
+            if (GarrioSignal.TryRunFromCommandLine(args, out int garrioExit))
             {
-                return shortcutExit;
+                return garrioExit;
             }
             // 2025A: "/w11ppi-panel off|on" (run with administrator rights by the info stamp) switches W11PPI's panel task only
             if (W11ppiPanelSwitch.TryRunFromCommandLine(args, out int panelExit))
@@ -270,7 +270,6 @@ namespace Roda
                     services.AddSingleton<IRodaCommand, ShowWhatIsWhereCommand>();   // Roda addition (6 Dec 2026, 2012)
                     services.AddSingleton<IRodaCommand, ShowBuiltOnCommand>();       // Roda addition (27 Dec 2026, 4401A)
                     services.AddSingleton<IRodaCommand, CheckThisPcCommand>();       // Roda addition (13 Dec 2026, 2503C)
-                    services.AddSingleton<IRodaCommand, OpenChangeBoardCommand>();   // Roda addition (16 Dec 2026, 3194A)
                     services.AddSingleton<IRodaCommand, OpenStartupListCommand>();   // Roda addition (16 Dec 2026, 3220A)
                     services.AddSingleton<IRodaCommand, OpenPrintersCommand>();      // Roda addition (24 Dec 2026, 4277A)
                     services.AddSingleton<IRodaCommand, OpenFirewallCommand>();      // Roda addition (25 Dec 2026, 4275B)
@@ -377,10 +376,7 @@ namespace Roda
             // 2652B: an .apk double-clicked in Explorer goes to the Android room, which asks first
             ApkSignal.Listen(apk => app.Dispatch(() => Roda.MenuBar.AndroidRoomService.Instance?.AddFromExplorer(apk)));
             // Garrio among the programs: its line follows whether it is on this PC, and opens it in this Roda
-            ShortcutSignal.Listen(Roda.Machines.RodaShortcut.Garrio, () => app.Dispatch(() => _host.Services.GetRequiredService<ICommandService>().InvokeCommand("OpenSoMe")));
-            // the change board among the programs, not in the Roda menu (30 Dec 2026)
-            ShortcutSignal.Listen(Roda.Machines.RodaShortcut.ChangeBoard, () => app.Dispatch(() => _host.Services.GetRequiredService<ICommandService>().InvokeCommand("OpenChangeBoard")));
-            System.Threading.Tasks.Task.Run(() => FollowShortcut("Change board", Roda.Machines.RodaShortcut.ChangeBoard, true));
+            GarrioSignal.Listen(() => app.Dispatch(() => _host.Services.GetRequiredService<ICommandService>().InvokeCommand("OpenSoMe")));
             Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id => { if (id == "garrio") FollowGarrio(); };
             System.Threading.Tasks.Task.Run(FollowGarrio);
             // 2016B 2025D: the info stamp's alerts go to the action centre (looked up when one is posted)
@@ -521,15 +517,10 @@ namespace Roda
         private static void FollowGarrio()
         {
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
-            FollowShortcut("Garrio", Roda.Machines.RodaShortcut.Garrio, spokes.IsThere(spokes.Find("garrio")));
-        }
-
-        private static void FollowShortcut(string name, string argument, bool wanted)
-        {
-            try { Roda.Machines.RodaShortcut.Follow(name, argument, wanted, Environment.ProcessPath); }
+            try { Roda.Machines.GarrioShortcut.Follow(spokes.IsThere(spokes.Find("garrio")), Environment.ProcessPath); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.COMException)
             {
-                ManagedShell.Common.Logging.ShellLogger.Warning(name + "'s line in the Start menu: " + e.Message);
+                ManagedShell.Common.Logging.ShellLogger.Warning("Garrio's line in the Start menu: " + e.Message);
             }
         }
 

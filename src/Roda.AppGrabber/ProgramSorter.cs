@@ -196,7 +196,7 @@ namespace Roda.AppGrabber
         {
             ILookup<string, ApplicationInfo> there = installed.ToLookup(KeyOf);
             int gone = 0;
-            foreach (ApplicationInfo app in list.FlatList.Where(a => a.KindTag != null || a.IsGarrio || a.IsChangeBoard))
+            foreach (ApplicationInfo app in list.FlatList.Where(a => a.KindTag != null || a.IsGarrio))
             {
                 if (there[KeyOf(app)].FirstOrDefault() is { } now) app.Arguments = now.Arguments;
                 else if (app.Category.Remove(app)) gone++;
