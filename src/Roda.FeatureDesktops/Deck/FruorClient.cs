@@ -79,7 +79,7 @@ namespace Roda.FeatureDesktops.Deck
             _process.BeginOutputReadLine();
         }
 
-        public void Open(IReadOnlyList<DeckItem> items, int index)
+        public void Open(IReadOnlyList<DeckItem> items, int index, double? startAt = null)
         {
             bool hasOptions = items.Any(i => i.Options is { Count: > 0 });
             if (hasOptions)
@@ -91,6 +91,7 @@ namespace Roda.FeatureDesktops.Deck
                     names = items.Select(i => i.Name).ToArray(),
                     options = items.Select(i => i.Options?.ToArray()).ToArray(),
                     index,
+                    startAt,
                 });
             }
             else
@@ -101,9 +102,17 @@ namespace Roda.FeatureDesktops.Deck
                     items = items.Select(i => i.Source).ToArray(),
                     names = items.Select(i => i.Name).ToArray(),
                     index,
+                    startAt,
                 });
             }
         }
+
+        public void Epg(IReadOnlyList<EpgItem> items) =>
+            Send(new
+            {
+                cmd = "epg",
+                epg = (items ?? Array.Empty<EpgItem>()).Select(e => new { start = e.Start, end = e.End, pct = e.Pct, title = e.Title, desc = e.Desc }).ToArray(),
+            });
 
         public void Disc(string drive) => Send(new { cmd = "disc", drive });
 

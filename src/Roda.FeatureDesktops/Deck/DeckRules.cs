@@ -19,7 +19,49 @@ namespace Roda.FeatureDesktops.Deck
     public sealed record DeckItem(
         string Name,
         string Source,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string> Options = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string> Options = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string Group = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string StreamId = null);
+
+    public sealed class CategoryFilter
+    {
+        /// <summary>"only" (allowlist — future-proof against newly added junk groups) or "hide" (blocklist).</summary>
+        public string Mode { get; set; } = "hide";
+        public List<string> Categories { get; set; } = new List<string>();
+
+        public bool Allows(string categoryName)
+        {
+            string name = (categoryName ?? "").Trim();
+            if (name.Length == 0) return !string.Equals(Mode, "only", StringComparison.OrdinalIgnoreCase);
+            bool listed = Categories.Any(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase));
+            return string.Equals(Mode, "only", StringComparison.OrdinalIgnoreCase) ? listed : !listed;
+        }
+
+        public HashSet<string> ComputeHidden(IEnumerable<string> allCategories)
+        {
+            var hidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string c in allCategories)
+                if (!Allows(c)) hidden.Add(c);
+            return hidden;
+        }
+
+        public static CategoryFilter FromHidden(IReadOnlyList<string> allCategories, IReadOnlySet<string> hidden)
+        {
+            var kept = allCategories.Where(c => !hidden.Contains(c)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            var hid = allCategories.Where(c => hidden.Contains(c)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (hid.Count == 0) return null;
+            return kept.Count <= hid.Count
+                ? new CategoryFilter { Mode = "only", Categories = kept }
+                : new CategoryFilter { Mode = "hide", Categories = hid };
+        }
+    }
+
+    public sealed class ResumeEntry
+    {
+        public double Position { get; set; }
+        public double Length { get; set; }
+        public long UpdatedUtc { get; set; }
+    }
 
     /// <summary>What the dial stands for (4345C, and TV for channel lists).</summary>
     public enum DialBand { Radio, Tape, Tv }
@@ -58,6 +100,7 @@ namespace Roda.FeatureDesktops.Deck
         {
             var items = new List<DeckItem>();
             string name = null;
+            string group = null;
             List<string> options = null;
             foreach (string raw in (text ?? "").Split('\n'))
             {
@@ -66,6 +109,7 @@ namespace Roda.FeatureDesktops.Deck
                 if (line.StartsWith("#EXTINF", StringComparison.OrdinalIgnoreCase))
                 {
                     name = ExtName(line);
+                    group = ExtAttr(line, "group-title");
                     ExtractExtInfOptions(line, ref options);
                     continue;
                 }
@@ -78,11 +122,59 @@ namespace Roda.FeatureDesktops.Deck
                 if (line[0] == '#') continue;
                 string source = line.Contains("://") || Path.IsPathRooted(line) || folder == null ? line : Path.GetFullPath(Path.Combine(folder, line));
                 string displayName = name ?? (source.Contains("://") ? SafeDisplayUrl(source) : Path.GetFileNameWithoutExtension(source));
-                items.Add(new DeckItem(displayName, source, options));
+                items.Add(new DeckItem(displayName, source, options, string.IsNullOrWhiteSpace(group) ? null : group));
                 name = null;
+                group = null;
                 options = null;
             }
             return items;
+        }
+
+        public static List<DeckItem> ApplyCategoryFilter(List<DeckItem> items, CategoryFilter filter) =>
+            filter == null ? items : items.Where(i => filter.Allows(i.Group)).ToList();
+
+        public static string ResumeKey(string source)
+        {
+            string s = (source ?? "").Trim();
+            if (Uri.TryCreate(s, UriKind.Absolute, out Uri uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                string[] segs = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+                if (segs.Length >= 4 && (string.Equals(segs[0], "movie", StringComparison.OrdinalIgnoreCase) || string.Equals(segs[0], "series", StringComparison.OrdinalIgnoreCase)))
+                    return $"xtream:{segs[0].ToLowerInvariant()}:{uri.Host.ToLowerInvariant()}:{segs[^1]}";
+                return $"{uri.Scheme}://{uri.Host}{uri.AbsolutePath}";
+            }
+            return s.ToLowerInvariant();
+        }
+
+        public static double? GetResumeSeconds(DeckMemory memory, string source)
+        {
+            if (memory?.ResumePositions == null || string.IsNullOrWhiteSpace(source)) return null;
+            string key = ResumeKey(source);
+            if (!memory.ResumePositions.TryGetValue(key, out ResumeEntry entry)) return null;
+            if (entry.Position < 15 || entry.Length < 90 || entry.Position >= entry.Length - 20) return null;
+            return entry.Position;
+        }
+
+        public static bool RecordResume(DeckMemory memory, string source, double position, double length, bool seekable)
+        {
+            if (memory == null || !seekable || string.IsNullOrWhiteSpace(source) || length < 90) return false;
+            memory.ResumePositions ??= new Dictionary<string, ResumeEntry>(StringComparer.OrdinalIgnoreCase);
+            string key = ResumeKey(source);
+            if (position < 15 || position >= length - 20 || position / length >= 0.94)
+                return memory.ResumePositions.Remove(key);
+
+            memory.ResumePositions[key] = new ResumeEntry
+            {
+                Position = Math.Round(position, 1),
+                Length = Math.Round(length, 1),
+                UpdatedUtc = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            };
+            if (memory.ResumePositions.Count > 100)
+            {
+                foreach (string old in memory.ResumePositions.OrderBy(kv => kv.Value.UpdatedUtc).Take(memory.ResumePositions.Count - 100).Select(kv => kv.Key).ToList())
+                    memory.ResumePositions.Remove(old);
+            }
+            return true;
         }
 
         private static void ExtractExtInfOptions(string line, ref List<string> options)
@@ -320,6 +412,10 @@ namespace Roda.FeatureDesktops.Deck
         public List<SavedSource> SavedRadioLists { get; set; } = new List<SavedSource>();
         /// <summary>Optional Xtream Codes account (password stored DPAPI-encrypted).</summary>
         public XtreamAccount Xtream { get; set; }
+        /// <summary>Per-source category filters (xtream:live, xtream:movies, or saved M3U token/URL).</summary>
+        public Dictionary<string, CategoryFilter> CategoryFilters { get; set; } = new Dictionary<string, CategoryFilter>(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Remembered watch positions for seekable movies and videos (capped to 100 recent entries).</summary>
+        public Dictionary<string, ResumeEntry> ResumePositions { get; set; } = new Dictionary<string, ResumeEntry>(StringComparer.OrdinalIgnoreCase);
         /// <summary>The open radio station directory (IPRD or custom M3U address; empty string = custom stations only).</summary>
         public string RadioDirectory { get; set; }
         public List<DeckItem> Stations { get; set; } = new List<DeckItem>();
@@ -339,6 +435,8 @@ namespace Roda.FeatureDesktops.Deck
             memory.FavouriteChannels ??= new List<DeckItem>();
             memory.SavedChannelLists ??= new List<SavedSource>();
             memory.SavedRadioLists ??= new List<SavedSource>();
+            memory.CategoryFilters = new Dictionary<string, CategoryFilter>(memory.CategoryFilters ?? new Dictionary<string, CategoryFilter>(), StringComparer.OrdinalIgnoreCase);
+            memory.ResumePositions = new Dictionary<string, ResumeEntry>(memory.ResumePositions ?? new Dictionary<string, ResumeEntry>(), StringComparer.OrdinalIgnoreCase);
             return memory;
         }
 

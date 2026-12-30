@@ -1,5 +1,6 @@
 // Roda addition (26 Dec 2026, cards 4342B-4349B): what a tape, a list and the dial are.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Roda.FeatureDesktops.Deck;
@@ -195,6 +196,68 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal("My Channels", localM3u.Name);
             Assert.Equal(localPath, localM3u.ReadSource());
             Assert.Null(localM3u.ProtectedSource);
+        }
+
+        [Fact]
+        public void CategoryFilterAutoCompactsToAllowlistOrBlocklistAndParsesM3uGroups()
+        {
+            string[] all = new[] { "NO | Generell", "NO | Nyheter", "UK | News", "DE | Sport", "FR | Cinéma", "XXX | Adult" };
+
+            // Keeping 2 of 6 compacts into future-proof allowlist ("only"), so newly added junk groups stay hidden
+            var hidden4 = new HashSet<string>(new[] { "UK | News", "DE | Sport", "FR | Cinéma", "XXX | Adult" }, StringComparer.OrdinalIgnoreCase);
+            CategoryFilter allow = CategoryFilter.FromHidden(all, hidden4);
+            Assert.NotNull(allow);
+            Assert.Equal("only", allow.Mode);
+            Assert.True(allow.Allows("NO | Generell"));
+            Assert.False(allow.Allows("AR | Newly Added Bloat"));
+
+            // Hiding 1 of 6 compacts into blocklist ("hide"), so new normal groups appear automatically
+            var hidden1 = new HashSet<string>(new[] { "XXX | Adult" }, StringComparer.OrdinalIgnoreCase);
+            CategoryFilter block = CategoryFilter.FromHidden(all, hidden1);
+            Assert.NotNull(block);
+            Assert.Equal("hide", block.Mode);
+            Assert.False(block.Allows("XXX | Adult"));
+            Assert.True(block.Allows("SE | Allmänt"));
+
+            // Hiding none returns null (no filter needed)
+            Assert.Null(CategoryFilter.FromHidden(all, new HashSet<string>()));
+
+            // ParseList captures group-title and ApplyCategoryFilter filters entries cleanly
+            string m3u = "#EXTM3U\n#EXTINF:-1 group-title=\"NO | Generell\",NRK1\nhttp://tv.example.test/1.ts\n#EXTINF:-1 group-title=\"XXX | Adult\",SkipMe\nhttp://tv.example.test/2.ts\n";
+            List<DeckItem> parsed = DeckRules.ParseList(m3u, null);
+            Assert.Equal(2, parsed.Count);
+            Assert.Equal("NO | Generell", parsed[0].Group);
+            Assert.Equal("XXX | Adult", parsed[1].Group);
+            List<DeckItem> filtered = DeckRules.ApplyCategoryFilter(parsed, block);
+            Assert.Single(filtered);
+            Assert.Equal("NRK1", filtered[0].Name);
+        }
+
+        [Fact]
+        public void XtreamEpgDecodesBase64AndComputesProgressAndResumeStripsSecrets()
+        {
+            string titleB64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("Dagsrevyen"));
+            string descB64 = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("Nyheter fra Norge og verden."));
+            DateTimeOffset now = new DateTimeOffset(2026, 12, 30, 19, 15, 0, TimeSpan.Zero);
+            long start = new DateTimeOffset(2026, 12, 30, 19, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+            long stop = new DateTimeOffset(2026, 12, 30, 20, 0, 0, TimeSpan.Zero).ToUnixTimeSeconds();
+            string json = $"{{\"epg_listings\":[{{\"title\":\"{titleB64}\",\"description\":\"{descB64}\",\"start_timestamp\":\"{start}\",\"stop_timestamp\":\"{stop}\"}}]}}";
+
+            List<EpgItem> epg = XtreamClient.ParseShortEpgJson(json, now);
+            Assert.Single(epg);
+            Assert.Equal("Dagsrevyen", epg[0].Title);
+            Assert.Equal("Nyheter fra Norge og verden.", epg[0].Desc);
+            Assert.InRange(epg[0].Pct, 0.24, 0.26);
+            Assert.Equal("101", XtreamClient.TryExtractLiveStreamId("http://tv.example.test:8080/live/alice/secret/101.ts"));
+
+            // Resume key strips credentials from Xtream movie URLs and clears once watched past 94%
+            var mem = new DeckMemory();
+            string movieUrl = "http://tv.example.test:8080/movie/alice/secret/9001.mkv";
+            Assert.DoesNotContain("secret", DeckRules.ResumeKey(movieUrl));
+            Assert.True(DeckRules.RecordResume(mem, movieUrl, 1200, 5400, seekable: true));
+            Assert.Equal(1200, DeckRules.GetResumeSeconds(mem, movieUrl));
+            Assert.True(DeckRules.RecordResume(mem, movieUrl, 5200, 5400, seekable: true));
+            Assert.Null(DeckRules.GetResumeSeconds(mem, movieUrl));
         }
 
         [Fact]

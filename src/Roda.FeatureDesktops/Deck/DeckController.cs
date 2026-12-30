@@ -24,6 +24,7 @@ namespace Roda.FeatureDesktops.Deck
         private readonly FruorClient _player = new FruorClient();
         private IReadOnlyList<DeckItem> _list = Array.Empty<DeckItem>();   // what the player was last given
         private DialBand _listBand;
+        private List<DeckItem> _rawChannels = new List<DeckItem>();
         private List<DeckItem> _channels = new List<DeckItem>();
         private string _channelsRead;
         private List<XtreamCategory> _xtreamLiveCategories = new List<XtreamCategory>();
@@ -32,6 +33,8 @@ namespace Roda.FeatureDesktops.Deck
         private List<DeckItem> _radioDirectory = new List<DeckItem>();
         private string _radioRead;
         private List<DeckItem> _radioCombined;
+        private long _lastResumeSavedTick;
+        private int _epgTicket;
 
         private static string Folder => Path.Combine(Roda.Places.RodaFolder.Root, "Deck");
         private static string MemoryFile => Path.Combine(Folder, "deck.json");
@@ -71,6 +74,10 @@ namespace Roda.FeatureDesktops.Deck
         public bool HasXtream => Memory.Xtream is { HasCredentials: true };
         public IReadOnlyList<XtreamCategory> XtreamLiveCategories => _xtreamLiveCategories;
         public IReadOnlyList<XtreamCategory> XtreamMovieCategories => _xtreamMovieCategories;
+        public IReadOnlyList<XtreamCategory> VisibleXtreamLiveCategories =>
+            FilterCategories(_xtreamLiveCategories, XtreamClient.FilterScopeLive);
+        public IReadOnlyList<XtreamCategory> VisibleXtreamMovieCategories =>
+            FilterCategories(_xtreamMovieCategories, XtreamClient.FilterScopeMovies);
         public IReadOnlyList<DeckItem> RadioDirectoryStations => _radioDirectory;
         public DialBand? ActiveBand => State.Active ? _listBand : (Other != null ? DialBand.Tape : (DialBand?)null);
         public bool ActiveBandPlaying => State.Playing || (!State.Active && Other?.Playing == true);
@@ -160,9 +167,12 @@ namespace Roda.FeatureDesktops.Deck
         private void Play(IReadOnlyList<DeckItem> items, int index, DialBand band)
         {
             if (items.Count == 0 || !Ready()) return;
+            FlushResume();
             _list = items;
             _listBand = band;
-            _player.Open(items, index);
+            double? startAt = DeckRules.GetResumeSeconds(Memory, items[index].Source);
+            _player.Open(items, index, startAt);
+            if (band == DialBand.Tv) TriggerEpg(items[index]);
             SyncTvFavState(index);
             Changed?.Invoke();
         }
@@ -170,14 +180,123 @@ namespace Roda.FeatureDesktops.Deck
         private void OnState(FruorState state)
         {
             FruorState was = State;
+            if (was.Active && was.Seekable && was.Length >= 90 && (!state.Active || state.Index != was.Index))
+            {
+                DeckItem prevItem = Item(was.Index);
+                if (prevItem != null && DeckRules.RecordResume(Memory, prevItem.Source, was.Position, was.Length, true))
+                    Save();
+            }
+
             State = state;
             if (_listBand == DialBand.Tv && state.Active && state.Index >= 0 && state.Index < _channels.Count && state.Index != Memory.Channel)
                 Memory.Channel = state.Index;
             if (_listBand == DialBand.Tv && (state.Index != was.Index || state.Video != was.Video))
+            {
                 SyncTvFavState(state.Index);
+                if (state.Active && state.Index != was.Index && Item(state.Index) is DeckItem tuned)
+                    TriggerEpg(tuned);
+            }
+            if (state.Active && state.Seekable && state.Length >= 90)
+            {
+                long now = Environment.TickCount64;
+                if (now - _lastResumeSavedTick >= 12_000)
+                {
+                    _lastResumeSavedTick = now;
+                    DeckItem curItem = Item(state.Index);
+                    if (curItem != null && DeckRules.RecordResume(Memory, curItem.Source, state.Position, state.Length, true))
+                        Save();
+                }
+            }
             if (state.Playing && !was.Playing) Started?.Invoke();
             if (state.Video && !was.Video) PictureShown?.Invoke(_player.ProcessId);
             Changed?.Invoke();
+        }
+
+        private void FlushResume()
+        {
+            if (State.Active && State.Seekable && State.Length >= 90 && Item(State.Index) is DeckItem cur)
+            {
+                if (DeckRules.RecordResume(Memory, cur.Source, State.Position, State.Length, true))
+                    Save();
+            }
+        }
+
+        private void TriggerEpg(DeckItem item)
+        {
+            if (!HasXtream || item == null) return;
+            string streamId = item.StreamId ?? XtreamClient.TryExtractLiveStreamId(item.Source);
+            if (string.IsNullOrEmpty(streamId)) return;
+            int ticket = System.Threading.Interlocked.Increment(ref _epgTicket);
+            XtreamAccount acct = Memory.Xtream;
+            _ = Task.Run(async () =>
+            {
+                List<EpgItem> items = await XtreamClient.LoadShortEpgAsync(Web, acct, streamId).ConfigureAwait(false);
+                if (ticket != System.Threading.Volatile.Read(ref _epgTicket)) return;
+                if (items.Count > 0) _player.Epg(items);
+            });
+        }
+
+        private IReadOnlyList<XtreamCategory> FilterCategories(List<XtreamCategory> cats, string scope)
+        {
+            if (Memory.CategoryFilters == null || !Memory.CategoryFilters.TryGetValue(scope, out CategoryFilter filter))
+                return cats;
+            return cats.Where(c => filter.Allows(c.Name)).ToList();
+        }
+
+        public string ActiveChannelFilterScope(bool moviesTab)
+        {
+            if (moviesTab) return HasXtream && _xtreamMovieCategories.Count > 0 ? XtreamClient.FilterScopeMovies : null;
+            if (XtreamClient.TryParseSource(Memory.Channels, out bool isVod, out _))
+                return isVod ? (HasXtream && _xtreamMovieCategories.Count > 0 ? XtreamClient.FilterScopeMovies : null)
+                             : (HasXtream && _xtreamLiveCategories.Count > 0 ? XtreamClient.FilterScopeLive : null);
+            if (!ViewingFavouriteChannels && !string.IsNullOrWhiteSpace(Memory.Channels) && _rawChannels.Any(c => !string.IsNullOrWhiteSpace(c.Group)))
+                return Memory.Channels;
+            return null;
+        }
+
+        public List<(string Name, int Count)> BuildFilterCategories(string scope)
+        {
+            if (string.Equals(scope, XtreamClient.FilterScopeLive, StringComparison.OrdinalIgnoreCase))
+            {
+                var counts = _rawChannels.Where(c => !string.IsNullOrWhiteSpace(c.Group))
+                    .GroupBy(c => c.Group, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+                return _xtreamLiveCategories.Select(c => (c.Name, counts.TryGetValue(c.Name, out int n) ? n : 0)).ToList();
+            }
+            if (string.Equals(scope, XtreamClient.FilterScopeMovies, StringComparison.OrdinalIgnoreCase))
+            {
+                var counts = _rawChannels.Where(c => !string.IsNullOrWhiteSpace(c.Group))
+                    .GroupBy(c => c.Group, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
+                return _xtreamMovieCategories.Select(c => (c.Name, counts.TryGetValue(c.Name, out int n) ? n : 0)).ToList();
+            }
+            return _rawChannels
+                .GroupBy(c => string.IsNullOrWhiteSpace(c.Group) ? "Ungrouped" : c.Group, StringComparer.OrdinalIgnoreCase)
+                .Select(g => (g.Key, g.Count()))
+                .OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+
+        public void SaveCategoryFilter(string scope, CategoryFilter filter)
+        {
+            Memory.CategoryFilters ??= new Dictionary<string, CategoryFilter>(StringComparer.OrdinalIgnoreCase);
+            if (filter == null) Memory.CategoryFilters.Remove(scope);
+            else Memory.CategoryFilters[scope] = filter;
+            Save();
+            ReapplyChannelFilter();
+            Changed?.Invoke();
+        }
+
+        private void ReapplyChannelFilter()
+        {
+            if (ViewingFavouriteChannels) return;
+            string scope = XtreamClient.TryParseSource(Memory.Channels, out bool isVod, out string catId)
+                ? (catId == null ? (isVod ? XtreamClient.FilterScopeMovies : XtreamClient.FilterScopeLive) : null)
+                : Memory.Channels;
+            CategoryFilter filter = scope != null && Memory.CategoryFilters != null && Memory.CategoryFilters.TryGetValue(scope, out CategoryFilter f) ? f : null;
+            _channels = DeckRules.ApplyCategoryFilter(_rawChannels, filter);
+            Memory.Channel = Math.Clamp(Memory.Channel, 0, Math.Max(0, _channels.Count - 1));
+            SyncTvFavState(Memory.Channel);
         }
 
         /// <summary>The room's other players changed.</summary>
@@ -616,13 +735,19 @@ namespace Roda.FeatureDesktops.Deck
                 {
                     if (!HasXtream)
                     {
+                        _rawChannels = new List<DeckItem>();
                         _channels = new List<DeckItem>();
                         Problem = "No channels in that list.";
                     }
                     else
                     {
                         await EnsureXtreamCategoriesAsync();
-                        _channels = await XtreamClient.LoadStreamsAsync(Web, Memory.Xtream, movies, catId);
+                        var catMap = (movies ? _xtreamMovieCategories : _xtreamLiveCategories)
+                            .ToDictionary(c => c.Id, c => c.Name, StringComparer.OrdinalIgnoreCase);
+                        _rawChannels = await XtreamClient.LoadStreamsAsync(Web, Memory.Xtream, movies, catId, catMap);
+                        string scope = movies ? XtreamClient.FilterScopeMovies : XtreamClient.FilterScopeLive;
+                        CategoryFilter filter = catId == null && Memory.CategoryFilters != null && Memory.CategoryFilters.TryGetValue(scope, out CategoryFilter f) ? f : null;
+                        _channels = DeckRules.ApplyCategoryFilter(_rawChannels, filter);
                         _channelsRead = source;
                         Problem = _channels.Count == 0 ? "No streams in that category." : null;
                     }
@@ -633,6 +758,7 @@ namespace Roda.FeatureDesktops.Deck
                     string resolved = ResolveSavedSource(Memory.SavedChannelLists, DeckRules.SavedTvPrefix, source);
                     if (string.IsNullOrWhiteSpace(resolved))
                     {
+                        _rawChannels = new List<DeckItem>();
                         _channels = new List<DeckItem>();
                         Problem = "No channels in that list.";
                     }
@@ -642,7 +768,9 @@ namespace Roda.FeatureDesktops.Deck
                         string text = remote ? await DeckRules.FetchListAsync(Web, resolved, Memory.Xtream?.UserAgent) : await File.ReadAllTextAsync(resolved);
                         List<DeckItem> parsed = DeckRules.ParseList(text, remote ? null : Path.GetDirectoryName(resolved));
                         if (remote) parsed.Sort((a, b) => DeckRules.CompareNames(a.Name, b.Name));
-                        _channels = parsed;
+                        _rawChannels = parsed;
+                        CategoryFilter filter = Memory.CategoryFilters != null && Memory.CategoryFilters.TryGetValue(source, out CategoryFilter f) ? f : null;
+                        _channels = DeckRules.ApplyCategoryFilter(_rawChannels, filter);
                         _channelsRead = source;
                         Problem = _channels.Count == 0 ? "No channels in that list." : null;
                     }
@@ -760,7 +888,11 @@ namespace Roda.FeatureDesktops.Deck
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { ShellLogger.Warning("Deck: not remembered: " + ex.Message); }
         }
 
-        public void Dispose() => _player.Dispose();
+        public void Dispose()
+        {
+            FlushResume();
+            _player.Dispose();
+        }
     }
 }
 #endif
