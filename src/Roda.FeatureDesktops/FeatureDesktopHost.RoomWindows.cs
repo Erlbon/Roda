@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Threading;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using ManagedShell.Common.Logging;
@@ -31,6 +32,8 @@ namespace Roda.FeatureDesktops
         /// <summary>The rooms whose screen is unplugged: they stand elsewhere until it is back (1969B).</summary>
         private readonly HashSet<FeatureDesktop> _roomsAway = new HashSet<FeatureDesktop>();
 
+        private DispatcherTimer _roomsBack;
+
         /// <summary>Rooms opened at Roda's start whose programs are not in them yet: Windows hides those of another desktop until one is
         /// there.</summary>
         private readonly HashSet<FeatureDesktop> _notFilled = new HashSet<FeatureDesktop>();
@@ -40,6 +43,9 @@ namespace Roda.FeatureDesktops
 
         /// <summary>It goes to its desktop in a moment; one whose screen is away stands on the main screen meanwhile.</summary>
         private bool GoesSoon(FeatureDesktop d) => _notPlaced.Contains(d) && HomeOf(d) != null;
+
+        /// <summary>Its screen is unplugged, or only just back (<see cref="RoomsBack"/>).</summary>
+        private bool IsAway(FeatureDesktop d) => _roomsAway.Contains(d) || HomeOf(d) == null;
 
         /// <summary>The other screens' own desktops, null while they have none.</summary>
         private static IScreenDesktops OtherScreens => ScreenDesktops.Current is { Active: true } screens ? screens : null;
@@ -138,7 +144,7 @@ namespace Roda.FeatureDesktops
             foreach (FeatureDesktop d in _notPlaced.ToList())
             {
                 IntPtr room = _roomWindows[d].Handle;
-                if (HomeOf(d) == null || DesktopService.Instance?.IsWindowOnEveryDesktop(room) == null) continue;
+                if (IsAway(d) || DesktopService.Instance?.IsWindowOnEveryDesktop(room) == null) continue;
                 _notPlaced.Remove(d);
                 OtherScreens?.MoveWindow(room, d.Window.Desktop.Value);
             }
@@ -289,7 +295,7 @@ namespace Roda.FeatureDesktops
                     foreach (IntPtr x in programs)
                         if (desktops.DesktopOf(x) is Guid its && its != on.Id && !desktops.IsOnEveryDesktop(x)) desktops.MoveWindow(x, on);
                 }
-                if (d.Window.Desktop == at || HomeOf(d) == null) continue;   // away from its screen it keeps its desktop there
+                if (d.Window.Desktop == at || IsAway(d)) continue;   // away from its screen it keeps its desktop there
                 d.Window.Desktop = at;
                 Save();
             }
@@ -474,7 +480,7 @@ namespace Roda.FeatureDesktops
             Save();
         }
 
-        private void RoomScreensChanged(bool settled)
+        private void RoomScreensChanged()
         {
             foreach (var (d, w) in _roomWindows)
             {
@@ -485,9 +491,35 @@ namespace Roda.FeatureDesktops
                     if (w.WindowState != WindowState.Normal) w.WindowState = WindowState.Normal;
                     PutRoom(w);
                     if (d.Window.Maximised) w.WindowState = WindowState.Maximized;
-                    if (settled) _roomsAway.Remove(d);   // Windows moves windows itself just after a screen is back: until then its place is not read
+                    RoomsBackSoon();
                 }
             }
+        }
+
+        private void RoomsBackSoon()
+        {
+            if (_roomsBack == null)
+            {
+                _roomsBack = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromMilliseconds(1500) };
+                _roomsBack.Tick += (s, e) => { _roomsBack.Stop(); RoomsBack(); };
+            }
+            _roomsBack.Stop();
+            _roomsBack.Start();
+        }
+
+        /// <summary>Windows moves windows itself up to a second after a screen is back, and that is not the person's word: the
+        /// rooms are put in their places once more, and from then on their places are read again.</summary>
+        private void RoomsBack()
+        {
+            foreach (var (d, w) in _roomWindows)
+            {
+                if (HomeOf(d) == null || !_roomsAway.Contains(d)) continue;
+                if (w.WindowState == WindowState.Normal) PutRoom(w);
+                _roomsAway.Remove(d);
+            }
+            PlaceRooms();
+            FillRooms();
+            ArrangeSoon();
         }
 
         /// <summary>A place Windows gave the window at the person's word (a snap by the keyboard).</summary>
