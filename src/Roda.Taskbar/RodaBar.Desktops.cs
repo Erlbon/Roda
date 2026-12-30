@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
+using ManagedShell.WindowsTasks;
 using Roda.VirtualDesktops;
 
 namespace Roda.Taskbar
@@ -14,6 +15,14 @@ namespace Roda.Taskbar
     public partial class RodaBar
     {
         private static DesktopService Desktops => DesktopService.Instance ?? DesktopService.Start();
+
+        /// <summary>ManagedShell does not hear Roda's own windows being hidden and shown, so a room that goes with another
+        /// screen's own desktop is looked at here.</summary>
+        private static void LookAtRoom(ApplicationWindow w)
+        {
+            if (RoomOf(w.Handle) == w.Handle && (!Roda.Interop.WindowInterop.IsCloaked(w.Handle) || ScreenDesktops.Current?.DesktopOf(w.Handle) != null))
+                w.SetShowInTaskbar();
+        }
 
         private void DesktopFilter(List<IntPtr> wanted)
         {

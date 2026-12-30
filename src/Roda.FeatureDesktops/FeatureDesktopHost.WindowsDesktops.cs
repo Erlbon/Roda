@@ -24,6 +24,7 @@ namespace Roda.FeatureDesktops
         {
             if (DesktopService.Instance == null) return;   // RodaPE
             DesktopService.Instance.Changed += OnWindowsDesktopsChanged;
+            ScreenDesktops.Changed += OnWindowsDesktopsChanged;
             DesktopService.Instance.Taken.Add(IsRoom);
             FollowWindowsDesktop();
         }
@@ -32,6 +33,7 @@ namespace Roda.FeatureDesktops
         {
             if (DesktopService.Instance == null) return;
             DesktopService.Instance.Changed -= OnWindowsDesktopsChanged;
+            ScreenDesktops.Changed -= OnWindowsDesktopsChanged;
             DesktopService.Instance.Taken.Remove(IsRoom);
         }
 
@@ -40,6 +42,7 @@ namespace Roda.FeatureDesktops
         {
             FollowWindowsDesktop();
             if (_roomWindows.Count == 0) return;
+            PlaceRooms();
             FillRooms();
             KeepRoomsTogether();
 #if !RODAPE
@@ -148,9 +151,10 @@ namespace Roda.FeatureDesktops
 
 #if !RODAPE
         /// <summary>The kinds for one of Windows' desktops, the room it is now ticked, with its stop line; then the rooms in a
-        /// window (4387A), which the first desktop can have too.</summary>
+        /// window (4387A), which the first desktop can have too. Another screen's own desktop has only those.</summary>
         public void FillDesktopRooms(ItemsControl menu, Guid desktop)
         {
+            if (ScreenDesktops.Current?.Find(desktop) != null) { FillRoomWindowLines(menu, desktop); return; }
             DesktopService desktops = DesktopService.Instance;
             string blocked = desktops?.CanManage != true ? $"Not available on this Windows (build {Environment.OSVersion.Version.Build}) yet"
                 : desktops.Desktops.Count == 0 || desktops.Desktops[0].Id == desktop ? "The first desktop is no room itself" : null;
