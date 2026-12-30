@@ -42,6 +42,8 @@ namespace Roda.Board.Tests
             var card = NewCard(board, "4401A", "Due dates");
             NewCard(board, "NEW-1");
             Assert.Equal("4402A", BoardOps.NextNumber(board));
+            NewCard(board, "4402A-4410B");   // a range counts to its end
+            Assert.Equal("4411A", BoardOps.NextNumber(board));
 
             card.Notes = "Ask Kim";
             Assert.True(BoardOps.Matches(card, " kim "));

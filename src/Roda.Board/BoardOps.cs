@@ -4,6 +4,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Roda.Board
 {
@@ -32,10 +33,10 @@ namespace Roda.Board
         public static Card? Find(Board board, string number) =>
             board.Cards.FirstOrDefault(c => string.Equals(c.Number, number.Trim(), StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>A number for a new card (4431A): one past the highest a card here starts with. Only a suggestion.</summary>
+        /// <summary>A number for a new card (4431A): one past the highest in any card's number, ranges ("3190B-3197B") included. Only a suggestion.</summary>
         public static string NextNumber(Board board)
         {
-            int highest = board.Cards.Select(c => int.TryParse(new string(c.Number.TakeWhile(char.IsAsciiDigit).ToArray()), out int n) ? n : 0)
+            int highest = board.Cards.SelectMany(c => Regex.Matches(c.Number, "[0-9]+")).Select(m => int.TryParse(m.Value, out int n) ? n : 0)
                 .DefaultIfEmpty().Max();
             return highest == 0 ? "1" : (highest + 1).ToString(CultureInfo.InvariantCulture) + "A";
         }

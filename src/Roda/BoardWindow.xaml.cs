@@ -553,6 +553,9 @@ namespace Roda
                 fill.MinWidth = 0;
                 fill.MinHeight = 24;
                 fill.Margin = new Thickness(0);
+                fill.Padding = new Thickness(4, 2, 4, 2);
+                AutomationProperties.SetName(fill, (string)fill.Content);
+                fill.Content = new TextBlock { Text = (string)fill.Content, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
                 fill.HorizontalAlignment = HorizontalAlignment.Left;
                 body.Children.Add(fill);
                 name += ", " + need;
@@ -622,7 +625,7 @@ namespace Roda
             _dragItem = null;
             _detailHost.Visibility = Visibility.Collapsed;   // it covers columns the card may be bound for
             DragDrop.DoDragDrop(item, new DataObject(typeof(Card), item.Tag), DragDropEffects.Move);
-            ShowDetail();
+            CloseDetail();   // a drag moves the card; a click opens it
         }
 
         #endregion

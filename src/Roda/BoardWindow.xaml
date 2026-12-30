@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Roda addition (16 Dec 2026, cards 3190B-3197B): the change board. Opened from the Roda menu. The layout is built in
+<!-- Roda addition (16 Dec 2026, cards 3190B-3197B): the change board. Opened from the Programs menu. The layout is built in
      BoardWindow.xaml.cs; this file holds the window's frame, in the same look as "What is where". -->
 <Window x:Class="Roda.BoardWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

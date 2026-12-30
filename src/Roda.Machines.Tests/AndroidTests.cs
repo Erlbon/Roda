@@ -540,13 +540,13 @@ namespace Roda.Machines.Tests
             using var temp = new TempFolder();
             string path = Path.Combine(temp.Path, "Garrio.lnk"), first = Path.Combine(temp.Path, "Roda.exe"), moved = Path.Combine(temp.Path, "new", "Roda.exe");
             dynamic Read() => ((dynamic)Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"))).CreateShortcut(path);
-            GarrioShortcut.Follow(false, first, temp.Path);
+            RodaShortcut.Follow("Garrio", RodaShortcut.Garrio, false, first, temp.Path);
             Assert.False(File.Exists(path));
-            GarrioShortcut.Follow(true, first, temp.Path);
+            RodaShortcut.Follow("Garrio", RodaShortcut.Garrio, true, first, temp.Path);
             Assert.Equal((first, "/garrio"), ((string)Read().TargetPath, (string)Read().Arguments));
-            GarrioShortcut.Follow(true, moved, temp.Path);
+            RodaShortcut.Follow("Garrio", RodaShortcut.Garrio, true, moved, temp.Path);
             Assert.Equal(moved, (string)Read().TargetPath);
-            GarrioShortcut.Follow(false, moved, temp.Path);
+            RodaShortcut.Follow("Garrio", RodaShortcut.Garrio, false, moved, temp.Path);
             Assert.False(File.Exists(path));
         }
 

@@ -250,6 +250,7 @@ whatsapp	Network;InstantMessaging	hand
 telegram desktop	Network;InstantMessaging	hand
 signal	Network;InstantMessaging	hand
 garrio	Network;InstantMessaging	hand
+change board	Office;ProjectManagement	hand
 discord	Network;Chat	hand
 slack	Network;Chat	hand
 zoom	Network;VideoConference	hand

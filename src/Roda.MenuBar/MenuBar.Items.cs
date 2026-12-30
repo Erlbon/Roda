@@ -197,7 +197,6 @@ namespace Roda.MenuBar
                 case "OpenRodaSettings": return "M2,5 h7 M12,5 h2 M2,11 h2 M7,11 h7 M9,5 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z M4,11 a1.5,1.5 0 1 0 3,0 a1.5,1.5 0 1 0 -3,0 z";
                 case "ShowWhatIsWhere": return "M2,3 l4,-1 l4,1.5 l4,-1.5 v11 l-4,1.5 l-4,-1.5 l-4,1.5 z M6,2 v11 M10,3.5 v11";
                 case "ShowBuiltOn": return "M4,4.5 h8 l2,2 v3 l-2,2 h-8 l-2,-2 v-3 z M5,8 h6";
-                case "OpenChangeBoard": return "M2,3 h3.5 v10 h-3.5 z M6.5,3 h3 v6 h-3 z M10.5,3 h3.5 v8 h-3.5 z";
                 case "StartExplorer":   // the way out of Roda while it is the shell, as Exit Roda is beside Explorer
                 case "ExitRoda": return "M9,2 h-5.5 v12 h5.5 M7,8 h7 M11,5 l3,3 l-3,3";
                 case "RodaReady": return "M8,2 v8.5 M4.5,7 l3.5,3.5 l3.5,-3.5 M2.5,13.5 h11";
@@ -227,7 +226,6 @@ namespace Roda.MenuBar
             {
                 case "ShowWhatIsWhere": return AutoTranslate.Text("Tour of the screen");
                 case "ShowBuiltOn": return AutoTranslate.Text("The projects behind it");
-                case "OpenChangeBoard": return AutoTranslate.Text("Track planned changes");
                 case "FindDuplicates": return AutoTranslate.Text("Copies, empty folders, broken files");
                 case "CheckThisPc": return AutoTranslate.Text("Run health checks on this PC");
                 case "OpenStartupList": return AutoTranslate.Text("What starts by itself");
