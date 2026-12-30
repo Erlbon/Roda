@@ -10,5 +10,13 @@ namespace Roda.Common
             get => _boardFiles;
             set => Set(ref _boardFiles, value ?? new string[0]);
         }
+
+        // 4434A: the board window's size as it was left, "1180x700", with " max" after it when maximised.
+        private string _boardWindowSize = "";
+        public string BoardWindowSize
+        {
+            get => _boardWindowSize;
+            set => Set(ref _boardWindowSize, value ?? "");
+        }
     }
 }

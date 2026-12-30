@@ -95,7 +95,7 @@ namespace Roda.Settings.Tests
         [Fact]
         public void Roda_asks_in_its_own_dialog_not_in_Windows_box()
         {
-            var windowsBox = new[] { "ApkSignal.cs", "GarrioSignal.cs", "RescuePanel.cs", "RodaApplication.xaml.cs", "ShellSwitch.cs", "Watchdog.cs" };
+            var windowsBox = new[] { "ApkSignal.cs", "RescuePanel.cs", "RodaApplication.xaml.cs", "ShellSwitch.cs", "ShortcutSignal.cs", "Watchdog.cs" };
             string elsewhere = string.Join(", ", CodeFiles().Where(f => f.Text.Contains("MessageBox.Show") && !windowsBox.Contains(f.Name)).Select(f => f.Rel));
             Assert.True(elsewhere == "", "MessageBox.Show (use RodaMessage): " + elsewhere);
         }
