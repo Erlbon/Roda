@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using Xunit;
 
 namespace Roda.FeatureDesktops.Tests
@@ -305,6 +307,55 @@ namespace Roda.FeatureDesktops.Tests
             System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
             Assert.Equal(new[] { "asked", "gone" }, seen);
         });
+    }
+
+    [Collection("Application")]
+    public class GameLibraryPlaceTests
+    {
+        private const int WM_WINDOWPOSCHANGING = 0x0046, GW_HWNDPREV = 3, GW_OWNER = 4;
+        private const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOACTIVATE = 0x10;
+
+        // 30 Dec 2026: each move back down was itself a change of order, so the library moved again without end and Roda froze
+        [Fact]
+        public void The_library_moves_back_down_only_when_a_window_lies_under_it() => DataRoomTests.OnSta(() =>
+        {
+            DataRoomTests.UseTheme();
+            using var desktop = new HwndSource(new HwndSourceParameters("desktop") { WindowStyle = 0 });
+            using var other = new HwndSource(new HwndSourceParameters("other") { WindowStyle = 0 });
+            IntPtr own = Roda.Interop.TheDesktop.Own;
+            Roda.Interop.TheDesktop.Own = desktop.Handle;
+            var library = new Games.GameLibraryWindow(new FeatureDesktop { Kind = FeatureKinds.Games });
+            try
+            {
+                SetWindowPos(desktop.Handle, new IntPtr(1) /* HWND_BOTTOM */, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+                IntPtr hwnd = new WindowInteropHelper(library).EnsureHandle();
+                library.Place(new System.Drawing.Rectangle(0, 0, 800, 600));
+                int moves = 0;
+                HwndSource.FromHwnd(hwnd).AddHook((IntPtr w, int msg, IntPtr wp, IntPtr lp, ref bool handled) =>
+                {
+                    if (msg == WM_WINDOWPOSCHANGING) moves++;
+                    return IntPtr.Zero;
+                });
+
+                library.StayAtBottom();
+                Assert.Equal(0, moves);
+
+                SetWindowPos(other.Handle, hwnd, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+                library.StayAtBottom();
+                Assert.Equal(1, moves);
+                // only the library's hidden owner between it and the desktop: the other window is above again
+                Assert.Equal(GetWindow(hwnd, GW_OWNER), GetWindow(desktop.Handle, GW_HWNDPREV));
+                Assert.Equal(hwnd, GetWindow(GetWindow(hwnd, GW_OWNER), GW_HWNDPREV));
+            }
+            finally
+            {
+                library.Close();
+                Roda.Interop.TheDesktop.Own = own;
+            }
+        });
+
+        [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr hwnd, int cmd);
+        [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     }
 
     public class WindowRuleTests
