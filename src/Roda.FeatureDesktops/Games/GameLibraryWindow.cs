@@ -241,9 +241,15 @@ namespace Roda.FeatureDesktops.Games
             {
                 HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
                 Place(_place);
-                var newOnTop = new NewWindowsOnTop(() => { if (!InRoom) Place(_place); });
+                var newOnTop = new NewWindowsOnTop(StayAtBottom);
                 Closed += (_, _) => newOnTop.Dispose();
             };
+        }
+
+        /// <summary>Moves only when out of place: each move is itself a change of order, which calls this again.</summary>
+        internal void StayAtBottom()
+        {
+            if (!InRoom && AboveDesktop(new WindowInteropHelper(this).Handle) != IntPtr.Zero) Place(_place);
         }
 
         #region Place and z-order (2239A)
@@ -276,13 +282,22 @@ namespace Roda.FeatureDesktops.Games
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
 
         /// <summary>The window to put the library under so that it sits just above the desktop: the window directly
-        /// above the shell's desktop window. Under the desktop itself (HWND_BOTTOM) it would be hidden by it.</summary>
+        /// above the shell's desktop window. Under the desktop itself (HWND_BOTTOM) it would be hidden by it. Zero when it
+        /// is there already.</summary>
         private static IntPtr AboveDesktop(IntPtr self)
         {
             IntPtr shell = Roda.Interop.TheDesktop.Window;
-            if (shell == IntPtr.Zero) return HWND_BOTTOM;
-            IntPtr prev = GetWindow(shell, 3 /* GW_HWNDPREV */);
+            if (shell == IntPtr.Zero) return Neighbour(self, self, 2 /* GW_HWNDNEXT */) == IntPtr.Zero ? IntPtr.Zero : HWND_BOTTOM;
+            IntPtr prev = Neighbour(shell, self, 3 /* GW_HWNDPREV */);
             return prev == IntPtr.Zero || prev == self ? IntPtr.Zero : prev;
+        }
+
+        /// <summary>The next window that way, stepping over the hidden owner WPF gives a window without a taskbar button: the
+        /// owner always lies right under the library, so the library itself is never next to the desktop.</summary>
+        private static IntPtr Neighbour(IntPtr of, IntPtr self, uint way)
+        {
+            IntPtr next = GetWindow(of, way);
+            return next != IntPtr.Zero && next == GetWindow(self, 4 /* GW_OWNER */) ? GetWindow(next, way) : next;
         }
 
         /// <summary>Every change of place in the z-order is turned into "just above the desktop", so the library never
