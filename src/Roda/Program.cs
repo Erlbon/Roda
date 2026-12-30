@@ -154,6 +154,14 @@ namespace Roda
             {
                 return 1;
             }
+            // "/fast-search=on <folder>" (the Find files window, which runs from that folder) turns fast file search on and starts nothing; why not is written out
+            if (args.Length == 2 && args[0] == "/fast-search=on")
+            {
+                Roda.Common.Aliquid.AliquidPrograms.Folder = () => args[1];
+                var (on, problem) = Roda.Common.Aliquid.AliquidPrograms.TurnOn();
+                Console.Out.Write(problem);
+                return on ? 0 : 1;
+            }
             // 11 Dec 2026: "/signin-start=on|off" (the installer) only switches Roda's start at sign-in
             if (SignInStart.TryRunFromCommandLine(args, out int signInExit))
             {

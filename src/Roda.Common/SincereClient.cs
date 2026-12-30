@@ -60,7 +60,7 @@ namespace Roda.Common
         /// <summary>The helper is of another release than the Spoke.</summary>
         public static bool HelperIsOlder => HelperOn && Exe != null && !ProtectedFolder.IsCurrent(Part, Tag());
 
-        private static string Tag() => "v" + FileVersionInfo.GetVersionInfo(Exe).ProductVersion.Split('+')[0];
+        private static string Tag() => ProtectedFolder.TagOf(Exe);
 
         /// <summary>The readings, or null when nothing on this PC answers. Takes a few seconds when the reader must start first.</summary>
         /// <param name="processorOnly">Asks only the processor, so that a disk or a graphics card at rest stays at rest.</param>
@@ -99,7 +99,7 @@ namespace Roda.Common
         /// <summary>Windows leaves a start alone while the helper is just ending, so the task is started again when nothing answers.</summary>
         private static SensorAnswer AskStarted(byte letter)
         {
-            for (int i = 0; i < 3 && HelperOn && StartTask(); i++)
+            for (int i = 0; i < 3 && HelperOn && ProtectedFolder.StartTask(TaskName); i++)
                 if (Ask(PipeName, letter, 3500) is { } answer) return answer;
             return null;
         }
@@ -128,16 +128,6 @@ namespace Roda.Common
 
         private static bool IsWindowsOrAdministrators(IdentityReference owner) => owner is SecurityIdentifier who
             && (who.IsWellKnown(WellKnownSidType.LocalSystemSid) || who.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid));
-
-        private static bool StartTask()
-        {
-            var start = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), $"/Run /TN \"{TaskName}\"")
-            { UseShellExecute = false, CreateNoWindow = true };
-            using Process p = Process.Start(start);
-            p.WaitForExit();
-            if (p.ExitCode != 0) ShellLogger.Warning($"Sensors: Windows did not start the task {TaskName} ({p.ExitCode})");
-            return p.ExitCode == 0;
-        }
 
         /// <summary>Puts the Spoke's release in the protected folder and makes the Windows task: one question from Windows.
         /// Null when it is done, or when the person said no; otherwise why not.</summary>
