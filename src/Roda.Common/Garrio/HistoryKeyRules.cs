@@ -118,6 +118,11 @@ namespace Roda.Common.Garrio
 
         private static HistoryStatus Plain(string text) => new HistoryStatus { Level = HistoryLevel.Warning, Title = "History open, unencrypted", Text = text };
 
+        /// <summary>The alert while the key that Roda made has no copy outside this PC.</summary>
+        public static HistoryAlertText CopyAlert() => new HistoryAlertText { Title = "Save a copy of your chat key",
+            Message = "Roda made a key that locks your saved chats, and Spoke-Ego keeps it. If something happens to this PC, only your own copy can open them.",
+            ActionText = "Show the key...", SecondText = "Later" };
+
         /// <summary>The alert a state raises, or null when it raises none (3231B, 3237A).</summary>
         public static HistoryAlertText AlertFor(GarrioHistoryState state)
         {
