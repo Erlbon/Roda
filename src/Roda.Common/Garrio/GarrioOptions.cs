@@ -23,7 +23,7 @@ namespace Roda.Common.Garrio
         public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();
         /// <summary>The history key and account secrets Roda sends the engine (3111B, 3112B).</summary>
         public GarrioSecrets Secrets { get; init; } = new GarrioSecrets();
-        /// <summary>How long a started engine may take to open its pipe.</summary>
+        /// <summary>How long to look for the pipe of an engine that another program started.</summary>
         public TimeSpan StartTimeout { get; init; } = TimeSpan.FromSeconds(20);
 
         /// <summary>Roda's own pipes are named Name.SessionId; this one follows (the name is not decided by the owner yet,

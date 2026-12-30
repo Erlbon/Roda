@@ -360,9 +360,10 @@ namespace Roda.Common.Garrio
                 }
             }
 
-            // The engine needs a moment to load libpurple before it opens the pipe.
+            // The engine needs a moment to load libpurple before it opens the pipe, and on a busy PC long: while the program
+            // runs, it is starting.
             var deadline = DateTime.UtcNow + _options.StartTimeout;
-            while (DateTime.UtcNow < deadline && !stop.IsCancellationRequested)
+            while ((DateTime.UtcNow < deadline || !_engine.HasExited) && !stop.IsCancellationRequested)
             {
                 pipe = await TryConnect(200, stop).ConfigureAwait(false);
                 if (pipe != null) return pipe;

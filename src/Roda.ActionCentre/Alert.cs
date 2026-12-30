@@ -57,7 +57,7 @@ namespace Roda.ActionCentre
         /// </summary>
         public string ActionText { get; set; }
 
-        /// <summary>What the button does (run on the UI thread). The alert is dismissed first.</summary>
+        /// <summary>What the button does (run on the UI thread). The alert is dismissed first, unless it <see cref="StaysUntilSolved"/>.</summary>
         public Action Act { get; set; }
 
         /// <summary>
@@ -66,8 +66,12 @@ namespace Roda.ActionCentre
         /// </summary>
         public string SecondText { get; set; }
 
-        /// <summary>What the second button does (run on the UI thread). The alert is dismissed first.</summary>
+        /// <summary>What the second button does (run on the UI thread). Dismisses as the first does.</summary>
         public Action SecondAct { get; set; }
+
+        /// <summary>30 Dec 2026: a button only opens a window that can be cancelled, so the sender takes the alert away when the
+        /// problem is over.</summary>
+        public bool StaysUntilSolved { get; set; }
 
         /// <summary>
         /// 25 Dec 2026 (4262A): set on an alert that asks something and waits for an answer: since when. It stands under

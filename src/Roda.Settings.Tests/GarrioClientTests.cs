@@ -84,6 +84,29 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void AnEngineThatTakesLongIsStarting_NotFailed()
+        {
+            // Runs for a few seconds without opening a pipe, and ends by itself
+            string slow = Path.Combine(Path.GetTempPath(), "garrio-slow-" + Guid.NewGuid().ToString("N") + ".cmd");
+            File.WriteAllText(slow, "@ping -n 8 127.0.0.1 >nul");
+            string pipe = NewPipeName();
+            var states = new ConcurrentQueue<GarrioState>();
+            try
+            {
+                using var client = new GarrioClient(new GarrioOptions { ExePath = slow, PipeName = pipe, StartTimeout = TimeSpan.FromMilliseconds(300) });
+                client.StateChanged += states.Enqueue;
+                client.Start();
+                Thread.Sleep(2000);
+                Assert.Equal("Garrio is starting", client.Reason);
+                using var server = new NamedPipeServerStream(pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                    PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                Assert.True(WaitFor(() => client.State == GarrioState.Connected, 5));
+                Assert.DoesNotContain(GarrioState.Failed, states);
+            }
+            finally { File.Delete(slow); }
+        }
+
+        [Fact]
         public void AStoredPasswordAnswersByItselfAndARejectedOneIsAskedOfTheUser()
         {
             var secrets = new GarrioSecrets("Roda/Garrio/test-" + Guid.NewGuid().ToString("N"));
