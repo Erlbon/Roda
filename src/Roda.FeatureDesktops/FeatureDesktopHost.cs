@@ -454,6 +454,7 @@ namespace Roda.FeatureDesktops
             bar.JobCreate = AiJobCreate;                                     // the New job form
             bar.CanContinueJob = () => PartExe(CompitumPart, "Compitum.exe") != null;
             bar.JobContinue = AiJobContinue;                                 // a finished job's session, in Spoke-Compitum
+            bar.CompitumPicked += AiOpenCompitum;                            // 4432B
             bar.JobRerun = AiJobRerun;                                       // 2984C: Run again
             bar.DispatcherChange = AiDispatcherChange;                       // 2986C: Start it / Remove
             bar.InstallPowerShell = () => InstallProgram("Microsoft.PowerShell");

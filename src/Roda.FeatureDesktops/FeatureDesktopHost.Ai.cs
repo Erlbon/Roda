@@ -248,6 +248,28 @@ namespace Roda.FeatureDesktops
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException) { return $"Compitum could not be started: {ex.Message}"; }
         }
 
+        /// <summary>4432B: the Code bar's button. A Compitum window of the room takes the large place; else Compitum is started,
+        /// and one already running elsewhere comes to the front (it keeps one window).</summary>
+        private void AiOpenCompitum(RoomBar bar)
+        {
+            FeatureDesktop d = bar.Desktop;
+            IntPtr open = OrderOf(d).All.Select(k => new IntPtr(k)).Concat(MinimisedOf(d)).FirstOrDefault(IsCompitum);
+            if (open != IntPtr.Zero) { BringToLarge(d, open); return; }
+            string exe = PartExe(CompitumPart, "Compitum.exe");
+            if (exe == null) return;
+            try
+            {
+                using (Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), UseShellExecute = false })) { }
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is IOException)
+            {
+                ShellLogger.Warning("Feature desktops: Compitum: " + ex.Message);
+                bar.SetNote($"Compitum could not be started: {ex.Message}");
+            }
+        }
+
+        private static bool IsCompitum(IntPtr hwnd) => System.IO.Path.GetFileName(Native.ProgramPath(hwnd, out _) ?? "").Equals("Compitum.exe", StringComparison.OrdinalIgnoreCase);
+
         /// <summary>1981C: the AI desktop's large window takes a send, or 0 without an AI desktop.</summary>
         private long AiFront()
         {
@@ -283,9 +305,13 @@ namespace Roda.FeatureDesktops
         private List<BarProgram> AiBarPrograms(FeatureDesktop d, List<IntPtr> windows, RoomBar bar)
         {
             List<BarIcon> all = AiIcons(windows);
+            IntPtr large = windows.Count > 0 ? windows[0] : IntPtr.Zero;
+            string compitum = PartExe(CompitumPart, "Compitum.exe");
+            bar.ShowCompitum(compitum == null ? null : IconOf(compitum), large != IntPtr.Zero && IsCompitum(large));
+            // Compitum's button stands for its window (4432B), so it has no second icon
+            if (compitum != null) all.RemoveAll(i => i.Session == null && IsCompitum(new IntPtr(i.Hwnd)));
             var (shown, more) = BarIcons.Split(all);
             var list = new List<BarProgram>();
-            IntPtr large = windows.Count > 0 ? windows[0] : IntPtr.Zero;
             foreach (BarIcon icon in shown)
             {
                 string name = AiHub.Profiles.Find(icon.Client)?.Name ?? icon.Label;
