@@ -149,9 +149,9 @@ namespace Roda.FeatureDesktops.Deck
             try
             {
                 bool wasRunning = _player.ProcessId != 0;
-                _player.Start(vlc);
+                _player.Start(vlc, FeatureDesktopHost.GeneralUserSoundFont);
                 if (!wasRunning)
-                    _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster);
+                    _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster, Memory.ShowTvForMusic, Memory.OnlineLyrics);
                 if (Memory.Bass != 0 || Memory.Treble != 0) _player.Tone(Memory.Bass, Memory.Treble);
                 return true;
             }
@@ -167,6 +167,8 @@ namespace Roda.FeatureDesktops.Deck
         private void Play(IReadOnlyList<DeckItem> items, int index, DialBand band)
         {
             if (items.Count == 0 || !Ready()) return;
+            if (DeckRules.IsMidi(items[index].Source) && string.IsNullOrEmpty(FeatureDesktopHost.GeneralUserSoundFont))
+                FeatureDesktopHost.GetPart?.Invoke(FeatureDesktopHost.GeneralUserPartId);
             FlushResume();
             _list = items;
             _listBand = band;
@@ -175,6 +177,13 @@ namespace Roda.FeatureDesktops.Deck
             if (band == DialBand.Tv) TriggerEpg(items[index]);
             SyncTvFavState(index);
             Changed?.Invoke();
+        }
+
+        public void PlayCustomItem(string name, string url)
+        {
+            var items = new List<DeckItem> { new DeckItem(name, url) };
+            SetBandQuietly(DialBand.Tape);
+            Play(items, 0, DialBand.Tape);
         }
 
         private void OnState(FruorState state)
@@ -512,6 +521,15 @@ namespace Roda.FeatureDesktops.Deck
         {
             string key = Memory.RadioDirectory;
             if (string.IsNullOrWhiteSpace(key) || key == _radioRead) return;
+            if (string.Equals(key, DeckRules.SceneRadioSource, StringComparison.OrdinalIgnoreCase))
+            {
+                _radioDirectory = new List<DeckItem>(DeckRules.SceneRadioStations);
+                _radioRead = key;
+                RebuildRadio();
+                Problem = null;
+                Changed?.Invoke();
+                return;
+            }
             string source = ResolveSavedSource(Memory.SavedRadioLists, DeckRules.SavedRadioPrefix, key);
             if (string.IsNullOrWhiteSpace(source)) return;
             LoadingRadio = true;
@@ -869,6 +887,24 @@ namespace Roda.FeatureDesktops.Deck
             if (Memory.Silent == silent) return;
             Memory.Silent = silent;
             Save();
+            Changed?.Invoke();
+        }
+
+        public void SetShowTvForMusic(bool show)
+        {
+            if (Memory.ShowTvForMusic == show) return;
+            Memory.ShowTvForMusic = show;
+            Save();
+            _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster, Memory.ShowTvForMusic, Memory.OnlineLyrics);
+            Changed?.Invoke();
+        }
+
+        public void SetOnlineLyrics(bool enabled)
+        {
+            if (Memory.OnlineLyrics == enabled) return;
+            Memory.OnlineLyrics = enabled;
+            Save();
+            _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster, Memory.ShowTvForMusic, Memory.OnlineLyrics);
             Changed?.Invoke();
         }
 

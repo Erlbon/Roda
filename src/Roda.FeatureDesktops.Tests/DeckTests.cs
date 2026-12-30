@@ -261,6 +261,25 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void TrackerChiptuneAndMidiFilesArePlayableIncludingAmigaPrefixes()
+        {
+            Assert.True(DeckRules.IsPlayable("second_reality.s3m"));
+            Assert.True(DeckRules.IsPlayable("space_debris.mod"));
+            Assert.True(DeckRules.IsPlayable("mod.stardust"));
+            Assert.True(DeckRules.IsPlayable("xm.nordic_lights"));
+            Assert.True(DeckRules.IsPlayable("tune.xm"));
+            Assert.True(DeckRules.IsPlayable("song.it"));
+            Assert.True(DeckRules.IsPlayable("song.mptm"));
+            Assert.True(DeckRules.IsPlayable("commando.sid"));
+            Assert.True(DeckRules.IsPlayable("chrono.spc"));
+            Assert.True(DeckRules.IsPlayable("monkey.mid"));
+            Assert.True(DeckRules.IsMidi("monkey.mid"));
+            Assert.True(DeckRules.IsMidi("karaoke.kar"));
+            Assert.False(DeckRules.IsMidi("space_debris.mod"));
+            Assert.NotEmpty(DeckRules.SceneRadioStations);
+        }
+
+        [Fact]
         public void TheDecksSoundsAreWavData()
         {
             byte[] wav = DeckSounds.Knock((0, 0.05, 200, 1));

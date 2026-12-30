@@ -605,6 +605,12 @@ namespace Roda.FeatureDesktops.Deck
             secondaryRow.Children.Add(CompactBtn("Folder...", () => PickFolder("The tape: a folder of music or films", f => _deck.PutIn(f))));
             secondaryRow.Children.Add(CompactBtn("Playlist...", () => PickList("The tape: a playlist", f => _deck.PutIn(f))));
             secondaryRow.Children.Add(CompactBtn("CD...", () => PickFolder("The CD: an album's folder", f => _deck.PutInDisc(f))));
+            secondaryRow.Children.Add(CompactBtn(AutoTranslate.Text("Modland..."), () =>
+            {
+                var dlg = new ModlandWindow();
+                if (dlg.ShowDialog() == true && !string.IsNullOrEmpty(dlg.SelectedUrl))
+                    Inserted(() => _deck.PlayCustomItem(dlg.SelectedName, dlg.SelectedUrl));
+            }));
             foreach (DriveInfo drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.CDRom && d.IsReady))
             {
                 string letter = drive.Name.TrimEnd('\\');
@@ -687,7 +693,7 @@ namespace Roda.FeatureDesktops.Deck
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
                 Title = title,
-                Filter = "Media files (*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma)|*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma|All files (*.*)|*.*",
+                Filter = "Media & Trackers (*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma;*.mod;*.s3m;*.xm;*.it;*.mptm;*.mo3;*.med;*.mtm;*.669;*.okt;*.stm;*.sid;*.spc;*.nsf;*.gbs;*.vgm;*.vgz;*.mid;*.midi;*.kar)|*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma;*.mod;*.s3m;*.xm;*.it;*.mptm;*.mo3;*.med;*.mtm;*.669;*.okt;*.stm;*.sid;*.spc;*.nsf;*.gbs;*.vgm;*.vgz;*.mid;*.midi;*.kar|All files (*.*)|*.*",
             };
             if (dialog.ShowDialog() == true) Inserted(() => picked(dialog.FileName));
         }
@@ -794,11 +800,39 @@ namespace Roda.FeatureDesktops.Deck
             soundsToggle.Checked += (s, e) => _deck.SetSilent(false);
             soundsToggle.Unchecked += (s, e) => _deck.SetSilent(true);
 
+            var tvMusicToggle = new CheckBox
+            {
+                Content = AutoTranslate.Text("Show TV for music and trackers"),
+                IsChecked = _deck.Memory.ShowTvForMusic,
+                Margin = new Thickness(0, 6, 0, 0),
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.SmallSize,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            tvMusicToggle.SetResourceReference(CheckBox.ForegroundProperty, "RodaBarText");
+            tvMusicToggle.Checked += (s, e) => _deck.SetShowTvForMusic(true);
+            tvMusicToggle.Unchecked += (s, e) => _deck.SetShowTvForMusic(false);
+
+            var lyricsToggle = new CheckBox
+            {
+                Content = AutoTranslate.Text("Online synced lyrics"),
+                IsChecked = _deck.Memory.OnlineLyrics,
+                Margin = new Thickness(0, 6, 0, 0),
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.SmallSize,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            lyricsToggle.SetResourceReference(CheckBox.ForegroundProperty, "RodaBarText");
+            lyricsToggle.Checked += (s, e) => _deck.SetOnlineLyrics(true);
+            lyricsToggle.Unchecked += (s, e) => _deck.SetOnlineLyrics(false);
+
             var stack = new StackPanel { Width = 264 };
             stack.Children.Add(header);
             stack.Children.Add(row);
             stack.Children.Add(rule);
             stack.Children.Add(soundsToggle);
+            stack.Children.Add(tvMusicToggle);
+            stack.Children.Add(lyricsToggle);
 
             var frame = new DecoBorder
             {

@@ -72,11 +72,30 @@ namespace Roda.FeatureDesktops.Deck
         {
             ".mp3", ".flac", ".ogg", ".opus", ".m4a", ".aac", ".wav", ".wma", ".aif", ".aiff", ".ape", ".wv", ".mpc",
             ".mp4", ".mkv", ".avi", ".mov", ".webm", ".wmv", ".mpg", ".mpeg", ".m2ts", ".ts",
+            ".mod", ".s3m", ".xm", ".it", ".mptm", ".mo3", ".med", ".mtm", ".669", ".okt", ".stm",
+            ".far", ".ult", ".umx", ".dbm", ".dmf", ".j2b", ".plm", ".psm", ".ptm", ".amf", ".ams", ".mdl", ".sfx", ".stp",
+            ".sid", ".spc", ".nsf", ".nsfe", ".gbs", ".vgm", ".vgz", ".hes", ".ay", ".sap", ".kss", ".gym",
+            ".mid", ".midi", ".rmi", ".kar",
         };
 
-        /// <summary>True when <paramref name="file"/> has an audio or video extension the deck plays directly.</summary>
-        public static bool IsPlayable(string file) =>
-            !string.IsNullOrEmpty(file) && Playable.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
+        private static readonly string[] AmigaPrefixes = { "mod.", "s3m.", "xm.", "it.", "med.", "okt." };
+        private static readonly string[] MidiExtensions = { ".mid", ".midi", ".rmi", ".kar" };
+
+        /// <summary>True when <paramref name="file"/> has an audio, video, tracker, chiptune, or MIDI extension (or Amiga mod.* prefix) the deck plays directly.</summary>
+        public static bool IsPlayable(string file)
+        {
+            if (string.IsNullOrEmpty(file)) return false;
+            string ext = Path.GetExtension(file);
+            if (!string.IsNullOrEmpty(ext) && Playable.Contains(ext, StringComparer.OrdinalIgnoreCase)) return true;
+            string name = Path.GetFileName(file);
+            if (!string.IsNullOrEmpty(name))
+                foreach (string pfx in AmigaPrefixes)
+                    if (name.StartsWith(pfx, StringComparison.OrdinalIgnoreCase) && name.Length > pfx.Length) return true;
+            return false;
+        }
+
+        public static bool IsMidi(string file) =>
+            !string.IsNullOrEmpty(file) && MidiExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
 
         /// <summary>A folder, a single playable audio/video file, or an M3U playlist turned into items to play.</summary>
         public static List<DeckItem> FromSource(string source)
@@ -89,7 +108,7 @@ namespace Roda.FeatureDesktops.Deck
         /// <summary>A folder's files that can be played, in the order of their names (numbers as numbers).</summary>
         public static List<DeckItem> FromFolder(string folder) =>
             Directory.EnumerateFiles(folder)
-                .Where(f => Playable.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                .Where(IsPlayable)
                 .OrderBy(Path.GetFileName, Comparer<string>.Create(CompareNames))
                 .Select(f => new DeckItem(Path.GetFileNameWithoutExtension(f), f))
                 .ToList();
@@ -335,8 +354,19 @@ namespace Roda.FeatureDesktops.Deck
 
         /// <summary>Sentinel source value for Memory.Channels when the user's ordered Favourite channels list is active.</summary>
         public const string FavouritesSource = "roda:favourites";
+        public const string SceneRadioSource = "roda:radio:scene";
         public const string SavedTvPrefix = "roda:saved:tv:";
         public const string SavedRadioPrefix = "roda:saved:radio:";
+
+        /// <summary>Verified open Demoscene &amp; Chiptune internet radio streams.</summary>
+        public static readonly IReadOnlyList<DeckItem> SceneRadioStations = new[]
+        {
+            new DeckItem("SLAY Radio (C64 Remixes)", "https://www.slayradio.org/tune_in.php/128kbps/listen.m3u"),
+            new DeckItem("Kohina (Old School Demo & Game)", "https://kohina.brona.dk/icecast/stream.ogg"),
+            new DeckItem("Nectarine Demoscene Radio", "https://stream.rcast.net/233627"),
+            new DeckItem("SomaFM DEF CON Radio", "https://ice1.somafm.com/defcon-128-mp3"),
+            new DeckItem("SomaFM Space Station", "https://ice1.somafm.com/spacestation-128-mp3"),
+        };
 
         /// <summary>Open IPTV channel directories from iptv-org/iptv (standard M3U playlists).</summary>
         public static readonly IReadOnlyList<DeckItem> TvDirectories = new[]
@@ -355,10 +385,11 @@ namespace Roda.FeatureDesktops.Deck
             new DeckItem("Open IPTV — Germany", "https://iptv-org.github.io/iptv/countries/de.m3u"),
         };
 
-        /// <summary>Open public radio directories from iprd-org/IPRD (standard M3U playlists).</summary>
+        /// <summary>Open public radio directories from iprd-org/IPRD (standard M3U playlists) plus curated Demoscene radio.</summary>
         public static readonly IReadOnlyList<DeckItem> RadioDirectories = new[]
         {
             new DeckItem("IPRD — Norway", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/no/no.m3u"),
+            new DeckItem("Demoscene & Chiptune Radio", SceneRadioSource),
             new DeckItem("IPRD — United Kingdom", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/gb/gb.m3u"),
             new DeckItem("IPRD — United States", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/us/us.m3u"),
             new DeckItem("IPRD — Sweden", "https://raw.githubusercontent.com/iprd-org/IPRD/main/streams/se/se.m3u"),
@@ -426,6 +457,8 @@ namespace Roda.FeatureDesktops.Deck
         public int TvGlassPercent { get; set; } = 70;
         public bool TvFillScreen { get; set; } = true;
         public bool TvGlowRaster { get; set; } = true;
+        public bool ShowTvForMusic { get; set; }
+        public bool OnlineLyrics { get; set; } = true;
 
         public static DeckMemory Load(string file)
         {

@@ -610,7 +610,7 @@
       "check": "fruor.exe",
       "opens": true,
       "needs": "vlc",
-      "licence": "Apache-2.0, like Roda; uses VLC's engine (libVLC, LGPL-2.1), which is installed separately",
+      "licence": "Apache-2.0, like Roda; carries libopenmpt (BSD-3-Clause) and uses VLC's engine (libVLC, LGPL-2.1), which is installed separately",
       "neededBy": "The Media room deck (and standalone TV)"
     }
   ]
