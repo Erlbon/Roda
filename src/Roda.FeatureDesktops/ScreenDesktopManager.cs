@@ -160,6 +160,7 @@ namespace Roda.FeatureDesktops
                 .Select(s => new ScreenDesktopGroup
                 {
                     Device = s.Device,
+                    Key = s.Key,
                     Screen = s.Number,
                     Main = s.Main,
                     Here = string.Equals(s.Device, buttonDevice, StringComparison.OrdinalIgnoreCase),
@@ -191,6 +192,8 @@ namespace Roda.FeatureDesktops
         public IReadOnlyList<DesktopInfo> All => !Active ? Array.Empty<DesktopInfo>()
             : _set.Desktops.Where(_set.Here)
                   .OrderBy(d => d.Number).Select(d => Info(d, false)).ToList();
+
+        public DesktopInfo Find(Guid id) => _set.Find(id) is ScreenDesktop d ? Info(d, Active && _set.Here(d) && _set.IsShown(d)) : null;
 
         private static DesktopInfo Info(ScreenDesktop d, bool current) =>
             new DesktopInfo { Id = d.Id, Number = d.Number, Name = d.Name, IsCurrent = current };
@@ -258,15 +261,16 @@ namespace Roda.FeatureDesktops
             if (to != null) Show(to.Id);
         }
 
-        public void New(string device, bool show = true)
+        public Guid? New(string device, bool show = true)
         {
             string key = Own(device);
-            if (key == null) return;
+            if (key == null) return null;
             ScreenDesktop made = _set.Add(key);
-            if (show) { Show(made.Id); return; }   // 2351A
+            if (show) { Show(made.Id); return made.Id; }   // 2351A
             Save();
             _desktops.Refresh();
             Roda.VirtualDesktops.ScreenDesktops.RaiseChanged();
+            return made.Id;
         }
 
         public void Rename(Guid id, string name)
@@ -282,12 +286,12 @@ namespace Roda.FeatureDesktops
 
         public void Close(Guid id)
         {
-            if (!Active || _set.Find(id) is not ScreenDesktop closing || _set.AfterClosing(closing) is not ScreenDesktop target) return;
-            ScreenSpot spot = _screens().FirstOrDefault(s => s.Key == closing.Home);
-            if (spot == null) return;
+            if (_set.Find(id) is not ScreenDesktop closing || _set.AfterClosing(closing) is not ScreenDesktop target) return;
+            // null while its screen is away: a machine can be turned off then (2354C), and no window is hidden
+            ScreenSpot spot = Active && _set.Here(closing) ? _screens().FirstOrDefault(s => s.Key == closing.Home) : null;
             // the windows hidden on the desktop that ends up shown are on the screen: they stay, with those of the one
             // that takes over (3922D: a desktop that is not shown can be closed too, then its own windows come out)
-            var entering = _set.Hidden.Where(w => w.Desktop == (_set.IsShown(closing) ? target.Id : closing.Id)).ToList();
+            var entering = _set.Hidden.Where(w => spot != null && w.Desktop == (_set.IsShown(closing) ? target.Id : closing.Id)).ToList();
             _set.Close(closing);
             foreach (HiddenWindow w in entering)
             {
@@ -326,8 +330,10 @@ namespace Roda.FeatureDesktops
         {
             ScreenSpot main = _screens().FirstOrDefault(s => s.Main);
             if (main == null) return;
+            if (_set.Hidden.RemoveAll(w => w.Window == hwnd.ToInt64()) > 0) _desktops.SetHidden(hwnd, false);
             MoveTo(hwnd, main);
             PinOtherScreens();
+            Save();
         }
 
         public bool GoTo(int number)

@@ -27,6 +27,7 @@ namespace Roda.MenuBar
 
         private readonly Action _close;
         private readonly MachinesService _service;
+        private readonly string _screen;   // the screen of the bar the panel opens from (2354C)
         private readonly TextBox _search = new TextBox { MinWidth = 220, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _hint = new TextBlock { Text = L("Type to find a machine"), IsHitTestVisible = false, Margin = new Thickness(3, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
         private readonly StackPanel _tagChip = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -59,10 +60,11 @@ namespace Roda.MenuBar
         private readonly List<(string Key, FrameworkElement Line, Action Act)> _lines = new List<(string, FrameworkElement, Action)>();
         private bool _menuOpen;
 
-        internal MachinesPanel(Action close, MachinesService service)
+        internal MachinesPanel(Action close, MachinesService service, string screen)
         {
             _close = close;
             _service = service;
+            _screen = screen;
             _set = new MenuBoxSet(Settings.Instance, "Machines", () => _service.Store.Data.FoldedBoxes.ToArray(), keys => _service.Store.Update(d => d.FoldedBoxes = keys.ToList(), false));
             _boxes = new MenuBoxEditor(_set, AllBoxes, _set.TakeOff, () => { CommitEditor(); Refresh(true); });
             AutoTranslate.SetKeep(this, true);   // Roda's own words come through L; the rest are the user's names
@@ -284,7 +286,7 @@ namespace Roda.MenuBar
                 menu.Items.Add(mi);
             }
             // 2931A: one Add button lists what can be added; 2911A: New machine is always there, also with no engine on the PC
-            Add("New machine...", () => NewMachineWindow.ShowFor());
+            Add("New machine...", () => NewMachineWindow.ShowFor(_screen));
             Add("Add a remote desktop...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "rdp"));
             Add("Add an SSH computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "ssh"));
             Add("Add a VNC computer...", () => AddRemoteComputerWindow.ShowFor(svc.Store, null, "vnc"));
@@ -846,7 +848,7 @@ namespace Roda.MenuBar
                 return row;
             }
             // a plain click on the line connects (1931A); the chips and the buttons above are their own
-            Click(row, m.Id, () => { _close(); _service.Connect(m); });
+            Click(row, m.Id, () => { _close(); _service.Connect(m, _screen); });
             OnMenu(row, () => ShowMachineMenu(m, row));
             return row;
         }
@@ -856,7 +858,7 @@ namespace Roda.MenuBar
             switch (button)
             {
                 case LineButton.Show:
-                    return SmallButton(L("Show"), m.IsRemote ? L("Bring the open window to the front") : L("Open the screen or the terminal of this machine"), () => _service.Connect(m));
+                    return SmallButton(L("Show"), m.IsRemote ? L("Bring the open window to the front") : L("Open the screen or the terminal of this machine"), () => _service.Connect(m, _screen));
                 case LineButton.Screen:
                     return SmallButton(L("Screen"), L("Open the screen of this machine in the SPICE viewer"), () => _service.OpenSpiceViewer(m));
                 case LineButton.Quadrum:
@@ -886,7 +888,7 @@ namespace Roda.MenuBar
             grid.Children.Add(element);
         }
 
-        private void ShowMachineMenu(Machine m, UIElement anchor) => ShowMenu(MachineActions.MenuFor(m, _close), anchor);
+        private void ShowMachineMenu(Machine m, UIElement anchor) => ShowMenu(MachineActions.MenuFor(m, _close, _screen), anchor);
 
         private void ShowMenu(ContextMenu menu, UIElement anchor)
         {

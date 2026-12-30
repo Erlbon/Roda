@@ -18,7 +18,8 @@ namespace Roda.MenuBar
         private static MachinesService Svc => MachinesMenu.Service;
 
         /// <summary>The menu of one machine. <paramref name="close"/> closes the Machines panel before an action runs.</summary>
-        internal static ContextMenu MenuFor(Machine m, Action close)
+        /// <param name="screen">The screen of the bar the panel opened from (2354C).</param>
+        internal static ContextMenu MenuFor(Machine m, Action close, string screen)
         {
             var menu = new ContextMenu();
             void Add(string text, Action act, bool enabled = true)
@@ -30,8 +31,8 @@ namespace Roda.MenuBar
             switch (m.Kind)
             {
                 case MachineKind.HyperV:
-                    Add("Connect", () => Svc.Connect(m));
-                    if (MachineDesktops.CanOpen(m)) Add("Open in a window here", () => MachineDesktops.OpenHere(m));
+                    Add("Connect", () => Svc.Connect(m, screen));
+                    if (MachineDesktops.CanOpen(m)) Add("Open in a window here", () => MachineDesktops.OpenHere(m, screen));
                     if (m.State == MachineState.Starting)
                     {
                         Add("Stop", () => Svc.StopStarting(m));
@@ -57,8 +58,8 @@ namespace Roda.MenuBar
                     Add("End it...", () => ConfirmEndOutside(m));
                     break;
                 case MachineKind.Wsl:
-                    Add("Connect", () => Svc.Connect(m));
-                    if (MachineDesktops.CanOpen(m)) Add("Open in a window here", () => Svc.ConnectHere(m));
+                    Add("Connect", () => Svc.Connect(m, screen));
+                    if (MachineDesktops.CanOpen(m)) Add("Open in a window here", () => MachineDesktops.OpenHere(m, screen));
                     Add("Stop", () => StopDistribution(m), m.State != MachineState.Off);
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;

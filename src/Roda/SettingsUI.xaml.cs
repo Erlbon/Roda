@@ -107,6 +107,7 @@ namespace Roda
             Step("updates", loadUpdates);        // Roda addition (7 Dec 2026, 2315C-2320A): SettingsUpdatesPanel.cs
 #if !RODAPE
             Step("box colours", () => pnlBoxColours.Children.Add(Roda.MenuBar.BoxColoursPanel.Create()));   // 2980A
+            Step("machineScreens", () => pgScreens.Children.Add(new Roda.MenuBar.MachineScreensPanel()));   // 2354C
 #endif
 #if !RODAPE
             Step("swipes", loadSwipes);   // Roda addition (27 Dec 2026, 4279A): SettingsSwipesPanel.cs

@@ -339,7 +339,7 @@ namespace Roda.MenuBar
 #if !RODAPE
             if (_machinesMenu == null)
             {
-                _machinesMenu = new MachinesMenu();
+                _machinesMenu = new MachinesMenu(Screen.DeviceName);
                 Roda.Common.FlatMenuButton.Apply(_machinesMenu.Root);   // 2590A
                 _ = MachinesMenu.Service;   // starts the reading now, so 1936B alerts come even before the menu opens
                 if (Screen.Primary)
