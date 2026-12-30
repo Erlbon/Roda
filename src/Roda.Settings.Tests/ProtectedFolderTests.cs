@@ -290,11 +290,26 @@ namespace Roda.Settings.Tests
                 + "function Get-Text { '" + Hash(rightHash ? zip : new byte[] { 1 }) + "  Spoke-Sincere-9.9-sensors.zip' }\n"
                 + $"function Get-Bytes {{ ,[System.IO.File]::ReadAllBytes('{zipFile}') }}\n"
                 + "function Stop-Task($name, $exe) { [Console]::Write($name.Split(' ')[1] + ' ended, ') }\nfunction Remove-Task { }\n"
-                + "function Add-Task($exe) { " + (canMake ? "" : "throw 'no'; ") + "[Console]::Write([System.IO.File]::ReadAllText($exe) + ' made') }\n"
+                + "function Add-Task($exe, $how) { if ($how -ne 'serve --install') { throw $how }; " + (canMake ? "" : "throw 'no'; ") + "[Console]::Write([System.IO.File]::ReadAllText($exe) + ' made') }\n"
                 + $"$root = '{root}'; try {{ Install-Part 'sincere' 'v9.9' }} catch {{ exit 1 }}\n");
             Assert.Equal(expected, output.Split("#<")[0]);   // PowerShell writes its progress behind it
             Assert.Equal(left, File.ReadAllText(Path.Combine(root, "Sincere", "sincere.exe")));
             Assert.Equal(canMake, File.Exists(Path.Combine(root, "Sincere", ".roda-tag")));   // without it the next try starts over
+        }
+
+        // the search helper has no console and makes its task for the person, whoever typed the administrator password
+        [Fact]
+        public void TheSearchHelper_MakesItsTaskForThePerson_AndIsWaitedFor()
+        {
+            string script = ProtectedFolder.Script("aliquid", "v9.9");
+            using var me = WindowsIdentity.GetCurrent();
+            Assert.Contains($"$person = '{me.User.Value}'", script);
+
+            // Windows' own script host is a program without a console, as the helper is: it ends with 7 after a moment when it gets the name
+            string js = Path.Combine(_temp, "helper.js");
+            File.WriteAllText(js, $"WScript.Sleep(1500); WScript.Quit(WScript.Arguments(1) == '{me.Name.Replace(@"\", @"\\")}' ? 7 : 8);");
+            var (_, output) = Run($"$person = '{me.User.Value}'\ntry {{ Add-Task '{Path.Combine(Environment.SystemDirectory, "wscript.exe")}' '{js} --install PERSON' }} catch {{ [Console]::Write($_.Exception.Message) }}\n");
+            Assert.Contains("ended with 7", output);
         }
 
         [Fact]

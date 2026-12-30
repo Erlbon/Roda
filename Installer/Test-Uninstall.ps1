@@ -127,6 +127,51 @@ $($mayFunction.Value.Replace('$LOCALAPPDATA\Programs\Spoke-', "$programs\Spoke-"
     for ($i = 0; $i -lt $cases.Count; $i++) { Assert ($answers[$i] -eq $cases[$i][1]) $cases[$i][2] }
 
     'OK: which listed folders Yes may remove'
+
+    # un.ProtectedCopies, in a throwaway folder and with task names that do not exist, so without administrator rights
+    $copies = foreach ($name in 'un.ProtectedCopies', 'un.ProtectedLeft') {
+        $match = [regex]::Match($source, "(?ms)^Function $([regex]::Escape($name))\r?$.*?^FunctionEnd")
+        Assert $match.Success "$name is in Roda.nsi"
+        $match.Value.Replace('$PROGRAMFILES64', "$root\Program Files").Replace('"runas"', '"open"').Replace('Roda search', "Roda search test $PID").Replace('Spoke-Sincere sensors', "Sincere test $PID")
+    }
+    New-Item -ItemType Directory "$root\pc" -Force | Out-Null
+    Set-Content "$root\pc\setup.nsi" @"
+Unicode True
+OutFile "$root\pc\test-copies.exe"
+RequestExecutionLevel user
+!include "LogicLib.nsh"
+Var UnAdminLeft
+Section
+  WriteUninstaller "$root\pc\un.exe"
+SectionEnd
+Section "Uninstall"
+  Call un.ProtectedCopies
+  FileOpen `$9 "$root\pc\left.txt" w
+  FileWrite `$9 "`$UnAdminLeft"
+  FileClose `$9
+SectionEnd
+$($copies -join "`r`n")
+"@
+    & $makensis /V2 "$root\pc\setup.nsi"
+    Assert ($LASTEXITCODE -eq 0) 'the protected copies test uninstaller compiles'
+    Start-Process "$root\pc\test-copies.exe" '/S' -Wait
+    $protected = "$root\Program Files\Roda"
+    'SearchHost', 'Sincere', 'PEroxide', 'Roda' | ForEach-Object { New-TestFile "$protected\$_\deep\helper.dll" }
+    New-TestFile "$protected\install-error.txt"
+    New-TestFile "$protected\StartupTurnedOff\turned-off.lnk"
+    Start-Process "$root\pc\un.exe" "/S _?=$root\pc" -Wait
+    Assert (((Get-ChildItem $protected -Recurse -Force -File).Name -join ',') -eq 'turned-off.lnk') 'every protected copy goes, and what was turned off for every account stays'
+    Assert (-not (Get-Content "$root\pc\left.txt")) 'nothing is reported as left'
+    Remove-Item "$protected\StartupTurnedOff" -Recurse
+    New-TestFile "$protected\SearchHost\open.dll"
+    $held = @($held) + [IO.File]::Open("$protected\SearchHost\open.dll", 'Open', 'Read', 'Read')
+    Start-Process "$root\pc\un.exe" "/S _?=$root\pc" -Wait
+    Assert ((Get-Content "$root\pc\left.txt" -Raw) -match 'helpers stay') 'a copy that could not go is told'
+    $held[-1].Dispose()
+    Start-Process "$root\pc\un.exe" "/S _?=$root\pc" -Wait
+    Assert (-not (Test-Path $protected)) 'the empty folder goes too'
+
+    'OK: Roda''s protected copies'
 }
 finally {
     $held | ForEach-Object { $_.Dispose() }

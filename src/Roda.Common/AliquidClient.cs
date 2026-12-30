@@ -3,6 +3,7 @@
 // the helper over the pipe. Roda loads none of Aliquid's code, so a new Aliquid needs no new Roda. The messages are the
 // ones Aliquid's README names; the helper that answers can be older or newer than this Roda, so fields are only added.
 using ManagedShell.Common.Logging;
+using Roda.Common.Localization;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -139,6 +140,9 @@ namespace Roda.Common.Aliquid
         {
             string theme = ThemeFile(Settings.Instance.Theme, AppContext.BaseDirectory, RodaPaths.DataFolder);
             if (theme != null) args.AddRange(new[] { "--theme-file", theme });
+#if !RODAPE
+            args.AddRange(new[] { "--roda", Environment.ProcessPath });   // its "Turn on" button has Roda do it (/fast-search=on)
+#endif
             var start = new ProcessStartInfo(Path.Combine(Folder(), WindowExeName)) { UseShellExecute = false };
             foreach (string a in args) start.ArgumentList.Add(a);
             Process.Start(start)?.Dispose();
@@ -164,31 +168,21 @@ namespace Roda.Common.Aliquid
             Process.Start(new ProcessStartInfo(HostExe) { UseShellExecute = false, CreateNoWindow = true })?.Dispose();
         }
 
-        /// <summary>Has the helper make its protected copy and logon task, and start (one UAC yes). False when the user
-        /// said no or it failed.</summary>
-        public static bool TurnOn()
+        /// <summary>Puts this Aliquid's release in the protected folder, has the copy there make its logon task, and starts it: one
+        /// UAC yes. Never the copy in <see cref="Folder"/>, which any program of the user's can swap before that yes.
+        /// Problem: why it is not on; null when it is, and when the user said no.</summary>
+        public static (bool On, string Problem) TurnOn()
         {
-            using var id = WindowsIdentity.GetCurrent();
-            int waits = 40;
-            try
+            ProtectedCopy copy = ProtectedFolder.EnsureAsync("aliquid", ProtectedFolder.TagOf(HostExe)).GetAwaiter().GetResult();
+            if (copy.NoRelease) return (false, AutoTranslate.Text("this Spoke-Aliquid is not a release on GitHub, so there is nothing to check it against"));
+            if (copy.Cancelled) return (false, null);
+            if (copy.Problem != null) return (false, copy.Problem);
+            for (int i = 0; i < 40; i++)
             {
-                using var p = Process.Start(new ProcessStartInfo(HostExe, "--install \"" + id.Name + "\"")
-                {
-                    UseShellExecute = true,
-                    Verb = "runas",
-                    WindowStyle = ProcessWindowStyle.Hidden
-                });
-                if (p == null) return false;
-                if (!p.WaitForExit(30000)) waits = 240; // still installing: wait for the helper longer
-                else if (p.ExitCode != 0) return false;
-            }
-            catch (Win32Exception) { return false; } // 1223: the user said no
-            for (int i = 0; i < waits; i++)
-            {
-                if (SearchPipe.HostRunning()) return true;
+                if (SearchPipe.HostRunning()) return (true, null);
                 Thread.Sleep(250);
             }
-            return false;
+            return (false, AutoTranslate.Text("the helper is in place but does not answer"));
         }
 
         /// <summary>After a new Aliquid is in place: the helper runs from a protected copy, which only an administrator can
@@ -199,7 +193,9 @@ namespace Roda.Common.Aliquid
             try
             {
                 using var p = Process.Start(new ProcessStartInfo(HostExe, "--after-update") { UseShellExecute = false, CreateNoWindow = true });
-                if (p.WaitForExit(60000) && p.ExitCode == HelperIsAnotherVersion) TurnOn();
+                if (!p.WaitForExit(60000) || p.ExitCode != HelperIsAnotherVersion) return;
+                string problem = TurnOn().Problem;
+                if (problem != null) ShellLogger.Warning($"Aliquid: the search helper was not renewed: {problem}");
             }
             catch (Win32Exception ex) { ShellLogger.Warning($"Aliquid: the search helper could not be renewed: {ex.Message}"); } // blocked by a virus scanner, say
         }
