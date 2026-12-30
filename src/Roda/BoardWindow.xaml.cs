@@ -44,6 +44,7 @@ namespace Roda
 
         private Board.Board _board;
         private string _path;
+        private DateTime _fileTime;   // the file as last read or written: an agent may move cards while the window is open
         private Card _selected;
         private bool _loading;
         private Point _dragStart;
@@ -73,6 +74,8 @@ namespace Roda
             Build();
             FillPicker(_settings.BoardFiles.FirstOrDefault());
             Closing += (s, e) => WriteFields();   // closing with the cursor still in a box
+            Deactivated += (s, e) => WriteFields();   // and leaving it, so that reading the file again loses no typing
+            Activated += (s, e) => { if (ChangedOnDisk()) Reload(); };
         }
 
         private static string Text(string english) => AutoTranslate.Text(english);
@@ -212,6 +215,7 @@ namespace Roda
         {
             try
             {
+                _fileTime = File.GetLastWriteTimeUtc(path);
                 _board = BoardStore.Load(path);
                 _path = path;
                 Say("", false);
@@ -258,12 +262,36 @@ namespace Roda
             Say(Text("Board removed from the list. Its file is untouched."), false);
         }
 
-        private void Save()
+        private bool ChangedOnDisk() => _path != null && File.GetLastWriteTimeUtc(_path) != _fileTime;
+
+        private void Reload()
         {
-            try { BoardStore.Save(_path, _board); }
+            string number = _selected?.Number;
+            LoadBoard(_path);
+            if (_board == null || number == null) return;
+            _selected = BoardOps.Find(_board, number);
+            Refresh();
+        }
+
+        // False when nothing was written: the caller leaves the message up.
+        private bool Save()
+        {
+            if (ChangedOnDisk())
+            {
+                Reload();
+                Say(Text("The board's file was changed by someone else and has been read again. Make your change once more."), true);
+                return false;
+            }
+            try
+            {
+                BoardStore.Save(_path, _board);
+                _fileTime = File.GetLastWriteTimeUtc(_path);
+                return true;
+            }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 Say(Text($"The board could not be saved: {ex.Message}"), true);
+                return false;
             }
         }
 
@@ -358,10 +386,10 @@ namespace Roda
             if (_board == null) { Say(Text("Add a board first."), true); return; }
             string error = BoardOps.Add(_board, _number.Text, _newTitle.Text, DateTime.Now, out var card);
             if (error != null) { Say(Text(error), true); return; }
+            _selected = card;
+            if (!Save()) return;
             _number.Clear();
             _newTitle.Clear();
-            _selected = card;
-            Save();
             Say("", false);
             Refresh();
         }
@@ -370,8 +398,9 @@ namespace Roda
         {
             if (_selected == null || _moveTo.SelectedItem == null) return;
             string target = (string)_moveTo.SelectedItem;
+            var card = _selected;
             WriteFields();
-            MoveCard(_selected, target);
+            if (card == _selected) MoveCard(card, target);   // not when saving found the file changed and read it again
         }
 
         private void MoveCard(Card card, string column)
@@ -379,7 +408,7 @@ namespace Roda
             string error = BoardOps.Move(card, column, DateTime.Now);
             if (error != null) { Say(Text(error), true); ShowDetail(); return; }
             _selected = card;
-            Save();
+            if (!Save()) return;
             Say("", false);
             Refresh();
         }
@@ -423,7 +452,7 @@ namespace Roda
             try
             {
                 var result = BoardCsv.Import(_board, File.ReadAllText(dlg.FileName), DateTime.Now);
-                Save();
+                if (!Save()) return;
                 Refresh();
                 string line = Text($"Imported: {result.Added} added, {result.Updated} updated, {result.Skipped} skipped (no number)");
                 if (result.Refused.Count > 0)

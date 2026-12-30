@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.Json;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using Roda.Board;
 
 namespace Roda.Mcp;
 
@@ -136,6 +137,35 @@ public static class RodaTools
                      .Where(p => !p.Contains("\\bin\\") && Path.GetFileName(p).Contains(filter, StringComparison.OrdinalIgnoreCase)))
             sb.AppendLine(Path.GetFileNameWithoutExtension(proj) + ": " + Dotnet($"test \"{proj}\" -nologo -v:q", 600));
         return sb.Length == 0 ? "No test project matches." : sb.ToString();
+    }
+
+    // ---- the change board (no running Roda needed) ----
+
+    [McpServerTool(Name = "roda_board_move"), Description("Move a card on a change board under the board's rule: Released " +
+        "needs an approver and a linked PR or commit. Use this instead of editing board.json by hand. The approver is for " +
+        "the owner to fill in, on the board.")]
+    public static string BoardMove(
+        [Description("the card's number")] string number,
+        [Description("Idea, Decided, Building, Built or Released")] string column,
+        [Description("the PR or commit to link first; kept even when the move is refused")] string? link = null,
+        [Description("the board.json; the Roda repository's docs/board.json when empty")] string? board = null)
+    {
+        string path = string.IsNullOrWhiteSpace(board) ? Path.Combine(RepoRoot, "docs", "board.json") : board;
+        if (!File.Exists(path)) return "There is no board at " + path;
+        Board.Board data = BoardStore.Load(path);
+        Card? card = BoardOps.Find(data, number);
+        if (card == null) return "There is no card " + number + " on this board.";
+
+        bool linked = !string.IsNullOrWhiteSpace(link) && link != card.Link;
+        if (linked)
+        {
+            card.Link = link!;
+            BoardOps.Log(card, DateTime.Now, "Link set to " + link);
+        }
+        string before = card.Column;
+        string? refused = BoardOps.Move(card, BoardColumns.All.FirstOrDefault(c => c.Equals(column, StringComparison.OrdinalIgnoreCase)) ?? column, DateTime.Now);
+        if (linked || card.Column != before) BoardStore.Save(path, data);
+        return refused != null ? "Refused: " + refused : card.Number + ": " + before + " to " + card.Column;
     }
 
     // ---- helpers ----
