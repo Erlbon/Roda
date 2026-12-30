@@ -119,7 +119,9 @@
     { "name": "IPRD", "by": "the IPRD contributors", "licence": "MIT", "url": "https://github.com/iprd-org/IPRD",
       "what": "The list of radio stations on the deck." },
     { "name": "iptv-org", "by": "the iptv-org contributors", "licence": "Unlicense", "url": "https://github.com/iptv-org/iptv",
-      "what": "The list of TV channels on the deck." }
+      "what": "The list of TV channels on the deck." },
+    { "name": "yt-dlp", "by": "the yt-dlp contributors", "licence": "Unlicense", "url": "https://github.com/yt-dlp/yt-dlp",
+      "what": "Resolves live streams, channels and playlists from YouTube, NRK TV, SVT Play, Twitch and more for the deck.", "part": "yt-dlp" }
   ] },
   { "title": "Phones and Android", "projects": [
     { "name": "scrcpy", "by": "Genymobile", "licence": "Apache-2.0", "url": "https://github.com/Genymobile/scrcpy",

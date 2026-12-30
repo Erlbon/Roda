@@ -612,6 +612,20 @@
       "needs": "vlc",
       "licence": "Apache-2.0, like Roda; carries libopenmpt (BSD-3-Clause) and uses VLC's engine (libVLC, LGPL-2.1), which is installed separately",
       "neededBy": "The Media room deck (and standalone TV)"
+    },
+    {
+      "id": "yt-dlp",
+      "name": "yt-dlp",
+      "kind": "program",
+      "about": "Resolves live streams, channels and playlists from YouTube, NRK TV, SVT Play, Twitch, Vimeo, SoundCloud and Bandcamp so Spoke-Fruor can play them like TV channels.",
+      "repository": "yt-dlp/yt-dlp",
+      "download": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
+      "sha256": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
+      "version": "2026.12.12",
+      "folder": "drive:yt-dlp",
+      "check": "yt-dlp.exe",
+      "licence": "Unlicense (Public Domain), by the yt-dlp contributors; fetched from its GitHub release and checked against the checksum in Roda's list; Roda never ships it",
+      "neededBy": "Web channels in Spoke-Fruor and the Media room deck"
     }
   ]
 }

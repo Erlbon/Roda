@@ -260,11 +260,11 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "presentmon", "enuntio", "enuntio-speech", "enuntio-norwegian", "enuntio-alba", "enuntio-jenny", "enuntio-aru", "vlc", "fruor" }, list.Select(p => p.Id).ToArray());
-            var vlc = list[^2];                                                 // 4342B: a fixed zip, unpacked
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "presentmon", "enuntio", "enuntio-speech", "enuntio-norwegian", "enuntio-alba", "enuntio-jenny", "enuntio-aru", "vlc", "fruor", "yt-dlp" }, list.Select(p => p.Id).ToArray());
+            var vlc = list[^3];                                                 // 4342B: a fixed zip, unpacked
             Assert.True(vlc.IsPinned && !vlc.IsOneFile);
             Assert.Equal("libvlc.dll", vlc.Check);
-            var fruor = list[^1];                                               // Spoke-Fruor: standalone TV & media Spoke
+            var fruor = list[^2];                                               // Spoke-Fruor: standalone TV & media Spoke
             Assert.Equal(PartKind.Spoke, fruor.Kind);
             Assert.Equal("Erlbon/Spoke-Fruor", fruor.Repository);
             Assert.Equal("programs:Spoke-Fruor", fruor.Folder);
@@ -274,6 +274,10 @@ namespace Roda.Settings.Tests
             Assert.True(ReleaseRules.NameFits("Spoke-Fruor-0.1.1-win-x64.zip", fruor.Asset));
             Assert.True(ReleaseRules.NameFits("Spoke-Fruor-0.1.1-win-x64-net10.zip", fruor.Shared));
             Assert.NotNull(TextsFile.Lookup("nb_NO", fruor.About));
+            var ytdlp = list[^1];                                               // yt-dlp: optional web channels resolver
+            Assert.True(ytdlp.IsPinned && ytdlp.IsOneFile);
+            Assert.Equal("yt-dlp.exe", ytdlp.Check);
+            Assert.NotNull(TextsFile.Lookup("nb_NO", ytdlp.About));
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
