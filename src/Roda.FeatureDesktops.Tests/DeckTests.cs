@@ -308,6 +308,23 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void MediaServerSecretsUseDpapiAndWebChannelHostsAreRecognized()
+        {
+            var srv = new MediaServerAccount { Id = "srv1", Kind = "subsonic", Name = "Home", Server = "http://music.example.test:4533", Username = "alice" };
+            srv.SetSecret("s3cr3t");
+            Assert.Equal("s3cr3t", srv.ReadSecret());
+            Assert.NotEqual("s3cr3t", srv.ProtectedSecret);
+
+            Assert.True(MediaServerClient.IsWebChannelUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+            Assert.True(MediaServerClient.IsWebChannelUrl("https://tv.nrk.no/direkte/nrk1"));
+            Assert.True(MediaServerClient.IsWebChannelUrl("https://www.svtplay.se/kanaler/svt1"));
+            Assert.True(MediaServerClient.IsWebChannelUrl("https://www.twitch.tv/demo"));
+            Assert.True(MediaServerClient.IsWebChannelUrl("ytdlp:https://example.test/stream"));
+            Assert.False(MediaServerClient.IsWebChannelUrl("http://192.168.1.10/live/stream.ts"));
+            Assert.Equal("https://tv.nrk.no/direkte/nrk1", MediaServerClient.StripWebPrefix("ytdlp:https://tv.nrk.no/direkte/nrk1"));
+        }
+
+        [Fact]
         public void TheDecksSoundsAreWavData()
         {
             byte[] wav = DeckSounds.Knock((0, 0.05, 200, 1));

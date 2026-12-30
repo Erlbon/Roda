@@ -21,7 +21,9 @@ namespace Roda.FeatureDesktops.Deck
         string Source,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string> Options = null,
         [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string Group = null,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string StreamId = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string StreamId = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string ArtUrl = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string LyricsUrl = null);
 
     public sealed class CategoryFilter
     {
@@ -443,6 +445,8 @@ namespace Roda.FeatureDesktops.Deck
         public List<SavedSource> SavedRadioLists { get; set; } = new List<SavedSource>();
         /// <summary>Optional Xtream Codes account (password stored DPAPI-encrypted).</summary>
         public XtreamAccount Xtream { get; set; }
+        /// <summary>Connected self-hosted media servers (Subsonic/Navidrome, Jellyfin/Emby, Plex — DPAPI-encrypted secrets).</summary>
+        public List<MediaServerAccount> MediaServers { get; set; } = new List<MediaServerAccount>();
         /// <summary>Per-source category filters (xtream:live, xtream:movies, or saved M3U token/URL).</summary>
         public Dictionary<string, CategoryFilter> CategoryFilters { get; set; } = new Dictionary<string, CategoryFilter>(StringComparer.OrdinalIgnoreCase);
         /// <summary>Remembered watch positions for seekable movies and videos (capped to 100 recent entries).</summary>
@@ -471,6 +475,7 @@ namespace Roda.FeatureDesktops.Deck
             memory.FavouriteChannels ??= new List<DeckItem>();
             memory.SavedChannelLists ??= new List<SavedSource>();
             memory.SavedRadioLists ??= new List<SavedSource>();
+            memory.MediaServers ??= new List<MediaServerAccount>();
             memory.CategoryFilters = new Dictionary<string, CategoryFilter>(memory.CategoryFilters ?? new Dictionary<string, CategoryFilter>(), StringComparer.OrdinalIgnoreCase);
             memory.ResumePositions = new Dictionary<string, ResumeEntry>(memory.ResumePositions ?? new Dictionary<string, ResumeEntry>(), StringComparer.OrdinalIgnoreCase);
             return memory;

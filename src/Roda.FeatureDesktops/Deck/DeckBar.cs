@@ -611,6 +611,17 @@ namespace Roda.FeatureDesktops.Deck
                 if (dlg.ShowDialog() == true && !string.IsNullOrEmpty(dlg.SelectedUrl))
                     Inserted(() => _deck.PlayCustomItem(dlg.SelectedName, dlg.SelectedUrl));
             }));
+            secondaryRow.Children.Add(CompactBtn(AutoTranslate.Text("Servers..."), () =>
+            {
+                var dlg = new ServerBrowserWindow(_deck);
+                dlg.ShowDialog();
+            }));
+            secondaryRow.Children.Add(CompactBtn(AutoTranslate.Text("Web channel..."), () =>
+            {
+                var box = new DeckAddressBox(AutoTranslate.Text("Web channel (YouTube, NRK TV, SVT Play, Twitch...)"), withName: false);
+                if (box.ShowDialog() == true && !string.IsNullOrWhiteSpace(box.Address))
+                    _ = _deck.PlayWebChannelAsync(box.Address);
+            }));
             foreach (DriveInfo drive in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.CDRom && d.IsReady))
             {
                 string letter = drive.Name.TrimEnd('\\');

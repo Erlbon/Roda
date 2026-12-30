@@ -58,7 +58,7 @@ namespace Roda.FeatureDesktops.Deck
         private bool Running => _process is { HasExited: false };
 
         /// <summary>Starts Fruor with VLC's engine from <paramref name="vlcFolder"/> and optional MIDI SoundFont, if not already running.</summary>
-        public void Start(string vlcFolder, string soundFontPath = null, bool loudnessNorm = true)
+        public void Start(string vlcFolder, string soundFontPath = null, bool loudnessNorm = true, string ytDlpPath = null)
         {
             if (Running) return;
             var start = new ProcessStartInfo(Exe)
@@ -76,6 +76,11 @@ namespace Roda.FeatureDesktops.Deck
                 start.ArgumentList.Add("--soundfont");
                 start.ArgumentList.Add(soundFontPath);
             }
+            if (!string.IsNullOrWhiteSpace(ytDlpPath) && File.Exists(ytDlpPath))
+            {
+                start.ArgumentList.Add("--ytdlp");
+                start.ArgumentList.Add(ytDlpPath);
+            }
             if (!loudnessNorm)
                 start.ArgumentList.Add("--no-loudness");
             _process = new Process { StartInfo = start, EnableRaisingEvents = true };
@@ -89,29 +94,18 @@ namespace Roda.FeatureDesktops.Deck
         public void Open(IReadOnlyList<DeckItem> items, int index, double? startAt = null)
         {
             bool hasOptions = items.Any(i => i.Options is { Count: > 0 });
-            if (hasOptions)
+            bool hasMediaMeta = items.Any(i => !string.IsNullOrEmpty(i.ArtUrl) || !string.IsNullOrEmpty(i.LyricsUrl));
+            Send(new
             {
-                Send(new
-                {
-                    cmd = "open",
-                    items = items.Select(i => i.Source).ToArray(),
-                    names = items.Select(i => i.Name).ToArray(),
-                    options = items.Select(i => i.Options?.ToArray()).ToArray(),
-                    index,
-                    startAt,
-                });
-            }
-            else
-            {
-                Send(new
-                {
-                    cmd = "open",
-                    items = items.Select(i => i.Source).ToArray(),
-                    names = items.Select(i => i.Name).ToArray(),
-                    index,
-                    startAt,
-                });
-            }
+                cmd = "open",
+                items = items.Select(i => i.Source).ToArray(),
+                names = items.Select(i => i.Name).ToArray(),
+                options = hasOptions ? items.Select(i => i.Options?.ToArray()).ToArray() : null,
+                artUrls = hasMediaMeta ? items.Select(i => i.ArtUrl).ToArray() : null,
+                lyricsUrls = hasMediaMeta ? items.Select(i => i.LyricsUrl).ToArray() : null,
+                index,
+                startAt,
+            });
         }
 
         public void Epg(IReadOnlyList<EpgItem> items) =>
