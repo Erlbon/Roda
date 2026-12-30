@@ -9002,6 +9002,7 @@
     "Facebook": "name of a site, for WebSignIn",
     "Instagram": "name of a site, for WebSignIn",
     "Slack": "name of a site, for WebSignIn",
+    "Compitum": "name of a program",
     "(() => { if (location.host !== 'app.slack.com') return null;": "a page script, for WebSignIn",
     " const teams = JSON.parse(localStorage.getItem('localConfig_v2') || '{}').teams || {};": "a page script, for WebSignIn",
     "Microsoft": "name of a site, for WebSignIn",
