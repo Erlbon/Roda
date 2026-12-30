@@ -286,14 +286,13 @@ namespace Roda.ActionCentre
             Native.PlaceTopmost(_hwnd, window.X, window.Y, window.Width, window.Height, show: IsVisible);
         }
 
-        /// <summary>Another screen begins at the edge the panel stands on.</summary>
-        private bool IsBesideScreen
+        private bool IsBesideScreen => EdgeGeometry.ScreenPastEdge(OnLeft ? PanelSide.Left : PanelSide.Right, _target,
+            System.Windows.Forms.Screen.AllScreens.Select(s => s.Bounds));
+
+        /// <summary>The screens are changing, and the panel follows when they are done: until then nothing past its old edge shows.</summary>
+        public void CutAtEdge()
         {
-            get
-            {
-                var closed = new System.Drawing.Rectangle(XFor(0), _target.Top, _target.Width, _target.Height);
-                return System.Windows.Forms.Screen.AllScreens.Any(s => s.Bounds.IntersectsWith(closed) && !s.Bounds.IntersectsWith(_target));
-            }
+            if (!_yielded && !_sliding && IsBesideScreen) PlaceAt(XFor(IsShown ? 1 : 0));
         }
 
         private void SlideTick(object sender, EventArgs e)

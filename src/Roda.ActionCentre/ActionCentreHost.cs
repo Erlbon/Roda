@@ -225,6 +225,7 @@ namespace Roda.ActionCentre
             {
                 if (e.OriginalSource == _panel) _panel.Dispatcher.BeginInvoke(new Action(() => Native.KeepKeyboard(() => _panel?.MoveTo(Target()))), DispatcherPriority.Background);
             };
+            Roda.Common.ScreenWait.Changing += _panel.CutAtEdge;
             Roda.Common.ScreenWait.Settled += OnScreensChanged;
             ScreenRoles.Changed += OnScreensChanged;   // 7 Dec 2026, 1964B
             _edgeTimer.Tick += OnEdgeTick;
@@ -258,6 +259,7 @@ namespace Roda.ActionCentre
             Roda.Common.EverySecond.Stop(OnSlowTick);
             _options.PlacementsChanged -= _onOptionsPlacementsChanged;
             if (_options is IDisposable disp) disp.Dispose();
+            if (_panel != null) Roda.Common.ScreenWait.Changing -= _panel.CutAtEdge;
             Roda.Common.ScreenWait.Settled -= OnScreensChanged;
             ScreenRoles.Changed -= OnScreensChanged;
             _sources?.Stop();

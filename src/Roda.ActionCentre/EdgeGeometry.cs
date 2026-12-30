@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 
 namespace Roda.ActionCentre
 {
@@ -37,6 +39,14 @@ namespace Roda.ActionCentre
             int from = Math.Max(0, screenLeft - left);
             int to = Math.Min(width, screenRight - left);
             return (from, Math.Max(0, to - from));
+        }
+
+        /// <summary>A screen reaches past the edge the panel stands on, so what the closed panel's window has there would be seen:
+        /// another screen beside it, or its own, grown, until the panel has followed.</summary>
+        public static bool ScreenPastEdge(PanelSide side, Rectangle target, IEnumerable<Rectangle> screens)
+        {
+            var past = new Rectangle(side == PanelSide.Right ? target.Right : target.Left - target.Width, target.Top, target.Width, target.Height);
+            return screens.Any(s => s.IntersectsWith(past));
         }
 
         /// <summary>The pointer is in a strip, between the menu bar and RodaBar (above and below, the strip lets
