@@ -7,7 +7,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <UseWPF>True</UseWPF>
     <UseWindowsForms>True</UseWindowsForms>
+    <DefineConstants>$(DefineConstants);RODA_LOOK_PUBLIC</DefineConstants>
   </PropertyGroup>
+
+  <!-- 4452A: the box Roda shares with its Spokes (DecoBorder, DecoGeometry). Public here only, for Roda's other projects -->
+  <Import Project="..\..\Roda-Look\Roda-Look.props" />
 
   <ItemGroup>
     <None Remove="Resources\InvertShader\shader_invert.ps" />
