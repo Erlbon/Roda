@@ -178,6 +178,14 @@ namespace Roda.Settings.Tests
             Assert.Equal("Paint", TextsFile.TranslateForTest(table, "Paint"));
         }
 
+        [Theory]
+        [InlineData("ScummVM closed before the game started. Error code: 0x00000001.", "ScummVM lukket seg før spillet startet. Feilkode: 0x00000001.")]
+        [InlineData("ares closed before the game started. Error code: 0xC0000005.", "ares lukket seg før spillet startet. Feilkode: 0xC0000005.")]
+        [InlineData("ares closed before the game started. Error code: 0x00000001. ares says: No BIOS.", "ares lukket seg før spillet startet. Feilkode: 0x00000001. ares sier: No BIOS.")]
+        [InlineData(@"The list of your games is damaged: C:\Roda\library.json", @"Listen over spillene dine er skadet: C:\Roda\library.json")]
+        public void Why_a_game_did_not_start_is_said_in_Norwegian(string english, string norwegian) =>
+            Assert.Equal(norwegian, TextsFile.Translate("nb_NO", english));
+
         [Fact]
         public void Every_text_with_places_in_every_language_makes_a_pattern()
         {
