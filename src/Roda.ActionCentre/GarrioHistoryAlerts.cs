@@ -15,23 +15,33 @@ namespace Roda.ActionCentre
 
         private readonly AlertCenter _center;
         private readonly GarrioClient _client;
-        private readonly Action _makeKey, _enterKey, _forgetKey;
+        private readonly Action _makeKey, _enterKey, _forgetKey, _showKey;
+        private readonly Func<bool> _keyNotCopied;
 
         /// <param name="client">May be null (tests): call <see cref="Apply"/> yourself.</param>
-        public GarrioHistoryAlerts(AlertCenter center, GarrioClient client, Action makeKey, Action enterKey, Action forgetKey)
+        public GarrioHistoryAlerts(AlertCenter center, GarrioClient client, Action makeKey, Action enterKey, Action forgetKey, Action showKey, Func<bool> keyNotCopied)
         {
             _center = center;
             _client = client;
             _makeKey = makeKey;
             _enterKey = enterKey;
             _forgetKey = forgetKey;
-            if (_client != null) _client.HistoryStateChanged += OnHistoryState;
+            _showKey = showKey;
+            _keyNotCopied = keyNotCopied;
+            if (_client == null) return;
+            _client.HistoryStateChanged += OnHistoryState;
+            GarrioSecrets.HistoryChanged += OnHistoryChanged;
         }
 
         public void Dispose()
         {
-            if (_client != null) _client.HistoryStateChanged -= OnHistoryState;
+            if (_client == null) return;
+            _client.HistoryStateChanged -= OnHistoryState;
+            GarrioSecrets.HistoryChanged -= OnHistoryChanged;
         }
+
+        // A copied key changes no state, but ends its alert
+        private void OnHistoryChanged(GarrioSecrets changed) => OnHistoryState(_client.HistoryState);
 
         // The client raises on a background thread; the alert centre and the buttons belong to the UI thread
         private void OnHistoryState(GarrioHistoryState state)
@@ -45,7 +55,8 @@ namespace Roda.ActionCentre
         public void Apply(GarrioHistoryState state)
         {
             _center.DismissKey(AlertKey);
-            HistoryAlertText text = HistoryKeyRules.AlertFor(state);
+            bool copy = state == GarrioHistoryState.OpenEncrypted && _keyNotCopied();
+            HistoryAlertText text = copy ? HistoryKeyRules.CopyAlert() : HistoryKeyRules.AlertFor(state);
             if (text == null) return;
             _center.Post(new Alert
             {
@@ -55,7 +66,7 @@ namespace Roda.ActionCentre
                 Message = text.Message,
                 Colour = text.Red ? AlertColour.Red : AlertColour.Yellow,
                 ActionText = text.ActionText,
-                Act = text.ActionText == null ? null : text.Red ? _enterKey : _makeKey,
+                Act = text.ActionText == null ? null : copy ? _showKey : text.Red ? _enterKey : _makeKey,
                 SecondText = text.SecondText,
                 SecondAct = text.SecondForgets ? _forgetKey : null,
                 StaysUntilSolved = true,

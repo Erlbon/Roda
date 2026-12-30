@@ -12,7 +12,7 @@ namespace Roda.ActionCentre.Tests
         {
             var center = new AlertCenter();
             string pressed = null;
-            var alerts = new GarrioHistoryAlerts(center, null, () => pressed = "make", () => pressed = "enter", () => pressed = "forget");
+            var alerts = new GarrioHistoryAlerts(center, null, () => pressed = "make", () => pressed = "enter", () => pressed = "forget", () => pressed = "show", () => false);
             alerts.Apply(GarrioHistoryState.KeyNeeded);
             alerts.Apply(GarrioHistoryState.KeyNeeded);
             var alert = Assert.Single(center.Active);
@@ -28,7 +28,7 @@ namespace Roda.ActionCentre.Tests
         {
             var center = new AlertCenter();
             string pressed = null;
-            var alerts = new GarrioHistoryAlerts(center, null, () => pressed = "make", () => pressed = "enter", () => pressed = "forget");
+            var alerts = new GarrioHistoryAlerts(center, null, () => pressed = "make", () => pressed = "enter", () => pressed = "forget", () => pressed = "show", () => false);
             alerts.Apply(GarrioHistoryState.WrongKey);
             var alert = Assert.Single(center.Active);
             Assert.Equal(AlertColour.Red, alert.Colour);
@@ -44,10 +44,27 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void AKeyThatRodaMadeAsksForACopyUntilThereIsOne()
+        {
+            var center = new AlertCenter();
+            bool notCopied = true, shown = false;
+            var alerts = new GarrioHistoryAlerts(center, null, () => { }, () => { }, () => { }, () => shown = true, () => notCopied);
+            alerts.Apply(GarrioHistoryState.OpenEncrypted);
+            var alert = Assert.Single(center.Active);
+            Assert.True(center.RunAction(alert.Id));
+            Assert.True(shown);
+            Assert.Same(alert, Assert.Single(center.Active));
+
+            notCopied = false;
+            alerts.Apply(GarrioHistoryState.OpenEncrypted);
+            Assert.Empty(center.Active);
+        }
+
+        [Fact]
         public void AFileThatCannotBeReadRaisesARedAlertThatOffersNoKeyButtons()
         {
             var center = new AlertCenter();
-            new GarrioHistoryAlerts(center, null, () => { }, () => { }, () => { }).Apply(GarrioHistoryState.Unreadable);
+            new GarrioHistoryAlerts(center, null, () => { }, () => { }, () => { }, () => { }, () => false).Apply(GarrioHistoryState.Unreadable);
             var alert = Assert.Single(center.Active);
             Assert.Equal(AlertColour.Red, alert.Colour);
             Assert.Null(alert.Act);
@@ -58,7 +75,7 @@ namespace Roda.ActionCentre.Tests
         public void ANewStateReplacesTheOldAlertAndNeverStacksThem()
         {
             var center = new AlertCenter();
-            var alerts = new GarrioHistoryAlerts(center, null, () => { }, () => { }, () => { });
+            var alerts = new GarrioHistoryAlerts(center, null, () => { }, () => { }, () => { }, () => { }, () => false);
             alerts.Apply(GarrioHistoryState.KeyNeeded);
             alerts.Apply(GarrioHistoryState.WrongKey);
             Assert.Equal("Chat history is closed: wrong key", Assert.Single(center.Active).Title);

@@ -49,8 +49,8 @@ namespace Roda
 
             pnlHistoryKey.Children.Add(new TextBlock { Text = "History key", Style = GroupHeader });
             pnlHistoryKey.Children.Add(Note(GarrioSecrets.DefaultStore is Roda.Common.Ego.EgoSecretStore ego && (ego.IsEgoConnected || ego.IsNotedAsHeld(GarrioSecrets.EgoHistoryKeyId))
-                ? "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Spoke-Ego keeps the key in its vault on this PC, and Roda gives it to Garrio each time Garrio starts."
-                : "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key you make. Roda keeps the key on this PC in Windows' Credential Manager and gives it to Garrio each time Garrio starts."));
+                ? "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key. Spoke-Ego keeps the key in its vault on this PC, and Roda gives it to Garrio each time Garrio starts."
+                : "Garrio, the chat engine, saves your chats as archives on this PC, locked with a key. Roda keeps the key on this PC in Windows' Credential Manager and gives it to Garrio each time Garrio starts."));
 
             HistoryStatus status = HistoryKeyRules.Describe(SomeRoomHost.Model.History, choice, secondChance);
             var plate = new StackPanel();
@@ -75,11 +75,13 @@ namespace Roda
             forget.IsEnabled = secondChance || choice != HistoryChoice.None;
             row.Children.Add(make);
             row.Children.Add(change);
+            if (choice == HistoryChoice.Key)
+                row.Children.Add(SmallButton("Show the key...", (s, e) => HistoryKeyWindow.ShowFor(this, HistoryKeyMode.Show, secrets)));
             row.Children.Add(forget);
             pnlHistoryKey.Children.Add(row);
 
             pnlHistoryKey.Children.Add(Note("Garrio cannot open an archive without its key. Write the key down: once neither you nor this PC has it, nobody can get the chats back. Forgetting the key deletes no archives; they stay on this PC.", 5));
-            pnlHistoryKey.Children.Add(Note("The key does not cover WhatsApp's own login file, which Garrio keeps unencrypted.", 5));
+            pnlHistoryKey.Children.Add(Note("This key does not cover the logins of WhatsApp, Messenger and Instagram. They have a key of their own in Spoke-Ego.", 5));
         }
 
         private static string LevelKey(HistoryLevel level) => level switch

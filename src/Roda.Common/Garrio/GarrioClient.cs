@@ -54,6 +54,17 @@ namespace Roda.Common.Garrio
         OpenPlain
     }
 
+    /// <summary>The files where the engine keeps the logins of WhatsApp, Messenger and Instagram.</summary>
+    public enum GarrioLogins
+    {
+        /// <summary>Nothing is wrong, or the engine has not said.</summary>
+        Fine,
+        /// <summary>They are locked, and Spoke-Ego, which has the key, does not give it: the accounts wait.</summary>
+        WaitForEgo,
+        /// <summary>They are locked, and there is no key or another one: the accounts wait until the user signs in anew.</summary>
+        NoKey
+    }
+
     public sealed class GarrioClient : IDisposable
     {
         private const int EngineAlreadyRunningExitCode = 3;
@@ -123,7 +134,8 @@ namespace Roda.Common.Garrio
         private void OnEgoConnected()
         {
             if (!_notStored.IsEmpty) Task.Run(() => { foreach (var kept in _notStored) KeepSecret(kept.Key.Protocol, kept.Key.Name, kept.Value); });
-            if (_writer != null && _history == GarrioHistoryState.KeyRefused) Task.Run(OpenHistory);
+            if (_writer != null && _history is GarrioHistoryState.KeyRefused or GarrioHistoryState.KeyNeeded) Task.Run(OpenHistory);
+            if (_writer != null && _loginFiles != null) Task.Run(OpenLogins);
         }
 
         // An engine that cannot close an open history leaves a forgotten key in use until it restarts
@@ -185,7 +197,8 @@ namespace Roda.Common.Garrio
         public event Action<GarrioHistoryState> HistoryStateChanged;
 
         /// <summary>Sends history_open with what Credential Manager holds: the key, or a blank password when the user's
-        /// confirm for unencrypted history is recorded. With neither, history is closed and the state is KeyNeeded; a stored key
+        /// confirm for unencrypted history is recorded. With neither, Roda makes the first key itself when Spoke-Ego can keep it;
+        /// otherwise history is closed and the state is KeyNeeded. A stored key
         /// that Spoke-Ego did not hand out gives KeyRefused, so no new key is asked for over it. It runs
         /// by itself after every "ready" (every connect), and again when the user makes or changes the key. After a change of
         /// key the old one goes with it, so that the engine moves the saved chats. An engine that cannot do that would close
@@ -196,6 +209,7 @@ namespace Roda.Common.Garrio
             // a change must not send after the one that read it after
             lock (_openHistoryGate)
             {
+                _options.Secrets.MakeFirstHistoryKey();
                 string key = _options.Secrets.HistoryKey;
                 string old = key != null ? _options.Secrets.OldHistoryKey : null;
                 bool refused = key == null ? _options.Secrets.HistoryKeyHeld : old == null && _options.Secrets.KeyChangeWaits;
@@ -207,6 +221,54 @@ namespace Roda.Common.Garrio
                     Send("history_open", ("password", ""), ("confirm_plain", true), ("new_key", _options.Secrets.HistoryKeyIsNew));
                 else CloseHistory(GarrioHistoryState.KeyNeeded);
             }
+        }
+
+        // What the engine says of its login files: "locked", "plain", "open" or "none"; null for one that knows no key
+        private volatile string _loginFiles;
+        private GarrioLogins _logins = GarrioLogins.Fine;
+
+        /// <summary>Raised on any thread when <see cref="GarrioLogins"/> changes.</summary>
+        public event Action<GarrioLogins> LoginsChanged;
+
+        /// <summary>Gives the engine the key to its login files, and makes one when it has none (the owner, 30 Dec 2026: Spoke-Ego
+        /// keeps it). Until Ego runs, files that are not encrypted yet stay as they are, and those that are wait.</summary>
+        private void OpenLogins()
+        {
+            lock (_openHistoryGate)
+            {
+                bool held = _options.Secrets.LoginKeyHeld, locked = _loginFiles == "locked";
+                string key = held ? _options.Secrets.LoginKey : _loginFiles is "none" or "plain" ? _options.Secrets.MakeLoginKey() : null;
+                if (key != null) Send("login_key", ("key", key));
+                else if (locked) SetLogins(held || !_options.Secrets.EgoIsConnected ? GarrioLogins.WaitForEgo : GarrioLogins.NoKey);
+            }
+        }
+
+        /// <summary>The key is lost: the engine puts the locked files aside, and their accounts sign in anew. False, with nothing
+        /// done, when Spoke-Ego cannot keep the new key.</summary>
+        public bool StartLoginsAfresh()
+        {
+            lock (_openHistoryGate)
+                return _options.Secrets.MakeLoginKey() is { } key && Send("login_key", ("key", key), ("fresh", true));
+        }
+
+        private void HandleLogins(string name, JsonElement body)
+        {
+            if (name is not ("ready" or "login_key")) return;
+            _loginFiles = body.TryGetProperty("logins", out var files) ? files.GetString() : null;
+            if (name == "ready")
+            {
+                SetLogins(GarrioLogins.Fine);
+                if (_loginFiles != null) OpenLogins();
+            }
+            else if (body.TryGetProperty("ok", out var ok) && ok.ValueKind == JsonValueKind.True) SetLogins(GarrioLogins.Fine);
+            else if (_loginFiles == "locked") SetLogins(GarrioLogins.NoKey);
+        }
+
+        private void SetLogins(GarrioLogins logins)
+        {
+            if (_logins == logins) return;
+            _logins = logins;
+            LoginsChanged?.Invoke(logins);
         }
 
         // The engine outlives Roda (3110B), so it can still have history open with a key that Roda no longer holds. The
@@ -461,6 +523,7 @@ namespace Roda.Common.Garrio
                     ? e.GetString() : null;
                 if (name == null) return;
                 HandleHistory(name, root);
+                HandleLogins(name, root);
                 if (name == "password_changed") KeepPassword(root);
                 else if (!AnswerPassword(name, root)) EventReceived?.Invoke(name, root);
             }

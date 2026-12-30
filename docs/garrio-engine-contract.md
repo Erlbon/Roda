@@ -111,6 +111,19 @@ if it ends first.
   asks for it instead of a name and sends it as the setting `e164_phone_number`, without which the plugin cannot sign in.
   Run in the test VM with a stand-in engine, not with WhatsApp.
 
+**Decided 30 Dec 2026 (the owner: "all four, with the key in Spoke-Ego"):**
+- **The first history key.** Where nobody ever made a key or chose none, `OpenHistory()` makes one while Spoke-Ego is connected
+  (`MakeFirstHistoryKey`). An alert asks the user to copy it until they say they have ("Show the key..."). Without Ego the
+  user is asked for a key, as before.
+- **The key to the login files.** An engine whose `ready` has `logins` encrypts the login files of WhatsApp, Messenger and
+  Instagram. Roda makes that key (`garrio/login-key`) only when Ego is connected and no file is encrypted yet, and sends it
+  as `login_key` after every `ready` and when Ego connects. While the files are `locked` and Ego does not give the key, the
+  accounts wait and a yellow alert says so. When there is no key, or another one, a red alert has "Sign in again...": after a
+  confirm, Roda makes a new key and sends it with `fresh`, and the engine puts the locked files aside.
+- **Older WhatsApp messages.** With `older` in `ready`, a WhatsApp chat has "Load older messages" above its oldest line, once
+  the saved months are read.
+- **Disappearing messages.** `message_expired` takes the line off the screen. The engine takes it out of the history.
+
 **The UI** (decided 16 Dec 2026, cards 3230A-3239B, every answer the page's recommendation; built the same day, not run
 live). Where: a "Chat history" tab in Roda's Settings (`SettingsHistoryKeyPanel.cs`), desktop build only. It needs no
 engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs`; the rules and the words are
@@ -149,8 +162,7 @@ engine: it only changes Credential Manager. The windows are `HistoryKeyWindow.cs
 
 **Known gaps:**
 - Changing the key needs the old key, because the engine cannot re-encrypt archives yet (an engine gap).
-- The WhatsApp plugin's own session file, `whatsmeow.db` in the engine's data folder, is unencrypted and is not covered by
-  any of this (INTERFACE.md section 6b).
+- With an engine whose `ready` has no `logins`, the login files are not encrypted (INTERFACE.md section 6b).
 - A wrong key is not seen at `history_open`: the engine reads an existing archive only when it has rows to add, so
   `history_open` answers `ok:true` (state `OpenEncrypted`) and the "history closed" error comes with the first flush, a
   few seconds after the first message (found by a test on 16 Dec 2026; for the engine session to know).

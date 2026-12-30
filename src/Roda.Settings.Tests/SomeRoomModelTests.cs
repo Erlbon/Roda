@@ -801,6 +801,46 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void OlderMessagesAreAskedOfThePhoneFromTheOldestLineUntilItHasNoMore()
+        {
+            var kari = WhatsAppChat();
+            string start = "{\"event\":\"message\",\"account\":\"wa\",\"conversation\":\"" + kari.Id + "\",";
+            Event(start + "\"id\":\"call-1\",\"text\":\"Missed call\",\"time\":\"2026-01-02T09:00:00Z\"}");
+            Event(start + "\"id\":\"first\",\"own\":true,\"text\":\"hello\",\"time\":\"2026-01-02T10:00:00Z\"}");
+            Assert.False(_m.CanAskPhone(kari));   // an engine that cannot
+            Event("{\"event\":\"ready\",\"older\":true}");
+            kari = WhatsAppChat();
+            Event(start + "\"id\":\"call-1\",\"text\":\"Missed call\",\"time\":\"2026-01-02T09:00:00Z\"}");
+            Event(start + "\"id\":\"first\",\"own\":true,\"text\":\"hello\",\"time\":\"2026-01-02T10:00:00Z\"}");
+
+            _m.AskPhone(kari);
+            _m.AskPhone(kari);
+            Assert.Single(_sent, s => s.Cmd == "older");
+            Assert.Equal(("first", true, "2026-01-02T10:00:00Z"), (Field("older", "message_id"), Field("older", "own"), Field("older", "time")));
+            string done = "{\"event\":\"older\",\"account\":\"wa\",\"conversation\":\"" + kari.Id + "\",";
+            Event(done + "\"ok\":false,\"more\":true,\"error\":\"no answer\"}");
+            Assert.Equal((false, "no answer", true), (kari.AskingPhone, kari.PhoneError, _m.CanAskPhone(kari)));
+
+            _m.AskPhone(kari);
+            Event(start + "\"id\":\"older\",\"text\":\"before\",\"old\":true,\"time\":\"2026-01-01T10:00:00Z\"}");
+            Event(done + "\"ok\":true,\"more\":false}");
+            Assert.Equal("before", kari.Lines[0].Text);
+            Assert.False(_m.CanAskPhone(kari));
+        }
+
+        [Fact]
+        public void AMessageThatDisappearsLeavesTheScreen_ButNotAnothersWithItsId()
+        {
+            DiscordWithRooms();
+            var c = _m.Conversations.Single();
+            Event("""{"event":"message","conversation":"garrio-dm-1","account":"d","id":"m","from":"otto","text":"stays"}""");
+            Event("""{"event":"message","conversation":"garrio-dm-1","account":"d","id":"m","from":"lisa","text":"goes"}""");
+            string protocol = _m.Accounts.Single(a => a.Id == "d").Protocol;
+            Event($$"""{"event":"message_expired","conversation":"garrio-dm-1","protocol":"{{protocol}}","id":"m","from":"lisa"}""");
+            Assert.Equal("stays", Assert.Single(c.Lines).Text);
+        }
+
+        [Fact]
         public void OnlyWebAddressesInAMessageAreLinksWithoutTheSentencesPunctuation()
         {
             string text = "See (https://example.com/a_(b)), <http://example.org>. Not file:///c:/x or javascript:alert(1), nor https://...";

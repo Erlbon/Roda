@@ -18,6 +18,10 @@ namespace Roda.Common.Garrio
         public const string EgoShownHistoryKeyId = "garrio/history-key-shown";
         public const string ForgottenHistoryKeyLabel = "Forgotten chat history key";
         public const string EgoPlainConfirmedId = "garrio/history-plain-confirmed";
+        public const string EgoHistoryDecidedId = "garrio/history-decided";
+        public const string EgoKeyNotCopiedId = "garrio/history-key-not-copied";
+        public const string EgoLoginKeyId = "garrio/login-key";
+        public const string LoginKeyLabel = "Key to the logins of WhatsApp, Messenger and Instagram";
 
         /// <summary>Process-wide Spoke-Ego secret store wired at Roda startup (null in tests or when Ego is disabled).</summary>
         public static ISecretStore DefaultStore { get; set; }
@@ -56,6 +60,9 @@ namespace Roda.Common.Garrio
         private string OldHistoryKeyTarget => _prefix + "/history-key-old";
         private string NewHistoryKeyTarget => _prefix + "/history-key-new";
         private string PlainConfirmedTarget => _prefix + "/history-plain-confirmed";
+        private string HistoryDecidedTarget => _prefix + "/history-decided";
+        private string KeyNotCopiedTarget => _prefix + "/history-key-not-copied";
+        private string LoginKeyTarget => _prefix + "/login-key";
         private string AccountTarget(string protocol, string name) => _prefix + "/account/" + protocol + "/" + name;
         private static string EgoAccountId(string protocol, string name) =>
             "garrio/account/" + EgoMigrator.SanitizePath(protocol + "/" + name);
@@ -95,17 +102,52 @@ namespace Roda.Common.Garrio
         public void HistoryKeyOpened()
         {
             if (HistoryKeyIsNew) SetKeyIsNew(false);
+            if (!HistoryDecided) SetNote(EgoHistoryDecidedId, HistoryDecidedTarget, "Chat history was set up", true);
         }
 
-        private void SetKeyIsNew(bool isNew)
+        private void SetKeyIsNew(bool isNew) => SetNote(EgoNewHistoryKeyId, NewHistoryKeyTarget, "Chat history key is new", isNew);
+
+        private void SetNote(string egoId, string target, string label, bool on)
         {
             if (_store != null)
             {
-                if (isNew) _store.Write(EgoNewHistoryKeyId, "Chat history key is new", "1", "spoke-garrio");
-                else _store.Delete(EgoNewHistoryKeyId);
+                if (on) _store.Write(egoId, label, "1", "spoke-garrio");
+                else _store.Delete(egoId);
             }
-            else if (isNew) WindowsCredentials.Write(NewHistoryKeyTarget, "1");
-            else WindowsCredentials.Delete(NewHistoryKeyTarget);
+            else if (on) WindowsCredentials.Write(target, "1");
+            else WindowsCredentials.Delete(target);
+        }
+
+        // Stays when the key is forgotten, or deleted in Ego: only a history nobody ever decided about gets a key by itself
+        private bool HistoryDecided => _store != null
+            ? _store.Exists(EgoHistoryDecidedId)
+            : WindowsCredentials.Read(HistoryDecidedTarget) != null;
+
+        /// <summary>True from when Roda made the key by itself until the user has a copy of it.</summary>
+        public bool KeyNotCopied => _store != null
+            ? _store.Exists(EgoKeyNotCopiedId)
+            : WindowsCredentials.Read(KeyNotCopiedTarget) != null;
+
+        /// <summary>The user says they have a copy of the key that Roda made.</summary>
+        public void KeyCopied()
+        {
+            SetNote(EgoKeyNotCopiedId, KeyNotCopiedTarget, null, false);
+            HistoryChanged?.Invoke(this);
+        }
+
+        /// <summary>Makes the first key by itself and keeps it in Spoke-Ego (the owner, 30 Dec 2026). False, with nothing made, when
+        /// Ego is not there or when the user ever had a key or chose none. The key is not marked as new: chats that are
+        /// already locked with another key must close the history and not be set aside.</summary>
+        public bool MakeFirstHistoryKey()
+        {
+            if (Choice != HistoryChoice.None || ForgottenKeyHeld || HistoryDecided || _store?.IsEgoConnected != true) return false;
+            try
+            {
+                KeepHistoryKey(HistoryKeyRules.GenerateKey());
+                SetNote(EgoKeyNotCopiedId, KeyNotCopiedTarget, "Chat history key has no copy yet", true);
+                return true;
+            }
+            catch (EgoRpcException) { return false; }   // Ego refused to keep it: the user is asked, as without Ego
         }
 
         /// <summary>True when the user was warned and confirmed that history is kept unencrypted (a blank password, 3112).</summary>
@@ -146,6 +188,13 @@ namespace Roda.Common.Garrio
 
         private void StoreHistoryKey(string key)
         {
+            KeepHistoryKey(key);
+            SetNote(EgoKeyNotCopiedId, KeyNotCopiedTarget, null, false);   // the user typed or saw this one
+            HistoryChanged?.Invoke(this);
+        }
+
+        private void KeepHistoryKey(string key)
+        {
             if (_store != null)
             {
                 _store.Write(EgoHistoryKeyId, "Chat history key", key, "spoke-garrio");
@@ -156,7 +205,7 @@ namespace Roda.Common.Garrio
                 WindowsCredentials.Write(HistoryKeyTarget, key);
                 WindowsCredentials.Delete(PlainConfirmedTarget);
             }
-            HistoryChanged?.Invoke(this);
+            SetNote(EgoHistoryDecidedId, HistoryDecidedTarget, "Chat history was set up", true);
         }
 
         /// <summary>3235A: stores <paramref name="newKey"/> only when <paramref name="oldKey"/> is the key held now and
@@ -187,6 +236,8 @@ namespace Roda.Common.Garrio
                 WindowsCredentials.Delete(HistoryKeyTarget);
                 WindowsCredentials.Write(PlainConfirmedTarget, "1");
             }
+            SetNote(EgoHistoryDecidedId, HistoryDecidedTarget, "Chat history was set up", true);
+            SetNote(EgoKeyNotCopiedId, KeyNotCopiedTarget, null, false);
             EndSecondChance();
             HistoryChanged?.Invoke(this);
         }
@@ -255,6 +306,7 @@ namespace Roda.Common.Garrio
         {
             ForgetOldHistoryKey();
             SetKeyIsNew(false);
+            SetNote(EgoKeyNotCopiedId, KeyNotCopiedTarget, null, false);
             if (_store != null)
             {
                 _store.Delete(EgoHistoryKeyId);
@@ -266,6 +318,27 @@ namespace Roda.Common.Garrio
                 WindowsCredentials.Delete(PlainConfirmedTarget);
             }
             HistoryChanged?.Invoke(this);
+        }
+
+        /// <summary>The key to the engine's login files, or null when there is none or Spoke-Ego did not hand it out (see
+        /// <see cref="LoginKeyHeld"/>).</summary>
+        public string LoginKey => _store != null
+            ? _store.Read(EgoLoginKeyId, "Sign in to WhatsApp, Messenger and Instagram")
+            : WindowsCredentials.Read(LoginKeyTarget);
+
+        public bool LoginKeyHeld => _store != null ? _store.Exists(EgoLoginKeyId) : WindowsCredentials.Read(LoginKeyTarget) != null;
+
+        public bool EgoIsConnected => _store?.IsEgoConnected == true;
+
+        /// <summary>Makes a key to the login files and gives it back once Spoke-Ego has it: files locked with a key that nobody
+        /// kept are lost. Null when Ego is not there or did not keep it.</summary>
+        public string MakeLoginKey()
+        {
+            if (!EgoIsConnected) return null;
+            string key = HistoryKeyRules.GenerateKey();
+            try { _store.Write(EgoLoginKeyId, LoginKeyLabel, key, "spoke-garrio"); }
+            catch (EgoRpcException) { return null; }
+            return EgoIsConnected && LoginKey == key ? key : null;
         }
 
         public string AccountSecret(string protocol, string name) => _store != null
