@@ -140,6 +140,7 @@ namespace Roda.MenuBar
         {
             HashSet<IntPtr> before = Windows.WindowsOnAnyDesktop().ToHashSet();
             await _service.ConnectHere(m);
+            if (Screens == null) return;   // with one row for all screens it opens on the desktop one is on
             for (DateTime end = DateTime.UtcNow.AddSeconds(20); DateTime.UtcNow < end; await Task.Delay(250))
             {
                 IntPtr window = Windows.WindowsOnAnyDesktop().FirstOrDefault(h => !before.Contains(h) && ShowsMachine(m.Id, h));
