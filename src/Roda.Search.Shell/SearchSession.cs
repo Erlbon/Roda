@@ -589,8 +589,10 @@ namespace Roda.Search.Shell
 
         private void ConnectMachine(Roda.Machines.Machine m)
         {
+            var window = (System.Windows.Interop.HwndSource)PresentationSource.FromVisual(_input);
+            string screen = System.Windows.Forms.Screen.FromHandle(window.Handle).DeviceName;
             _close();
-            Roda.Machines.MachineSearch.Run(Roda.Machines.MachinesHost.Service, m);
+            Roda.Machines.MachineSearch.Run(Roda.Machines.MachinesHost.Service, m, screen);
         }
 
         // 4259A (25 Dec 2026): what Roda's parts can do. A part that is not on this PC has an Add button, which opens

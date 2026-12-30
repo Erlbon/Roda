@@ -92,8 +92,9 @@ namespace Roda.Machines
         /// <summary>Returns Roda's active theme name so Quadrum.exe matches Metal Light or Dark (2913A).</summary>
         public Func<string> QuadrumTheme { get; set; }
 
-        /// <summary>4392A: takes a Hyper-V or WSL machine to a desktop of its own and connects there, by calling what it is given.</summary>
-        public Action<Machine, Action> OnOwnDesktop { get; set; }
+        /// <summary>4392A: takes a Hyper-V or WSL machine to a desktop of its own and connects there; with the screen it was opened
+        /// from (2354C).</summary>
+        public Action<Machine, string> OnOwnDesktop { get; set; }
 
         /// <summary>UI callback for confirming and signing out an incoming RDP session (2573A).</summary>
         public Action<int, string> ConfirmSignOutIncoming { get; set; }
@@ -379,14 +380,16 @@ namespace Roda.Machines
 
         /// <summary>1931A: a plain click. Connects, starting the machine first if it is off or saved; a Hyper-V or WSL machine on a
         /// desktop of its own (4392A).</summary>
-        public void Connect(Machine m)
+        /// <param name="screen">The device name of the screen whose bar it was opened from (2354C); null when it is not known.</param>
+        public void Connect(Machine m, string screen = null)
         {
-            if (OnOwnDesktop != null && m.Kind is (MachineKind.HyperV or MachineKind.Wsl)) OnOwnDesktop(m, () => ConnectHere(m));
+            if (OnOwnDesktop != null && m.Kind is (MachineKind.HyperV or MachineKind.Wsl)) OnOwnDesktop(m, screen);
             else ConnectHere(m);
         }
 
         /// <summary>Connects in a window on the desktop one is on.</summary>
-        public void ConnectHere(Machine m) => Task.Run(() =>
+        /// <returns>Done when the machine's program has been started; its window comes a moment after.</returns>
+        public Task ConnectHere(Machine m) => Task.Run(() =>
         {
             try
             {

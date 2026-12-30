@@ -52,7 +52,7 @@ namespace Roda.MenuBar
 
         public MenuItem Root => _root;
 
-        public MachinesMenu()
+        public MachinesMenu(string screenDevice)
         {
             _root = new MenuItem { Name = "MachinesMenu", StaysOpenOnClick = true };
             _root.SetValue(TextBlock.FontWeightProperty, FontWeights.SemiBold);
@@ -60,7 +60,7 @@ namespace Roda.MenuBar
             // as the Programs menu: one plain line holding the whole panel
             MenuBoxes.SetOn(_root, true);
             _root.SetResourceReference(ItemsControl.ItemContainerStyleProperty, "RodaMenuItemContainerStyle");
-            _panel = new MachinesPanel(Close, Service);
+            _panel = new MachinesPanel(Close, Service, screenDevice);
             var host = new MenuItem { StaysOpenOnClick = true, Header = _panel };
             System.Windows.Automation.AutomationProperties.SetName(host, "Machines");
             MenuBoxes.SetPlain(host, true);

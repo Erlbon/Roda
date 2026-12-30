@@ -100,12 +100,14 @@ namespace Roda.MenuBar
         private ImageStorage _storage = ImageStorage.Internal;
         private string _suggested = "";
         private bool _busy;
+        private string _screen;
 
         // 2912A: the window opens at once; Browse is beside an empty "Install from" and Create waits for a file
-        public static void ShowFor()
+        /// <param name="screen">The screen of the bar it was opened from, where the machine then opens (2354C).</param>
+        public static void ShowFor(string screen = null)
         {
             if (_open != null) { _open.Activate(); return; }
-            _open = new NewMachineWindow();
+            _open = new NewMachineWindow { _screen = screen };
             _open.Closed += (s, e) => _open = null;
             _open.Show();
         }
@@ -474,7 +476,7 @@ namespace Roda.MenuBar
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
                         Close();
-                        MachinesMenu.Service.Connect(new Machine { Id = "hyperv:" + id, Kind = MachineKind.HyperV, InternalName = name, State = MachineState.Off, Engine = "Hyper-V" });
+                        MachinesMenu.Service.Connect(new Machine { Id = "hyperv:" + id, Kind = MachineKind.HyperV, InternalName = name, State = MachineState.Off, Engine = "Hyper-V" }, _screen);
                     }));
                 }
                 catch (Exception ex)

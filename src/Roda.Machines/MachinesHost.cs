@@ -75,10 +75,11 @@ namespace Roda.Machines
             : MachinesText.L("Start {0} ({1})", m.DisplayName, KindWord(m));
 
         /// <summary>Does what <see cref="Label"/> says: a stopped container is started, as the words say, and not opened.</summary>
-        public static void Run(MachinesService service, Machine m)
+        /// <param name="screen">The screen the search is on (2354C).</param>
+        public static void Run(MachinesService service, Machine m, string screen)
         {
             if (m.Kind == MachineKind.Container && !MachinesPanelModel.IsUp(m)) service?.StartOnly(m);
-            else service?.Connect(m);
+            else service?.Connect(m, screen);
         }
 
         public static string KindWord(Machine m) => m.Kind switch

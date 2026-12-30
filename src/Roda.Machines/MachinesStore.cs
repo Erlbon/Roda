@@ -28,6 +28,9 @@ namespace Roda.Machines
         /// <summary>Machine id to the virtual desktop Connect made for it (4392A).</summary>
         public Dictionary<string, MachineDesktop> Desktops { get; set; } = new Dictionary<string, MachineDesktop>();
 
+        /// <summary>Machine id to the screen its desktop always opens on (2354C), by what Roda remembers that screen by.</summary>
+        public Dictionary<string, string> Screens { get; set; } = new Dictionary<string, string>();
+
         /// <summary>Container id to the address of its web page, where he set one.</summary>
         public Dictionary<string, string> WebAddresses { get; set; } = new Dictionary<string, string>();
 

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Threading;
 using Roda.Machines;
 using Roda.VirtualDesktops;
@@ -12,7 +13,8 @@ using Roda.VirtualDesktops;
 namespace Roda.MenuBar
 {
     /// <summary>A Hyper-V or WSL machine on a virtual desktop of its own: Connect makes it, named after the machine, and goes
-    /// there; it closes with the machine.</summary>
+    /// there; it closes with the machine. With a desktop for each screen it is on the screen the machine was opened from, or on the
+    /// one the machine has been given in Settings (2354C); the main screen's desktops are Windows' own.</summary>
     internal static class MachineDesktops
     {
         private static MachinesService _service;
@@ -26,6 +28,9 @@ namespace Roda.MenuBar
 
         private static DesktopService Windows => DesktopService.Instance;
 
+        /// <summary>The other screens' own desktops, null while they have none.</summary>
+        private static IScreenDesktops Screens => ScreenDesktops.Current is { Active: true } screens ? screens : null;
+
         /// <summary>False without Windows' desktops (RodaPE, safe mode) or where Roda cannot make them on this Windows.</summary>
         public static bool CanOpen(Machine m) => m.Kind is (MachineKind.HyperV or MachineKind.Wsl) && Windows?.CanManage == true;
 
@@ -35,7 +40,7 @@ namespace Roda.MenuBar
             _ui = Dispatcher.CurrentDispatcher;
             _wsl = new DispatcherTimer(DispatcherPriority.Background, _ui) { Interval = TimeSpan.FromMinutes(1) };
             _wsl.Tick += (s, e) => { if (WslKept().Any(x => WindowOf(x.Key, x.Value.Desktop) == IntPtr.Zero)) _service.Refresh(); };
-            service.OnOwnDesktop = (m, connect) => _ui.BeginInvoke(new Action(() => Open(m, connect)));
+            service.OnOwnDesktop = (m, screen) => _ui.BeginInvoke(new Action(() => Open(m, screen)));
             service.Updated += (s, e) => _ui.BeginInvoke(new Action(Follow));
         }
 
@@ -43,46 +48,126 @@ namespace Roda.MenuBar
 
         private static IEnumerable<KeyValuePair<string, MachineDesktop>> WslKept() => Kept.Where(x => x.Key.StartsWith("wsl:"));
 
-        private static void Open(Machine m, Action connect)
+        private static void Open(Machine m, string device)
         {
-            if (!CanOpen(m)) { connect(); return; }
-            DesktopInfo d = Kept.TryGetValue(m.Id, out MachineDesktop kept) ? Windows.Desktops.FirstOrDefault(x => x.Id == kept.Desktop) : null;
+            if (!CanOpen(m)) { _service.ConnectHere(m); return; }
+            string given = Screens == null || !_service.Store.Data.Screens.TryGetValue(m.Id, out string key) ? null
+                : Screens.Groups(null).FirstOrDefault(g => g.Key == key)?.Device;   // null while that screen is away
+            string screen = OwnRow(given ?? device);
+            DesktopInfo d = Kept.TryGetValue(m.Id, out MachineDesktop kept) ? Find(kept.Desktop) : null;
             if (d == null)
             {
-                d = Windows.Create(switchTo: false);
-                if (d == null) { connect(); return; }
-                Windows.Rename(d, m.DisplayName);
+                d = Make(m.DisplayName, screen);
+                if (d == null) { _service.ConnectHere(m); return; }
                 _service.Store.Update(x => x.Desktops[m.Id] = new MachineDesktop { Desktop = d.Id, Name = m.DisplayName }, notify: false);
             }
+            else if (!d.IsCurrent) d = Bring(m, d, screen);   // 2355C: what a screen shows stays there
             _opened[m.Id] = (DateTime.UtcNow, Read().FirstOrDefault(x => x.Id == m.Id));
             _wsl.IsEnabled = WslKept().Any();
 
             IntPtr window = WindowOf(m.Id, d.Id);
             if (window != IntPtr.Zero && IsUp(m))
             {
-                if (Windows.DesktopOf(window) != d.Id) Windows.MoveWindow(window, d);
-                Windows.GoToWindow(window, () => Show(window));
+                Put(window, d);
+                if (IsScreens(d))
+                {
+                    Screens.Show(d.Id, screen);
+                    Show(window);
+                }
+                else Windows.GoToWindow(window, () => Show(window));
             }
             else
             {
                 CloseWindows(m, h => true);
-                Windows.Switch(d);
-                connect();   // a new window opens on the desktop one is on
+                if (IsScreens(d)) Screens.Show(d.Id, screen);
+                else Windows.Switch(d);
+                ConnectOn(m, d);
+            }
+        }
+
+        /// <summary>The screen, when it has desktops of its own; null for the main screen, a room, or with one row for all screens.</summary>
+        private static string OwnRow(string device) => device != null && Screens?.RowFor(device) != null ? device : null;
+
+        private static bool IsScreens(DesktopInfo d) => ScreenDesktops.Current?.Find(d.Id) != null;
+
+        private static DesktopInfo Find(Guid id) => Windows.Desktops.FirstOrDefault(x => x.Id == id) ?? ScreenDesktops.Current?.Find(id);
+
+        // Windows' list leaves out a window a screen has hidden while Windows has one desktop: it is cloaked, and on the current one
+        private static IEnumerable<IntPtr> AllWindows() => Windows.WindowsOnAnyDesktop().Union(
+            Screens?.Groups(null).Where(g => !g.Main).SelectMany(g => g.Desktops).Where(l => !l.Desktop.IsCurrent).SelectMany(l => l.Seen) ?? Enumerable.Empty<IntPtr>());
+
+        private static Guid? DesktopOf(IntPtr window) => Screens?.DesktopOf(window) ?? Windows.DesktopOf(window);
+
+        private static DesktopInfo Make(string name, string screen)
+        {
+            DesktopInfo d = screen == null ? Windows.Create(switchTo: false) : Screens.Find(Screens.New(screen, show: false).Value);
+            if (d != null) Rename(d, name);
+            return d;
+        }
+
+        private static bool Rename(DesktopInfo d, string name)
+        {
+            if (!IsScreens(d)) return Windows.Rename(d, name);
+            ScreenDesktops.Current.Rename(d.Id, name);
+            return true;
+        }
+
+        private static void Close(DesktopInfo d)
+        {
+            if (IsScreens(d)) ScreenDesktops.Current.Close(d.Id);
+            else Windows.Close(d);
+        }
+
+        /// <summary>The machine's desktop for the screen it is opened from now. Between two screens with desktops of their own it moves
+        /// when it is shown (2343A); between one of those and the main screen, or from one that is away, a new one takes over.</summary>
+        private static DesktopInfo Bring(Machine m, DesktopInfo d, string screen)
+        {
+            if (IsScreens(d) ? screen != null && Screens.All.Any(x => x.Id == d.Id) : screen == null) return d;
+            DesktopInfo to = Make(d.Name, screen);
+            if (to == null) return d;
+            _service.Store.Update(x => x.Desktops[m.Id].Desktop = to.Id, notify: false);
+            foreach (IntPtr window in AllWindows().Where(h => DesktopOf(h) == d.Id).ToList()) Put(window, to);
+            Close(d);
+            return to;
+        }
+
+        private static void Put(IntPtr window, DesktopInfo d)
+        {
+            if (DesktopOf(window) == d.Id) return;
+            if (IsScreens(d)) { Screens?.MoveWindow(window, d.Id); return; }
+            Screens?.MoveToMain(window);
+            Windows.MoveWindow(window, d);
+        }
+
+        /// <summary>Connects, and takes the new window to the desktop: a program opens it on the screen it likes.</summary>
+        private static async void ConnectOn(Machine m, DesktopInfo d)
+        {
+            HashSet<IntPtr> before = AllWindows().ToHashSet();
+            await _service.ConnectHere(m);
+            if (Screens == null) return;   // with one row for all screens it opens on the desktop one is on
+            for (DateTime end = DateTime.UtcNow.AddSeconds(20); DateTime.UtcNow < end; await Task.Delay(250))
+            {
+                IntPtr window = AllWindows().FirstOrDefault(h => !before.Contains(h) && ShowsMachine(m.Id, h));
+                if (window == IntPtr.Zero) continue;
+                if (Find(d.Id) != null) Put(window, d);
+                return;
             }
         }
 
         /// <summary>"Open in a window here": VMConnect takes one connection to a machine, so a Hyper-V machine's open window comes to
-        /// this desktop.</summary>
-        public static void OpenHere(Machine m)
+        /// this desktop: the one the screen shows whose bar it was opened from.</summary>
+        public static void OpenHere(Machine m, string device)
         {
+            string screen = OwnRow(device);
+            DesktopInfo here = screen == null ? Windows.Current : Screens.RowFor(screen).First(x => x.IsCurrent);
             IntPtr window = m.Kind == MachineKind.HyperV ? WindowOf(m.Id, Guid.Empty) : IntPtr.Zero;
             if (window == IntPtr.Zero || !IsUp(m))
             {
                 CloseWindows(m, h => true);
-                _service.ConnectHere(m);
+                ConnectOn(m, here);
                 return;
             }
-            if (Windows.DesktopOf(window) != Windows.Current.Id) Windows.MoveWindow(window, Windows.Current);
+            Put(window, here);
             Show(window);
         }
 
@@ -110,17 +195,19 @@ namespace Roda.MenuBar
             List<Machine> machines = Read().ToList();
             foreach (var (id, kept) in Kept.ToList())
             {
-                DesktopInfo d = Windows.Desktops.FirstOrDefault(x => x.Id == kept.Desktop);
+                DesktopInfo d = Find(kept.Desktop);
                 Machine m = machines.FirstOrDefault(x => x.Id == id);
                 bool justOpened = _opened.TryGetValue(id, out var o) && DateTime.UtcNow - o.at < TimeSpan.FromMinutes(1);
                 if (justOpened && m?.State == MachineState.Running && m != o.then) _opened.Remove(id);
+                if (d == null && ScreenDesktops.Current == null) continue;   // it may be a screen's: those are read later in the start
                 string next = d == null ? "forget" : m == null ? null : kept.Next(d.Name, m, justOpened);
-                if (next == "rename" && Windows.Rename(d, m.DisplayName))
+                if (next == "rename" && Rename(d, m.DisplayName))
                     _service.Store.Update(x => x.Desktops[id].Name = m.DisplayName, notify: false);
                 if (next == "close")
                 {
-                    CloseWindows(m, h => Windows.DesktopOf(h) == d.Id);
-                    Windows.Close(d);
+                    bool away = IsScreens(d) && Screens?.All.Any(x => x.Id == d.Id) != true;   // its windows are on the main screen then
+                    CloseWindows(m, h => away || DesktopOf(h) == d.Id);
+                    Close(d);
                 }
                 if (next is "close" or "forget") _service.Store.Update(x => x.Desktops.Remove(id), notify: false);
             }
@@ -131,12 +218,16 @@ namespace Roda.MenuBar
 
         /// <summary>The machine's open windows: VMConnect with its id, wherever it is; for WSL a terminal on its desktop, since Windows
         /// does not say which distribution one shows.</summary>
-        private static IEnumerable<IntPtr> WindowsOf(string id, Guid desktop) => Windows.WindowsOnAnyDesktop().Where(h =>
+        private static IEnumerable<IntPtr> WindowsOf(string id, Guid desktop) => AllWindows().Where(h =>
+            (id.StartsWith("hyperv:") || DesktopOf(h) == desktop) && ShowsMachine(id, h));
+
+        /// <summary>For WSL any terminal.</summary>
+        private static bool ShowsMachine(string id, IntPtr window)
         {
-            GetWindowThreadProcessId(h, out uint pid);
+            GetWindowThreadProcessId(window, out uint pid);
             if (id.StartsWith("hyperv:")) return ProgramOf(pid) == "vmconnect" && Remote.CommandLineOf((int)pid)?.Contains(id.Substring(7), StringComparison.OrdinalIgnoreCase) == true;
-            return Windows.DesktopOf(h) == desktop && ProgramOf(pid) is ("WindowsTerminal" or "wsl");
-        });
+            return ProgramOf(pid) is ("WindowsTerminal" or "wsl");
+        }
 
         private static string ProgramOf(uint pid)
         {
