@@ -597,6 +597,21 @@
       "check": "libvlc.dll",
       "licence": "GPL-2.0 (its engine, libVLC, LGPL-2.1), a program of its own, fetched from videolan.org and checked against the checksum in Roda's list; Roda never ships it",
       "neededBy": "The tape and CD deck in the Media room"
+    },
+    {
+      "id": "fruor",
+      "name": "Spoke-Fruor",
+      "kind": "spoke",
+      "about": "The 1968 walnut television and media player: plays local videos, audio, M3U playlists and Xtream Codes Live TV and Movies, standalone or with the Media room deck.",
+      "repository": "Erlbon/Spoke-Fruor",
+      "asset": "Spoke-Fruor-*-win-x64.zip",
+      "shared": "Spoke-Fruor-*-win-x64-net10.zip",
+      "folder": "programs:Spoke-Fruor",
+      "check": "fruor.exe",
+      "opens": true,
+      "needs": "vlc",
+      "licence": "Apache-2.0, like Roda; uses VLC's engine (libVLC, LGPL-2.1), which is installed separately",
+      "neededBy": "The Media room deck (and standalone TV)"
     }
   ]
 }

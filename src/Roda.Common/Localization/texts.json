@@ -7274,7 +7274,10 @@
   "the IPRD contributors": "bidragsyterne til IPRD",
   "The list of radio stations on the deck.": "Listen over radiostasjoner på spilleren.",
   "the iptv-org contributors": "bidragsyterne til iptv-org",
-  "The list of TV channels on the deck.": "Listen over TV-kanaler på spilleren."
+  "The list of TV channels on the deck.": "Listen over TV-kanaler på spilleren.",
+  "The 1968 walnut television and media player: plays local videos, audio, M3U playlists and Xtream Codes Live TV and Movies, standalone or with the Media room deck.": "Valnøtt-TV-en og mediespilleren fra 1968: spiller lokale videoer, lyd, M3U-spillelister og Xtream Codes Live TV og filmer, alene eller sammen med spilleren i Medierommet.",
+  "Apache-2.0, like Roda; uses VLC's engine (libVLC, LGPL-2.1), which is installed separately": "Apache-2.0, som Roda; bruker motoren til VLC (libVLC, LGPL-2.1), som installeres for seg",
+  "The Media room deck (and standalone TV)": "Spilleren i Medierommet (og frittstående TV)"
  },
  "nl_NL": {
   "A disk or disc for the new machine": "Een schijf of disc voor de nieuwe machine",

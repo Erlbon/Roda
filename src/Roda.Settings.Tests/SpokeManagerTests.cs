@@ -260,10 +260,20 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "presentmon", "enuntio", "enuntio-speech", "enuntio-norwegian", "enuntio-alba", "enuntio-jenny", "enuntio-aru", "vlc" }, list.Select(p => p.Id).ToArray());
-            var vlc = list[^1];                                                 // 4342B: a fixed zip, unpacked
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "presentmon", "enuntio", "enuntio-speech", "enuntio-norwegian", "enuntio-alba", "enuntio-jenny", "enuntio-aru", "vlc", "fruor" }, list.Select(p => p.Id).ToArray());
+            var vlc = list[^2];                                                 // 4342B: a fixed zip, unpacked
             Assert.True(vlc.IsPinned && !vlc.IsOneFile);
             Assert.Equal("libvlc.dll", vlc.Check);
+            var fruor = list[^1];                                               // Spoke-Fruor: standalone TV & media Spoke
+            Assert.Equal(PartKind.Spoke, fruor.Kind);
+            Assert.Equal("Erlbon/Spoke-Fruor", fruor.Repository);
+            Assert.Equal("programs:Spoke-Fruor", fruor.Folder);
+            Assert.Equal("fruor.exe", fruor.Check);
+            Assert.True(fruor.Opens);
+            Assert.Equal("vlc", fruor.Needs);
+            Assert.True(ReleaseRules.NameFits("Spoke-Fruor-0.1.1-win-x64.zip", fruor.Asset));
+            Assert.True(ReleaseRules.NameFits("Spoke-Fruor-0.1.1-win-x64-net10.zip", fruor.Shared));
+            Assert.NotNull(TextsFile.Lookup("nb_NO", fruor.About));
             var ego = list[12];                                                 // 3857A: Spoke-Ego local identity vault
             Assert.Equal(PartKind.Spoke, ego.Kind);
             Assert.Equal("Erlbon/Spoke-Ego", ego.Repository);
@@ -363,7 +373,7 @@ namespace Roda.Settings.Tests
         public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
         {
             // Quadrum needs a computer to connect to: started alone it only shows an error
-            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "perdifficile", "imaguncula" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "perdifficile", "imaguncula", "fruor" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
         }
 
         [Fact]
