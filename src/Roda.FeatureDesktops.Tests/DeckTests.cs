@@ -280,6 +280,34 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void HiFiPreferencesRoundTripInDeckMemory()
+        {
+            string file = Path.Combine(Path.GetTempPath(), "roda-deck-hifi-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                var mem = new DeckMemory
+                {
+                    TvScanlines = true,
+                    LoudnessNorm = false,
+                    EqPreset = "vinyl",
+                    ShowTvForMusic = true,
+                    OnlineLyrics = false,
+                };
+                mem.Save(file);
+                DeckMemory loaded = DeckMemory.Load(file);
+                Assert.True(loaded.TvScanlines);
+                Assert.False(loaded.LoudnessNorm);
+                Assert.Equal("vinyl", loaded.EqPreset);
+                Assert.True(loaded.ShowTvForMusic);
+                Assert.False(loaded.OnlineLyrics);
+            }
+            finally
+            {
+                if (File.Exists(file)) File.Delete(file);
+            }
+        }
+
+        [Fact]
         public void TheDecksSoundsAreWavData()
         {
             byte[] wav = DeckSounds.Knock((0, 0.05, 200, 1));
