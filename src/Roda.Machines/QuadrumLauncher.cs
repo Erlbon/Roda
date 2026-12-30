@@ -336,6 +336,13 @@ namespace Roda.Machines
                 ParentPid = Environment.ProcessId,
             }, onExited);
 
+        public static void StartSharing(string quadrumExe, string rodaTheme) => Process.Start(new ProcessStartInfo(quadrumExe)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Path.GetDirectoryName(quadrumExe),
+            ArgumentList = { "--host-mode", "--theme", ThemeToken(rodaTheme) },
+        })?.Dispose();
+
         public static bool StartSession(string quadrumExe, QuadrumSessionFile descriptor, Action<int> onExited)
         {
             if (string.IsNullOrWhiteSpace(quadrumExe) || !File.Exists(quadrumExe) || descriptor == null) return false;

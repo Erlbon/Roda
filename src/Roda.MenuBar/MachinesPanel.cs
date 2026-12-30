@@ -576,7 +576,8 @@ namespace Roda.MenuBar
         private void DrawIncoming(bool force)
         {
             var bars = _bars.Update(Incoming.Bars(_service.Current.Incoming));
-            string signature = string.Join("|", bars);
+            var sharing = _service.Current.Incoming.Sharing;
+            string signature = $"{sharing != null}/{sharing?.Window}|" + string.Join("|", bars);
             if (!force && signature == _barsSignature) return;
             _barsSignature = signature;
             _incoming.Children.Clear();
@@ -584,10 +585,27 @@ namespace Roda.MenuBar
             int more = bars.Count - IncomingBarList.Most;
             if (more > 0) _incoming.Children.Add(IncomingRow(null, more == 1 ? L("and 1 more service") : L("and {0} more services", more)));
             if (bars.Count == 0) _incoming.Children.Add(IncomingRow(null, L("Nobody is connected to this PC")));
+            _incoming.Children.Add(ShareRow(sharing));
             _scroll.MaxHeight = Math.Max(200, SystemParameters.WorkArea.Height - 126 - _incoming.Children.Count * 31);
         }
 
-        private UIElement IncomingRow(IncomingBar bar, string words = null)
+        /// <summary>4450B: the way to let someone in with Quadrum, under those who are connected already.</summary>
+        private UIElement ShareRow(QuadrumSharing sharing)
+        {
+            string words = sharing == null ? L("Let someone see this PC and help you") : L("This PC is shared with Quadrum");
+            var button = sharing == null ? SmallButton(L("Share this PC..."), L("Opens Quadrum's sharing window. You are told when someone wants in."), Share)
+                : sharing.Window ? SmallButton(L("Show"), L("Brings Quadrum's sharing window to the front"), Share)
+                : null;   // the service has no window to show, and the PC cannot be shared twice: Details
+            return IncomingRow(null, words, button, "M1.5,2.5 H14.5 V11 H1.5 Z M5.5,14 H10.5 M8,11 V14");
+
+            void Share()
+            {
+                _close();
+                _service.ShareThisPc();
+            }
+        }
+
+        private UIElement IncomingRow(IncomingBar bar, string words = null, UIElement ownButton = null, string ownIcon = null)
         {
             var grid = new Grid();
             foreach (var width in new[] { new GridLength(24), GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto })
@@ -596,7 +614,7 @@ namespace Roda.MenuBar
 
             var icon = new Path
             {
-                Data = Geometry.Parse(IconOf(bar?.Kind)), StrokeThickness = 1.4, Width = 16, Height = 16, Stretch = Stretch.None,
+                Data = Geometry.Parse(ownIcon ?? IconOf(bar?.Kind)), StrokeThickness = 1.4, Width = 16, Height = 16, Stretch = Stretch.None,
                 VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Left,
             };
             if (bar != null && bar.IsControl && !bar.Ended) icon.Stroke = Amber;
@@ -612,11 +630,12 @@ namespace Roda.MenuBar
             room.SizeChanged += (s, e) => text.Width = e.NewSize.Width;
             Put(grid, room, 2);
 
-            var button = bar?.SessionId > 0
-                ? SmallButton(L("Disconnect"), L("Ends the connection; the programs in the session keep running"), () => _service.DisconnectIncoming(bar.SessionId))
+            bool canEnd = bar != null && !bar.Ended && (bar.SessionId > 0 || bar.Visitor != null);
+            var button = canEnd && bar.Visitor != null ? SmallButton(L("Disconnect"), L("Ends their connection to this PC"), () => _service.DisconnectIncoming(bar.Visitor))
+                : canEnd ? SmallButton(L("Disconnect"), L("Ends the connection; the programs in the session keep running"), () => _service.DisconnectIncoming(bar.SessionId))
                 : SmallButton(L("Details"), L("Who is connected, what is open to others, and the last 30 days"), IncomingConnectionsWindow.ShowFor);
-            AutomationProperties.SetName(button, bar == null ? L("Details") : bar.Title + ": " + (bar.SessionId > 0 ? L("Disconnect") : L("Details")));
-            Put(grid, button, 3);
+            AutomationProperties.SetName(button, bar == null ? L("Details") : bar.Title + ": " + (canEnd ? L("Disconnect") : L("Details")));
+            Put(grid, ownButton ?? button, 3);
 
             var row = new DecoBorder { Child = grid, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(6, 3, 4, 3), MinHeight = 30 };
             row.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
@@ -626,7 +645,7 @@ namespace Roda.MenuBar
 
         private static string IconOf(IncomingKind? kind) => kind switch
         {
-            IncomingKind.RemoteDesktop or IncomingKind.Vnc or IncomingKind.TailRemote => "M1.5,2.5 H14.5 V11 H1.5 Z M5.5,14 H10.5 M8,11 V14",
+            IncomingKind.RemoteDesktop or IncomingKind.Quadrum or IncomingKind.Vnc or IncomingKind.TailRemote => "M1.5,2.5 H14.5 V11 H1.5 Z M5.5,14 H10.5 M8,11 V14",
             IncomingKind.Ssh or IncomingKind.RemotePowerShell => "M1.5,2.5 H14.5 V13.5 H1.5 Z M4,6 L6.5,8 L4,10 M8,10.5 H11.5",
             IncomingKind.SharedFolders => "M1.5,3.5 H6 L7.5,5.5 H14.5 V13 H1.5 Z",
             IncomingKind.Ftp => "M5,13.5 V2.5 M2,5.5 L5,2.5 L8,5.5 M11,2.5 V13.5 M8,10.5 L11,13.5 L14,10.5",
