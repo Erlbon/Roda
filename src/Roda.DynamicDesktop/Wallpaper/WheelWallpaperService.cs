@@ -493,8 +493,8 @@ namespace Roda.DynamicDesktop.Wallpaper
         private const string DesktopKey = @"HKEY_CURRENT_USER\Control Panel\Desktop";
         private const string ColoursKey = @"HKEY_CURRENT_USER\Control Panel\Colors";
 
-        /// <summary>1854A: the colour was set in Roda; Roda's own desktop draws it.</summary>
-        public static event Action ColourChanged;
+        /// <summary>The colour (1854A) or the fit alone (1851C) was set in Roda; Roda's own desktop draws it. On any thread.</summary>
+        public static event Action LookChanged;
 
         /// <summary>1850B: Roda looked at Windows' wallpaper (every 10 seconds, and when Windows says it changed): the Wallpaper page reads it again.</summary>
         public static event Action Looked;
@@ -515,7 +515,7 @@ namespace Roda.DynamicDesktop.Wallpaper
         {
             Ask(w => w.SetBackgroundColor((uint)(colour.R | colour.G << 8 | colour.B << 16)));
             Registry.SetValue(ColoursKey, "Background", $"{colour.R} {colour.G} {colour.B}");   // read by Colour(), also where no Explorer runs
-            ColourChanged?.Invoke();
+            LookChanged?.Invoke();
         }
 
         /// <summary>Windows shows its picture, or hides it and shows the colour. It keeps the picture: one for each screen,
@@ -697,6 +697,29 @@ namespace Roda.DynamicDesktop.Wallpaper
             }
         }
 
+        /// <summary>The monitor on a screen (\\.\DISPLAY2) as <see cref="Screen.Monitor"/> names it, also where there is no Explorer to
+        /// ask; the screen's own name when Windows does not say.</summary>
+        public static string MonitorOf(string device)
+        {
+            const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
+            var d = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
+            return EnumDisplayDevices(device, 0, ref d, EDD_GET_DEVICE_INTERFACE_NAME) && !string.IsNullOrEmpty(d.Id) ? d.Id : device;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct DisplayDevice
+        {
+            public int Size;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Text;
+            public uint Flags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool EnumDisplayDevices(string device, uint index, ref DisplayDevice found, uint flags);
+
         /// <summary>1851C: Windows' pictures per screen, to be kept when they differ; null when the screens show one picture (that one is
         /// kept already, as the picture before).</summary>
         public static string ScreensBeforeText()
@@ -722,6 +745,7 @@ namespace Roda.DynamicDesktop.Wallpaper
         {
             Ask(w => w.SetPosition(Position(fit)));
             KeepRegistryAtFit(fit);
+            LookChanged?.Invoke();
         }
 
         /// <summary>1851C: one picture spread across all screens (DWPOS_SPAN), as Windows' own Span.</summary>

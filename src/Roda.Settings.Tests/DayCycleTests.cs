@@ -596,15 +596,25 @@ namespace Roda.Settings.Tests
         [Fact]
         public void A_screen_has_a_picture_of_its_own_until_it_is_taken_off_and_the_others_keep_theirs()
         {
-            string text = ScreenPictureChoices.With(null, @"\\.\DISPLAY1", @"C:\Pictures\a b.jpg");
-            text = ScreenPictureChoices.With(text, @"\\.\DISPLAY2", @"C:\Pictures\c.jpg");
-            Assert.Equal(@"C:\Pictures\a b.jpg", ScreenPictureChoices.Get(text, @"\\.\display1"));
-            text = ScreenPictureChoices.With(text, @"\\.\DISPLAY1", @"C:\Pictures\d.jpg");
-            Assert.Equal(@"C:\Pictures\d.jpg", ScreenPictureChoices.Get(text, @"\\.\DISPLAY1"));
-            Assert.Equal(@"C:\Pictures\c.jpg", ScreenPictureChoices.Get(text, @"\\.\DISPLAY2"));
-            text = ScreenPictureChoices.With(ScreenPictureChoices.With(text, @"\\.\DISPLAY1", null), @"\\.\DISPLAY2", null);
+            const string One = @"\\?\DISPLAY#AAA#1", Two = @"\\?\DISPLAY#BBB#2";
+            string text = ScreenPictureChoices.With(null, One, @"\\.\DISPLAY1", @"C:\Pictures\a b.jpg");
+            text = ScreenPictureChoices.With(text, Two, @"\\.\DISPLAY2", @"C:\Pictures\c.jpg");
+            Assert.Equal(@"C:\Pictures\a b.jpg", ScreenPictureChoices.Get(text, One.ToLowerInvariant(), @"\\.\DISPLAY1"));
+            text = ScreenPictureChoices.With(text, One, @"\\.\DISPLAY1", @"C:\Pictures\d.jpg");
+            Assert.Equal(@"C:\Pictures\d.jpg", ScreenPictureChoices.Get(text, One, @"\\.\DISPLAY1"));
+            Assert.Equal(@"C:\Pictures\c.jpg", ScreenPictureChoices.Get(text, Two, @"\\.\DISPLAY3"));   // plugged in again
+            text = ScreenPictureChoices.With(ScreenPictureChoices.With(text, One, @"\\.\DISPLAY1", null), Two, @"\\.\DISPLAY3", null);
             Assert.Null(text);
-            Assert.Null(ScreenPictureChoices.Get("broken line", @"\\.\DISPLAY1"));
+            Assert.Null(ScreenPictureChoices.Get("broken line", One, @"\\.\DISPLAY1"));
+        }
+
+        // Before 30 Dec 2026 the screen's name was kept, not its monitor's
+        [Fact]
+        public void A_picture_kept_by_the_screens_old_name_is_found_and_goes_when_another_is_picked()
+        {
+            string old = @"\\.\DISPLAY2|C:\Pictures\c.jpg";
+            Assert.Equal(@"C:\Pictures\c.jpg", ScreenPictureChoices.Get(old, @"\\?\DISPLAY#BBB#2", @"\\.\DISPLAY2"));
+            Assert.Equal(@"\\?\DISPLAY#BBB#2|C:\Pictures\d.jpg", ScreenPictureChoices.With(old, @"\\?\DISPLAY#BBB#2", @"\\.\DISPLAY2", @"C:\Pictures\d.jpg"));
         }
 
         // Windows may register the user's own picture under the name TranscodedWallpaper: it is kept like any other
