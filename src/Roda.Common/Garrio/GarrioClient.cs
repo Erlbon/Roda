@@ -89,19 +89,25 @@ namespace Roda.Common.Garrio
         /// after Roda or the engine has restarted.</summary>
         public event Action<string> SignInNotStored;
 
-        private void KeepSecret(string protocol, string name, string secret)
+        private void KeepOrTell(string protocol, string name, string secret)
+        {
+            if (!KeepSecret(protocol, name, secret)) SignInNotStored?.Invoke(name);
+        }
+
+        private bool KeepSecret(string protocol, string name, string secret)
         {
             try
             {
                 _options.Secrets.SetAccountSecret(protocol, name, secret);
                 _notStored.TryRemove((protocol, name), out _);
+                return true;
             }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is EgoRpcException || ex is ArgumentException)
             {
                 // Ego refused it, or Credential Manager did (which takes 2557 characters at most)
                 ShellLogger.Warning($"Garrio: a sign-in could not be stored ({ex.GetType().Name})");
                 _notStored[(protocol, name)] = secret;
-                SignInNotStored?.Invoke(name);
+                return false;
             }
         }
 
@@ -218,7 +224,7 @@ namespace Roda.Common.Garrio
         {
             var fields = new List<(string, object)> { ("protocol", protocol), ("name", name) };
             if (settings != null) fields.Add(("settings", settings));
-            if (password != null) KeepSecret(protocol, name, password);
+            if (password != null) KeepOrTell(protocol, name, password);
             string secret = AccountSecret(protocol, name);
             if (secret != null) fields.Add(("secret", secret));
             return Send("add_account", fields.ToArray());
@@ -227,7 +233,7 @@ namespace Roda.Common.Garrio
         /// <summary>Stores the password the user typed and sends it to the account that waits for it.</summary>
         public bool SetPassword(string account, string protocol, string name, string password)
         {
-            KeepSecret(protocol, name, password);
+            KeepOrTell(protocol, name, password);
             return Send("set_password", ("account", account), ("password", password));
         }
 
@@ -241,10 +247,16 @@ namespace Roda.Common.Garrio
         }
 
         /// <summary>A sign-in the protocol made itself (Discord's QR code) is kept like a typed password, so that the account
-        /// signs in by itself after an engine start.</summary>
-        private void KeepPassword(JsonElement body) =>
-            KeepSecret(body.GetProperty("protocol").GetString(), body.GetProperty("name").GetString(),
-                body.GetProperty("password").GetString());
+        /// signs in by itself after an engine start. With "copy" the engine has it on disk, encrypted, until it hears that it
+        /// is stored here; when it cannot be, that copy signs in after a restart, so there is nothing to warn of.</summary>
+        private void KeepPassword(JsonElement body)
+        {
+            string protocol = body.GetProperty("protocol").GetString(), name = body.GetProperty("name").GetString(),
+                password = body.GetProperty("password").GetString();
+            if (!body.TryGetProperty("copy", out var copy)) KeepOrTell(protocol, name, password);
+            else if (KeepSecret(protocol, name, password))
+                Send("password_kept", ("account", body.GetProperty("account").GetString()), ("copy", copy.GetInt64()));
+        }
 
         private void HandleHistory(string name, JsonElement body)
         {
