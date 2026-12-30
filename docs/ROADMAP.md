@@ -2538,6 +2538,8 @@ The owner, 16 Dec 2026: a local change-management board, open source, C#, "we wa
 
 Checked by unit tests (`Roda.Board.Tests`, 6) and a Release build. Run live on 16 Dec 2026 (Roda 0.4.1182, Metal Light): the menu entry, Add board, Add card, Move with the Released rule, CSV export and import; that run found and fixed a Move that never moved a card (PR 320). Dragging a card to another column (a shortcut for Move, same rule) was added after that run and tried live the same day in a second run on a scratch board: a drop on another column moves the card and writes history, a drop on Released without approver and link is refused and the card stays, with both it moves, a drop on the same column changes nothing. Not tried: a column that scrolls, a second screen, touch.
 
+29 Dec 2026: agents move cards with `roda_board_move` (`dev/Roda.Mcp`), under the same Released rule; it can set the linked PR or commit, never the approver. The open window reads the file again when it was changed outside it, and does not save over such a change.
+
 ## 3ay. Decided: the Startup list window (16 Dec 2026, cards 3220-3226, all answered, not built)
 
 The owner, 16 Dec 2026, after the Startup doctor's reading was merged into Spoke-Vigil: "Start with a design page". Page `startup-window` (outside the repo). The page numbered the cards 3190-3196 by mistake, because the change board (3ax) already holds 3190-3197; they are 3220-3226 here, in the same order. Answers 3220A 3221A 3222B 3223B 3224B 3225B 3226A, every one the recommendation. Spoke-Vigil is the reader (2514A); Roda does the showing and the Turn off.
