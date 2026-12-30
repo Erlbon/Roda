@@ -9261,6 +9261,7 @@
   "Online": "data (JSON field name in the output of tailscale status --json, Tailscale.cs)",
   "Peer": "data (JSON field name in the output of tailscale status --json, Tailscale.cs)",
   "Quadrum": "name (Spoke-Quadrum remote protocol name in MachinesHost and MachineActions)",
+  "Compitum": "name (Spoke-Compitum, the button on the Code bar in RoomBar)",
   "authentication level:i:2": "data (Windows .rdp file setting line written by RemoteParse.RdpFileText, card 2566A)",
   "use multimon:i:1": "data (Windows .rdp file setting line written by RemoteParse.RdpFileText, card 2563A)",
   "use multimon:i:0": "data (Windows .rdp file setting line written by RemoteParse.RdpFileText, card 2563A)",
