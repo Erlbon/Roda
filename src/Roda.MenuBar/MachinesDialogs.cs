@@ -554,6 +554,8 @@ namespace Roda.MenuBar
         private readonly TextBlock _passwordNote = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(0, 6, 0, 0) };
         private readonly StackPanel _devicesPanel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
         private readonly CheckBox _devClipboard = new CheckBox { Content = L("Clipboard"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly CheckBox _devVncClipboard = new CheckBox { Content = L("Clipboard (text only; VNC is not encrypted)"), Margin = new Thickness(0, 2, 12, 2) };
+        private readonly StackPanel _devRdpOnly = new StackPanel();
         private readonly CheckBox _devAudio = new CheckBox { Content = L("Sound from remote computer"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly CheckBox _devMic = new CheckBox { Content = L("Microphone"), Margin = new Thickness(0, 2, 12, 2) };
         private readonly CheckBox _devPrinters = new CheckBox { Content = L("Printers"), Margin = new Thickness(0, 2, 12, 2) };
@@ -630,6 +632,7 @@ namespace Roda.MenuBar
 
             var dev = editing?.Devices ?? new RemoteDeviceOptions();
             _devClipboard.IsChecked = dev.Clipboard;
+            _devVncClipboard.IsChecked = dev.VncClipboard;
             _devAudio.IsChecked = dev.AudioPlayback;
             _devMic.IsChecked = dev.Microphone;
             _devPrinters.IsChecked = dev.Printers;
@@ -674,20 +677,22 @@ namespace Roda.MenuBar
             ReloadGateways(editing?.GatewayId);
             ReloadWakeRelays(editing?.WakeRelayGatewayId);
 
-            // 2562A: Per-computer device sharing choices for RDP (clipboard & sound on; sensitive devices & drives off)
+            // 4440A, 4441B: the clipboard for RDP, Quadrum and VNC. 2562A: the other device choices for RDP (clipboard & sound on; sensitive devices & drives off)
             _devicesPanel.Children.Add(new TextBlock { Text = L("Share with this computer"), FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+            _devicesPanel.Children.Add(_devClipboard);
+            _devicesPanel.Children.Add(_devVncClipboard);
+            _devicesPanel.Children.Add(_devRdpOnly);
             var devWrap = new WrapPanel();
-            devWrap.Children.Add(_devClipboard);
             devWrap.Children.Add(_devAudio);
             devWrap.Children.Add(_devMic);
             devWrap.Children.Add(_devPrinters);
             devWrap.Children.Add(_devSmartCards);
             devWrap.Children.Add(_devUsb);
-            _devicesPanel.Children.Add(devWrap);
+            _devRdpOnly.Children.Add(devWrap);
             if (_devDrives.Count > 0)
             {
-                _devicesPanel.Children.Add(new TextBlock { Text = L("Drives"), Opacity = 0.85, Margin = new Thickness(0, 6, 0, 2) });
-                _devicesPanel.Children.Add(_devDrivesWrap);
+                _devRdpOnly.Children.Add(new TextBlock { Text = L("Drives"), Opacity = 0.85, Margin = new Thickness(0, 6, 0, 2) });
+                _devRdpOnly.Children.Add(_devDrivesWrap);
             }
             panel.Children.Add(_devicesPanel);
             panel.Children.Add(_passwordNote);
@@ -1036,10 +1041,14 @@ namespace Roda.MenuBar
         private void UpdateProtocolVisibility()
         {
             bool isRdp = _protocol.SelectedIndex == 0;
+            bool isVnc = _protocol.SelectedIndex == 2;
             bool isQuadrum = _protocol.SelectedIndex == 3;
             bool isTailRemote = _protocol.SelectedIndex == 4;
             bool showScreens = isRdp || isQuadrum;
-            _devicesPanel.Visibility = isRdp ? Visibility.Visible : Visibility.Collapsed;
+            _devicesPanel.Visibility = isRdp || isQuadrum || isVnc ? Visibility.Visible : Visibility.Collapsed;
+            _devRdpOnly.Visibility = isRdp ? Visibility.Visible : Visibility.Collapsed;
+            _devClipboard.Visibility = isVnc ? Visibility.Collapsed : Visibility.Visible;
+            _devVncClipboard.Visibility = isVnc ? Visibility.Visible : Visibility.Collapsed;
             // TailRemote's page signs in through the tailnet: no user name, and no gateway in front of its certificate
             foreach (var el in _userRow.Concat(_gatewayRow)) el.Visibility = isTailRemote ? Visibility.Collapsed : Visibility.Visible;
             _passwordNote.Text = isTailRemote
@@ -1135,6 +1144,12 @@ namespace Roda.MenuBar
                             Drives = _devDrives.Where(x => x.box.IsChecked == true).Select(x => x.drive).ToList(),
                         };
                     }
+                    else if (protocol == "quadrum" || protocol == "vnc")
+                    {
+                        pc.Devices ??= new RemoteDeviceOptions();
+                        pc.Devices.Clipboard = _devClipboard.IsChecked == true;
+                    }
+                    if (pc.Devices != null) pc.Devices.VncClipboard = protocol == "vnc" && _devVncClipboard.IsChecked == true;
                     if (protocol == "rdp" || protocol == "quadrum")
                     {
                         pc.Screens = new RemoteScreenOptions

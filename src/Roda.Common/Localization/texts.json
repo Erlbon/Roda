@@ -4247,6 +4247,7 @@
   "Recovery": "Gjenoppretting",
   "Projecting to this PC": "Projiserer til denne PC-en",
   "Clipboard": "Utklippstavle",
+  "Clipboard (text only; VNC is not encrypted)": "Utklippstavle (bare tekst; VNC er ikke kryptert)",
   "About": "Om",
   "Bluetooth & devices": "Bluetooth og enheter",
   "Devices": "Enheter",

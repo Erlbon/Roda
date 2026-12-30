@@ -109,6 +109,8 @@ namespace Roda.Machines
     public sealed class RemoteDeviceOptions
     {
         public bool Clipboard { get; set; } = true;
+        /// <summary>4441B: the same for VNC, on its own and off, because VNC is not encrypted.</summary>
+        public bool VncClipboard { get; set; }
         public bool AudioPlayback { get; set; } = true;
         public bool Microphone { get; set; }
         public bool Camera { get; set; }

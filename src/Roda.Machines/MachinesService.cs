@@ -914,7 +914,7 @@ namespace Roda.Machines
                 var alert = QuadrumLauncher.ExitAlert(m, exitCode, () => Connect(m));
                 if (alert != null) Post(alert);
                 Refresh();
-            }))
+            }, m.Remote.Devices))
             {
                 tunnel?.Dispose();
                 Post(new MachineAlert { Key = "machine:" + m.Id, Title = MachinesText.L("Could not connect to {0}", m.DisplayName), Message = MachinesText.L("Quadrum did not start."), IsFailure = true });
