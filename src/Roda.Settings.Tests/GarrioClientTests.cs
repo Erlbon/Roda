@@ -145,6 +145,14 @@ namespace Roda.Settings.Tests
                 writer.WriteLine(needed + ",\"error\":\"again\"}");
                 Assert.NotNull(events.Wait("password_needed", b => b.GetProperty("error").GetString() == "again", seconds: 5));
                 Assert.Equal("new token", secrets.AccountSecret("prpl-ircv3", "anna"));
+
+                // The engine's own copy of one may go once it is stored here
+                var kept = reader.ReadLineAsync();
+                writer.WriteLine("{\"event\":\"password_changed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\",\"password\":\"newer token\",\"copy\":7}");
+                Assert.True(kept.Wait(5000));
+                Assert.Contains("\"password_kept\"", kept.Result);
+                Assert.Contains("\"copy\":7", kept.Result);
+                Assert.Equal("newer token", secrets.AccountSecret("prpl-ircv3", "anna"));
             }
             finally { secrets.ForgetAccountSecret("prpl-ircv3", "anna"); }
         }
@@ -165,8 +173,19 @@ namespace Roda.Settings.Tests
             using var writer = new StreamWriter(server) { AutoFlush = true };
 
             string token = new string('t', 5000);   // Credential Manager takes 2557 characters
-            writer.WriteLine("{\"event\":\"password_changed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\",\"password\":\"" + token + "\"}");
-            writer.WriteLine("{\"event\":\"password_needed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\"}");
+            string changed = "{\"event\":\"password_changed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\",\"password\":\"" + token + "\"";
+            string needed = "{\"event\":\"password_needed\",\"account\":\"acc1\",\"protocol\":\"prpl-ircv3\",\"name\":\"anna\"}";
+
+            // The engine keeps its copy then: no "password_kept", and nobody is warned
+            writer.WriteLine(changed + ",\"copy\":1}");
+            writer.WriteLine(needed);
+            var first = reader.ReadLineAsync();
+            Assert.True(first.Wait(5000));
+            Assert.Contains("\"set_password\"", first.Result);
+            Assert.Null(told);
+
+            writer.WriteLine(changed + "}");
+            writer.WriteLine(needed);
 
             var answer = reader.ReadLineAsync();
             Assert.True(answer.Wait(5000));

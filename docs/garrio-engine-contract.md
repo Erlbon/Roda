@@ -65,7 +65,11 @@ the identity store (ROADMAP section 3z: decided 9 Dec 2026, no cards, not built)
 the end. Until it exists, Roda holds them itself, **interim**, in Windows Credential Manager. Ego replaces this when it is
 built.
 
-**The engine stores nothing** (INTERFACE.md sections 2, 3 and 5). A secret or the history key comes over the pipe and lives in
+**The engine stores nothing** (INTERFACE.md sections 2, 3 and 5), except a sign-in that a service renewed (Teams, Discord,
+Messenger, Instagram): decided 30 Dec 2026, because one renewed while Roda was closed was lost if the engine then ended. The
+engine writes it to disk, encrypted for this Windows user, and gives the copy's number in `password_changed` (`copy`). Once
+the client has stored it, it sends `password_kept` (`account`, `copy`) and the engine deletes its copy. When Roda cannot store
+it, the copy stays and signs in after a restart, so Roda does not warn. Any other secret or the history key comes over the pipe and lives in
 the engine's memory only: `add_account.secret`, `set_password.password`, `history_open.password`, and `history_open.confirm_plain` for a blank
 password. The engine opens history only when a client sends `history_open`; until then its rows wait in memory and are lost
 if it ends first.
