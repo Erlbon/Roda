@@ -3490,6 +3490,8 @@
   "ares was not found: {0}": "Fant ikke ares: {0}",
   "ares closed before the game started. Error code: {0}.": "ares lukket seg før spillet startet. Feilkode: {0}.",
   "ares closed before the game started. Error code: {0}. ares says: {1}": "ares lukket seg før spillet startet. Feilkode: {0}. ares sier: {1}",
+  "{0} closed before the game started. Error code: {1}.": "{0} lukket seg før spillet startet. Feilkode: {1}.",
+  "The list of your games is damaged: {0}": "Listen over spillene dine er skadet: {0}",
   "ares started, but its window did not open.": "ares startet, men vinduet åpnet seg ikke.",
   "ares says: {0}": "ares sier: {0}",
   "{0} is not on this PC.": "{0} er ikke på denne PC-en.",
