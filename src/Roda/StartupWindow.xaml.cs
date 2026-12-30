@@ -173,10 +173,7 @@ namespace Roda
         /// <summary>One job as administrator, with the wait shown: the first time in a release, the protected copy of Roda is downloaded for it.</summary>
         private async Task<StartupAdminResult> AsAdministrator(string action, string id)
         {
-            _status.Text = "";
-            _actions.IsEnabled = false;
-            _wait.Visibility = Visibility.Visible;
-            _wait.Begin(Text("Waiting for Windows to ask for permission..."));
+            BeginWait("Waiting for Windows to ask for permission...");
             try
             {
                 // the UAC prompt waits for the user: never on the UI thread
@@ -184,12 +181,23 @@ namespace Roda
                     _wait.Step(Text("Roda first downloads a protected copy of itself to Program Files. Windows asks once for that, and once more for the job itself..."))))));
             }
             catch (Exception ex) { return new StartupAdminResult { Error = ex.Message }; }
-            finally
-            {
-                _wait.End("");
-                _wait.Visibility = Visibility.Collapsed;
-                _actions.IsEnabled = true;
-            }
+            finally { EndWait(); }
+        }
+
+        /// <summary>The wheel and the clock, with the buttons off: one job at a time.</summary>
+        private void BeginWait(string english)
+        {
+            _status.Text = "";
+            _actions.IsEnabled = false;
+            _wait.Visibility = Visibility.Visible;
+            _wait.Begin(Text(english));
+        }
+
+        private void EndWait()
+        {
+            _wait.End("");
+            _wait.Visibility = Visibility.Collapsed;
+            _actions.IsEnabled = true;
         }
 
         /// <summary>Asks first, then does one turn off or undo as administrator. Only the action and the entry's id go to the elevated copy.</summary>
@@ -214,10 +222,11 @@ namespace Roda
 
         private void Reload()
         {
-            _status.Text = Text("Reading what starts by itself...");
+            BeginWait("Reading what starts by itself...");
             _keepButton.IsEnabled = false;
             Task.Run(() => StartupList.Read(_keep)).ContinueWith(t => Dispatcher.BeginInvoke(new Action(() =>
             {
+                EndWait();
                 if (t.IsFaulted)
                 {
                     _status.Text = Text("The list could not be read: ") + t.Exception.GetBaseException().Message;
