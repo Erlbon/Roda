@@ -81,7 +81,7 @@ namespace Roda.DynamicDesktop
             setBackground(waitBriefly: true);
 
             _settings.PropertyChanged += Settings_PropertyChanged;
-            WindowsWallpaper.ColourChanged += ColourChanged;
+            WindowsWallpaper.LookChanged += LookChanged;
 #if !RODAPE
             if (_desktopManager.ShellWindow != null)
             {
@@ -162,7 +162,7 @@ namespace Roda.DynamicDesktop
         {
             // unsubscribe from things
             _settings.PropertyChanged -= Settings_PropertyChanged;
-            WindowsWallpaper.ColourChanged -= ColourChanged;
+            WindowsWallpaper.LookChanged -= LookChanged;
 #if !RODAPE
             if (Roda.VirtualDesktops.DesktopService.Instance != null) Roda.VirtualDesktops.DesktopService.Instance.Changed -= DesktopChanged;
             DayClock.Shared.ShareChanged -= ShareChanged;
@@ -258,7 +258,7 @@ namespace Roda.DynamicDesktop
             }
         }
 
-        private void ColourChanged() => ReloadBackground();
+        private void LookChanged() => Dispatcher.BeginInvoke(new Action(() => ReloadBackground()));
 
         // 1852A: the desktop of the main screen decides which wallpaper Roda draws, on every screen
         private Guid? _desktopNow;

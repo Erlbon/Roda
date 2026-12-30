@@ -493,8 +493,8 @@ namespace Roda.DynamicDesktop.Wallpaper
         private const string DesktopKey = @"HKEY_CURRENT_USER\Control Panel\Desktop";
         private const string ColoursKey = @"HKEY_CURRENT_USER\Control Panel\Colors";
 
-        /// <summary>1854A: the colour was set in Roda; Roda's own desktop draws it.</summary>
-        public static event Action ColourChanged;
+        /// <summary>The colour (1854A) or the fit alone (1851C) was set in Roda; Roda's own desktop draws it. On any thread.</summary>
+        public static event Action LookChanged;
 
         /// <summary>1850B: Roda looked at Windows' wallpaper (every 10 seconds, and when Windows says it changed): the Wallpaper page reads it again.</summary>
         public static event Action Looked;
@@ -515,7 +515,7 @@ namespace Roda.DynamicDesktop.Wallpaper
         {
             Ask(w => w.SetBackgroundColor((uint)(colour.R | colour.G << 8 | colour.B << 16)));
             Registry.SetValue(ColoursKey, "Background", $"{colour.R} {colour.G} {colour.B}");   // read by Colour(), also where no Explorer runs
-            ColourChanged?.Invoke();
+            LookChanged?.Invoke();
         }
 
         /// <summary>Windows shows its picture, or hides it and shows the colour. It keeps the picture: one for each screen,
@@ -743,9 +743,9 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// <summary>1851C: the fit alone, for every screen (the pictures stay).</summary>
         public static void SetFit(RodaWallpaperStyle fit)
         {
-            bool told = Ask(w => w.SetPosition(Position(fit)));
+            Ask(w => w.SetPosition(Position(fit)));
             KeepRegistryAtFit(fit);
-            if (!told) SetOld(Current());   // as the shell there is no Explorer to tell: Roda's desktop draws again on Windows' notice
+            LookChanged?.Invoke();
         }
 
         /// <summary>1851C: one picture spread across all screens (DWPOS_SPAN), as Windows' own Span.</summary>
