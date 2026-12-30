@@ -18,7 +18,7 @@ namespace Roda.FeatureDesktops.Deck
     public sealed class DeckController : IDisposable
     {
         public const string VlcPart = "vlc";
-        private static readonly HttpClient Web = new HttpClient { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 20_000_000 };
+        private static readonly HttpClient Web = new HttpClient { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 150_000_000 };
 
         private readonly Dispatcher _ui;
         private readonly FruorClient _player = new FruorClient();
@@ -26,6 +26,9 @@ namespace Roda.FeatureDesktops.Deck
         private DialBand _listBand;
         private List<DeckItem> _channels = new List<DeckItem>();
         private string _channelsRead;
+        private List<XtreamCategory> _xtreamLiveCategories = new List<XtreamCategory>();
+        private List<XtreamCategory> _xtreamMovieCategories = new List<XtreamCategory>();
+        private bool _xtreamCategoriesLoaded;
         private List<DeckItem> _radioDirectory = new List<DeckItem>();
         private string _radioRead;
         private List<DeckItem> _radioCombined;
@@ -65,6 +68,12 @@ namespace Roda.FeatureDesktops.Deck
 
         public bool LoadingChannels { get; private set; }
         public bool LoadingRadio { get; private set; }
+        public bool HasXtream => Memory.Xtream is { HasCredentials: true };
+        public IReadOnlyList<XtreamCategory> XtreamLiveCategories => _xtreamLiveCategories;
+        public IReadOnlyList<XtreamCategory> XtreamMovieCategories => _xtreamMovieCategories;
+        public IReadOnlyList<DeckItem> RadioDirectoryStations => _radioDirectory;
+        public DialBand? ActiveBand => State.Active ? _listBand : (Other != null ? DialBand.Tape : (DialBand?)null);
+        public bool ActiveBandPlaying => State.Playing || (!State.Active && Other?.Playing == true);
 
         private void RebuildRadio() => _radioCombined = DeckRules.CombineStations(Memory.Stations, _radioDirectory);
 
@@ -270,6 +279,34 @@ namespace Roda.FeatureDesktops.Deck
             Changed?.Invoke();
         }
 
+        public bool IsSavedStation(DeckItem item) =>
+            item != null && Memory.Stations.Any(s => string.Equals(s.Source, item.Source, StringComparison.OrdinalIgnoreCase));
+
+        public void ToggleSavedStation(DeckItem item)
+        {
+            if (item == null) return;
+            int existing = Memory.Stations.FindIndex(s => string.Equals(s.Source, item.Source, StringComparison.OrdinalIgnoreCase));
+            if (existing >= 0) Memory.Stations.RemoveAt(existing);
+            else Memory.Stations.Add(item);
+            Memory.StationsSeeded = true;
+            RebuildRadio();
+            Memory.Station = Math.Clamp(Memory.Station, 0, Math.Max(0, _radioCombined.Count - 1));
+            Save();
+            Changed?.Invoke();
+        }
+
+        public void MoveSavedStation(int fromIndex, int toIndex)
+        {
+            var list = Memory.Stations;
+            if (fromIndex < 0 || fromIndex >= list.Count || toIndex < 0 || toIndex >= list.Count || fromIndex == toIndex) return;
+            DeckItem moved = list[fromIndex];
+            list.RemoveAt(fromIndex);
+            list.Insert(toIndex, moved);
+            RebuildRadio();
+            Save();
+            Changed?.Invoke();
+        }
+
         public void RemoveStation(int index)
         {
             if (index < 0 || index >= Memory.Stations.Count) return;
@@ -281,10 +318,64 @@ namespace Roda.FeatureDesktops.Deck
             Changed?.Invoke();
         }
 
-        /// <summary>The open radio station directory (IPRD or custom M3U address; empty = custom stations only).</summary>
+        private string RegisterSavedSource(List<SavedSource> bucket, string prefix, string rawSource, IReadOnlyList<DeckItem> builtIn)
+        {
+            if (string.IsNullOrWhiteSpace(rawSource)) return rawSource;
+            if (rawSource.StartsWith("roda:", StringComparison.OrdinalIgnoreCase)) return rawSource;
+            if (builtIn.Any(d => string.Equals(d.Source, rawSource, StringComparison.OrdinalIgnoreCase))) return rawSource;
+            SavedSource existing = bucket.FirstOrDefault(s => string.Equals(s.ReadSource(), rawSource.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (existing == null)
+            {
+                existing = SavedSource.Create(rawSource);
+                bucket.Add(existing);
+            }
+            return prefix + existing.Id;
+        }
+
+        private static string ResolveSavedSource(List<SavedSource> bucket, string prefix, string source)
+        {
+            if (string.IsNullOrWhiteSpace(source) || !source.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return source;
+            string id = source.Substring(prefix.Length);
+            SavedSource found = bucket.FirstOrDefault(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+            return found?.ReadSource() ?? "";
+        }
+
+        public void RemoveSavedRadioList(string id)
+        {
+            Memory.SavedRadioLists.RemoveAll(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (string.Equals(Memory.RadioDirectory, DeckRules.SavedRadioPrefix + id, StringComparison.OrdinalIgnoreCase))
+            {
+                Memory.RadioDirectory = DeckRules.DefaultRadioDirectory(RegionInfo.CurrentRegion.TwoLetterISORegionName);
+                _radioRead = null;
+            }
+            Save();
+            _ = ReadRadioDirectory();
+            Changed?.Invoke();
+        }
+
+        public void RemoveSavedChannelList(string id)
+        {
+            Memory.SavedChannelLists.RemoveAll(s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+            string token = DeckRules.SavedTvPrefix + id;
+            if (string.Equals(Memory.Channels, token, StringComparison.OrdinalIgnoreCase))
+            {
+                Memory.Channels = DeckRules.DefaultTvDirectory(RegionInfo.CurrentRegion.TwoLetterISORegionName);
+                _channelsRead = null;
+            }
+            if (string.Equals(Memory.LastChannelDirectory, token, StringComparison.OrdinalIgnoreCase))
+                Memory.LastChannelDirectory = DeckRules.DefaultTvDirectory(RegionInfo.CurrentRegion.TwoLetterISORegionName);
+            Save();
+            _ = ReadChannels();
+            Changed?.Invoke();
+        }
+
+        /// <summary>The open radio station directory (IPRD, saved M3U token, or custom M3U address; empty = custom stations only).</summary>
         public Task SetRadioDirectory(string source)
         {
-            Memory.RadioDirectory = source ?? "";
+            string stored = string.IsNullOrWhiteSpace(source)
+                ? ""
+                : RegisterSavedSource(Memory.SavedRadioLists, DeckRules.SavedRadioPrefix, source, DeckRules.RadioDirectories);
+            Memory.RadioDirectory = stored;
             Memory.Station = 0;
             Save();
             if (string.IsNullOrWhiteSpace(Memory.RadioDirectory))
@@ -300,8 +391,10 @@ namespace Roda.FeatureDesktops.Deck
 
         public async Task ReadRadioDirectory()
         {
-            string source = Memory.RadioDirectory;
-            if (string.IsNullOrWhiteSpace(source) || source == _radioRead) return;
+            string key = Memory.RadioDirectory;
+            if (string.IsNullOrWhiteSpace(key) || key == _radioRead) return;
+            string source = ResolveSavedSource(Memory.SavedRadioLists, DeckRules.SavedRadioPrefix, key);
+            if (string.IsNullOrWhiteSpace(source)) return;
             LoadingRadio = true;
             Changed?.Invoke();
             try
@@ -311,7 +404,7 @@ namespace Roda.FeatureDesktops.Deck
                 List<DeckItem> parsed = DeckRules.ParseList(text, remote ? null : Path.GetDirectoryName(source));
                 if (remote) parsed.Sort((a, b) => DeckRules.CompareNames(a.Name, b.Name));
                 _radioDirectory = parsed;
-                _radioRead = source;
+                _radioRead = key;
                 RebuildRadio();
                 Problem = _radioCombined.Count == 0 ? "No stations in that list." : null;
             }
@@ -421,15 +514,85 @@ namespace Roda.FeatureDesktops.Deck
             _player.FavState(ViewingFavouriteChannels, IsFavouriteChannel(cur));
         }
 
-        /// <summary>The TV channel list: an M3U file, an address of one, or DeckRules.FavouritesSource.</summary>
+        /// <summary>The TV channel list: an M3U file, an address of one, a saved list token, Xtream source, or DeckRules.FavouritesSource.</summary>
         public Task SetChannels(string source)
         {
-            if (!string.IsNullOrWhiteSpace(source) && !string.Equals(source, DeckRules.FavouritesSource, StringComparison.OrdinalIgnoreCase))
-                Memory.LastChannelDirectory = source;
-            Memory.Channels = source;
+            string stored = RegisterSavedSource(Memory.SavedChannelLists, DeckRules.SavedTvPrefix, source, DeckRules.TvDirectories);
+            if (!string.IsNullOrWhiteSpace(stored) && !string.Equals(stored, DeckRules.FavouritesSource, StringComparison.OrdinalIgnoreCase))
+                Memory.LastChannelDirectory = stored;
+            Memory.Channels = stored;
             Memory.Channel = 0;
             Save();
             return ReadChannels();
+        }
+
+        public async Task<(bool Ok, string Error)> ConnectXtreamAsync(string server, string username, string password, string userAgent)
+        {
+            var account = new XtreamAccount
+            {
+                Server = XtreamClient.NormalizeServer(server),
+                Username = (username ?? "").Trim(),
+                UserAgent = string.IsNullOrWhiteSpace(userAgent) ? null : userAgent.Trim(),
+            };
+            account.SetPassword(password);
+            try
+            {
+                (bool ok, string status) = await XtreamClient.AuthenticateAsync(Web, account);
+                if (!ok) return (false, $"Xtream sign-in was rejected ({status}).");
+                Memory.Xtream = account;
+                _xtreamCategoriesLoaded = false;
+                _xtreamLiveCategories = new List<XtreamCategory>();
+                _xtreamMovieCategories = new List<XtreamCategory>();
+                _channelsRead = null;
+                Memory.Channels = XtreamClient.LiveAll;
+                Memory.LastChannelDirectory = XtreamClient.LiveAll;
+                Memory.Channel = 0;
+                Save();
+                await ReadChannels();
+                return (true, null);
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is System.Text.Json.JsonException
+                                       || ex is UriFormatException || ex is InvalidOperationException || ex is ArgumentException)
+            {
+                return (false, $"Could not connect to Xtream server: {ex.Message}");
+            }
+        }
+
+        public void DisconnectXtream()
+        {
+            Memory.Xtream = null;
+            _xtreamLiveCategories = new List<XtreamCategory>();
+            _xtreamMovieCategories = new List<XtreamCategory>();
+            _xtreamCategoriesLoaded = false;
+            if (XtreamClient.IsXtreamSource(Memory.Channels))
+            {
+                string fallback = DeckRules.DefaultTvDirectory(RegionInfo.CurrentRegion.TwoLetterISORegionName);
+                Memory.Channels = fallback;
+                Memory.LastChannelDirectory = fallback;
+                Memory.Channel = 0;
+                _channelsRead = null;
+            }
+            Save();
+            _ = ReadChannels();
+            Changed?.Invoke();
+        }
+
+        private async Task EnsureXtreamCategoriesAsync()
+        {
+            if (_xtreamCategoriesLoaded || !HasXtream) return;
+            try
+            {
+                Task<List<XtreamCategory>> liveTask = XtreamClient.LoadCategoriesAsync(Web, Memory.Xtream, movies: false);
+                Task<List<XtreamCategory>> vodTask = XtreamClient.LoadCategoriesAsync(Web, Memory.Xtream, movies: true);
+                await Task.WhenAll(liveTask, vodTask);
+                _xtreamLiveCategories = liveTask.Result;
+                _xtreamMovieCategories = vodTask.Result;
+                _xtreamCategoriesLoaded = true;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is System.Text.Json.JsonException)
+            {
+                ShellLogger.Warning("Deck: Xtream categories could not be read: " + ex.Message);
+            }
         }
 
         public async Task ReadChannels()
@@ -449,17 +612,45 @@ namespace Roda.FeatureDesktops.Deck
             Changed?.Invoke();
             try
             {
-                bool remote = source.StartsWith("http", StringComparison.OrdinalIgnoreCase);
-                string text = remote ? await DeckRules.FetchListAsync(Web, source) : await File.ReadAllTextAsync(source);
-                List<DeckItem> parsed = DeckRules.ParseList(text, remote ? null : Path.GetDirectoryName(source));
-                if (remote) parsed.Sort((a, b) => DeckRules.CompareNames(a.Name, b.Name));
-                _channels = parsed;
-                _channelsRead = source;
-                Problem = _channels.Count == 0 ? "No channels in that list." : null;
+                if (XtreamClient.TryParseSource(source, out bool movies, out string catId))
+                {
+                    if (!HasXtream)
+                    {
+                        _channels = new List<DeckItem>();
+                        Problem = "No channels in that list.";
+                    }
+                    else
+                    {
+                        await EnsureXtreamCategoriesAsync();
+                        _channels = await XtreamClient.LoadStreamsAsync(Web, Memory.Xtream, movies, catId);
+                        _channelsRead = source;
+                        Problem = _channels.Count == 0 ? "No streams in that category." : null;
+                    }
+                }
+                else
+                {
+                    if (HasXtream && !_xtreamCategoriesLoaded) _ = EnsureXtreamCategoriesAsync().ContinueWith(_ => _ui.BeginInvoke(new Action(() => Changed?.Invoke())));
+                    string resolved = ResolveSavedSource(Memory.SavedChannelLists, DeckRules.SavedTvPrefix, source);
+                    if (string.IsNullOrWhiteSpace(resolved))
+                    {
+                        _channels = new List<DeckItem>();
+                        Problem = "No channels in that list.";
+                    }
+                    else
+                    {
+                        bool remote = resolved.StartsWith("http", StringComparison.OrdinalIgnoreCase);
+                        string text = remote ? await DeckRules.FetchListAsync(Web, resolved, Memory.Xtream?.UserAgent) : await File.ReadAllTextAsync(resolved);
+                        List<DeckItem> parsed = DeckRules.ParseList(text, remote ? null : Path.GetDirectoryName(resolved));
+                        if (remote) parsed.Sort((a, b) => DeckRules.CompareNames(a.Name, b.Name));
+                        _channels = parsed;
+                        _channelsRead = source;
+                        Problem = _channels.Count == 0 ? "No channels in that list." : null;
+                    }
+                }
             }
             catch (Exception ex) when (ex is HttpRequestException || ex is IOException || ex is TaskCanceledException
                                        || ex is UnauthorizedAccessException || ex is InvalidOperationException || ex is UriFormatException
-                                       || ex is ArgumentException || ex is NotSupportedException)
+                                       || ex is ArgumentException || ex is NotSupportedException || ex is System.Text.Json.JsonException)
             {
                 _channels = new List<DeckItem>();
                 Problem = $"The channel list could not be read: {ex.Message}";
