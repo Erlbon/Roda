@@ -129,6 +129,18 @@ namespace Roda.FeatureDesktops
         /// <summary>4343B: the Media room's button that folds the deck away and back.</summary>
         public event Action<RoomBar> DeckPressed;
 
+        /// <summary>4432B: the Code room's button for Spoke-Compitum, after the room's menu; hidden until the host shows it.</summary>
+        public event Action<RoomBar> CompitumPicked;
+        private readonly Button _compitum = new Button { Width = 28, Height = 26, Padding = new Thickness(0), Margin = new Thickness(0, 0, 6, 0), Focusable = false, ToolTip = "Compitum", Visibility = Visibility.Collapsed };
+
+        /// <param name="icon">Compitum's own icon; null hides the button (Compitum is not on the PC).</param>
+        public void ShowCompitum(ImageSource icon, bool front)
+        {
+            _compitum.Visibility = icon == null ? Visibility.Collapsed : Visibility.Visible;
+            _compitum.Tag = front ? "sel" : null;
+            if ((_compitum.Content as Image)?.Source != icon) _compitum.Content = new Image { Source = icon, Width = 16, Height = 16 };
+        }
+
         public void ShowDeckButton()
         {
             var deck = new Button { Content = "Deck", Height = 26, Padding = new Thickness(8, 0, 8, 0), Focusable = false, ToolTip = "Fold the tape and CD deck away or back" };
@@ -243,6 +255,12 @@ namespace Roda.FeatureDesktops
             if (!hasLauncher) Roda.Common.Localization.AccessibleNames.Say(_menuButton, null, roomName);
             _menuButton.Click += (s, e) => OpenMenu();
             left.Children.Add(_menuButton);
+#if !RODAPE
+            StyleFlat(_compitum);
+            Roda.Common.Localization.AccessibleNames.Say(_compitum, "Compitum");
+            _compitum.Click += (s, e) => CompitumPicked?.Invoke(this);
+            left.Children.Add(_compitum);
+#endif
             foreach (var (glyph, tip, goesBack) in new[] { ("←", "Back (Alt+Left)", true), ("⟳", "Reload (F5)", false) })
             {
                 var b = new Button { Content = glyph, ToolTip = tip, Width = 28, Height = 26, Padding = new Thickness(0), Margin = new Thickness(0, 0, 2, 0), Focusable = false };
