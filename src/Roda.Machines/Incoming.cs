@@ -17,7 +17,7 @@ namespace Roda.Machines
 {
     /// <summary>A way in to this PC, in the order the bars have. Those before <see cref="Containers"/> control the PC or
     /// reach its files.</summary>
-    public enum IncomingKind { RemoteDesktop, Ssh, Vnc, RemotePowerShell, TailRemote, SharedFolders, Ftp, Containers, Programs }
+    public enum IncomingKind { RemoteDesktop, Quadrum, Ssh, Vnc, RemotePowerShell, TailRemote, SharedFolders, Ftp, Containers, Programs }
 
     /// <summary>One line of Windows' TCP table: a port that listens, or a connection that stands.</summary>
     public sealed record TcpEntry(bool Listening, IPAddress Local, int LocalPort, IPAddress Remote, int ProcessId);
@@ -36,6 +36,9 @@ namespace Roda.Machines
 
         /// <summary>For Remote Desktop only.</summary>
         public IncomingSession Session { get; init; }
+
+        /// <summary>For Quadrum only; null when the Quadrum here is too old to tell.</summary>
+        public QuadrumVisitor Visitor { get; init; }
     }
 
     /// <summary>The devices that use one service; for containers and programs, one of these for each container or program.</summary>
@@ -49,7 +52,10 @@ namespace Roda.Machines
         public List<IncomingUse> Uses { get; set; } = new List<IncomingUse>();
         public List<OpenDoor> Open { get; set; } = new List<OpenDoor>();
 
-        public string Signature => string.Join("|", Uses.Select(u => $"{u.Kind}/{u.Part}/{string.Join(",", u.Devices.Select(d => d.Shown + d.Session?.SessionId))}"));
+        /// <summary>Null when Quadrum does not share this PC.</summary>
+        public QuadrumSharing Sharing { get; set; }
+
+        public string Signature => $"{Sharing != null}/{Sharing?.Window}|" + string.Join("|", Uses.Select(u => $"{u.Kind}/{u.Part}/{string.Join(",", u.Devices.Select(d => d.Shown + d.Session?.SessionId + d.Visitor))}"));
     }
 
     public sealed record IncomingBar(IncomingKind Kind, string Title, string Text)
@@ -60,6 +66,9 @@ namespace Roda.Machines
         /// <summary>The one Remote Desktop session that Disconnect ends; 0 for none or several.</summary>
         public int SessionId { get; init; }
 
+        /// <summary>The one person that Disconnect sends away from Quadrum; null for none or several.</summary>
+        public QuadrumVisitor Visitor { get; init; }
+
         /// <summary>It has ended while the menu was open: it stays, dimmed, so nothing under the pointer moves.</summary>
         public bool Ended { get; init; }
     }
@@ -69,6 +78,7 @@ namespace Roda.Machines
         public static string TitleOf(IncomingKind kind) => kind switch
         {
             IncomingKind.RemoteDesktop => L("Remote Desktop"),
+            IncomingKind.Quadrum => "Quadrum",
             IncomingKind.Ssh => "SSH",
             IncomingKind.Vnc => "VNC",
             IncomingKind.RemotePowerShell => L("Remote PowerShell"),
@@ -91,7 +101,7 @@ namespace Roda.Machines
 
         /// <summary>Works out who uses what and what is open. Pure: everything it needs is given.</summary>
         public static IncomingReading Read(IReadOnlyList<TcpEntry> table, Func<int, string> processName, ISet<IPAddress> own,
-            MachinesSnapshot snap, IReadOnlyList<string> shares)
+            MachinesSnapshot snap, IReadOnlyList<string> shares, Func<QuadrumSharing> readSharing = null)
         {
             var reading = new IncomingReading();
             var names = new Dictionary<int, string>();
@@ -109,6 +119,7 @@ namespace Roda.Machines
                 if (program.Equals("sshd", StringComparison.OrdinalIgnoreCase)) return (IncomingKind.Ssh, null);
                 if (FtpServers.Contains(program)) return (IncomingKind.Ftp, null);
                 if (VncServers.Contains(program)) return (IncomingKind.Vnc, null);
+                if (program.Equals("Quadrum", StringComparison.OrdinalIgnoreCase)) return (IncomingKind.Quadrum, null);
                 bool windows = WindowsOwn.Contains(program);
                 if (windows)
                 {
@@ -144,6 +155,8 @@ namespace Roda.Machines
             }
             reading.Open = reading.Open.OrderBy(d => d.Kind).ThenBy(d => d.Part, StringComparer.CurrentCultureIgnoreCase).ToList();
 
+            if (reading.Open.Any(d => d.Kind == IncomingKind.Quadrum)) reading.Sharing = readSharing?.Invoke();
+
             // ---- who is connected ----
             if (sessions.Count > 0)
             {
@@ -159,8 +172,17 @@ namespace Roda.Machines
                 // only a port that listens takes a connection from outside; an FTP server's data connections have ports of their own
                 .Where(e => ports.Contains(e.LocalPort) || FtpServers.Contains(NameOf(e.ProcessId)))
                 .Select(e => (e, s: ServiceOf(e))).Where(x => x.s != null).GroupBy(x => x.s.Value);
+            if (reading.Sharing?.Visitors.Count > 0)
+            {
+                reading.Uses.Add(new IncomingUse(IncomingKind.Quadrum, null, reading.Sharing.Visitors.Select(v =>
+                {
+                    var device = DeviceOf(Plain(IPAddress.Parse(v.Address)), sessions, snap.TailscalePeers);
+                    return new IncomingDevice { Address = device.Address, Name = device.Name ?? v.Name, FromInternet = device.FromInternet, Visitor = v };
+                }).ToList()));
+            }
             foreach (var g in uses)
             {
+                if (g.Key.kind == IncomingKind.Quadrum && reading.Sharing?.Answers == true) continue;   // Quadrum told it better: a connection may still wait to be let in
                 var devices = g.Select(x => Plain(x.e.Remote)).Distinct().Select(a => DeviceOf(a, sessions, snap.TailscalePeers))
                     .GroupBy(d => d.Shown, StringComparer.OrdinalIgnoreCase).Select(d => d.First())
                     .OrderBy(d => d.Name == null).ThenBy(d => d.Shown, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -180,6 +202,7 @@ namespace Roda.Machines
             return new IncomingBar(g.Key, TitleOf(g.Key), devices.Count == 1 ? first : L("{0} and {1} more", first, devices.Count - 1))
             {
                 SessionId = devices.Count == 1 ? devices[0].Session?.SessionId ?? 0 : 0,
+                Visitor = devices.Count == 1 ? devices[0].Visitor : null,
             };
         }).ToList();
 
@@ -229,7 +252,7 @@ namespace Roda.Machines
         /// <summary>One reading of the TCP table. Never throws; an empty reading when Windows gives none.</summary>
         public static IncomingReading ReadNow(MachinesSnapshot snap, IReadOnlyList<string> shares)
         {
-            try { var names = ProcessNames(); return Read(TcpTable(), pid => names.GetValueOrDefault(pid), OwnAddresses(), snap, shares); }
+            try { var names = ProcessNames(); return Read(TcpTable(), pid => names.GetValueOrDefault(pid), OwnAddresses(), snap, shares, QuadrumSharing.Read); }
             catch { return new IncomingReading(); }
         }
 
