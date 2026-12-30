@@ -58,6 +58,7 @@ namespace Roda.ActionCentre
                 Act = text.ActionText == null ? null : text.Red ? _enterKey : _makeKey,
                 SecondText = text.SecondText,
                 SecondAct = text.SecondForgets ? _forgetKey : null,
+                StaysUntilSolved = true,
             });
         }
     }
