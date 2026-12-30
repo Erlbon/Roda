@@ -356,18 +356,24 @@ namespace Roda.Common
             public object Anchor;
             public object Key => Anchor ?? Heading ?? Lines[0];
 
-            /// <summary>Boxes that do not fit under each other: their headings and lines are one list that scrolls.</summary>
+            private readonly HashSet<int> _starts = new HashSet<int>();
+            /// <summary>The height line i takes; the first of a joined box has the edges and the gap between two boxes above it.</summary>
+            public double Room(int i) => Lines[i].DesiredSize.Height + (_starts.Contains(i) ? 2 * PadY + Gap : 0);
+
+            /// <summary>Boxes that do not fit under each other: they scroll as one list, each still drawn as a box.</summary>
             public static Box Joined(IEnumerable<Box> boxes, object anchor)
             {
                 var one = new Box { Anchor = anchor };
                 foreach (Box b in boxes)
                 {
+                    if (one.Lines.Count > 0) one._starts.Add(one.Lines.Count);
                     if (b.Heading != null) one.Lines.Add(b.Heading);
                     one.Lines.AddRange(b.Lines);
                 }
                 return one;
             }
-            public double Height => Math.Min(Cap, 2 * PadY + (Heading?.DesiredSize.Height ?? 0) + Lines.Sum(l => l.DesiredSize.Height));
+            public double Height => Math.Min(Cap, 2 * PadY + (Heading?.DesiredSize.Height ?? 0) + Total);
+            public double Total => Enumerable.Range(0, Lines.Count).Sum(Room);
             public double Width => Math.Max(Heading?.DesiredSize.Width ?? 0, Lines.Select(l => l.DesiredSize.Width).DefaultIfEmpty(0).Max()) + 2 * PadX;
         }
 
@@ -382,8 +388,8 @@ namespace Roda.Common
         {
             double used = 0;
             int first = box.Lines.Count;
-            while (first > 0 && used + box.Lines[first - 1].DesiredSize.Height <= box.Avail + 0.5)
-                used += box.Lines[--first].DesiredSize.Height;
+            while (first > 0 && used + box.Room(first - 1) <= box.Avail + 0.5)
+                used += box.Room(--first);
             return first;
         }
 
@@ -415,7 +421,7 @@ namespace Roda.Common
 
         private Rect Thumb(Rect track, Box box)
         {
-            double total = box.Lines.Sum(l => l.DesiredSize.Height);
+            double total = box.Total;
             double height = Math.Max(BarMinThumb, track.Height * Math.Min(1, box.Avail / Math.Max(1, total)));
             _first.TryGetValue(box.Key, out int first);
             double top = track.Top + (track.Height - height) * first / Math.Max(1, LastFirst(box));
@@ -501,10 +507,10 @@ namespace Roda.Common
             if (index < first) first = index;
             else
             {
-                double used = box.Lines[index].DesiredSize.Height;
+                double used = box.Room(index);
                 int earliest = index;   // the earliest first line that still shows this one
-                while (earliest > 0 && used + box.Lines[earliest - 1].DesiredSize.Height <= box.Avail + 0.5)
-                    used += box.Lines[--earliest].DesiredSize.Height;
+                while (earliest > 0 && used + box.Room(earliest - 1) <= box.Avail + 0.5)
+                    used += box.Room(--earliest);
                 first = Math.Max(first, earliest);
             }
             _first[box.Key] = first;
@@ -682,26 +688,33 @@ namespace Roda.Common
                     _first.TryGetValue(box.Key, out int first);
                     first = Math.Max(0, Math.Min(first, LastFirst(box)));
                     _first[box.Key] = first;
-                    double used = 0;
+                    double used = 0, boxTop = start;
                     bool full = false;   // a short line after one that did not fit stays away too
                     for (int i = 0; i < box.Lines.Count; i++)
                     {
                         UIElement e = box.Lines[i];
                         _boxOf[e] = box;
-                        double h = e.DesiredSize.Height;
-                        full |= i >= first && used + h > box.Avail + 0.5;
+                        double h = e.DesiredSize.Height, above = i > first ? box.Room(i) - h : 0;
+                        full |= i >= first && used + above + h > box.Avail + 0.5;
                         if (i < first || full)
                         {
                             _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(0, 0, 0, 0)));
                             _columnOf[e] = c;   // still in the key order; ScrollTo brings it into view
                             continue;
                         }
+                        if (above > 0)
+                        {
+                            double boxEnd = ly + used + PadY;
+                            _boxes.Add(new Rect(x, boxTop, w, boxEnd - boxTop));
+                            boxTop = boxEnd + Gap;
+                            used += above;
+                        }
                         _places.Add(new KeyValuePair<UIElement, Rect>(e, new Rect(x + PadX, ly + used, Math.Max(0, w - 2 * PadX), h)));
                         _columnOf[e] = c;
                         used += h;
                     }
                     _boxViews.Add((new Rect(x, start, w, end - start), box));
-                    _boxes.Add(new Rect(x, start, w, end - start));
+                    _boxes.Add(new Rect(x, boxTop, w, end - boxTop));
                     by = end + Gap;
                 }
                 x += w + ColumnGap;

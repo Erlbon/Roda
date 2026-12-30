@@ -51,6 +51,15 @@ namespace Roda.ActionCentre.Tests
         }
 
         [Fact]
+        public void ScreenPastEdge_alsoWhenThePanelsOwnScreenHasGrown()
+        {
+            var target = new Rectangle(644, 0, 380, 768);   // open, on a 1024 x 768 screen
+            Assert.False(EdgeGeometry.ScreenPastEdge(PanelSide.Right, target, new[] { new Rectangle(0, 0, 1024, 768) }));
+            Assert.True(EdgeGeometry.ScreenPastEdge(PanelSide.Right, target, new[] { new Rectangle(0, 0, 1024, 768), new Rectangle(1024, 0, 1920, 1080) }));
+            Assert.True(EdgeGeometry.ScreenPastEdge(PanelSide.Right, target, new[] { new Rectangle(0, 0, 1920, 1080) }));
+        }
+
+        [Fact]
         public void VisibleSpan_closedPanelShowsOnlyTheRailOnItsOwnScreen()
         {
             // a 320 px window whose left edge is 40 px inside a 1024 px screen: the rest lies on the screen to the right

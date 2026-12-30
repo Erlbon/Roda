@@ -106,7 +106,10 @@ namespace Roda.Settings.Tests
             MenuBoxes.SetFolded(folded, true);
             var lines = new UIElement[] { folded, Title("A") }.Concat(Enumerable.Range(0, 80).Select(_ => (UIElement)Line())).ToArray();
             var p = Lay(1, lines);
-            Assert.Single(p.Boxes);
+            Assert.Equal(2, p.Boxes.Count);
+            Assert.True(p.Boxes[1].Top > p.Boxes[0].Bottom);
+            Rect heading = LayoutInformation.GetLayoutSlot((FrameworkElement)lines[1]), line = LayoutInformation.GetLayoutSlot((FrameworkElement)lines[2]);
+            Assert.True(p.Boxes[1].Contains(heading) && p.Boxes[1].Contains(line));
             Assert.True(p.DesiredSize.Height <= 1000);
             Assert.True(LayoutInformation.GetLayoutSlot((FrameworkElement)lines[2]).Height > 0);
             Assert.Equal(0, LayoutInformation.GetLayoutSlot((FrameworkElement)lines[81]).Height);   // below the fold: scrolled to
