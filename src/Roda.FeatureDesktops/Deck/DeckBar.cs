@@ -20,6 +20,7 @@ using Shape = System.Windows.Shapes.Path;
 using ManagedShell.AppBar;
 using ManagedShell.Common.Helpers;
 using Roda.Common;
+using Roda.Common.Localization;
 
 namespace Roda.FeatureDesktops.Deck
 {
@@ -902,7 +903,7 @@ namespace Roda.FeatureDesktops.Deck
             var removeSavedBtn = new Button
             {
                 Content = "×",
-                ToolTip = "Remove saved list",
+                ToolTip = AutoTranslate.Text("Remove saved list"),
                 Padding = new Thickness(8, 3, 8, 3),
                 Margin = new Thickness(6, 0, 0, 0),
                 FontFamily = RodaFonts.Small,
@@ -913,6 +914,21 @@ namespace Roda.FeatureDesktops.Deck
                 removeSavedBtn.SetResourceReference(StyleProperty, "RodaButton");
             DockPanel.SetDock(removeSavedBtn, Dock.Right);
             sourceRow.Children.Add(removeSavedBtn);
+
+            var filterCatsBtn = new Button
+            {
+                Content = AutoTranslate.Text("Filter..."),
+                ToolTip = AutoTranslate.Text("Filter categories"),
+                Padding = new Thickness(9, 3, 9, 3),
+                Margin = new Thickness(6, 0, 0, 0),
+                FontFamily = RodaFonts.Small,
+                FontSize = RodaFonts.SmallSize,
+                Visibility = Visibility.Collapsed,
+            };
+            if (Application.Current?.TryFindResource("RodaButton") != null)
+                filterCatsBtn.SetResourceReference(StyleProperty, "RodaButton");
+            DockPanel.SetDock(filterCatsBtn, Dock.Right);
+            sourceRow.Children.Add(filterCatsBtn);
 
             var sourcePicker = new ComboBox
             {
@@ -949,7 +965,7 @@ namespace Roda.FeatureDesktops.Deck
                                 return;
                             }
                             options.Add(new DeckItem("Xtream — Movies", XtreamClient.MoviesAll));
-                            foreach (XtreamCategory cat in _deck.XtreamMovieCategories)
+                            foreach (XtreamCategory cat in _deck.VisibleXtreamMovieCategories)
                                 options.Add(new DeckItem($"Xtream Movies — {cat.Name}", XtreamClient.MoviesCategory(cat.Id)));
                         }
                         else
@@ -957,7 +973,7 @@ namespace Roda.FeatureDesktops.Deck
                             if (_deck.HasXtream)
                             {
                                 options.Add(new DeckItem("Xtream — Live TV", XtreamClient.LiveAll));
-                                foreach (XtreamCategory cat in _deck.XtreamLiveCategories)
+                                foreach (XtreamCategory cat in _deck.VisibleXtreamLiveCategories)
                                     options.Add(new DeckItem($"Xtream Live — {cat.Name}", XtreamClient.LiveCategory(cat.Id)));
                             }
                             foreach (SavedSource saved in _deck.Memory.SavedChannelLists)
@@ -989,9 +1005,43 @@ namespace Roda.FeatureDesktops.Deck
                     string savedPrefix = band == DialBand.Radio ? DeckRules.SavedRadioPrefix : DeckRules.SavedTvPrefix;
                     removeSavedBtn.Visibility = picked != null && picked.Source.StartsWith(savedPrefix, StringComparison.OrdinalIgnoreCase)
                         ? Visibility.Visible : Visibility.Collapsed;
+
+                    string filterScope = band == DialBand.Tv ? _deck.ActiveChannelFilterScope(activeTab == 2) : null;
+                    filterCatsBtn.Visibility = filterScope != null ? Visibility.Visible : Visibility.Collapsed;
+                    if (filterScope != null)
+                    {
+                        bool hasFilter = _deck.Memory.CategoryFilters != null && _deck.Memory.CategoryFilters.ContainsKey(filterScope);
+                        filterCatsBtn.Content = hasFilter ? AutoTranslate.Text("Filter (active)") : AutoTranslate.Text("Filter...");
+                        string fk = hasFilter && Application.Current?.TryFindResource("RodaButtonHot") != null ? "RodaButtonHot" : "RodaButton";
+                        if (Application.Current?.TryFindResource(fk) != null)
+                            filterCatsBtn.SetResourceReference(StyleProperty, fk);
+                    }
                 }
                 finally { suppressPicker = false; }
             }
+
+            filterCatsBtn.Click += (s, e) =>
+            {
+                string scope = _deck.ActiveChannelFilterScope(activeTab == 2);
+                if (scope == null) return;
+                var cats = _deck.BuildFilterCategories(scope);
+                if (cats.Count == 0) return;
+                CategoryFilter existing = _deck.Memory.CategoryFilters != null && _deck.Memory.CategoryFilters.TryGetValue(scope, out CategoryFilter f) ? f : null;
+                string dlgTitle = scope == XtreamClient.FilterScopeLive ? AutoTranslate.Text("Filter Live TV Categories")
+                    : scope == XtreamClient.FilterScopeMovies ? AutoTranslate.Text("Filter Movie Categories")
+                    : AutoTranslate.Text("Filter Playlist Groups");
+                _list.StaysOpen = true;
+                try
+                {
+                    var dlg = new CategoryFilterWindow(dlgTitle, cats, existing);
+                    if (dlg.ShowDialog() == true)
+                    {
+                        _deck.SaveCategoryFilter(scope, dlg.ResultFilter);
+                        RebuildSourcePicker();
+                    }
+                }
+                finally { _list.StaysOpen = false; }
+            };
 
             removeSavedBtn.Click += (s, e) =>
             {

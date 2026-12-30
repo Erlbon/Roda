@@ -3,7 +3,11 @@
 // headers (avoiding HTTP 883/884 rejections from IPTV panels).
 #if !RODAPE
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -13,6 +17,7 @@ using System.Threading.Tasks;
 namespace Roda.FeatureDesktops.Deck
 {
     public sealed record XtreamCategory(string Id, string Name);
+    public sealed record EpgItem(string Start, string End, double Pct, string Title, string Desc);
 
     public sealed class XtreamAccount
     {
@@ -57,9 +62,12 @@ namespace Roda.FeatureDesktops.Deck
 
         public const string LiveAll = "roda:xtream:live";
         public const string MoviesAll = "roda:xtream:vod";
+        public const string FilterScopeLive = "xtream:live";
+        public const string FilterScopeMovies = "xtream:movies";
 
         private const string LivePrefix = "roda:xtream:live:";
         private const string MoviesPrefix = "roda:xtream:vod:";
+        private static readonly ConcurrentDictionary<string, (DateTimeOffset At, List<EpgItem> Items)> EpgCache = new ConcurrentDictionary<string, (DateTimeOffset, List<EpgItem>)>(StringComparer.OrdinalIgnoreCase);
 
         public static string LiveCategory(string categoryId) => LivePrefix + categoryId;
         public static string MoviesCategory(string categoryId) => MoviesPrefix + categoryId;
@@ -131,7 +139,7 @@ namespace Roda.FeatureDesktops.Deck
             return true;
         }
 
-        private static string ApiUrl(XtreamAccount account, string action = null, string categoryId = null)
+        private static string ApiUrl(XtreamAccount account, string action = null, string categoryId = null, string streamId = null, int? limit = null)
         {
             string server = NormalizeServer(account.Server);
             string u = Uri.EscapeDataString(account.Username ?? "");
@@ -140,6 +148,8 @@ namespace Roda.FeatureDesktops.Deck
             sb.Append(server).Append("/player_api.php?username=").Append(u).Append("&password=").Append(p);
             if (!string.IsNullOrEmpty(action)) sb.Append("&action=").Append(action);
             if (!string.IsNullOrEmpty(categoryId)) sb.Append("&category_id=").Append(Uri.EscapeDataString(categoryId));
+            if (!string.IsNullOrEmpty(streamId)) sb.Append("&stream_id=").Append(Uri.EscapeDataString(streamId));
+            if (limit.HasValue) sb.Append("&limit=").Append(limit.Value);
             return sb.ToString();
         }
 
@@ -189,11 +199,105 @@ namespace Roda.FeatureDesktops.Deck
             return ParseCategoriesJson(json);
         }
 
-        public static async Task<List<DeckItem>> LoadStreamsAsync(HttpClient client, XtreamAccount account, bool movies, string categoryId)
+        public static async Task<List<DeckItem>> LoadStreamsAsync(
+            HttpClient client, XtreamAccount account, bool movies, string categoryId, IReadOnlyDictionary<string, string> categoryNames = null)
         {
             string action = movies ? "get_vod_streams" : "get_live_streams";
             string json = await FetchWithPlayerAgentAsync(client, ApiUrl(account, action, categoryId), account.UserAgent).ConfigureAwait(false);
-            return ParseStreamsJson(json, account, movies);
+            return ParseStreamsJson(json, account, movies, categoryNames);
+        }
+
+        public static string TryExtractLiveStreamId(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out Uri uri)) return null;
+            string[] segs = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < segs.Length - 3; i++)
+            {
+                if (string.Equals(segs[i], "live", StringComparison.OrdinalIgnoreCase))
+                {
+                    string last = Path.GetFileNameWithoutExtension(segs[i + 3]);
+                    if (last.Length > 0 && last.All(char.IsDigit)) return last;
+                }
+            }
+            return null;
+        }
+
+        public static async Task<List<EpgItem>> LoadShortEpgAsync(HttpClient client, XtreamAccount account, string streamId, int limit = 6)
+        {
+            if (account == null || string.IsNullOrWhiteSpace(streamId)) return new List<EpgItem>();
+            string cacheKey = $"{account.Server}|{streamId}";
+            if (EpgCache.TryGetValue(cacheKey, out var hit) && (DateTimeOffset.UtcNow - hit.At) < TimeSpan.FromMinutes(5))
+                return hit.Items;
+
+            try
+            {
+                string json = await FetchWithPlayerAgentAsync(client, ApiUrl(account, "get_short_epg", streamId: streamId, limit: limit), account.UserAgent).ConfigureAwait(false);
+                List<EpgItem> parsed = ParseShortEpgJson(json, DateTimeOffset.Now);
+                EpgCache[cacheKey] = (DateTimeOffset.UtcNow, parsed);
+                return parsed;
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException || ex is JsonException || ex is UriFormatException)
+            {
+                return new List<EpgItem>();
+            }
+        }
+
+        public static List<EpgItem> ParseShortEpgJson(string json, DateTimeOffset now)
+        {
+            var items = new List<EpgItem>();
+            if (string.IsNullOrWhiteSpace(json)) return items;
+            using JsonDocument doc = JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("epg_listings", out JsonElement arr) || arr.ValueKind != JsonValueKind.Array)
+                return items;
+
+            foreach (JsonElement el in arr.EnumerateArray())
+            {
+                if (el.ValueKind != JsonValueKind.Object) continue;
+                string title = DecodeEpgText(ReadString(el, "title"));
+                if (string.IsNullOrWhiteSpace(title)) continue;
+                string desc = DecodeEpgText(ReadString(el, "description"));
+                DateTimeOffset? start = ParseEpgTime(el, "start_timestamp", "start");
+                DateTimeOffset? end = ParseEpgTime(el, "stop_timestamp", "end");
+                if (end.HasValue && end.Value < now.AddMinutes(-2)) continue;
+
+                double pct = 0;
+                if (start.HasValue && end.HasValue && end.Value > start.Value && now >= start.Value)
+                    pct = Math.Clamp((now - start.Value).TotalSeconds / (end.Value - start.Value).TotalSeconds, 0.0, 1.0);
+
+                string sStr = start?.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture) ?? "";
+                string eStr = end?.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture) ?? "";
+                items.Add(new EpgItem(sStr, eStr, pct, title.Trim(), desc.Trim()));
+            }
+            return items;
+        }
+
+        public static string DecodeEpgText(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "";
+            string trimmed = raw.Trim();
+            if (trimmed.Length >= 4 && trimmed.Length % 4 == 0 && !trimmed.Contains(' '))
+            {
+                try
+                {
+                    byte[] bytes = Convert.FromBase64String(trimmed);
+                    string decoded = Encoding.UTF8.GetString(bytes);
+                    if (!decoded.Contains('\uFFFD') && !decoded.Any(c => char.IsControl(c) && c != '\r' && c != '\n' && c != '\t'))
+                        return decoded;
+                }
+                catch (FormatException) { }
+            }
+            return trimmed;
+        }
+
+        private static DateTimeOffset? ParseEpgTime(JsonElement el, string tsProp, string strProp)
+        {
+            string ts = ReadString(el, tsProp);
+            if (!string.IsNullOrWhiteSpace(ts) && long.TryParse(ts, NumberStyles.Integer, CultureInfo.InvariantCulture, out long unix) && unix > 1_000_000_000)
+                return DateTimeOffset.FromUnixTimeSeconds(unix);
+            string str = ReadString(el, strProp);
+            if (!string.IsNullOrWhiteSpace(str) && DateTimeOffset.TryParse(str, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset dt))
+                return dt;
+            return null;
         }
 
         public static List<XtreamCategory> ParseCategoriesJson(string json)
@@ -213,7 +317,7 @@ namespace Roda.FeatureDesktops.Deck
             return result;
         }
 
-        public static List<DeckItem> ParseStreamsJson(string json, XtreamAccount account, bool movies)
+        public static List<DeckItem> ParseStreamsJson(string json, XtreamAccount account, bool movies, IReadOnlyDictionary<string, string> categoryNames = null)
         {
             var result = new List<DeckItem>();
             if (string.IsNullOrWhiteSpace(json)) return result;
@@ -230,6 +334,9 @@ namespace Roda.FeatureDesktops.Deck
                 string id = ReadString(el, "stream_id");
                 string name = ReadString(el, "name");
                 if (string.IsNullOrEmpty(id) || string.IsNullOrWhiteSpace(name)) continue;
+                string catId = ReadString(el, "category_id");
+                string group = !string.IsNullOrEmpty(catId) && categoryNames != null && categoryNames.TryGetValue(catId, out string gName)
+                    ? gName : catId;
 
                 string url;
                 if (movies)
@@ -241,7 +348,7 @@ namespace Roda.FeatureDesktops.Deck
                 {
                     url = $"{server}/live/{u}/{p}/{id}.ts";
                 }
-                result.Add(new DeckItem(name.Trim(), url, opts));
+                result.Add(new DeckItem(name.Trim(), url, opts, group, movies ? null : id));
             }
             return result;
         }
