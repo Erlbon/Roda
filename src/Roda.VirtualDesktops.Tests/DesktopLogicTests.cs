@@ -18,6 +18,19 @@ namespace Roda.VirtualDesktops.Tests
         }
 
         [Fact]
+        public void Other_programs_windows_go_to_the_ordinary_desktop_shown_or_shown_last() // 2346A, 2353A
+        {
+            DesktopInfo one = new() { Id = Guid.NewGuid() }, two = new() { Id = Guid.NewGuid() }, machine = new() { Id = Guid.NewGuid(), IsCurrent = true };
+            var all = new[] { one, two, machine };
+            bool Taken(Guid id) => id == machine.Id;
+            Assert.Same(two, DesktopLogic.Ordinary(all, Taken, two.Id));
+            Assert.Same(one, DesktopLogic.Ordinary(all, Taken, machine.Id));   // it was ordinary then
+            (one.IsCurrent, machine.IsCurrent) = (true, false);
+            Assert.Same(one, DesktopLogic.Ordinary(all, Taken, two.Id));
+            Assert.Null(DesktopLogic.Ordinary(new[] { machine }, Taken, null));
+        }
+
+        [Fact]
         public void A_desktop_without_a_name_is_desktop_n() // 1847C
         {
             Assert.Equal("Desktop 3", DesktopLogic.DisplayName("", 3));

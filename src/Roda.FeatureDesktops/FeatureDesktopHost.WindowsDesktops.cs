@@ -16,7 +16,6 @@ namespace Roda.FeatureDesktops
     public sealed partial class FeatureDesktopHost
     {
         private List<Guid> _windowsDesktops = new List<Guid>();
-        private Guid? _lastOrdinaryDesktop;
 
         /// <summary>New windows on a room's desktop that are about to be sent away.</summary>
         private readonly HashSet<IntPtr> _leaving = new HashSet<IntPtr>();
@@ -25,12 +24,15 @@ namespace Roda.FeatureDesktops
         {
             if (DesktopService.Instance == null) return;   // RodaPE
             DesktopService.Instance.Changed += OnWindowsDesktopsChanged;
+            DesktopService.Instance.Taken.Add(IsRoom);
             FollowWindowsDesktop();
         }
 
         private void StopWatchingWindowsDesktops()
         {
-            if (DesktopService.Instance != null) DesktopService.Instance.Changed -= OnWindowsDesktopsChanged;
+            if (DesktopService.Instance == null) return;
+            DesktopService.Instance.Changed -= OnWindowsDesktopsChanged;
+            DesktopService.Instance.Taken.Remove(IsRoom);
         }
 
         // later: a change is also told from inside a layout or a move of the guard's own
@@ -60,7 +62,6 @@ namespace Roda.FeatureDesktops
             _windowsDesktops = all.Select(d => d.Id).ToList();
 
             DesktopInfo current = DesktopService.Instance.Current;
-            if (current != null && IsOrdinary(current)) _lastOrdinaryDesktop = current.Id;
             Guid? shown = current == null || current.Id == all[0].Id ? null : current.Id;
             if (shown == _set.ShownDesktop) return;
             FeatureDesktop left = _set.ForDesktop(_set.ShownDesktop), entered = _set.ForDesktop(shown);
@@ -79,7 +80,7 @@ namespace Roda.FeatureDesktops
             if (entered != null) GamesOnForeground(Native.GetForegroundWindow());   // the game came to the front before the desktop was known
         }
 
-        private bool IsOrdinary(DesktopInfo d) => d.Id == DesktopService.Instance.Desktops[0].Id || _set.ForDesktop(d.Id) == null;
+        private bool IsRoom(Guid desktop) => desktop != DesktopService.Instance.Desktops[0].Id && _set.ForDesktop(desktop) != null;
 
         /// <summary>False for a window that is on another desktop than the room's: during Windows' switch the windows of both
         /// are seen for a moment.</summary>
@@ -127,7 +128,7 @@ namespace Roda.FeatureDesktops
         private void LeaveDesktop(IntPtr hwnd, bool follow)
         {
             DesktopService desktops = DesktopService.Instance;
-            DesktopInfo to = desktops.Desktops.FirstOrDefault(d => d.Id == _lastOrdinaryDesktop && IsOrdinary(d)) ?? desktops.Desktops[0];
+            DesktopInfo to = desktops.Ordinary ?? desktops.Desktops[0];
             // a dialog has no place of its own on a desktop: it goes with the window it belongs to
             if (!desktops.MoveWindow(hwnd, to) && !desktops.MoveWindow(Native.GetAncestor(hwnd, WinApi.GA_ROOTOWNER), to))
             {

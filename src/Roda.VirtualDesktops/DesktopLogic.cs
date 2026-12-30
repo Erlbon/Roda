@@ -35,6 +35,13 @@ namespace Roda.VirtualDesktops
 
     public static class DesktopLogic
     {
+        /// <summary>The ordinary desktop to use (2346A): the one shown, else the one shown last, else the first; null when all are taken.</summary>
+        public static DesktopInfo Ordinary(IReadOnlyList<DesktopInfo> desktops, Func<Guid, bool> taken, Guid? last)
+        {
+            List<DesktopInfo> free = desktops.Where(d => !taken(d.Id)).ToList();
+            return free.Find(d => d.IsCurrent) ?? free.Find(d => d.Id == last) ?? free.FirstOrDefault();
+        }
+
         /// <summary>Windows' registry list of desktops (VirtualDesktopIDs): the ids one after the other, 16 bytes each.</summary>
         public static List<Guid> ParseIds(byte[] bytes)
         {
