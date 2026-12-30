@@ -7,6 +7,8 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Threading;
+using ManagedShell.Common.Logging;
+using Roda.Common;
 using Roda.Machines;
 using Roda.VirtualDesktops;
 
@@ -25,6 +27,13 @@ namespace Roda.MenuBar
 
         // WSL is only read when the menu opens; while a distribution has a desktop and no terminal on it, it is read once a minute
         private static DispatcherTimer _wsl;
+
+        // 2346A: other programs' new windows, followed while a machine has a desktop
+        private static ObjectEvents _shown, _front;
+        private static bool _rodaFront;
+        private static DateTime _leftRoda;   // when the keyboard last went from Roda (a menu, the search) to another program
+        private static readonly HashSet<IntPtr> _new = new HashSet<IntPtr>();
+        private static DateTime _terminalUntil;   // "Open in a window here" may put a distribution's terminal on another machine's desktop
 
         private static DesktopService Windows => DesktopService.Instance;
 
@@ -63,7 +72,7 @@ namespace Roda.MenuBar
             }
             else if (!d.IsCurrent) d = Bring(m, d, screen);   // 2355C: what a screen shows stays there
             _opened[m.Id] = (DateTime.UtcNow, Read().FirstOrDefault(x => x.Id == m.Id));
-            _wsl.IsEnabled = WslKept().Any();
+            Watch();
 
             IntPtr window = WindowOf(m.Id, d.Id);
             if (window != IntPtr.Zero && IsUp(m))
@@ -143,7 +152,9 @@ namespace Roda.MenuBar
         private static async void ConnectOn(Machine m, DesktopInfo d)
         {
             HashSet<IntPtr> before = AllWindows().ToHashSet();
+            if (m.Kind == MachineKind.Wsl) _terminalUntil = DateTime.MaxValue;
             await _service.ConnectHere(m);
+            if (m.Kind == MachineKind.Wsl) _terminalUntil = DateTime.UtcNow.AddSeconds(20);
             if (Screens == null) return;   // with one row for all screens it opens on the desktop one is on
             for (DateTime end = DateTime.UtcNow.AddSeconds(20); DateTime.UtcNow < end; await Task.Delay(250))
             {
@@ -186,12 +197,16 @@ namespace Roda.MenuBar
         private static void Show(IntPtr window)
         {
             if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
+            // while VMConnect has the keyboard Windows refuses to move it; a mouse movement of nothing gives Roda the last input
+            mouse_event(MOUSEEVENTF_MOVE, 0, 0, 0, IntPtr.Zero);
             SetForegroundWindow(window);
         }
 
         private static void Follow()
         {
-            if (Kept.Count == 0 || Windows == null || Windows.Desktops.Count == 0) return;
+            if (Windows == null) return;
+            Watch();
+            if (Windows.Desktops.Count == 0) return;
             List<Machine> machines = Read().ToList();
             foreach (var (id, kept) in Kept.ToList())
             {
@@ -211,7 +226,67 @@ namespace Roda.MenuBar
                 }
                 if (next is "close" or "forget") _service.Store.Update(x => x.Desktops.Remove(id), notify: false);
             }
+            Watch();
+        }
+
+        private static void Watch()
+        {
             _wsl.IsEnabled = WslKept().Any();
+            if (Kept.Count > 0 == (_shown != null)) return;
+            if (_shown == null)
+            {
+                Windows.Taken.Add(IsMachines);
+                _shown = new ObjectEvents(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, 0, skipOwnProcess: true, (e, window) => OnShown(window));
+                _front = new ObjectEvents(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, 0, skipOwnProcess: false, (e, window) => OnFront(window));
+                return;
+            }
+            Windows.Taken.Remove(IsMachines);
+            _shown.Dispose();
+            _front.Dispose();
+            _shown = _front = null;
+        }
+
+        private static void OnFront(IntPtr window)
+        {
+            GetWindowThreadProcessId(window, out uint pid);
+            bool roda = pid == Environment.ProcessId;
+            if (_rodaFront && !roda) _leftRoda = DateTime.UtcNow;
+            _rodaFront = roda;
+        }
+
+        private static bool IsMachines(Guid desktop) => Kept.Values.Any(x => x.Desktop == desktop);
+
+        /// <summary>2346A: another program's new window on a machine's desktop goes to the main screen's ordinary desktop.</summary>
+        private static void OnShown(IntPtr window)
+        {
+            if (GetAncestor(window, GA_ROOT) != window || !Kept.Values.Any(x => Find(x.Desktop)?.IsCurrent == true) || !_new.Add(window)) return;
+            var soon = new DispatcherTimer(DispatcherPriority.Background, _ui) { Interval = TimeSpan.FromMilliseconds(250) };
+            int waits = 0;
+            soon.Tick += (s, e) =>
+            {
+                // a window has its title, and Windows says which desktop it is on, only some time after it shows
+                if (IsWindow(window) && (!Windows.IsTaskbarWindowOnAnyDesktop(window) || DesktopOf(window) == null) && ++waits < 20) return;
+                soon.Stop();
+                _new.Remove(window);
+                if (Windows.IsTaskbarWindowOnAnyDesktop(window)) SendAway(window);
+            };
+            soon.Start();
+        }
+
+        private static void SendAway(IntPtr window)
+        {
+            string id = Kept.FirstOrDefault(x => Windows.BelongsTo(window, x.Value.Desktop)).Key;
+            if (id == null || Windows.Ordinary is not { } to) return;
+            GetWindowThreadProcessId(window, out uint pid);
+            string program = ProgramOf(pid);
+            if (MachineDesktop.Keeps(id, program) || DateTime.UtcNow < _terminalUntil && MachineDesktop.Keeps("wsl:", program)) return;
+            // the program was just started: Roda goes along, as from a room. VMConnect takes the keyboard back as Roda's menu closes,
+            // before the program has its window
+            IntPtr front = GetForegroundWindow();
+            bool follow = front == window || DateTime.UtcNow - _leftRoda < TimeSpan.FromSeconds(10) && ShowsMachine(id, front);
+            Put(window, to);
+            ShellLogger.Info($"Machines: a new window of {program} went from {id}'s desktop to {to}{(follow ? ", and Roda with it" : "")}");
+            if (follow) Windows.GoToWindow(window, () => Show(window));
         }
 
         private static IntPtr WindowOf(string id, Guid desktop) => WindowsOf(id, desktop).FirstOrDefault();
@@ -236,14 +311,18 @@ namespace Roda.MenuBar
                 using var p = Process.GetProcessById((int)pid);
                 return p.ProcessName;
             }
-            catch (ArgumentException) { return null; }   // it has just ended
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return null; }   // it has just ended
         }
 
-        private const uint WM_CLOSE = 0x0010;
+        private const uint WM_CLOSE = 0x0010, EVENT_SYSTEM_FOREGROUND = 3, EVENT_OBJECT_SHOW = 0x8002, GA_ROOT = 2, MOUSEEVENTF_MOVE = 1;
         private const int SW_RESTORE = 9;
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
         [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr window);
+        [DllImport("user32.dll")] private static extern void mouse_event(uint flags, int dx, int dy, int data, IntPtr extra);
+        [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint which);
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr window);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr window);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
     }

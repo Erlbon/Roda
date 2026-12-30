@@ -60,6 +60,16 @@ namespace Roda.VirtualDesktops
         public DesktopInfo Current => _desktops.FirstOrDefault(d => d.IsCurrent);
         public int CurrentIndex => _desktops.FindIndex(d => d.IsCurrent);
 
+        /// <summary>Which desktops are a room, or a machine's own: the rooms and the machines each add their answer (2346A).</summary>
+        public List<Func<Guid, bool>> Taken { get; } = new List<Func<Guid, bool>>();
+
+        /// <summary>The ordinary desktop shown, or shown last, where other programs' new windows go (2346A, 2353A).</summary>
+        public DesktopInfo Ordinary => DesktopLogic.Ordinary(_desktops, IsTaken, _lastOrdinary);
+
+        private Guid? _lastOrdinary;
+
+        private bool IsTaken(Guid desktop) => Taken.Any(t => t(desktop));
+
         private DesktopService()
         {
             _reader = new DesktopReader(Dispatcher.CurrentDispatcher, ReadOnReader, ApplyFromReader, Lost);
@@ -236,6 +246,7 @@ namespace Roda.VirtualDesktops
             Guid? from = Current?.Id;
             _desktops = list;
             _signature = sig;
+            if (Current is { } shown && !IsTaken(shown.Id)) _lastOrdinary = shown.Id;
             if (changed) Changed?.Invoke(this, EventArgs.Empty);
             if (from != null && Current?.Id != from) MenuKeyboard.HandOn();
         }

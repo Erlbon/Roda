@@ -18,5 +18,10 @@ namespace Roda.Machines
         public string Next(string nameNow, Machine machine, bool justOpened) =>
             machine.State is MachineState.Off or MachineState.Saved ? justOpened ? null : "close"
             : nameNow == Name && machine.DisplayName != Name ? "rename" : null;
+
+        /// <summary>Whether a new window of a program belongs on the machine's desktop (2346A): VMConnect; for WSL also a terminal and
+        /// a Linux program's window, since Windows does not say which distribution they are of.</summary>
+        public static bool Keeps(string machineId, string program) =>
+            program is "vmconnect" || machineId.StartsWith("wsl:") && program is "WindowsTerminal" or "wsl" or "msrdc";
     }
 }

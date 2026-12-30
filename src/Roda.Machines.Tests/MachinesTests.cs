@@ -381,6 +381,17 @@ namespace Roda.Machines.Tests
 
     public class StoreTests
     {
+        [Theory] // 2346A
+        [InlineData("hyperv:1", "vmconnect", true)]
+        [InlineData("hyperv:1", "WindowsTerminal", false)]
+        [InlineData("hyperv:1", "notepad", false)]
+        [InlineData("wsl:ubuntu", "WindowsTerminal", true)]
+        [InlineData("wsl:ubuntu", "msrdc", true)]
+        [InlineData("wsl:ubuntu", "notepad", false)]
+        [InlineData("wsl:ubuntu", null, false)]
+        public void OnlyAMachinesOwnWindowsStayOnItsDesktop(string machine, string program, bool stays) =>
+            Assert.Equal(stays, MachineDesktop.Keeps(machine, program));
+
         [Fact]
         public void AMachinesDesktopClosesWithItAndFollowsItsNameUntilRenamed() // 1849A, 4392A
         {
