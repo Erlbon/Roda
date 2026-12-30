@@ -48,6 +48,7 @@ namespace Roda.FeatureDesktops
         // a call to Explorer pumps messages, so a hook or a click can arrive in the middle of one (the freeze of 13 Dec
         // 2026): a second switch or pinning is dropped
         private bool _switching, _pinning;
+        private bool _ended;   // what is given back at the end stays in sight
 
         /// <param name="mine">Which windows may be hidden: all of them in Roda; a test passes only its own.</param>
         /// <param name="room">Which windows are Roda's rooms in a window (2531A): the only ones of Roda's own that go with a desktop.</param>
@@ -401,7 +402,7 @@ namespace Roda.FeatureDesktops
         private void Later(Action action)
         {
             var timer = new DispatcherTimer(DispatcherPriority.Normal, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
-            timer.Tick += (s, e) => { timer.Stop(); if (Active) action(); };
+            timer.Tick += (s, e) => { timer.Stop(); if (Active && !_ended) action(); };
             timer.Start();
         }
 
@@ -494,6 +495,7 @@ namespace Roda.FeatureDesktops
 
         public void Dispose()
         {
+            _ended = true;
             if (_hook != IntPtr.Zero) UnhookWinEvent(_hook);
             _desktops.Changed -= OnWindowsDesktop;
             ReleaseAll();

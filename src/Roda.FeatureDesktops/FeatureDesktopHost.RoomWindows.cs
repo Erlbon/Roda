@@ -38,6 +38,9 @@ namespace Roda.FeatureDesktops
         /// <summary>Rooms opened at Roda's start that were on another screen's own desktop, until those desktops are there.</summary>
         private readonly HashSet<FeatureDesktop> _notPlaced = new HashSet<FeatureDesktop>();
 
+        /// <summary>It goes to its desktop in a moment; one whose screen is away stands on the main screen meanwhile.</summary>
+        private bool GoesSoon(FeatureDesktop d) => _notPlaced.Contains(d) && HomeOf(d) != null;
+
         /// <summary>The other screens' own desktops, null while they have none.</summary>
         private static IScreenDesktops OtherScreens => ScreenDesktops.Current is { Active: true } screens ? screens : null;
 
@@ -144,7 +147,7 @@ namespace Roda.FeatureDesktops
         /// <summary>What stands in a room that is back was in it when Roda ended; a minimised program goes by the place it had.</summary>
         private void FillRooms()
         {
-            foreach (FeatureDesktop d in _notFilled.Where(d => !_notPlaced.Contains(d) && !WinApi.IsCloaked(_roomWindows[d].Handle)).ToList())
+            foreach (FeatureDesktop d in _notFilled.Where(d => !GoesSoon(d) && !IsDown(d) && !WinApi.IsCloaked(_roomWindows[d].Handle)).ToList())
             {
                 _notFilled.Remove(d);
                 foreach (IntPtr x in TopWindows())
@@ -265,7 +268,7 @@ namespace Roda.FeatureDesktops
             foreach (IntPtr x in _inRoom.Keys.Where(x => !IsWindow(x)).ToList()) LeaveRoom(x);
             DesktopService desktops = DesktopService.Instance;
             if (desktops?.CanManage != true) return;
-            foreach (var (d, w) in _roomWindows.Where(p => !_notPlaced.Contains(p.Key)).ToList())
+            foreach (var (d, w) in _roomWindows.Where(p => !GoesSoon(p.Key)).ToList())
             {
                 List<IntPtr> programs = _inRoom.Where(p => p.Value == d).Select(p => p.Key).ToList();
                 Guid at;
@@ -273,8 +276,11 @@ namespace Roda.FeatureDesktops
                 {
                     at = own;
                     bool shown = OtherScreens.Find(own)?.IsCurrent == true;
-                    foreach (IntPtr x in programs)
-                        if (OtherScreens.DesktopOf(x) != own && (!shown || WinApi.IsCloaked(x))) OtherScreens.MoveWindow(x, own);
+                    foreach (IntPtr x in programs.Where(x => OtherScreens.DesktopOf(x) != own && (!shown || WinApi.IsCloaked(x))))
+                    {
+                        OtherScreens.MoveWindow(x, own);
+                        if (OtherScreens.DesktopOf(x) != own) LeaveRoom(x);   // Windows would not hide it: it cannot go with the room
+                    }
                 }
                 else
                 {
@@ -283,7 +289,7 @@ namespace Roda.FeatureDesktops
                     foreach (IntPtr x in programs)
                         if (desktops.DesktopOf(x) is Guid its && its != on.Id && !desktops.IsOnEveryDesktop(x)) desktops.MoveWindow(x, on);
                 }
-                if (d.Window.Desktop == at) continue;
+                if (d.Window.Desktop == at || HomeOf(d) == null) continue;   // away from its screen it keeps its desktop there
                 d.Window.Desktop = at;
                 Save();
             }
@@ -468,7 +474,7 @@ namespace Roda.FeatureDesktops
             Save();
         }
 
-        private void RoomScreensChanged()
+        private void RoomScreensChanged(bool settled)
         {
             foreach (var (d, w) in _roomWindows)
             {
@@ -479,7 +485,7 @@ namespace Roda.FeatureDesktops
                     if (w.WindowState != WindowState.Normal) w.WindowState = WindowState.Normal;
                     PutRoom(w);
                     if (d.Window.Maximised) w.WindowState = WindowState.Maximized;
-                    _roomsAway.Remove(d);
+                    if (settled) _roomsAway.Remove(d);   // Windows moves windows itself just after a screen is back: until then its place is not read
                 }
             }
         }

@@ -337,15 +337,15 @@ namespace Roda.FeatureDesktops
         private List<FeatureDesktop> RoomsOnScreens() => Present().Where(d => d.Window == null).ToList();
 
         // the windows of a screen that goes are noted at once, also when it is soon back; only the bars and wallpapers wait
-        private void OnDisplaySettingsChanged(object sender, EventArgs e) => _dispatcher.BeginInvoke(new Action(ReadScreensAgain));
+        private void OnDisplaySettingsChanged(object sender, EventArgs e) => _dispatcher.BeginInvoke(new Action(() => ReadScreensAgain(settled: false)));
 
-        private void ReadScreensAgain()
+        private void ReadScreensAgain(bool settled)
         {
             lock (_screenFacts) _screenFacts.Clear();
             CheckSessionScreens();   // 2870A: before the rooms, which fall to the main screen as they did (1969B)
             if (_set.Rekey(ScreensNow())) Save();
             _set.MainScreenIs(MainMonitorId());
-            RoomScreensChanged();
+            RoomScreensChanged(settled);
 
             // 1969B: a feature screen that went away. Media: its players are paused through Windows' media controls
             // and its programs minimised. The other kinds: Windows puts the windows on another screen, as normal
@@ -369,7 +369,7 @@ namespace Roda.FeatureDesktops
 
         private void OnScreensSettled(object sender, EventArgs e)
         {
-            ReadScreensAgain();
+            ReadScreensAgain(settled: true);
             List<FeatureDesktop> now = RoomsOnScreens();
             List<FeatureDesktop> back = now.Except(RoomsWithBars().Except(_screensGone)).ToList();
             _screensGone.ExceptWith(now);
