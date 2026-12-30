@@ -7,7 +7,7 @@ using System.Collections.Generic;
 namespace Roda.Commands
 {
     /// <summary>
-    /// Roda addition (16 Dec 2026, 3194A): "Change board..." in the Roda menu: the board of a project's change cards
+    /// Roda addition (16 Dec 2026, 3194A): the "Change board" entry in Programs: the board of a project's change cards
     /// (Idea, Decided, Building, Built, Released), kept in that project's board.json. Desktop build only.
     /// </summary>
     public class OpenChangeBoardCommand : IRodaCommand

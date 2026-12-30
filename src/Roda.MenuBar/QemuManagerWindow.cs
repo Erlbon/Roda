@@ -102,6 +102,12 @@ namespace Roda.MenuBar
             Grid.SetRow(right, 1);
             Grid.SetColumn(right, 1);
             root.Children.Add(right);
+
+            root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var credit = new CreditLine { Credit = "QEMU", Margin = new Thickness(12, 0, 10, 6) };
+            Grid.SetRow(credit, 2);
+            Grid.SetColumnSpan(credit, 2);
+            root.Children.Add(credit);
             Content = root;
 
             _svc.Updated += OnUpdated;

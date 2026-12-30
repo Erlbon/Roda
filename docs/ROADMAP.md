@@ -2531,7 +2531,7 @@ The owner, 16 Dec 2026: a local change-management board, open source, C#, "we wa
 | 3191B | A card holds number, title, column, owner, risk, approver, linked PR or commit, effort, notes and a history written on every move | **Built**: `Card` |
 | 3192A | One `board.json` per project | **Built**: `BoardStore` |
 | 3193A | The file lives in the project's repo | Nothing to build; no `board.json` is in Roda's or Ianitor's repo yet. Roda is public, so card text carries no drive paths |
-| 3194A | A window in Roda, opened from the Roda menu ("Change board...") | **Built**: `OpenChangeBoardCommand`, `BoardWindow` |
+| 3194A | A window in Roda, opened from the Roda menu ("Change board...") | **Built**: `OpenChangeBoardCommand`, `BoardWindow`. 30 Dec 2026: "It does not belong on the start menu. Give it a program entry": it is now "Change board" in Programs (`RodaShortcut`), not in the Roda menu |
 | 3195B | A list of boards; "Add board..." points Roda at any project's `board.json` | **Built**: `Settings.BoardFiles` |
 | 3196A | CSV export and import of the flat columns; history stays in the JSON | **Built**: `BoardCsv` (reuses `Roda.Clipboard.CsvCodec`) |
 | 3197B | A card cannot move to Released without an approver and a linked PR or commit; the CSV import follows the same rule | **Built**: `BoardOps.Move`, tested |
@@ -2539,6 +2539,8 @@ The owner, 16 Dec 2026: a local change-management board, open source, C#, "we wa
 Checked by unit tests (`Roda.Board.Tests`, 6) and a Release build. Run live on 16 Dec 2026 (Roda 0.4.1182, Metal Light): the menu entry, Add board, Add card, Move with the Released rule, CSV export and import; that run found and fixed a Move that never moved a card (PR 320). Dragging a card to another column (a shortcut for Move, same rule) was added after that run and tried live the same day in a second run on a scratch board: a drop on another column moves the card and writes history, a drop on Released without approver and link is refused and the card stays, with both it moves, a drop on the same column changes nothing. Not tried: a column that scrolls, a second screen, touch.
 
 29 Dec 2026: agents move cards with `roda_board_move` (`dev/Roda.Mcp`), under the same Released rule; it can set the linked PR or commit, never the approver. The open window reads the file again when it was changed outside it, and does not save over such a change.
+
+30 Dec 2026, "a newer feel" (4430A-4435A, all as recommended): raised cards with owner, risk and link; one top row with a find box and a "Board" menu; Add card at the foot of Idea with a suggested number; a card's details over the right-hand columns with their own cross; a Built card says what Released still asks, with a button to fill it in; the window can be resized and maximised and its size is remembered. **Built, not yet run live.**
 
 ## 3ay. Decided: the Startup list window (16 Dec 2026, cards 3220-3226, all answered, not built)
 

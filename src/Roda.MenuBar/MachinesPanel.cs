@@ -36,7 +36,6 @@ namespace Roda.MenuBar
         private readonly ScrollViewer _scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         private readonly StackPanel _content = new StackPanel();
         private readonly StackPanel _incoming = new StackPanel { Margin = new Thickness(8, 2, 8, 6) };
-        private readonly CreditLine _credit = new CreditLine { Credit = "QEMU", Margin = new Thickness(12, 0, 10, 6) };
         private readonly IncomingBarList _bars = new IncomingBarList();
         private string _barsSignature;
         private readonly Ellipse _toolsMark = new Ellipse { Width = 7, Height = 7, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
@@ -118,7 +117,6 @@ namespace Roda.MenuBar
             root.Children.Add(_editHint);
             root.Children.Add(_scroll);
             root.Children.Add(_incoming);
-            root.Children.Add(_credit);
             Content = root;
             AllowDrop = true;
             DragOver += OnRdpDragOver;
@@ -455,7 +453,6 @@ namespace Roda.MenuBar
             if ((_menuOpen || _editId != null || _boxes.IsCarrying) && !force) return;   // an open editor is not redrawn under the typing, nor a box under the pointer
             var svc = _service;
             DrawIncoming(force);
-            _credit.Visibility = svc.Current.Qemu != null ? Visibility.Visible : Visibility.Collapsed;
             var view = MachinesPanelModel.Build(svc.Current, svc.Store.Data, new PanelQuery
             {
                 Search = _search.Text,
