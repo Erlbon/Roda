@@ -2532,7 +2532,7 @@ The owner, 16 Dec 2026: a local change-management board, open source, C#, "we wa
 | 3191B | A card holds number, title, column, owner, risk, approver, linked PR or commit, effort, notes and a history written on every move | **Built**: `Card` |
 | 3192A | One `board.json` per project | **Built**: `BoardStore` |
 | 3193A | The file lives in the project's repo | Nothing to build; no `board.json` is in Roda's or Ianitor's repo yet. Roda is public, so card text carries no drive paths |
-| 3194A | A window in Roda, opened from the Roda menu ("Change board...") | **Built**: `OpenChangeBoardCommand`, `BoardWindow`. 30 Dec 2026: "It does not belong on the start menu. Give it a program entry": it is now "Change board" in Programs (`RodaShortcut`), not in the Roda menu |
+| 3194A | A window in Roda, opened from the Roda menu ("Change board...") | **Built**: `OpenChangeBoardCommand`, `BoardWindow`. 30 Dec 2026: "It does not belong on the start menu. Give it a program entry": it is now "Change board" in Programs (`RodaShortcut`), not in the Roda menu. Later that day: the board left Roda for its own program, [Spoke-Tabula](https://github.com/Erlbon/Spoke-Tabula) ("it would be easier as a seperate program/spoke") |
 | 3195B | A list of boards; "Add board..." points Roda at any project's `board.json` | **Built**: `Settings.BoardFiles` |
 | 3196A | CSV export and import of the flat columns; history stays in the JSON | **Built**: `BoardCsv` (reuses `Roda.Clipboard.CsvCodec`) |
 | 3197B | A card cannot move to Released without an approver and a linked PR or commit; the CSV import follows the same rule | **Built**: `BoardOps.Move`, tested |

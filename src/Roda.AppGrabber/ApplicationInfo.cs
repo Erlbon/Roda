@@ -301,17 +301,11 @@ namespace Roda.AppGrabber
         public static bool IsWebAppShortcut(string lnkPath) => InStartFolder(lnkPath, "Web apps");
 
         /// <summary>Roda addition (27 Dec 2026): Garrio, which Roda opens itself and lists as a shortcut while it is installed
-        /// (RodaShortcut). It has no uninstaller: it is removed under "Roda and its parts".</summary>
+        /// (GarrioShortcut). It has no uninstaller: it is removed under "Roda and its parts".</summary>
         public bool IsGarrio => IsGarrioShortcut(path);
 
         public static bool IsGarrioShortcut(string lnkPath) =>
-            IsInRodaFolder(lnkPath, "Garrio.lnk");
-
-        /// <summary>The change board's line (30 Dec 2026): a window of Roda's own, so there is nothing to uninstall.</summary>
-        public bool IsChangeBoard => IsInRodaFolder(path, "Change board.lnk");
-
-        private static bool IsInRodaFolder(string lnkPath, string file) =>
-            InStartFolder(lnkPath, "Roda") && System.IO.Path.GetFileName(lnkPath).Equals(file, StringComparison.OrdinalIgnoreCase);
+            InStartFolder(lnkPath, "Roda") && System.IO.Path.GetFileName(lnkPath).Equals("Garrio.lnk", StringComparison.OrdinalIgnoreCase);
 
         private static bool InStartFolder(string lnkPath, string folderName)
         {

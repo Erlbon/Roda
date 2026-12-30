@@ -411,11 +411,6 @@ namespace Roda.MenuBar
                             (more > 0 ? " " + string.Format(AutoTranslate.Text("and {0} more"), more) : "");
             string message = string.Format(AutoTranslate.Text("{0} is part of {1}, which also holds {2}. Uninstalling it would remove them all. Hide {0} in the menu instead?"),
                                            app.Name, plan.Match.Entry.DisplayName, others);
-            AskHide(app, message);
-        }
-
-        private void AskHide(ApplicationInfo app, string message)
-        {
             AskInEditMode(message, AutoTranslate.Text("Part of a larger package"), AutoTranslate.Text("Hide"), result =>
             {
                 if (result != true) return;
@@ -440,11 +435,6 @@ namespace Roda.MenuBar
             if (app.IsGarrio)
             {
                 Roda.MenuBar.Spokes.SpokeManager.ShowPage("garrio");
-                return;
-            }
-            if (app.IsChangeBoard)
-            {
-                AskHide(app, string.Format(AutoTranslate.Text("{0} is part of Roda. Hide it in the menu instead?"), app.Name));
                 return;
             }
             _uninstallEntries = null;   // read now: a program may have been installed since
@@ -511,11 +501,6 @@ namespace Roda.MenuBar
             if (app.IsGarrio)
             {
                 Roda.MenuBar.Spokes.SpokeManager.ShowPage("garrio");
-                return;
-            }
-            if (app.IsChangeBoard)
-            {
-                AskHide(app, string.Format(AutoTranslate.Text("{0} is part of Roda. Hide it in the menu instead?"), app.Name));
                 return;
             }
 

@@ -39,3 +39,6 @@ real gap it cannot close. Prefer a surgical slice or a small flag on an existing
 **Builds.** The desktop build. Never build RodaPE (`-p:RodaPE=true`) here, not even to check a change: only Ianitor builds
 it, when Ianitor needs a newer one (the owner, 26 and 27 Dec 2026). Do not offer it or list it as untested. A break in it
 is found and fixed when Ianitor builds it. Its `#if RODAPE` code stays, and it keeps its own bars unless a card says otherwise.
+
+**The change board** is its own program, [Spoke-Tabula](https://github.com/Erlbon/Spoke-Tabula). Move a card on `docs/board.json`
+with `Tabula move <number> <column> docs/board.json [--link <PR or commit>]`, not by editing the file.
