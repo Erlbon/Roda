@@ -786,7 +786,73 @@ namespace Roda.FeatureDesktops.Deck
             row.Children.Add(KnobColumn("TREBLE", _treble, _trebleReadout));
             row.Children.Add(KnobColumn("BALANCE", _balance, _balanceReadout));
 
-            var rule = new Border { Height = 1, Margin = new Thickness(0, 10, 0, 8), Opacity = 0.35 };
+            // Vintage Receiver EQ Presets
+            var presetRow = new WrapPanel { Margin = new Thickness(0, 8, 0, 2) };
+            var presetBtns = new List<(string Id, Button Btn)>();
+            void RefreshPresetStyles()
+            {
+                string cur = (_deck.Memory.EqPreset ?? "flat").ToLowerInvariant();
+                foreach (var (pid, pb) in presetBtns)
+                {
+                    string key = pid == cur && Application.Current?.TryFindResource("RodaButtonHot") != null ? "RodaButtonHot" : "RodaButton";
+                    if (Application.Current?.TryFindResource(key) != null) pb.SetResourceReference(StyleProperty, key);
+                }
+            }
+            foreach (var (pid, label) in new[] { ("flat", AutoTranslate.Text("Flat")), ("loudness", AutoTranslate.Text("1970s Loudness")), ("vinyl", AutoTranslate.Text("Warm Vinyl")), ("latenight", AutoTranslate.Text("Late Night")) })
+            {
+                var pb = new Button
+                {
+                    Content = label,
+                    Padding = new Thickness(8, 3, 8, 3),
+                    Margin = new Thickness(0, 0, 5, 4),
+                    FontFamily = RodaFonts.Small,
+                    FontSize = RodaFonts.SmallSize,
+                };
+                pb.Click += (s, e) => { Sound(DeckSounds.Key); _deck.SetEqPreset(pid); Refresh(); RefreshPresetStyles(); };
+                presetBtns.Add((pid, pb));
+                presetRow.Children.Add(pb);
+            }
+            RefreshPresetStyles();
+
+            // Bedside Sleep Timer row
+            var sleepRow = new WrapPanel { Margin = new Thickness(0, 6, 0, 2) };
+            var sleepLbl = new TextBlock
+            {
+                Text = AutoTranslate.Text("Sleep timer"),
+                FontFamily = RodaFonts.Small,
+                FontSize = RodaFonts.SmallSize,
+                Opacity = 0.78,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 4),
+            };
+            sleepLbl.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");
+            sleepRow.Children.Add(sleepLbl);
+            var sleepBtns = new List<(int Mins, Button Btn)>();
+            void RefreshSleepStyles()
+            {
+                foreach (var (m, sb) in sleepBtns)
+                {
+                    string key = m == _deck.SleepMinutes && m > 0 && Application.Current?.TryFindResource("RodaButtonHot") != null ? "RodaButtonHot" : "RodaButton";
+                    if (Application.Current?.TryFindResource(key) != null) sb.SetResourceReference(StyleProperty, key);
+                }
+            }
+            foreach (var (mins, txt) in new[] { (0, AutoTranslate.Text("Off")), (15, AutoTranslate.Text("15m")), (30, AutoTranslate.Text("30m")), (60, AutoTranslate.Text("60m")), (90, AutoTranslate.Text("90m")) })
+            {
+                var sb = new Button
+                {
+                    Content = txt,
+                    Padding = new Thickness(7, 2, 7, 2),
+                    Margin = new Thickness(0, 0, 4, 4),
+                    FontFamily = RodaFonts.Small,
+                    FontSize = RodaFonts.SmallSize,
+                };
+                sb.Click += (s, e) => { Sound(DeckSounds.Key); _deck.SetSleepTimer(mins); RefreshSleepStyles(); };
+                sleepBtns.Add((mins, sb));
+                sleepRow.Children.Add(sb);
+            }
+            RefreshSleepStyles();
+
+            var rule = new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8), Opacity = 0.35 };
             rule.SetResourceReference(Border.BackgroundProperty, "RodaBarLine");
             var soundsToggle = new CheckBox
             {
@@ -826,13 +892,43 @@ namespace Roda.FeatureDesktops.Deck
             lyricsToggle.Checked += (s, e) => _deck.SetOnlineLyrics(true);
             lyricsToggle.Unchecked += (s, e) => _deck.SetOnlineLyrics(false);
 
-            var stack = new StackPanel { Width = 264 };
+            var scanlinesToggle = new CheckBox
+            {
+                Content = AutoTranslate.Text("CRT scanlines"),
+                IsChecked = _deck.Memory.TvScanlines,
+                Margin = new Thickness(0, 6, 0, 0),
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.SmallSize,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            scanlinesToggle.SetResourceReference(CheckBox.ForegroundProperty, "RodaBarText");
+            scanlinesToggle.Checked += (s, e) => _deck.SetTvScanlines(true);
+            scanlinesToggle.Unchecked += (s, e) => _deck.SetTvScanlines(false);
+
+            var loudnessToggle = new CheckBox
+            {
+                Content = AutoTranslate.Text("Loudness normalization"),
+                IsChecked = _deck.Memory.LoudnessNorm,
+                Margin = new Thickness(0, 6, 0, 0),
+                FontFamily = RodaFonts.Text,
+                FontSize = RodaFonts.SmallSize,
+                VerticalContentAlignment = VerticalAlignment.Center,
+            };
+            loudnessToggle.SetResourceReference(CheckBox.ForegroundProperty, "RodaBarText");
+            loudnessToggle.Checked += (s, e) => _deck.SetLoudnessNorm(true);
+            loudnessToggle.Unchecked += (s, e) => _deck.SetLoudnessNorm(false);
+
+            var stack = new StackPanel { Width = 286 };
             stack.Children.Add(header);
             stack.Children.Add(row);
+            stack.Children.Add(presetRow);
+            stack.Children.Add(sleepRow);
             stack.Children.Add(rule);
             stack.Children.Add(soundsToggle);
             stack.Children.Add(tvMusicToggle);
             stack.Children.Add(lyricsToggle);
+            stack.Children.Add(scanlinesToggle);
+            stack.Children.Add(loudnessToggle);
 
             var frame = new DecoBorder
             {
@@ -1755,6 +1851,14 @@ namespace Roda.FeatureDesktops.Deck
 
         protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
+            if (msg == 0x0319) // WM_APPCOMMAND: hardware keyboard & headset media keys
+            {
+                int cmd = ((int)lParam >> 16) & 0xFFF;
+                if (cmd == 14) { _deck.PlayPause(); handled = true; return new IntPtr(1); }
+                if (cmd == 11) { _deck.Skip(true); handled = true; return new IntPtr(1); }
+                if (cmd == 12) { _deck.Skip(false); handled = true; return new IntPtr(1); }
+                if (cmd == 13) { _deck.Stop(); handled = true; return new IntPtr(1); }
+            }
             AppBars.RegisterWithNewExplorer(this, _appBarManager, msg);
             AppBars.InsistOnTopmost(msg, lParam);
             return base.WndProc(hwnd, msg, wParam, lParam, ref handled);

@@ -7273,6 +7273,17 @@
   "Nectarine Demoscene Radio": "Nectarine Demoscene Radio",
   "SomaFM DEF CON Radio": "SomaFM DEF CON Radio",
   "SomaFM Space Station": "SomaFM Space Station",
+  "Flat": "Flat",
+  "1970s Loudness": "1970-talls Loudness",
+  "Warm Vinyl": "Varm vinyl",
+  "Late Night": "Sen kveld",
+  "Sleep timer": "Innsovningstidtaker",
+  "15m": "15m",
+  "30m": "30m",
+  "60m": "60m",
+  "90m": "90m",
+  "CRT scanlines": "CRT-skannelinjer",
+  "Loudness normalization": "Lydstyrkeutjevning",
   "Media & Trackers (*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma;*.mod;*.s3m;*.xm;*.it;*.mptm;*.mo3;*.med;*.mtm;*.669;*.okt;*.stm;*.sid;*.spc;*.nsf;*.gbs;*.vgm;*.vgz;*.mid;*.midi;*.kar)|*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma;*.mod;*.s3m;*.xm;*.it;*.mptm;*.mo3;*.med;*.mtm;*.669;*.okt;*.stm;*.sid;*.spc;*.nsf;*.gbs;*.vgm;*.vgz;*.mid;*.midi;*.kar|All files (*.*)|*.*": "Medier og trackere (*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma;*.mod;*.s3m;*.xm;*.it;*.mptm;*.mo3;*.med;*.mtm;*.669;*.okt;*.stm;*.sid;*.spc;*.nsf;*.gbs;*.vgm;*.vgz;*.mid;*.midi;*.kar)|*.mp4;*.mkv;*.avi;*.mov;*.webm;*.wmv;*.mpg;*.mpeg;*.m2ts;*.ts;*.mp3;*.flac;*.ogg;*.opus;*.m4a;*.aac;*.wav;*.wma;*.mod;*.s3m;*.xm;*.it;*.mptm;*.mo3;*.med;*.mtm;*.669;*.okt;*.stm;*.sid;*.spc;*.nsf;*.gbs;*.vgm;*.vgz;*.mid;*.midi;*.kar|Alle filer (*.*)|*.*"
  },
  "nl_NL": {

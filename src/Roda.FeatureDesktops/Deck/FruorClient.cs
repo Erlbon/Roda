@@ -39,7 +39,7 @@ namespace Roda.FeatureDesktops.Deck
         public event Action<string> Error;
         public event Action FavToggleRequested;
         public event Action FavModeRequested;
-        public event Action<int, bool, bool> TvPrefsChanged;
+        public event Action<int, bool, bool, bool?> TvPrefsChanged;
 
         /// <summary>Installed Spoke-Fruor when present, otherwise the carried copy beside Roda.exe.</summary>
         public static string Exe
@@ -58,7 +58,7 @@ namespace Roda.FeatureDesktops.Deck
         private bool Running => _process is { HasExited: false };
 
         /// <summary>Starts Fruor with VLC's engine from <paramref name="vlcFolder"/> and optional MIDI SoundFont, if not already running.</summary>
-        public void Start(string vlcFolder, string soundFontPath = null)
+        public void Start(string vlcFolder, string soundFontPath = null, bool loudnessNorm = true)
         {
             if (Running) return;
             var start = new ProcessStartInfo(Exe)
@@ -76,6 +76,8 @@ namespace Roda.FeatureDesktops.Deck
                 start.ArgumentList.Add("--soundfont");
                 start.ArgumentList.Add(soundFontPath);
             }
+            if (!loudnessNorm)
+                start.ArgumentList.Add("--no-loudness");
             _process = new Process { StartInfo = start, EnableRaisingEvents = true };
             _process.OutputDataReceived += (s, e) => Line(e.Data);
             Process mine = _process;
@@ -125,12 +127,14 @@ namespace Roda.FeatureDesktops.Deck
 
         public void Seek(double seconds) => Send(new { cmd = "seek", seconds });
 
-        public void Tone(double bass, double treble) => Send(new { cmd = "tone", bass, treble });
+        public void Tone(double bass, double treble, string preset = null) => Send(new { cmd = "tone", bass, treble, preset });
+
+        public void Sleep(int minutes) => Send(new { cmd = "sleep", seconds = Math.Max(0, minutes) * 60 });
 
         public void FavState(bool favMode, bool starred) => Send(new { cmd = "favstate", favMode, starred });
 
-        public void TvPrefs(int glass, bool fill, bool glow, bool? showMusic = null, bool? onlineLyrics = null) =>
-            Send(new { cmd = "tvprefs", glass, fill, glow, showMusic, onlineLyrics });
+        public void TvPrefs(int glass, bool fill, bool glow, bool? showMusic = null, bool? onlineLyrics = null, bool? scanlines = null, bool? silent = null) =>
+            Send(new { cmd = "tvprefs", glass, fill, glow, showMusic, onlineLyrics, scanlines, silent });
 
         private void Send(object command)
         {
@@ -167,10 +171,13 @@ namespace Roda.FeatureDesktops.Deck
                         FavModeRequested?.Invoke();
                         break;
                     case "tvprefs":
+                        bool? scan = root.TryGetProperty("scanlines", out JsonElement scEl) && scEl.ValueKind is JsonValueKind.True or JsonValueKind.False
+                            ? scEl.GetBoolean() : (bool?)null;
                         TvPrefsChanged?.Invoke(
                             root.GetProperty("glass").GetInt32(),
                             root.GetProperty("fill").GetBoolean(),
-                            root.GetProperty("glow").GetBoolean());
+                            root.GetProperty("glow").GetBoolean(),
+                            scan);
                         break;
                 }
             }
