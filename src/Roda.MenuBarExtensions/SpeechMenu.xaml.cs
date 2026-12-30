@@ -46,8 +46,14 @@ namespace Roda.MenuBarExtensions
             if (e.OriginalSource != MicrophoneItem) return;
             ItemCollection lines = MicrophoneItem.Items;
             while (lines[lines.IndexOf(LanguagesStart) + 1] != LanguagesEnd) lines.RemoveAt(lines.IndexOf(LanguagesStart) + 1);
+            CaptionsItem.Visibility = SpeechService.CanCaption ? Visibility.Visible : Visibility.Collapsed;
+            CaptionsItem.Items.Clear();
+            CaptionsItem.Items.Add(Choice(AutoTranslate.Text("Off"), SpeechService.Captions == null, () => SpeechService.Caption(null)));
             foreach (var (id, name) in new[] { (SpeechService.Norwegian, "Norwegian"), (SpeechService.English, "English") })
+            {
                 lines.Insert(lines.IndexOf(LanguagesEnd), Choice(AutoTranslate.Text(name), id == SpeechService.Language, () => SpeechService.Language = id));
+                CaptionsItem.Items.Add(Choice(AutoTranslate.Text(name), id == SpeechService.Captions, () => SpeechService.Caption(id)));
+            }
             VoiceItem.Items.Clear();
             foreach (var (id, name) in SpeechService.Voices)
                 VoiceItem.Items.Add(Choice(name, id == SpeechService.Voice, () => SpeechService.Voice = id));

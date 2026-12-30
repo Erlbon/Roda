@@ -504,7 +504,7 @@
       "id": "enuntio",
       "name": "Spoke-Enuntio",
       "kind": "spoke",
-      "about": "Hold Win+H and speak, and the words are written in the program in front. Mark a text and press Win+Shift+H, and it is read aloud. Everything stays on this PC.",
+      "about": "Hold Win+H and speak, and the words are written in the program in front. Mark a text and press Win+Shift+H, and it is read aloud. Press Win+Ctrl+L, and what is said in anything the PC plays is written on the screen. Everything stays on this PC.",
       "repository": "Erlbon/Spoke-Enuntio",
       "asset": "Spoke-Enuntio-*-win-x64.zip",
       "shared": "Spoke-Enuntio-*-win-x64-net10.zip",
@@ -512,7 +512,7 @@
       "check": "enuntio.exe",
       "minRoda": "0.4.2050",
       "licence": "Apache-2.0; with it comes espeak-ng (GPL-3.0-or-later), a program of its own",
-      "neededBy": "The microphone on the menu bar, and the keys Win+H and Win+Shift+H"
+      "neededBy": "The microphone on the menu bar, and the keys Win+H, Win+Shift+H and Win+Ctrl+L"
     },
     {
       "id": "enuntio-speech",
