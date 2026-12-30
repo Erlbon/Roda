@@ -123,14 +123,14 @@ namespace Roda.ActionCentre
         }
 
         /// <summary>
-        /// 6 Dec 2026 (1877B): the alert's own button. The alert is dismissed, then its action runs. False when the
+        /// 6 Dec 2026 (1877B): the alert's own button. The alert is dismissed (unless it stays until solved), then its action runs. False when the
         /// alert is gone or has no action.
         /// </summary>
         public bool RunAction(Guid id)
         {
             Alert alert = _active.FirstOrDefault(a => a.Id == id);
             if (alert?.Act == null) return false;
-            End(id, AlertEndReason.Dismissed);
+            if (!alert.StaysUntilSolved) End(id, AlertEndReason.Dismissed);
             alert.Act();
             return true;
         }
@@ -140,7 +140,7 @@ namespace Roda.ActionCentre
         {
             Alert alert = _active.FirstOrDefault(a => a.Id == id);
             if (alert?.SecondAct == null) return false;
-            End(id, AlertEndReason.Dismissed);
+            if (!alert.StaysUntilSolved) End(id, AlertEndReason.Dismissed);
             alert.SecondAct();
             return true;
         }

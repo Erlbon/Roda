@@ -26,9 +26,9 @@ mentions the chats says Garrio (the owner, 23 Dec 2026). "The engine" below is t
 ## Start or find (`GarrioClient.Start`)
 1. Try to connect (300 ms). Connected: this is the engine.
 2. Else, if the engine program is there and the one Roda started earlier is not still running, start it with
-   `GARRIO_PIPE` set, no window (`CreateNoWindow`), and poll for the pipe for up to `StartTimeout` (20 s).
-3. If the program exits with code 3 the pipe name is taken: another engine runs, so keep connecting to that one. Any other
-   exit code, or no pipe in time: state `Failed`.
+   `GARRIO_PIPE` set, no window (`CreateNoWindow`), and poll for the pipe for as long as the program runs.
+3. If the program exits with code 3 the pipe name is taken: another engine runs, so keep connecting to that one, for up
+   to `StartTimeout` (20 s) after the start. Any other exit code, or no pipe in time: state `Failed`.
 4. No program where Roda looks and no engine running: state `Missing`.
 5. When the pipe drops (the engine ended), go round again at once; after `Missing` or `Failed`, again
    every 10 s. Roda never starts a second engine: the engine itself refuses a second one on a name (exit 3).
