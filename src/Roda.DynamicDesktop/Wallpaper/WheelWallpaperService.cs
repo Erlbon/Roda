@@ -697,6 +697,29 @@ namespace Roda.DynamicDesktop.Wallpaper
             }
         }
 
+        /// <summary>The monitor on a screen (\\.\DISPLAY2) as <see cref="Screen.Monitor"/> names it, also where there is no Explorer to
+        /// ask; the screen's own name when Windows does not say.</summary>
+        public static string MonitorOf(string device)
+        {
+            const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
+            var d = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
+            return EnumDisplayDevices(device, 0, ref d, EDD_GET_DEVICE_INTERFACE_NAME) && !string.IsNullOrEmpty(d.Id) ? d.Id : device;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct DisplayDevice
+        {
+            public int Size;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Text;
+            public uint Flags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Id;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern bool EnumDisplayDevices(string device, uint index, ref DisplayDevice found, uint flags);
+
         /// <summary>1851C: Windows' pictures per screen, to be kept when they differ; null when the screens show one picture (that one is
         /// kept already, as the picture before).</summary>
         public static string ScreensBeforeText()
@@ -720,8 +743,9 @@ namespace Roda.DynamicDesktop.Wallpaper
         /// <summary>1851C: the fit alone, for every screen (the pictures stay).</summary>
         public static void SetFit(RodaWallpaperStyle fit)
         {
-            Ask(w => w.SetPosition(Position(fit)));
+            bool told = Ask(w => w.SetPosition(Position(fit)));
             KeepRegistryAtFit(fit);
+            if (!told) SetOld(Current());   // as the shell there is no Explorer to tell: Roda's desktop draws again on Windows' notice
         }
 
         /// <summary>1851C: one picture spread across all screens (DWPOS_SPAN), as Windows' own Span.</summary>

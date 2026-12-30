@@ -89,7 +89,7 @@ namespace Roda
             string windows = Path.GetFileName(txtWindowsBackgroundPath.Text);
             _screenLines.Text = string.Join("\n", Screen.AllScreens.Select((screen, i) =>
             {
-                string picture = Path.GetFileName(ScreenPictureChoices.Get(_settings.ScreenPictures, screen.DeviceName)) is { Length: > 0 } own ? own : windows;
+                string picture = Path.GetFileName(ScreenPictureChoices.Get(_settings.ScreenPictures, WindowsWallpaper.MonitorOf(screen.DeviceName), screen.DeviceName)) is { Length: > 0 } own ? own : windows;
                 return $"Screen {i + 1}: {picture}";
             }));
         }
@@ -130,7 +130,7 @@ namespace Roda
             if (dialog.SafeShowDialog() != System.Windows.Forms.DialogResult.OK) return;
 
             string file = dialog.FileName;
-            _settings.ScreenPictures = ScreenPictureChoices.With(_settings.ScreenPictures, screen.DeviceName, file);
+            _settings.ScreenPictures = ScreenPictureChoices.With(_settings.ScreenPictures, WindowsWallpaper.MonitorOf(screen.DeviceName), screen.DeviceName, file);
             RodaWallpaperStyle fit = WindowsWallpaper.Fit();
             _ = Task.Run(() =>
             {
@@ -164,7 +164,7 @@ namespace Roda
                 {
                     string text = null;
                     foreach (var monitor in read.Screens)
-                        if (Screen.AllScreens.FirstOrDefault(s => s.Bounds == monitor.Bounds) is { } screen) text = ScreenPictureChoices.With(text, screen.DeviceName, monitor.Picture);
+                        if (Screen.AllScreens.FirstOrDefault(s => s.Bounds == monitor.Bounds) is { } screen) text = ScreenPictureChoices.With(text, monitor.Monitor, screen.DeviceName, monitor.Picture);
                     _settings.ScreenPictures = text;
                 }
             }

@@ -74,6 +74,10 @@ namespace Roda.DynamicDesktop
                 AllowsTransparency = false;
             }
 
+#if !RODAPE
+            // before the first background: which desktop is shown decides its wallpaper (1852A)
+            if (_desktopManager.ShellWindow != null) _desktopNow = Roda.VirtualDesktops.DesktopService.Start().Current?.Id;
+#endif
             setBackground(waitBriefly: true);
 
             _settings.PropertyChanged += Settings_PropertyChanged;
@@ -81,7 +85,6 @@ namespace Roda.DynamicDesktop
 #if !RODAPE
             if (_desktopManager.ShellWindow != null)
             {
-                _desktopNow = Roda.VirtualDesktops.DesktopService.Start().Current?.Id;
                 Roda.VirtualDesktops.DesktopService.Start().Changed += DesktopChanged;
                 DayClock.Shared.ShareChanged += ShareChanged;
             }
@@ -434,7 +437,7 @@ namespace Roda.DynamicDesktop
             switch (own?.Kind)
             {
                 case DesktopWallpaper.Picture:
-                    return GetRodaBackgroundBrush_Image(own.Value, RodaWallpaperStyle.Fill, area);
+                    return GetRodaBackgroundBrush_Filling(own.Value, area);
                 case DesktopWallpaper.Colour:
                     if (ColorConverter.ConvertFromString(own.Value ?? "") is not Color colour) return null;
                     var plain = new SolidColorBrush(colour);
@@ -442,7 +445,7 @@ namespace Roda.DynamicDesktop
                     return plain;
                 case DesktopWallpaper.Wheel:
                     string wheel = _desktopManager.Wheel?.PicturePath();
-                    return wheel == null ? null : GetRodaBackgroundBrush_Image(wheel, RodaWallpaperStyle.Fill, area);
+                    return wheel == null ? null : GetRodaBackgroundBrush_Filling(wheel, area);
                 case DesktopWallpaper.Slideshow:
                     return GetRodaBackgroundBrush_Slides();
                 default:
@@ -468,7 +471,7 @@ namespace Roda.DynamicDesktop
             string wheel = _desktopManager.Wheel?.DrawnPicture;
             if (!string.IsNullOrEmpty(wheel))
             {
-                Brush brush = GetRodaBackgroundBrush_Image(wheel, RodaWallpaperStyle.Fill, area);
+                Brush brush = GetRodaBackgroundBrush_Filling(wheel, area);
                 if (brush != null) return brush;
             }
 
@@ -537,12 +540,12 @@ namespace Roda.DynamicDesktop
                 ShellLogger.Debug("Problem loading Windows background", ex);
             }
 
-            return GetRodaBackgroundBrush_Screens(wallpaper, style) ?? GetRodaBackgroundBrush_Image(wallpaper, style, area) ?? GetRodaBackgroundBrush_Color();
+            return GetRodaBackgroundBrush_Screens(wallpaper, style, _settings.PictureEach) ?? GetRodaBackgroundBrush_Image(wallpaper, style, area) ?? GetRodaBackgroundBrush_Color();
         }
 
         /// <summary>1851C: with two screens or more, Windows' picture is fitted to each screen on its own, as Windows does; with
         /// "a picture for each screen" each screen has its own. Span stays one picture over all. Null when this does not apply.</summary>
-        private Brush GetRodaBackgroundBrush_Screens(string wallpaper, RodaWallpaperStyle style)
+        private Brush GetRodaBackgroundBrush_Screens(string wallpaper, RodaWallpaperStyle style, bool each)
         {
             System.Windows.Forms.Screen[] screens = System.Windows.Forms.Screen.AllScreens;
             if (screens.Length < 2 || style == RodaWallpaperStyle.Span) return null;
@@ -551,7 +554,7 @@ namespace Roda.DynamicDesktop
             var group = new DrawingGroup();
             foreach (System.Windows.Forms.Screen screen in screens)
             {
-                string picture = _settings.PictureEach ? ScreenPictureChoices.Get(_settings.ScreenPictures, screen.DeviceName) ?? wallpaper : wallpaper;
+                string picture = each ? ScreenPictureChoices.Get(_settings.ScreenPictures, WindowsWallpaper.MonitorOf(screen.DeviceName), screen.DeviceName) ?? wallpaper : wallpaper;
                 Brush one = GetRodaBackgroundBrush_Image(picture, style, screen.Bounds.Size);
                 if (one == null) continue;
                 var part = new DrawingGroup { Transform = new TranslateTransform(screen.Bounds.X - all.X, screen.Bounds.Y - all.Y) };
@@ -562,6 +565,10 @@ namespace Roda.DynamicDesktop
 
             return Over(group, all);
         }
+
+        /// <summary>A desktop's own picture, or the wheel: it fills every screen on its own.</summary>
+        private Brush GetRodaBackgroundBrush_Filling(string picture, System.Drawing.Size area) =>
+            GetRodaBackgroundBrush_Screens(picture, RodaWallpaperStyle.Fill, each: false) ?? GetRodaBackgroundBrush_Image(picture, RodaWallpaperStyle.Fill, area);
 
         private Brush GetRodaBackgroundBrush_Image(System.Drawing.Size area)
         {
