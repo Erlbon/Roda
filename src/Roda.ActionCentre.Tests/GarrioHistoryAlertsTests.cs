@@ -32,10 +32,12 @@ namespace Roda.ActionCentre.Tests
             alerts.Apply(GarrioHistoryState.WrongKey);
             var alert = Assert.Single(center.Active);
             Assert.Equal(AlertColour.Red, alert.Colour);
-            alert.Act();
+            Assert.True(center.RunAction(alert.Id));
             Assert.Equal("enter", pressed);
-            alert.SecondAct();
+            Assert.Same(alert, Assert.Single(center.Active));   // the window it opened may have been cancelled
+            Assert.True(center.RunSecond(alert.Id));
             Assert.Equal("forget", pressed);
+            Assert.Same(alert, Assert.Single(center.Active));
 
             alerts.Apply(GarrioHistoryState.OpenEncrypted);
             Assert.Empty(center.Active);

@@ -3,6 +3,7 @@
 // (3236A) and type the right key again (3237A). Built in code, in the frame of Roda's own windows. The rules and the words
 // are in Roda.Common.Garrio.HistoryKeyRules; the keys go to Windows' Credential Manager through GarrioSecrets.
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -43,6 +44,12 @@ namespace Roda
 
         private static void Open(Window owner, HistoryKeyMode mode, GarrioSecrets secrets)
         {
+            // The alert that opens it stays, so its button can be pressed again: two windows could each set a key
+            if (System.Windows.Application.Current.Windows.OfType<HistoryKeyWindow>().FirstOrDefault(o => o._mode == mode) is HistoryKeyWindow open)
+            {
+                open.Activate();
+                return;
+            }
             var w = new HistoryKeyWindow(mode, secrets);
             if (owner != null && owner.IsVisible)
             {
