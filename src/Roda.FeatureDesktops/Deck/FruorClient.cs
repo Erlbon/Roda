@@ -57,8 +57,8 @@ namespace Roda.FeatureDesktops.Deck
 
         private bool Running => _process is { HasExited: false };
 
-        /// <summary>Starts Fruor with VLC's engine from <paramref name="vlcFolder"/>, if it is not already running.</summary>
-        public void Start(string vlcFolder)
+        /// <summary>Starts Fruor with VLC's engine from <paramref name="vlcFolder"/> and optional MIDI SoundFont, if not already running.</summary>
+        public void Start(string vlcFolder, string soundFontPath = null)
         {
             if (Running) return;
             var start = new ProcessStartInfo(Exe)
@@ -71,6 +71,11 @@ namespace Roda.FeatureDesktops.Deck
             };
             start.ArgumentList.Add("--vlc");
             start.ArgumentList.Add(vlcFolder);
+            if (!string.IsNullOrWhiteSpace(soundFontPath) && File.Exists(soundFontPath))
+            {
+                start.ArgumentList.Add("--soundfont");
+                start.ArgumentList.Add(soundFontPath);
+            }
             _process = new Process { StartInfo = start, EnableRaisingEvents = true };
             _process.OutputDataReceived += (s, e) => Line(e.Data);
             Process mine = _process;
@@ -124,7 +129,8 @@ namespace Roda.FeatureDesktops.Deck
 
         public void FavState(bool favMode, bool starred) => Send(new { cmd = "favstate", favMode, starred });
 
-        public void TvPrefs(int glass, bool fill, bool glow) => Send(new { cmd = "tvprefs", glass, fill, glow });
+        public void TvPrefs(int glass, bool fill, bool glow, bool? showMusic = null, bool? onlineLyrics = null) =>
+            Send(new { cmd = "tvprefs", glass, fill, glow, showMusic, onlineLyrics });
 
         private void Send(object command)
         {
