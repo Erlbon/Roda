@@ -112,21 +112,37 @@ namespace Roda.FeatureDesktops.Deck
             return $"{uri.Scheme}://{host}{path}";
         }
 
-        /// <summary>Downloads a remote M3U playlist, translating any http(s)://user:pass@host/ URL into an HTTP Basic Authorization header.</summary>
-        public static async Task<string> FetchListAsync(HttpClient client, string url)
+        /// <summary>Downloads a remote M3U playlist with a standard player User-Agent (avoiding HTTP 883/884 blocks)
+        /// and translates any http(s)://user:pass@host/ URL into an HTTP Basic Authorization header.</summary>
+        public static async Task<string> FetchListAsync(HttpClient client, string url, string userAgent = null)
         {
-            if (Uri.TryCreate(url, UriKind.Absolute, out Uri uri) && !string.IsNullOrEmpty(uri.UserInfo))
+            async Task<(int StatusCode, string Body)> Send(string ua)
             {
-                var builder = new UriBuilder(uri) { UserName = "", Password = "" };
-                using var req = new HttpRequestMessage(HttpMethod.Get, builder.Uri);
-                string decoded = Uri.UnescapeDataString(uri.UserInfo);
-                string token = Convert.ToBase64String(Encoding.UTF8.GetBytes(decoded));
-                req.Headers.Authorization = new AuthenticationHeaderValue("Basic", token);
+                Uri target = new Uri(url);
+                AuthenticationHeaderValue auth = null;
+                if (!string.IsNullOrEmpty(target.UserInfo))
+                {
+                    var builder = new UriBuilder(target) { UserName = "", Password = "" };
+                    target = builder.Uri;
+                    string decoded = Uri.UnescapeDataString(new Uri(url).UserInfo);
+                    auth = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(decoded)));
+                }
+                using var req = new HttpRequestMessage(HttpMethod.Get, target);
+                req.Headers.TryAddWithoutValidation("User-Agent", ua);
+                if (auth != null) req.Headers.Authorization = auth;
                 using HttpResponseMessage resp = await client.SendAsync(req).ConfigureAwait(false);
-                resp.EnsureSuccessStatusCode();
-                return await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                int code = (int)resp.StatusCode;
+                if (code < 200 || code >= 300) return (code, null);
+                return (code, await resp.Content.ReadAsStringAsync().ConfigureAwait(false));
             }
-            return await client.GetStringAsync(url).ConfigureAwait(false);
+
+            string primary = string.IsNullOrWhiteSpace(userAgent) ? XtreamClient.DefaultUserAgent : userAgent.Trim();
+            (int code, string body) = await Send(primary).ConfigureAwait(false);
+            if (code is 403 or 883 or 884 && string.IsNullOrWhiteSpace(userAgent))
+                (code, body) = await Send(XtreamClient.FallbackUserAgent).ConfigureAwait(false);
+            if (code < 200 || code >= 300)
+                throw new HttpRequestException($"HTTP {code}");
+            return body;
         }
 
         /// <summary>The name after the last comma that is outside quotes: the attributes before it may hold commas.</summary>
@@ -227,6 +243,8 @@ namespace Roda.FeatureDesktops.Deck
 
         /// <summary>Sentinel source value for Memory.Channels when the user's ordered Favourite channels list is active.</summary>
         public const string FavouritesSource = "roda:favourites";
+        public const string SavedTvPrefix = "roda:saved:tv:";
+        public const string SavedRadioPrefix = "roda:saved:radio:";
 
         /// <summary>Open IPTV channel directories from iptv-org/iptv (standard M3U playlists).</summary>
         public static readonly IReadOnlyList<DeckItem> TvDirectories = new[]
@@ -296,6 +314,12 @@ namespace Roda.FeatureDesktops.Deck
         public string LastChannelDirectory { get; set; }
         /// <summary>The user's ordered favourite TV channels.</summary>
         public List<DeckItem> FavouriteChannels { get; set; } = new List<DeckItem>();
+        /// <summary>Remembered custom TV M3U files and URLs (URLs with embedded credentials are DPAPI-encrypted).</summary>
+        public List<SavedSource> SavedChannelLists { get; set; } = new List<SavedSource>();
+        /// <summary>Remembered custom Radio M3U files and URLs (URLs with embedded credentials are DPAPI-encrypted).</summary>
+        public List<SavedSource> SavedRadioLists { get; set; } = new List<SavedSource>();
+        /// <summary>Optional Xtream Codes account (password stored DPAPI-encrypted).</summary>
+        public XtreamAccount Xtream { get; set; }
         /// <summary>The open radio station directory (IPRD or custom M3U address; empty string = custom stations only).</summary>
         public string RadioDirectory { get; set; }
         public List<DeckItem> Stations { get; set; } = new List<DeckItem>();
@@ -313,11 +337,82 @@ namespace Roda.FeatureDesktops.Deck
             DeckMemory memory = JsonSerializer.Deserialize<DeckMemory>(File.ReadAllText(file)) ?? new DeckMemory();
             memory.Stations ??= new List<DeckItem>();
             memory.FavouriteChannels ??= new List<DeckItem>();
+            memory.SavedChannelLists ??= new List<SavedSource>();
+            memory.SavedRadioLists ??= new List<SavedSource>();
             return memory;
         }
 
         public void Save(string file) =>
             Roda.Common.Helpers.AtomicFile.WriteAllText(file, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    /// <summary>A remembered M3U file or URL. URLs carrying embedded credentials (user:pass@ or password=/token=)
+    /// are encrypted for the current Windows user with DPAPI so secrets never sit in plain text in deck.json.</summary>
+    public sealed class SavedSource
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string Source { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string ProtectedSource { get; set; }
+
+        public string ReadSource()
+        {
+            if (!string.IsNullOrEmpty(Source)) return Source;
+            if (string.IsNullOrWhiteSpace(ProtectedSource)) return "";
+            try
+            {
+                byte[] plain = System.Security.Cryptography.ProtectedData.Unprotect(
+                    Convert.FromBase64String(ProtectedSource), null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+                return Encoding.UTF8.GetString(plain);
+            }
+            catch (Exception ex) when (ex is System.Security.Cryptography.CryptographicException || ex is FormatException)
+            {
+                return "";
+            }
+        }
+
+        public static bool HasEmbeddedSecret(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw) || !Uri.TryCreate(raw.Trim(), UriKind.Absolute, out Uri uri)) return false;
+            if (!string.IsNullOrEmpty(uri.UserInfo)) return true;
+            string q = uri.Query ?? "";
+            return q.Contains("password=", StringComparison.OrdinalIgnoreCase)
+                || q.Contains("pass=", StringComparison.OrdinalIgnoreCase)
+                || q.Contains("token=", StringComparison.OrdinalIgnoreCase)
+                || q.Contains("key=", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static SavedSource Create(string rawSource)
+        {
+            string trimmed = (rawSource ?? "").Trim();
+            string display;
+            if (Uri.TryCreate(trimmed, UriKind.Absolute, out Uri uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+            {
+                string file = Path.GetFileNameWithoutExtension(uri.AbsolutePath.TrimEnd('/'));
+                display = string.IsNullOrWhiteSpace(file) || file.Equals("get", StringComparison.OrdinalIgnoreCase)
+                    ? uri.Host : $"{uri.Host} — {file}";
+            }
+            else
+            {
+                string file = Path.GetFileNameWithoutExtension(trimmed.TrimEnd('\\', '/'));
+                display = string.IsNullOrWhiteSpace(file) ? trimmed : file;
+            }
+
+            var saved = new SavedSource { Id = Guid.NewGuid().ToString("N").Substring(0, 8), Name = display };
+            if (HasEmbeddedSecret(trimmed))
+            {
+                byte[] cipher = System.Security.Cryptography.ProtectedData.Protect(
+                    Encoding.UTF8.GetBytes(trimmed), null, System.Security.Cryptography.DataProtectionScope.CurrentUser);
+                saved.ProtectedSource = Convert.ToBase64String(cipher);
+            }
+            else
+            {
+                saved.Source = trimmed;
+            }
+            return saved;
+        }
     }
 }
 #endif

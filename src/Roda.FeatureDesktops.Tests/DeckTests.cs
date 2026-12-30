@@ -147,6 +147,57 @@ namespace Roda.FeatureDesktops.Tests
         }
 
         [Fact]
+        public void XtreamParsesCategoriesLiveAndMovieStreamsAndSplitsM3uUrls()
+        {
+            Assert.True(XtreamClient.TrySplitM3uUrl(
+                "http://tv.example.test:8080/get.php?username=alice&password=secret&type=m3u_plus",
+                out string srv, out string u, out string p));
+            Assert.Equal("http://tv.example.test:8080", srv);
+            Assert.Equal("alice", u);
+            Assert.Equal("secret", p);
+
+            Assert.Equal("http://tv.example.test:8080", XtreamClient.NormalizeServer("tv.example.test:8080/player_api.php/"));
+            Assert.True(XtreamClient.TryParseSource(XtreamClient.LiveCategory("42"), out bool isMovie1, out string cat1));
+            Assert.False(isMovie1);
+            Assert.Equal("42", cat1);
+            Assert.True(XtreamClient.TryParseSource(XtreamClient.MoviesCategory("99"), out bool isMovie2, out string cat2));
+            Assert.True(isMovie2);
+            Assert.Equal("99", cat2);
+
+            var cats = XtreamClient.ParseCategoriesJson("[{\"category_id\":\"10\",\"category_name\":\"Norway\"},{\"category_id\":20,\"category_name\":\"Movies\"}]");
+            Assert.Equal(new[] { "10:Norway", "20:Movies" }, cats.Select(c => $"{c.Id}:{c.Name}"));
+
+            var account = new XtreamAccount { Server = "http://tv.example.test:8080", Username = "alice" };
+            account.SetPassword("secret");
+            Assert.Equal("secret", account.ReadPassword());
+            Assert.NotEqual("secret", account.ProtectedPassword);
+
+            var live = XtreamClient.ParseStreamsJson("[{\"stream_id\":101,\"name\":\"NRK 1 HD\"}]", account, movies: false);
+            Assert.Single(live);
+            Assert.Equal("NRK 1 HD", live[0].Name);
+            Assert.Equal("http://tv.example.test:8080/live/alice/secret/101.ts", live[0].Source);
+            Assert.Equal(new[] { "http-user-agent=" + XtreamClient.DefaultUserAgent }, live[0].Options);
+
+            var vod = XtreamClient.ParseStreamsJson("[{\"stream_id\":9001,\"name\":\"Classic Film\",\"container_extension\":\"mkv\"}]", account, movies: true);
+            Assert.Single(vod);
+            Assert.Equal("Classic Film", vod[0].Name);
+            Assert.Equal("http://tv.example.test:8080/movie/alice/secret/9001.mkv", vod[0].Source);
+
+            // Saved M3U list with embedded password encrypts source with DPAPI and strips credentials from display Name
+            var secretM3u = SavedSource.Create("http://tv.example.test:8080/get.php?username=alice&password=secret&type=m3u_plus");
+            Assert.Null(secretM3u.Source);
+            Assert.NotNull(secretM3u.ProtectedSource);
+            Assert.Equal("tv.example.test", secretM3u.Name);
+            Assert.Equal("http://tv.example.test:8080/get.php?username=alice&password=secret&type=m3u_plus", secretM3u.ReadSource());
+
+            string localPath = Path.Combine(Path.GetTempPath(), "My Channels.m3u");
+            var localM3u = SavedSource.Create(localPath);
+            Assert.Equal("My Channels", localM3u.Name);
+            Assert.Equal(localPath, localM3u.ReadSource());
+            Assert.Null(localM3u.ProtectedSource);
+        }
+
+        [Fact]
         public void TheDecksSoundsAreWavData()
         {
             byte[] wav = DeckSounds.Knock((0, 0.05, 200, 1));
