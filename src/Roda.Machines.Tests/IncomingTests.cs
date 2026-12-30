@@ -12,7 +12,7 @@ namespace Roda.Machines.Tests
     {
         private static readonly Dictionary<int, string> Programs = new Dictionary<int, string>
         {
-            [4] = "System", [10] = "svchost", [20] = "filezilla-server", [30] = "com.docker.backend", [40] = "jellyfin", [50] = "sshd",
+            [4] = "System", [10] = "svchost", [20] = "filezilla-server", [30] = "com.docker.backend", [40] = "jellyfin", [50] = "sshd", [60] = "Quadrum",
         };
 
         private static TcpEntry Listen(int port, int pid, string on = "0.0.0.0") => new TcpEntry(true, IPAddress.Parse(on), port, IPAddress.Any, pid);
@@ -44,6 +44,27 @@ namespace Roda.Machines.Tests
                 ("FTP", "203.0.113.5", true), ("Containers", "music: 1 device, peers: 65 devices", false),
             }, bars.Select(b => (b.Title, b.Text, b.IsControl)));
             Assert.Equal(3, bars[0].SessionId);
+        }
+
+        [Fact]
+        public void QuadrumTellsWhoIsInAndOneOfThemCanBeDisconnected()
+        {
+            static QuadrumVisitor Visitor(int id, string name) => new QuadrumVisitor(false, id, name, "::ffff:192.168.1." + id, new DateTime(2026, 12, 30, 21, 5, 0), true);
+            var table = new[] { Listen(39481, 60), From("192.168.1.7", 39481, 60), From("192.168.1.8", 39481, 60) };
+            IncomingReading With(QuadrumSharing sharing) =>
+                Incoming.Read(table, pid => Programs[pid], new HashSet<IPAddress>(), new MachinesSnapshot(), new string[0], () => sharing);
+
+            var one = With(new QuadrumSharing(true, true, new List<QuadrumVisitor> { Visitor(7, "anna-pc") }));   // .8 still waits to be let in
+            var bar = Incoming.Bars(one).Single();
+            Assert.Equal(("Quadrum", "anna-pc", true, 7), (bar.Title, bar.Text, bar.IsControl, bar.Visitor.Id));
+            Assert.Equal("192.168.1.7", one.Uses.Single().Devices.Single().Address);
+
+            var two = Incoming.Bars(With(new QuadrumSharing(true, true, new List<QuadrumVisitor> { Visitor(7, "anna-pc"), Visitor(8, "bo-pc") }))).Single();
+            Assert.Equal(("anna-pc and 1 more", null), (two.Text, two.Visitor));
+
+            var old = Incoming.Bars(With(new QuadrumSharing(false, false, new List<QuadrumVisitor>()))).Single();   // a Quadrum that cannot tell
+            Assert.Equal(("192.168.1.7 and 1 more", null), (old.Text, old.Visitor));
+            Assert.Null(Read(null, Listen(8096, 40)).Sharing);
         }
 
         [Fact]

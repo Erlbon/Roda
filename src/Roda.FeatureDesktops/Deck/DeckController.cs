@@ -66,11 +66,12 @@ namespace Roda.FeatureDesktops.Deck
             _player.Error += text => _ui.BeginInvoke(new Action(() => { Problem = text; Changed?.Invoke(); }));
             _player.FavToggleRequested += () => _ui.BeginInvoke(new Action(ToggleCurrentTvFavourite));
             _player.FavModeRequested += () => _ui.BeginInvoke(new Action(() => _ = ToggleFavouriteChannelMode()));
-            _player.TvPrefsChanged += (glass, fill, glow) => _ui.BeginInvoke(new Action(() => SaveTvPrefs(glass, fill, glow)));
+            _player.TvPrefsChanged += (glass, fill, glow, scan) => _ui.BeginInvoke(new Action(() => SaveTvPrefs(glass, fill, glow, scan)));
         }
 
         public bool LoadingChannels { get; private set; }
         public bool LoadingRadio { get; private set; }
+        public int SleepMinutes { get; private set; }
         public bool HasXtream => Memory.Xtream is { HasCredentials: true };
         public IReadOnlyList<XtreamCategory> XtreamLiveCategories => _xtreamLiveCategories;
         public IReadOnlyList<XtreamCategory> XtreamMovieCategories => _xtreamMovieCategories;
@@ -149,10 +150,13 @@ namespace Roda.FeatureDesktops.Deck
             try
             {
                 bool wasRunning = _player.ProcessId != 0;
-                _player.Start(vlc, FeatureDesktopHost.GeneralUserSoundFont);
+                _player.Start(vlc, FeatureDesktopHost.GeneralUserSoundFont, Memory.LoudnessNorm);
                 if (!wasRunning)
-                    _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster, Memory.ShowTvForMusic, Memory.OnlineLyrics);
-                if (Memory.Bass != 0 || Memory.Treble != 0) _player.Tone(Memory.Bass, Memory.Treble);
+                    PushTvPrefs();
+                if (!string.IsNullOrWhiteSpace(Memory.EqPreset) && !string.Equals(Memory.EqPreset, "flat", StringComparison.OrdinalIgnoreCase))
+                    _player.Tone(Memory.Bass, Memory.Treble, Memory.EqPreset);
+                else if (Memory.Bass != 0 || Memory.Treble != 0)
+                    _player.Tone(Memory.Bass, Memory.Treble);
                 return true;
             }
             catch (System.ComponentModel.Win32Exception ex)
@@ -878,14 +882,53 @@ namespace Roda.FeatureDesktops.Deck
         {
             Memory.Bass = bass;
             Memory.Treble = treble;
+            Memory.EqPreset = "flat";
             Save();
             _player.Tone(bass, treble);
+        }
+
+        public void SetEqPreset(string preset)
+        {
+            string p = string.IsNullOrWhiteSpace(preset) ? "flat" : preset.Trim().ToLowerInvariant();
+            Memory.EqPreset = p;
+            if (p == "flat") { Memory.Bass = 0; Memory.Treble = 0; }
+            else if (p == "loudness") { Memory.Bass = 4.5; Memory.Treble = 3.0; }
+            else if (p == "vinyl") { Memory.Bass = 3.5; Memory.Treble = -2.5; }
+            else if (p == "latenight") { Memory.Bass = -4.0; Memory.Treble = -1.5; }
+            Save();
+            _player.Tone(Memory.Bass, Memory.Treble, p == "flat" ? null : p);
+            Changed?.Invoke();
+        }
+
+        public void SetSleepTimer(int minutes)
+        {
+            SleepMinutes = Math.Max(0, minutes);
+            _player.Sleep(SleepMinutes);
+            Changed?.Invoke();
         }
 
         public void SetSilent(bool silent)
         {
             if (Memory.Silent == silent) return;
             Memory.Silent = silent;
+            Save();
+            PushTvPrefs();
+            Changed?.Invoke();
+        }
+
+        public void SetTvScanlines(bool enabled)
+        {
+            if (Memory.TvScanlines == enabled) return;
+            Memory.TvScanlines = enabled;
+            Save();
+            PushTvPrefs();
+            Changed?.Invoke();
+        }
+
+        public void SetLoudnessNorm(bool enabled)
+        {
+            if (Memory.LoudnessNorm == enabled) return;
+            Memory.LoudnessNorm = enabled;
             Save();
             Changed?.Invoke();
         }
@@ -895,7 +938,7 @@ namespace Roda.FeatureDesktops.Deck
             if (Memory.ShowTvForMusic == show) return;
             Memory.ShowTvForMusic = show;
             Save();
-            _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster, Memory.ShowTvForMusic, Memory.OnlineLyrics);
+            PushTvPrefs();
             Changed?.Invoke();
         }
 
@@ -904,17 +947,22 @@ namespace Roda.FeatureDesktops.Deck
             if (Memory.OnlineLyrics == enabled) return;
             Memory.OnlineLyrics = enabled;
             Save();
-            _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster, Memory.ShowTvForMusic, Memory.OnlineLyrics);
+            PushTvPrefs();
             Changed?.Invoke();
         }
 
-        private void SaveTvPrefs(int glass, bool fill, bool glow)
+        private void PushTvPrefs() =>
+            _player.TvPrefs(Memory.TvGlassPercent, Memory.TvFillScreen, Memory.TvGlowRaster, Memory.ShowTvForMusic, Memory.OnlineLyrics, Memory.TvScanlines, Memory.Silent);
+
+        private void SaveTvPrefs(int glass, bool fill, bool glow, bool? scanlines)
         {
             int clamped = Math.Clamp(glass, 0, 100);
-            if (Memory.TvGlassPercent == clamped && Memory.TvFillScreen == fill && Memory.TvGlowRaster == glow) return;
+            bool nextScan = scanlines ?? Memory.TvScanlines;
+            if (Memory.TvGlassPercent == clamped && Memory.TvFillScreen == fill && Memory.TvGlowRaster == glow && Memory.TvScanlines == nextScan) return;
             Memory.TvGlassPercent = clamped;
             Memory.TvFillScreen = fill;
             Memory.TvGlowRaster = glow;
+            Memory.TvScanlines = nextScan;
             Save();
         }
 

@@ -271,6 +271,31 @@ namespace Roda.Machines
             CheckIncomingSessions();
         });
 
+        public void DisconnectIncoming(QuadrumVisitor visitor) => Task.Run(() =>
+        {
+            QuadrumSharing.Disconnect(visitor);
+            CheckIncomingSessions();
+        });
+
+        /// <summary>4450B: opens Quadrum's sharing window, or brings it to the front. Quadrum serves, not Roda (2927A).</summary>
+        public void ShareThisPc() => Task.Run(() =>
+        {
+            string exe = QuadrumLauncher.FindExe();
+            if (exe == null)
+            {
+                Post(new MachineAlert
+                {
+                    Key = "quadrum:missing",
+                    Title = MachinesText.L("Spoke-Quadrum is not installed"),
+                    Message = MachinesText.L("Sharing this PC needs Spoke-Quadrum."),
+                    IsFailure = false,
+                    GetPart = "quadrum",
+                });
+                return;
+            }
+            QuadrumLauncher.StartSharing(exe, QuadrumTheme?.Invoke());
+        });
+
         public void LogoffIncoming(int sessionId) => Task.Run(() =>
         {
             IncomingSessions.Logoff(sessionId);

@@ -457,8 +457,11 @@ namespace Roda.FeatureDesktops.Deck
         public int TvGlassPercent { get; set; } = 70;
         public bool TvFillScreen { get; set; } = true;
         public bool TvGlowRaster { get; set; } = true;
+        public bool TvScanlines { get; set; }
         public bool ShowTvForMusic { get; set; }
         public bool OnlineLyrics { get; set; } = true;
+        public bool LoudnessNorm { get; set; } = true;
+        public string EqPreset { get; set; } = "flat";
 
         public static DeckMemory Load(string file)
         {

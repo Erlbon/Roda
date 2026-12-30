@@ -580,7 +580,28 @@ namespace Roda.MenuBar
                 row.Children.Add(new TextBlock { Text = detail, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
                 _activePanel.Children.Add(row);
             }
-            foreach (var use in uses)
+            foreach (var device in uses.SelectMany(u => u.Devices).Where(d => d.Visitor != null))
+            {
+                var visitor = device.Visitor;
+                var disconnect = new Button { Content = L("Disconnect"), Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(6, 0, 0, 0) };
+                AutomationProperties.SetName(disconnect, L("Disconnect {0}", device.Shown));
+                disconnect.Click += (sender, e) =>
+                {
+                    MachinesMenu.Service.DisconnectIncoming(visitor);
+                    Reload();
+                };
+                DockPanel.SetDock(disconnect, Dock.Right);
+                string since = visitor.Since.ToString("HH:mm");
+                _activePanel.Children.Add(new DockPanel
+                {
+                    Children =
+                    {
+                        disconnect,
+                        Pair("Quadrum", visitor.Controls ? L("{0} ({1}), since {2}, controls this PC", device.Shown, device.Address, since) : L("{0} ({1}), since {2}, only looks", device.Shown, device.Address, since)),
+                    },
+                });
+            }
+            foreach (var use in uses.Where(u => u.Devices.All(d => d.Visitor == null)))
             {
                 static string Device(IncomingDevice d) => (d.Name == null ? d.Address : $"{d.Name} ({d.Address})") + (d.FromInternet ? ", " + L("from the internet") : "");
                 string who = use.Devices.Count > MostNamed ? L("{0} devices", use.Devices.Count) : string.Join("; ", use.Devices.Select(Device));
