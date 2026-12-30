@@ -41,8 +41,17 @@ namespace Roda.FeatureDesktops.Deck
         public event Action FavModeRequested;
         public event Action<int, bool, bool> TvPrefsChanged;
 
-        /// <summary>fruor.exe beside Roda.exe, Roda's starting copy of Spoke-Fruor.</summary>
-        public static string Exe => Path.Combine(AppContext.BaseDirectory, "fruor.exe");
+        /// <summary>Installed Spoke-Fruor when present, otherwise the carried copy beside Roda.exe.</summary>
+        public static string Exe
+        {
+            get
+            {
+                string installed = FeatureDesktopHost.PartProgram?.Invoke("fruor", "fruor.exe");
+                return !string.IsNullOrEmpty(installed) && File.Exists(installed)
+                    ? installed
+                    : Path.Combine(AppContext.BaseDirectory, "fruor.exe");
+            }
+        }
 
         public int ProcessId => _process is { HasExited: false } p ? p.Id : 0;
 
