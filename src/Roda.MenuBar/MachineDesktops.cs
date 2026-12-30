@@ -92,6 +92,10 @@ namespace Roda.MenuBar
 
         private static DesktopInfo Find(Guid id) => Windows.Desktops.FirstOrDefault(x => x.Id == id) ?? ScreenDesktops.Current?.Find(id);
 
+        // Windows' list leaves out a window a screen has hidden while Windows has one desktop: it is cloaked, and on the current one
+        private static IEnumerable<IntPtr> AllWindows() => Windows.WindowsOnAnyDesktop().Union(
+            Screens?.Groups(null).Where(g => !g.Main).SelectMany(g => g.Desktops).Where(l => !l.Desktop.IsCurrent).SelectMany(l => l.Seen) ?? Enumerable.Empty<IntPtr>());
+
         private static Guid? DesktopOf(IntPtr window) => Screens?.DesktopOf(window) ?? Windows.DesktopOf(window);
 
         private static DesktopInfo Make(string name, string screen)
@@ -122,7 +126,7 @@ namespace Roda.MenuBar
             DesktopInfo to = Make(d.Name, screen);
             if (to == null) return d;
             _service.Store.Update(x => x.Desktops[m.Id].Desktop = to.Id, notify: false);
-            foreach (IntPtr window in Windows.WindowsOnAnyDesktop().Where(h => DesktopOf(h) == d.Id)) Put(window, to);
+            foreach (IntPtr window in AllWindows().Where(h => DesktopOf(h) == d.Id).ToList()) Put(window, to);
             Close(d);
             return to;
         }
@@ -138,12 +142,12 @@ namespace Roda.MenuBar
         /// <summary>Connects, and takes the new window to the desktop: a program opens it on the screen it likes.</summary>
         private static async void ConnectOn(Machine m, DesktopInfo d)
         {
-            HashSet<IntPtr> before = Windows.WindowsOnAnyDesktop().ToHashSet();
+            HashSet<IntPtr> before = AllWindows().ToHashSet();
             await _service.ConnectHere(m);
             if (Screens == null) return;   // with one row for all screens it opens on the desktop one is on
             for (DateTime end = DateTime.UtcNow.AddSeconds(20); DateTime.UtcNow < end; await Task.Delay(250))
             {
-                IntPtr window = Windows.WindowsOnAnyDesktop().FirstOrDefault(h => !before.Contains(h) && ShowsMachine(m.Id, h));
+                IntPtr window = AllWindows().FirstOrDefault(h => !before.Contains(h) && ShowsMachine(m.Id, h));
                 if (window == IntPtr.Zero) continue;
                 if (Find(d.Id) != null) Put(window, d);
                 return;
@@ -201,7 +205,8 @@ namespace Roda.MenuBar
                     _service.Store.Update(x => x.Desktops[id].Name = m.DisplayName, notify: false);
                 if (next == "close")
                 {
-                    CloseWindows(m, h => DesktopOf(h) == d.Id);
+                    bool away = IsScreens(d) && Screens?.All.Any(x => x.Id == d.Id) != true;   // its windows are on the main screen then
+                    CloseWindows(m, h => away || DesktopOf(h) == d.Id);
                     Close(d);
                 }
                 if (next is "close" or "forget") _service.Store.Update(x => x.Desktops.Remove(id), notify: false);
@@ -213,7 +218,7 @@ namespace Roda.MenuBar
 
         /// <summary>The machine's open windows: VMConnect with its id, wherever it is; for WSL a terminal on its desktop, since Windows
         /// does not say which distribution one shows.</summary>
-        private static IEnumerable<IntPtr> WindowsOf(string id, Guid desktop) => Windows.WindowsOnAnyDesktop().Where(h =>
+        private static IEnumerable<IntPtr> WindowsOf(string id, Guid desktop) => AllWindows().Where(h =>
             (id.StartsWith("hyperv:") || DesktopOf(h) == desktop) && ShowsMachine(id, h));
 
         /// <summary>For WSL any terminal.</summary>
