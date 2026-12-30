@@ -222,10 +222,12 @@ namespace Roda.Machines
             string host,
             int port,
             string rodaTheme,
-            Action<int> onExited) =>
+            Action<int> onExited,
+            RemoteDeviceOptions devices = null) =>
             StartSession(quadrumExe, new QuadrumSessionFile
             {
                 Protocol = "vnc",
+                Devices = devices,
                 MachineId = machineId ?? "",
                 Title = title ?? host ?? "VNC",
                 Host = host ?? "127.0.0.1",

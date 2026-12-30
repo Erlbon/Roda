@@ -180,12 +180,13 @@ namespace Roda.Machines.Tests
                 Port = 3389,
                 Username = "alex",
                 Theme = "metal-light",
-                Devices = new RemoteDeviceOptions { Clipboard = true, AudioPlayback = true, Printers = true },
+                Devices = new RemoteDeviceOptions { Clipboard = true, VncClipboard = true, AudioPlayback = true, Printers = true },
             });
 
             Assert.Contains("\"protocol\": \"rdp\"", json);
             Assert.Contains("\"username\": \"alex\"", json);
             Assert.Contains("\"printers\": true", json);
+            Assert.Contains("\"vncClipboard\": true", json);
             Assert.DoesNotContain("password", json, System.StringComparison.OrdinalIgnoreCase);
         }
 
