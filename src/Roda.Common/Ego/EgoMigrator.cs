@@ -185,6 +185,24 @@ namespace Roda.Common.Ego
                 label = "Chat history unencrypted confirm";
                 return true;
             }
+            if (string.Equals(suffix, "history-decided", StringComparison.Ordinal))
+            {
+                secretId = GarrioSecrets.EgoHistoryDecidedId;
+                label = "Chat history was set up";
+                return true;
+            }
+            if (string.Equals(suffix, "login-key", StringComparison.Ordinal))
+            {
+                secretId = GarrioSecrets.EgoLoginKeyId;
+                label = GarrioSecrets.LoginKeyLabel;
+                return true;
+            }
+            if (string.Equals(suffix, "history-key-not-copied", StringComparison.Ordinal))
+            {
+                secretId = GarrioSecrets.EgoKeyNotCopiedId;
+                label = "Chat history key has no copy yet";
+                return true;
+            }
             if (suffix.StartsWith("account/", StringComparison.Ordinal))
             {
                 string sanitized = SanitizePath(suffix.Substring("account/".Length));

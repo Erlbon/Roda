@@ -95,7 +95,7 @@ namespace Roda
         private const string Pencil = "M2,9.5 L2.5,7 L8,1.5 L10,3.5 L4.5,9 Z M6.8,2.7 L8.8,4.7";
         private const string Star = "M5.5,0.8 L6.9,4 L10.4,4.3 L7.8,6.6 L8.6,10 L5.5,8.2 L2.4,10 L3.2,6.6 L0.6,4.3 L4.1,4 Z";
         private readonly TextBlock _status = new TextBlock { FontSize = RodaFonts.MediumSize };
-        private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find) _drawn;
+        private (SomeRoomModel.Conversation Conversation, int Revision, bool HistoryOpen, string Find, bool Phone) _drawn;
         // Only this many lines are drawn, because every row costs time at each redraw; scrolling moves them up and down the
         // chat. _above and _below are the lines before and after them
         private const int RowCount = 200;
@@ -1736,9 +1736,9 @@ namespace Roda
         {
             var c = _model.Selected;
             string find = _find.Text.Trim();
-            var shown = (c, _model.Revision, _model.HistoryOpen, find);
+            var shown = (c, _model.Revision, _model.HistoryOpen, find, _model.CanAskPhone(c));
             if (shown == _drawn) return;
-            bool atEnd = _sending || c != _drawn.Conversation || find != _drawn.Find || (_below == 0 && _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1);
+            bool atEnd = _sending || c != _drawn.Conversation || find != _drawn.Find || (_below == 0 && c?.AskingPhone != true && _scroll.VerticalOffset >= _scroll.ScrollableHeight - 1);
             if (atEnd) _below = 0;
             // Lines may be added above: the one at the top of the view stays where it is
             double Top(UIElement row) => row.TranslatePoint(new Point(), _scroll).Y;
@@ -1769,6 +1769,7 @@ namespace Roda
             DateTime day = default;
             var lines = find.Length == 0 ? c.Lines : c.Lines.Where(l => l.Text.Contains(find, StringComparison.CurrentCultureIgnoreCase)).ToList();
             _above = Math.Max(0, lines.Count - _below - RowCount);
+            if (_above == 0 && find.Length == 0) AddPhone(c);
             foreach (var l in lines.Skip(_above).Take(RowCount))
             {
                 if (l.Time.Date != day)
@@ -1797,6 +1798,27 @@ namespace Roda
                 _scroll.ScrollToVerticalOffset(_scroll.VerticalOffset + Top(kept) - was);
                 _scroll.UpdateLayout();
             }
+        }
+
+        /// <summary>Above the oldest line: the way to the messages that are only on the phone.</summary>
+        private void AddPhone(SomeRoomModel.Conversation c)
+        {
+            string says = c.AskingPhone ? Text("Asking your phone...") : c.PhoneHasNoMore ? Text("Your phone has no older messages.")
+                : c.PhoneError.StartsWith("your phone did not answer", StringComparison.Ordinal) ? Text("Your phone did not answer. Open WhatsApp on it and try again.")
+                : c.PhoneError.Length > 0 ? Text($"Could not get older messages: {c.PhoneError}") : "";
+            if (!c.AskingPhone && _model.CanAskPhone(c))
+            {
+                var ask = Btn("Load older messages", () => _model.AskPhone(c));
+                ask.HorizontalAlignment = HorizontalAlignment.Center;
+                ask.Margin = new Thickness(0, 12, 0, 0);
+                ask.ToolTip = Text("Gets up to 50 more from your phone, which must be online. Photos and files are named, and open on the phone.");
+                _messages.Children.Add(ask);
+            }
+            if (says.Length == 0) return;
+            var note = Muted(says, RodaFonts.MediumSize);
+            note.TextAlignment = TextAlignment.Center;
+            note.Margin = new Thickness(0, 6, 0, 0);
+            _messages.Children.Add(note);
         }
 
         private static string MarkText(SomeRoomModel.Conversation c, SomeRoomModel.Receipt receipt, int readBy) => receipt switch

@@ -15,13 +15,13 @@ using Roda.Common.Localization;
 
 namespace Roda
 {
-    public enum HistoryKeyMode { Make, Change, Enter, Blank }
+    public enum HistoryKeyMode { Make, Change, Enter, Blank, Show }
 
     public sealed class HistoryKeyWindow : Window
     {
         private const string LostKeyNotice = "If you lose this key, your saved chats cannot be read again. Nobody can get them back, not even Roda. " +
             "Roda keeps the key only on this PC. Write it down or keep it in a password manager. " +
-            "This key does not cover WhatsApp's own login file.";
+            "This key does not cover the logins of WhatsApp, Messenger and Instagram. They have a key of their own in Spoke-Ego.";
 
         private readonly GarrioSecrets _secrets;
         private readonly HistoryKeyMode _mode;
@@ -39,10 +39,21 @@ namespace Roda
                 AskSecondChance(owner, secrets);
                 return;
             }
-            Open(owner, mode, secrets);
+            string shown = null;
+            if (mode == HistoryKeyMode.Show)
+            {
+                shown = secrets.CanKeepForgottenKey ? secrets.HistoryKeyAfterWindowsHello() : secrets.HistoryKey;
+                if (shown == null)
+                {
+                    RodaMessage.Show(AutoTranslate.Text("Roda did not get the key: Windows Hello did not pass, or Spoke-Ego did not hand it out. You can try again."),
+                        "Your history key", RodaMessageImage.Information);
+                    return;
+                }
+            }
+            Open(owner, mode, secrets, shown);
         }
 
-        private static void Open(Window owner, HistoryKeyMode mode, GarrioSecrets secrets)
+        private static void Open(Window owner, HistoryKeyMode mode, GarrioSecrets secrets, string shown = null)
         {
             // The alert that opens it stays, so its button can be pressed again: two windows could each set a key
             if (System.Windows.Application.Current.Windows.OfType<HistoryKeyWindow>().FirstOrDefault(o => o._mode == mode) is HistoryKeyWindow open)
@@ -51,6 +62,7 @@ namespace Roda
                 return;
             }
             var w = new HistoryKeyWindow(mode, secrets);
+            if (shown != null) w._key.Value = shown;
             if (owner != null && owner.IsVisible)
             {
                 w.Owner = owner;
@@ -138,6 +150,7 @@ namespace Roda
                 HistoryKeyMode.Make => "Make a history key",
                 HistoryKeyMode.Change => "Change the history key",
                 HistoryKeyMode.Enter => "Enter the history key",
+                HistoryKeyMode.Show => "Your history key",
                 _ => "Keep history unencrypted?",
             };
             Title = title;
@@ -155,6 +168,19 @@ namespace Roda
                 _stack.Children.Add(Text("The key Roda holds does not open your archives. Type the right one. It replaces the one Roda holds."));
                 _key = Field("Key");
                 _go.Content = "Use this key";
+            }
+            else if (_mode == HistoryKeyMode.Show)
+            {
+                _stack.Children.Add(Text("This key opens your saved chats. Keep a copy outside this PC, for example on paper or in a password manager."));
+                _key = Field("Key");
+                _key.ShowOnly();
+                _copy = Btn("Copy the key", CopyKey);
+                _copy.HorizontalAlignment = HorizontalAlignment.Left;
+                _copy.Margin = new Thickness(0, 6, 0, 0);
+                _stack.Children.Add(_copy);
+                _stack.Children.Add(_problem);
+                _tick.Content = new TextBlock { Text = "I have a copy of the key outside this PC.", TextWrapping = TextWrapping.Wrap };
+                _go.Content = "Done";
             }
             else
             {
@@ -203,7 +229,7 @@ namespace Roda
                 _go.Content = change ? "Change key" : "Make key";
             }
 
-            if (_mode == HistoryKeyMode.Blank || _mode == HistoryKeyMode.Make || _mode == HistoryKeyMode.Change)
+            if (_mode == HistoryKeyMode.Blank || _mode == HistoryKeyMode.Make || _mode == HistoryKeyMode.Change || _mode == HistoryKeyMode.Show)
             {
                 _tick.Checked += (s, e) => Refresh();
                 _tick.Unchecked += (s, e) => Refresh();
@@ -251,6 +277,7 @@ namespace Roda
             switch (_mode)
             {
                 case HistoryKeyMode.Blank:
+                case HistoryKeyMode.Show:
                     _go.IsEnabled = _tick.IsChecked == true;
                     break;
                 case HistoryKeyMode.Enter:
@@ -281,6 +308,9 @@ namespace Roda
             {
                 case HistoryKeyMode.Blank:
                     _secrets.ConfirmPlainHistory();
+                    break;
+                case HistoryKeyMode.Show:
+                    _secrets.KeyCopied();
                     break;
                 case HistoryKeyMode.Enter:
                     _secrets.EnterHistoryKey(_key.Value);
@@ -318,6 +348,13 @@ namespace Roda
             }
 
             public event Action Changed;
+
+            /// <summary>The key can be read and selected, not typed over.</summary>
+            public void ShowOnly()
+            {
+                Reveal = true;
+                _plain.IsReadOnly = true;
+            }
 
             public string Value
             {

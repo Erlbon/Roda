@@ -234,6 +234,11 @@ namespace Roda.Common.Garrio
             /// said, or when there is none.</summary>
             public readonly HashSet<string> MonthsAsked = new HashSet<string>();
             public string OlderMonth;
+            /// <summary>The engine has not yet said which months there are.</summary>
+            public bool MonthsDue;
+            /// <summary>Messages from before those on this PC: asked of the phone, all had, or why that failed.</summary>
+            public bool AskingPhone, PhoneHasNoMore;
+            public string PhoneError = "";
             /// <summary>3945A: only while the chat is watched; LastSeen only when WhatsApp gives it.</summary>
             public bool Online;
             public DateTime? LastSeen;
@@ -262,6 +267,7 @@ namespace Roda.Common.Garrio
 
         private bool _calls;   // the engine has the call commands
         private bool _reactEdit;   // the engine has "react" and "edit"
+        private bool _older;       // the engine has "older"
 
         public bool Calls(Conversation c) => _calls && c != null && !c.Group && c.Id != "status@broadcast" && ProtocolOf(c) == WhatsApp && Live(c);
 
@@ -921,6 +927,27 @@ namespace Roda.Common.Garrio
 
         public bool CanReact(Conversation c, Line l) => CanAlter(c, l);
 
+        /// <summary>WhatsApp's older messages are on the phone, which gives those before one it knows: the oldest line here,
+        /// once all that is saved on this PC is on screen.</summary>
+        public bool CanAskPhone(Conversation c) =>
+            _older && c != null && c.Id != "status@broadcast" && ProtocolOf(c) == WhatsApp && !c.PhoneHasNoMore
+            && !(HistoryOpen && (c.MonthsDue || c.OlderMonth != null)) && OldestOf(c) != null
+            && Accounts.Any(a => a.Id == c.AccountId && a.Connected);
+
+        private static Line OldestOf(Conversation c) =>
+            c.Lines.FirstOrDefault(l => l.Id != null && l.About == null && !l.Id.StartsWith("call-", StringComparison.Ordinal));
+
+        public void AskPhone(Conversation c)
+        {
+            if (c.AskingPhone || !CanAskPhone(c)) return;
+            var first = OldestOf(c);
+            c.PhoneError = "";
+            c.AskingPhone = _send("older", new (string, object)[] { ("account", c.AccountId), ("conversation", c.Id), ("message_id", first.Id),
+                ("own", first.Own), ("time", first.Time.ToUniversalTime().ToString("s", CultureInfo.InvariantCulture) + "Z") });
+            Revision++;
+            Changed?.Invoke();
+        }
+
         /// <summary>The reactions offered first. Teams takes no others.</summary>
         public IReadOnlyList<string> QuickReactions(Conversation c) =>
             ProtocolOf(c) == Teams ? new[] { "👍", "❤️", "😆", "😮", "😢", "😠" } : new[] { "👍", "❤️", "😂", "😮", "😢", "🙏" };
@@ -1184,6 +1211,7 @@ namespace Roda.Common.Garrio
                     CallOver("failed");
                     _calls = True(body, "calls");
                     _reactEdit = True(body, "react_edit");
+                    _older = True(body, "older");
                     // A new connection, maybe to a new engine: what the last one reported may no longer exist
                     Accounts.Clear();
                     Conversations.Clear();
@@ -1246,6 +1274,16 @@ namespace Roda.Common.Garrio
                     break;
                 case "message_changed":
                     MessageChanged(body);
+                    break;
+                case "older":
+                    if (Find(body) is not { } asked) return;
+                    asked.AskingPhone = false;
+                    asked.PhoneHasNoMore = !True(body, "more");
+                    asked.PhoneError = Str(body, "error") ?? "";
+                    Revision++;
+                    break;
+                case "message_expired":
+                    MessageExpired(body);
                     break;
                 case "error":
                     // The other errors change nothing on screen: a lost history key has its own strip
@@ -1525,7 +1563,7 @@ namespace Roda.Common.Garrio
             if (text.Length == 0 && attachments.Count == 0) return;
             if (own && !old && ConsumeUnconfirmed(c, text) is Line shown)   // the line Roda already showed when the user sent it
             {
-                if (id.Length > 0) shown.Id = id;
+                if (id.Length > 0) (shown.Id, shown.SenderId) = (id, from);
                 return;
             }
             // Words sent with files come back with one of them, which may be told of after "sent"
@@ -1688,7 +1726,7 @@ namespace Roda.Common.Garrio
         }
 
         private void AskMonths(Conversation c) =>
-            _send("history_months", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id) });
+            c.MonthsDue = _send("history_months", new (string, object)[] { ("protocol", ProtocolOf(c)), ("conversation", c.Id) });
 
         /// <summary>Asks for the next older month of saved messages, if the engine has named one.</summary>
         public void LoadOlder(Conversation c)
@@ -1713,6 +1751,7 @@ namespace Roda.Common.Garrio
         {
             var c = FindByHistory(body);
             if (c == null) return;
+            c.MonthsDue = false;
             string next = Elements(body, "months").Select(m => m.GetString()).Where(m => !c.MonthsAsked.Contains(m)).Max(StringComparer.Ordinal);
             if (next != null && c.MonthsAsked.Count == 0) ReadMonth(c, next);
             else c.OlderMonth = next;
@@ -1733,6 +1772,19 @@ namespace Roda.Common.Garrio
             line.Reactions = reactions;
             line.Attachments.AddRange(more);
             Revision++;
+        }
+
+        /// <summary>A message of a chat where they disappear has run out: it goes, with the lines about it that are still their
+        /// own. The sender must match, since a sender chooses the ids of their own messages.</summary>
+        private void MessageExpired(JsonElement body)
+        {
+            string id = Str(body, "id"), from = Str(body, "from");
+            foreach (var c in Conversations.Where(c => c.Id == Str(body, "conversation") && ProtocolOf(c) == Str(body, "protocol")))
+                if (c.Lines.RemoveAll(l => l.Id == id && l.SenderId == from) > 0)
+                {
+                    c.Lines.RemoveAll(l => l.About == id);
+                    Revision++;
+                }
         }
 
         private static List<Reaction> ReadReactions(JsonElement body) => Elements(body, "reactions")

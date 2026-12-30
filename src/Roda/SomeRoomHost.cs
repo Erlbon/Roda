@@ -70,11 +70,42 @@ namespace Roda
                 Message = string.Format(Roda.Common.Localization.AutoTranslate.Text("{0} works until Garrio or Roda restarts, and then has to sign in again. Roda tries to save it again when Spoke-Ego starts."), name),
                 Colour = AlertColour.Yellow,
             }));
+            client.LoginsChanged += logins => OnUi(() => ShowLogins(center, logins));
             if (center != null)
                 _alerts = new GarrioHistoryAlerts(center, client, () => ShowKeyWindow(HistoryKeyMode.Make),
-                    () => ShowKeyWindow(HistoryKeyMode.Enter), () => SettingsUI.AskForgetHistoryKey(null, _options.Secrets));
+                    () => ShowKeyWindow(HistoryKeyMode.Enter), () => SettingsUI.AskForgetHistoryKey(null, _options.Secrets),
+                    () => ShowKeyWindow(HistoryKeyMode.Show), () => _options.Secrets.KeyNotCopied);
             client.Start();
         }
+
+        private static void ShowLogins(AlertCenter center, GarrioLogins logins)
+        {
+            const string key = "garrio-logins";
+            center?.DismissKey(key);
+            if (logins == GarrioLogins.Fine) return;
+            bool lost = logins == GarrioLogins.NoKey;
+            center?.Post(new Alert
+            {
+                Key = key,
+                Source = "Garrio",
+                Title = lost ? "WhatsApp, Messenger and Instagram cannot sign in" : "WhatsApp, Messenger and Instagram wait for Spoke-Ego",
+                Message = lost ? "Their logins on this PC are locked, and Spoke-Ego does not have the right key. To use them here, sign in again."
+                    : "Spoke-Ego keeps the key to their logins. They connect when it runs and gives Roda the key.",
+                Colour = lost ? AlertColour.Red : AlertColour.Yellow,
+                ActionText = lost ? "Sign in again..." : null,
+                Act = lost ? AskLoginsAfresh : null,
+                StaysUntilSolved = true,
+            });
+        }
+
+        private static void AskLoginsAfresh() => RodaMessage.ShowOkCancel(
+            Roda.Common.Localization.AutoTranslate.Text("Garrio starts with new logins and a new key. You link WhatsApp again with a code from your phone, and Messenger and Instagram sign in anew. Your saved chats are not touched. The locked files are put aside, not deleted."),
+            "Sign in to WhatsApp, Messenger and Instagram again?", RodaMessageImage.Warning, "Sign in again", "Cancel",
+            result =>
+            {
+                if (result == true && !_client.StartLoginsAfresh())
+                    RodaMessage.Show(Roda.Common.Localization.AutoTranslate.Text("Spoke-Ego has to run to keep the new key. Start it and try again."), "Garrio", RodaMessageImage.Warning);
+            });
 
         /// <summary>3253A: the question the Spoke Manager asks before it updates or removes Spoke-Garrio, or null when no
         /// engine runs (one cheap pipe check) or the part is another.</summary>

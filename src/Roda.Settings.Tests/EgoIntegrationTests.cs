@@ -113,6 +113,8 @@ namespace Roda.Settings.Tests
             await writer.WriteLineAsync("{\"event\":\"ready\",\"history_close\":true}");
             Assert.Contains("history_open", await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)));
 
+            await writer.WriteLineAsync("{\"event\":\"history_open\",\"ok\":true,\"encrypted\":true}");
+            await Until(() => client.HistoryState == GarrioHistoryState.OpenEncrypted);
             if (reason == "secret_deleted") mockDaemon.Remove(scope);
             await mockDaemon.PushGrantRevokedAsync(scope, reason);
 
@@ -348,6 +350,84 @@ namespace Roda.Settings.Tests
                 }
                 await Until(() => !store.IsEgoConnected);
             }
+        }
+
+        [Fact]
+        public async Task TheFirstKeyIsMadeInEgo_AndNeverAgainAfterTheUserForgotIt()
+        {
+            string pipeName = "Roda.Ego.First." + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(pipeName, allowLegacyFallback: false);
+            var secrets = new GarrioSecrets(store);
+            Assert.False(secrets.MakeFirstHistoryKey());   // Ego is not there: the user is asked instead
+
+            await using var daemon = new MockEgoPipeDaemon(pipeName);
+            daemon.Start();
+            Assert.True(store.TryConnect(5000));
+            Assert.True(secrets.MakeFirstHistoryKey());
+            string key = secrets.HistoryKey;
+            Assert.Null(HistoryKeyRules.Problem(key, key));
+            Assert.Equal(key, daemon.Get(GarrioSecrets.EgoHistoryKeyId));
+            Assert.False(secrets.HistoryKeyIsNew);   // chats locked with another key are not set aside for it
+            Assert.True(secrets.KeyNotCopied);
+            Assert.False(secrets.MakeFirstHistoryKey());
+            Assert.Equal(key, secrets.HistoryKey);
+
+            secrets.KeyCopied();
+            Assert.False(secrets.KeyNotCopied);
+            secrets.ForgetHistoryKey();
+            Assert.False(secrets.MakeFirstHistoryKey());
+            Assert.Equal(HistoryChoice.None, secrets.Choice);
+        }
+
+        [Fact]
+        public async Task TheLoginKeyIsKeptInEgo_AndLockedLoginsNeverGetANewOneByThemselves()
+        {
+            string egoPipe = "Roda.Ego.Logins." + Guid.NewGuid().ToString("N");
+            string garrioPipe = "Garrio.test." + Guid.NewGuid().ToString("N");
+            using var store = new EgoSecretStore(egoPipe, allowLegacyFallback: false);
+            using var engine = new NamedPipeServerStream(garrioPipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            using var client = new GarrioClient(new GarrioOptions { PipeName = garrioPipe, Secrets = new GarrioSecrets(store) }, TimeSpan.FromMilliseconds(100));
+            var states = new System.Collections.Concurrent.ConcurrentQueue<GarrioLogins>();
+            client.LoginsChanged += states.Enqueue;
+            client.Start();
+            await engine.WaitForConnectionAsync().WaitAsync(TimeSpan.FromSeconds(5));
+            using var reader = new StreamReader(engine);
+            using var writer = new StreamWriter(engine) { AutoFlush = true };
+            // Read all the time, as the engine does: the client's writes wait for it
+            var loginKeys = new System.Collections.Concurrent.BlockingCollection<string>();
+            _ = Task.Run(async () =>
+            {
+                while (await reader.ReadLineAsync() is { } line)
+                    if (line.Contains("\"login_key\"")) loginKeys.Add(line);
+            });
+            string NextLoginKey() => loginKeys.TryTake(out string line, TimeSpan.FromSeconds(5)) ? line : null;
+
+            // Ego is away: locked logins wait for it, and nobody makes them a new key
+            await writer.WriteLineAsync("{\"event\":\"ready\",\"logins\":\"locked\"}");
+            await Until(() => states.LastOrDefault() == GarrioLogins.WaitForEgo);
+            Assert.False(client.StartLoginsAfresh());
+
+            // Ego is there without the key: the user is asked
+            await using var daemon = new MockEgoPipeDaemon(egoPipe);
+            daemon.Start();
+            Assert.True(store.TryConnect(5000));
+            await Until(() => states.LastOrDefault() == GarrioLogins.NoKey);
+            Assert.Null(daemon.Get(GarrioSecrets.EgoLoginKeyId));
+
+            Assert.True(client.StartLoginsAfresh());
+            string key = daemon.Get(GarrioSecrets.EgoLoginKeyId);
+            string sent = NextLoginKey();
+            Assert.Contains(key, sent);
+            Assert.Contains("\"fresh\":true", sent);
+            await writer.WriteLineAsync("{\"event\":\"login_key\",\"ok\":true,\"logins\":\"open\"}");
+            await Until(() => states.LastOrDefault() == GarrioLogins.Fine);
+
+            // From then on the same key, and never "fresh"
+            await writer.WriteLineAsync("{\"event\":\"ready\",\"logins\":\"locked\"}");
+            sent = NextLoginKey();
+            Assert.Contains(key, sent);
+            Assert.DoesNotContain("fresh", sent);
         }
 
         [Fact]
