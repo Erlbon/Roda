@@ -343,6 +343,9 @@ namespace Roda.Taskbar
                     {
                         if (w == null) continue;
                         if (!_watched.ContainsKey(w)) Watch(w);
+#if !RODAPE
+                        LookAtRoom(w);
+#endif
                         if (w.ShowInTaskbar && RodaBarNative.IsWindow(w.Handle)) msByHandle[w.Handle] = w;
                     }
                     foreach (var gone in _watched.Keys.Where(w => !msWindows.Contains(w)).ToList())

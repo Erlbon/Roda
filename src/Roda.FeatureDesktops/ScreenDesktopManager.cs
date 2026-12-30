@@ -33,6 +33,7 @@ namespace Roda.FeatureDesktops
     {
         private readonly Func<IReadOnlyList<ScreenSpot>> _screens;
         private readonly Func<IntPtr, bool> _mine;
+        private readonly Func<IntPtr, bool> _room;
         private readonly string _file;
         private readonly Func<bool> _ticked;
         private readonly Action<bool> _tick;
@@ -41,21 +42,24 @@ namespace Roda.FeatureDesktops
         private readonly ScreenDesktopSet _set;
         private readonly WinEventProc _onForeground;
         private readonly IntPtr _hook;
-        private DateTime _switchedAt = DateTime.MinValue;
+        private DateTime _switchedAt = DateTime.MinValue, _windowsSwitchedAt = DateTime.MinValue;
+        private Guid? _windowsDesktop;
         private bool _synced;
         // a call to Explorer pumps messages, so a hook or a click can arrive in the middle of one (the freeze of 13 Dec
         // 2026): a second switch or pinning is dropped
         private bool _switching, _pinning;
 
         /// <param name="mine">Which windows may be hidden: all of them in Roda; a test passes only its own.</param>
+        /// <param name="room">Which windows are Roda's rooms in a window (2531A): the only ones of Roda's own that go with a desktop.</param>
         public ScreenDesktopManager(Func<IReadOnlyList<ScreenSpot>> screens, string file, Func<bool> ticked, Action<bool> tick,
-            Func<IntPtr, bool> mine = null)
+            Func<IntPtr, bool> mine = null, Func<IntPtr, bool> room = null)
         {
             _screens = screens;
             _file = file;
             _ticked = ticked;
             _tick = tick;
             _mine = mine ?? (h => true);
+            _room = room ?? (h => false);
             _desktops = DesktopService.Start();
             _set = ScreenDesktopSet.FromText(Read(file));
             _desktops.Numberer = ids => Numbered ? _set.WindowsNumbers(ids) : null;
@@ -172,7 +176,7 @@ namespace Roda.FeatureDesktops
                         return new ScreenDesktopLine
                         {
                             Desktop = Info(d, shown),
-                            Windows = shown ? seen.Count : _set.Hidden.Count(w => w.Desktop == d.Id),
+                            Windows = shown ? seen.Count(h => !_room(h)) : _set.Hidden.Count(w => w.Desktop == d.Id && !_room(new IntPtr(w.Window))),
                             Seen = seen,
                             Screen = new System.Windows.Rect(s.Bounds.X, s.Bounds.Y, s.Bounds.Width, s.Bounds.Height),
                         };
@@ -368,7 +372,37 @@ namespace Roda.FeatureDesktops
             if (w == null) { if (_desktops.Desktops.Count > 1) PinOtherScreens(); return; }
             // hiding the window in front can report it once more
             if (DateTime.UtcNow - _switchedAt < TimeSpan.FromMilliseconds(500)) return;
-            _dispatcher.BeginInvoke(new Action(() => Show(w.Desktop)));
+            Later(() =>
+            {
+                _desktops.Refresh();   // a switch of Windows' desktops that is not known yet
+                if (DateTime.UtcNow - _windowsSwitchedAt > TimeSpan.FromSeconds(1)) Show(w.Desktop);
+            });
+        }
+
+        /// <summary>When Windows changes desktop it shows the topmost window that is on the new one and gives it the keyboard,
+        /// and those Roda hid are on all of them: the topmost one in sight on the main screen gets it instead.</summary>
+        private void AfterWindowsSwitch()
+        {
+            IntPtr front = GetForegroundWindow();
+            if (_set.Hidden.Any(w => w.Window == front.ToInt64() && _set.Here(w.Desktop)))
+            {
+                IntPtr next = Candidates().FirstOrDefault(h => !IsIconic(h) && ScreenOf(h)?.Main == true);
+                Focus(next != default ? next : Roda.Interop.TheDesktop.Window);
+            }
+            KeepHidden();
+        }
+
+        private void KeepHidden()
+        {
+            foreach (HiddenWindow w in _set.Hidden.Where(w => Alive(w) && _set.Here(w.Desktop))) SetHidden(w, true);
+        }
+
+        /// <summary>After Windows' own change of desktop, which takes a moment and ignores a window brought forward in it.</summary>
+        private void Later(Action action)
+        {
+            var timer = new DispatcherTimer(DispatcherPriority.Normal, _dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
+            timer.Tick += (s, e) => { timer.Stop(); if (Active) action(); };
+            timer.Start();
         }
 
         // Windows refuses to move the focus for a wheel turn (seen in the test VM), which would leave the hidden window
@@ -385,8 +419,14 @@ namespace Roda.FeatureDesktops
         {
             if (!_synced && _desktops.CanManage) { Refresh(); return; }
             if (!Active) return;
+            if (_desktops.Current?.Id != _windowsDesktop)
+            {
+                _windowsDesktop = _desktops.Current?.Id;
+                _windowsSwitchedAt = DateTime.UtcNow;
+                Later(AfterWindowsSwitch);
+            }
             // Windows' switch shows and hides on its own: what Roda hid stays hidden
-            foreach (HiddenWindow w in _set.Hidden.Where(w => Alive(w) && _set.Here(w.Desktop))) SetHidden(w, true);
+            KeepHidden();
             PinOtherScreens();
             Save();   // a new Windows desktop has got its number
         }
@@ -405,7 +445,7 @@ namespace Roda.FeatureDesktops
         {
             bool changed = false;
             var wanted = new HashSet<long>(_desktops.Desktops.Count < 2 || !Active ? Enumerable.Empty<long>()
-                : TopWindows().Where(h => _mine(h) && _desktops.IsTaskbarWindowOnAnyDesktop(h) && Own(ScreenOf(h)) != null).Select(h => h.ToInt64())
+                : TopWindows().Where(h => _mine(h) && Listed(h) && Own(ScreenOf(h)) != null).Select(h => h.ToInt64())
                     .Concat(_set.Hidden.Where(w => _set.Here(w.Desktop)).Select(w => w.Window)));
             foreach (long h in _set.Pinned.ToList())
             {
@@ -494,9 +534,11 @@ namespace Roda.FeatureDesktops
         {
             var hidden = new HashSet<long>(_set.Hidden.Where(w => _set.Here(w.Desktop)).Select(w => w.Window));
             var top = TopWindows().Where(h => _mine(h) && !hidden.Contains(h.ToInt64()) && IsWindowVisible(h) && !Cloaked(h)).ToList();
-            var listed = new HashSet<IntPtr>(top.Where(_desktops.IsTaskbarWindowOnAnyDesktop));
+            var listed = new HashSet<IntPtr>(top.Where(Listed));
             return top.Where(h => listed.Contains(h) || listed.Contains(GetAncestor(h, 3 /* root owner */))).ToList();
         }
+
+        private bool Listed(IntPtr h) => _room(h) || _desktops.IsTaskbarWindowOnAnyDesktop(h);
 
         private static List<IntPtr> TopWindows()
         {

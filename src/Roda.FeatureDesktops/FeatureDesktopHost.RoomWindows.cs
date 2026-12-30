@@ -35,6 +35,12 @@ namespace Roda.FeatureDesktops
         /// there.</summary>
         private readonly HashSet<FeatureDesktop> _notFilled = new HashSet<FeatureDesktop>();
 
+        /// <summary>Rooms opened at Roda's start that were on another screen's own desktop, until those desktops are there.</summary>
+        private readonly HashSet<FeatureDesktop> _notPlaced = new HashSet<FeatureDesktop>();
+
+        /// <summary>The other screens' own desktops, null while they have none.</summary>
+        private static IScreenDesktops OtherScreens => ScreenDesktops.Current is { Active: true } screens ? screens : null;
+
         /// <summary>A drag of a room's window: where it and its programs stood when it began, or when they were last laid out.</summary>
         private (Rectangle Room, Dictionary<IntPtr, Rectangle> Windows)? _drag;
         private DateTime _laidOutInDrag;
@@ -75,10 +81,12 @@ namespace Roda.FeatureDesktops
             if (d != null)
             {
                 RoomWindow open = _roomWindows[d];
+                if (OtherScreens?.DesktopOf(open.Handle) is Guid on) OtherScreens.Show(on);
                 DesktopService.Instance.GoToWindow(open.Handle, () => WinApi.Forward(open.Handle));
                 return;
             }
-            System.Windows.Forms.Screen screen = System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Control.MousePosition);
+            System.Windows.Forms.Screen screen = ScreenFor(desktop);
+            OtherScreens?.Show(desktop);
             Rectangle work = screen.WorkingArea;
             int width = work.Width * 7 / 10, height = work.Height * 7 / 10;
             int step = _roomWindows.Count * 32;   // the bar of the room under it stays in sight
@@ -98,6 +106,14 @@ namespace Roda.FeatureDesktops
                 ArrangeAll();
             });
         }
+
+        /// <summary>The screen the desktop is on; with one row of desktops for all screens, the one the list was opened on.</summary>
+        private static System.Windows.Forms.Screen ScreenFor(Guid desktop)
+        {
+            if (OtherScreens == null) return System.Windows.Forms.Screen.FromPoint(System.Windows.Forms.Control.MousePosition);
+            string device = OtherScreens.Groups(null).FirstOrDefault(g => g.Desktops?.Any(l => l.Desktop.Id == desktop) == true)?.Device;
+            return System.Windows.Forms.Screen.AllScreens.FirstOrDefault(s => s.DeviceName == device) ?? System.Windows.Forms.Screen.PrimaryScreen;
+        }
 #endif
 
         /// <summary>The rooms that were in a window when Roda ended, back in their places.</summary>
@@ -107,14 +123,28 @@ namespace Roda.FeatureDesktops
             {
                 ShowRoomWindow(d, atStart: true);
                 _notFilled.Add(d);
+                if (d.Window.Desktop is Guid on && ScreenDesktops.Current?.Find(on) != null) _notPlaced.Add(d);
             }
             FillRooms();
+        }
+
+        /// <summary>A room that was on another screen's own desktop goes there, once its screen is there and Explorer knows the
+        /// new window (null till then), without which it cannot be hidden.</summary>
+        private void PlaceRooms()
+        {
+            foreach (FeatureDesktop d in _notPlaced.ToList())
+            {
+                IntPtr room = _roomWindows[d].Handle;
+                if (HomeOf(d) == null || DesktopService.Instance?.IsWindowOnEveryDesktop(room) == null) continue;
+                _notPlaced.Remove(d);
+                OtherScreens?.MoveWindow(room, d.Window.Desktop.Value);
+            }
         }
 
         /// <summary>What stands in a room that is back was in it when Roda ended; a minimised program goes by the place it had.</summary>
         private void FillRooms()
         {
-            foreach (FeatureDesktop d in _notFilled.Where(d => !WinApi.IsCloaked(_roomWindows[d].Handle)).ToList())
+            foreach (FeatureDesktop d in _notFilled.Where(d => !_notPlaced.Contains(d) && !WinApi.IsCloaked(_roomWindows[d].Handle)).ToList())
             {
                 _notFilled.Remove(d);
                 foreach (IntPtr x in TopWindows())
@@ -132,7 +162,7 @@ namespace Roda.FeatureDesktops
             WireBar(w.Bar);
             w.DragStarted += x => NoteDrag(x);
             w.PlaceChanged += OnRoomPlace;
-            w.DragEnded += x => { _drag = null; RememberPlace(x); ArrangeAll(); GiveKeyboard(x); };
+            w.DragEnded += x => { _drag = null; _notPlaced.Remove(d); RememberPlace(x); ArrangeAll(); GiveKeyboard(x); };
             w.StateChanged += (s, e) => OnRoomState(w);
             w.CloseAsked += x => Unmake(x.Desktop);
             w.CameForward += GiveKeyboard;
@@ -158,6 +188,7 @@ namespace Roda.FeatureDesktops
             foreach (IntPtr x in _inRoom.Where(p => p.Value == d).Select(p => p.Key).ToList()) LeaveRoom(x);
             _roomsAway.Remove(d);
             _notFilled.Remove(d);
+            _notPlaced.Remove(d);
             if (_roomWindows.Remove(d, out RoomWindow w)) w.End();
         }
 
@@ -234,13 +265,26 @@ namespace Roda.FeatureDesktops
             foreach (IntPtr x in _inRoom.Keys.Where(x => !IsWindow(x)).ToList()) LeaveRoom(x);
             DesktopService desktops = DesktopService.Instance;
             if (desktops?.CanManage != true) return;
-            foreach (var (d, w) in _roomWindows.ToList())
+            foreach (var (d, w) in _roomWindows.Where(p => !_notPlaced.Contains(p.Key)).ToList())
             {
-                if (desktops.DesktopInfoOf(w.Handle) is not DesktopInfo on) continue;
-                foreach (IntPtr x in _inRoom.Where(p => p.Value == d).Select(p => p.Key).ToList())
-                    if (desktops.DesktopOf(x) is Guid its && its != on.Id && !desktops.IsOnEveryDesktop(x)) desktops.MoveWindow(x, on);
-                if (d.Window.Desktop == on.Id) continue;
-                d.Window.Desktop = on.Id;
+                List<IntPtr> programs = _inRoom.Where(p => p.Value == d).Select(p => p.Key).ToList();
+                Guid at;
+                if (OtherScreens?.DesktopOf(w.Handle) is Guid own)
+                {
+                    at = own;
+                    bool shown = OtherScreens.Find(own)?.IsCurrent == true;
+                    foreach (IntPtr x in programs)
+                        if (OtherScreens.DesktopOf(x) != own && (!shown || WinApi.IsCloaked(x))) OtherScreens.MoveWindow(x, own);
+                }
+                else
+                {
+                    if (desktops.DesktopInfoOf(w.Handle) is not DesktopInfo on) continue;
+                    at = on.Id;
+                    foreach (IntPtr x in programs)
+                        if (desktops.DesktopOf(x) is Guid its && its != on.Id && !desktops.IsOnEveryDesktop(x)) desktops.MoveWindow(x, on);
+                }
+                if (d.Window.Desktop == at) continue;
+                d.Window.Desktop = at;
                 Save();
             }
         }

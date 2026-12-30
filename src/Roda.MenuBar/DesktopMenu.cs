@@ -433,10 +433,9 @@ namespace Roda.MenuBar
 
         /// <summary>One desktop in the list. 3922D: a pencil and a cross at the right end of the row, shown while it is
         /// pointed at, rename and close that desktop; <paramref name="blocked"/> says why it cannot be closed, or is null.
-        /// Beside them (the owner, 26 Dec 2026) Show desktop, for the screen the desktop is on, and on Windows' desktops
-        /// (<paramref name="rooms"/>) the room button. 3920A: <paramref name="shownThere"/> marks the desktop another screen
-        /// shows. 4253A: <paramref name="here"/> is the desktop you are on, which can be put down.</summary>
-        private MenuItem Row(DesktopInfo d, int windows, Brush fore, bool shownThere, bool here, Action rename, Action close, string blocked, string device, bool rooms = false)
+        /// Beside them (the owner, 26 Dec 2026) Show desktop, for the screen the desktop is on, and the room button. 3920A:
+        /// <paramref name="shownThere"/> marks the desktop another screen shows. 4253A: <paramref name="here"/> is the desktop you are on, which can be put down.</summary>
+        private MenuItem Row(DesktopInfo d, int windows, Brush fore, bool shownThere, bool here, Action rename, Action close, string blocked, string device)
         {
             var row = new DockPanel { LastChildFill = true, MinWidth = 300 };
             var icon = DesktopIcon.Make(d.Number, d.IsCurrent, "RodaBarText", "MenuBarBackground");
@@ -451,7 +450,7 @@ namespace Roda.MenuBar
             row.Children.Add(renameButton);
             var buttons = new List<UIElement> { closeButton, renameButton };
             string room = null;
-            if (rooms && Roda.ActionCentre.ScreenRoles.DesktopRoom is { } roomOf)
+            if (Roda.ActionCentre.ScreenRoles.DesktopRoom is { } roomOf)
             {
                 room = roomOf(d.Id);
                 buttons.Add(RoomButton("Room on this desktop", menu => Roda.ActionCentre.ScreenRoles.FillDesktopRooms(menu, d.Id)));
@@ -553,7 +552,7 @@ namespace Roda.MenuBar
                 DesktopInfo target = d;
                 string blocked = !_service.CanManage ? $"Not available on this Windows (build {_service.WindowsBuild}) yet"
                     : _service.Desktops.Count <= 1 ? "The only desktop cannot be closed" : null;
-                MenuItem item = Row(d, n, fore, false, here && d.IsCurrent, () => RenameWindows(target), () => CloseWindows(target, n), blocked, device, rooms: true);
+                MenuItem item = Row(d, n, fore, false, here && d.IsCurrent, () => RenameWindows(target), () => CloseWindows(target, n), blocked, device);
                 item.ToolTip = d.IsCurrent ? "The desktop you are on" : DesktopButtonLogic.DotTip(d.DisplayName);
                 item.Click += (s, e) => _service.Switch(target);
                 // 2871A, 3924B: a row shows what is on its desktop's screen, at the PC as in a remote session

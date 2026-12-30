@@ -1245,7 +1245,8 @@ least if we have a number of desktops to chose from". This changes 494 and 2195A
 - 2350B next / previous desktop and moving the window act on the screen of the window in front.
 - 2351A any screen may have extra ordinary desktops ("New desktop on this screen").
 - 2352A feature desktops are desktops in a row; a screen may hold several; the short bar and the missing app bar
-  follow the desktop shown, not the screen; media keeps playing when stepped away from.
+  follow the desktop shown, not the screen; media keeps playing when stepped away from. Built for the main screen;
+  for the other screens dropped by the owner on 30 Dec 2026, since rooms open in windows now (2531A).
 - 2353A on a one-screen PC the master's row may hold feature desktops; Desktop 1 itself stays ordinary.
 - 2354C a machine's desktop opens on the screen whose bar it was opened from (the master too), and a machine given a
   screen in Settings always opens there.

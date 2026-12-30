@@ -124,7 +124,8 @@ namespace Roda.FeatureDesktops
         private void StartScreenDesktops()
         {
             if (_options.ScreenDesktopFile == null) return;
-            _screenDesktops = new ScreenDesktopManager(ScreenSpots, _options.ScreenDesktopFile, () => _options.ScreenDesktops, v => _options.ScreenDesktops = v);
+            _screenDesktops = new ScreenDesktopManager(ScreenSpots, _options.ScreenDesktopFile, () => _options.ScreenDesktops, v => _options.ScreenDesktops = v,
+                room: h => _roomWindows.Values.Any(w => w.Handle == h));
             Roda.VirtualDesktops.ScreenDesktops.Current = _screenDesktops;
             Changed += (s, e) => _screenDesktops?.Refresh();   // a room was made or removed, a screen went or came (2348A)
             _screenDesktops.Refresh();
@@ -1003,6 +1004,8 @@ namespace Roda.FeatureDesktops
             CheckSessionScreens();   // 2870A
             try
             {
+                PlaceRooms();
+                FillRooms();
                 KeepRoomsTogether();
                 NoticePlaces();
                 List<FeatureDesktop> present = Present();
