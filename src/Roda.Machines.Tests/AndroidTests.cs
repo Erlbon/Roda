@@ -330,6 +330,18 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
+        public void TheProcessThatStartedAnotherIsKnown()   // a boxed app's window is found this way
+        {
+            using var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping", "-n 30 127.0.0.1") { UseShellExecute = false, CreateNoWindow = true });
+            try
+            {
+                Assert.Equal(Environment.ProcessId, Remote.ParentOf(child.Id));
+                Assert.NotEqual(child.Id, Remote.ParentOf(Environment.ProcessId));
+            }
+            finally { child.Kill(); }
+        }
+
+        [Fact]
         public void ARunningAppIsKnownByItsCommandLine()
         {
             Assert.True(AesopFenestraArgs.Launches("\"C:\\w\\aesopfenestraw.exe\" --prefix C:\\Roda\\Android launch org.example.calc", "org.example.calc"));
