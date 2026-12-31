@@ -1,0 +1,196 @@
+// Diagnostic build only (branch claude/leak-diag, never merged): finds what grows when Roda leaks on LiberNT.
+// Every 30 s a block goes to roda-memory.txt in the logs folder, on a thread of its own.
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Diagnostics.Tracing;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Threading;
+
+namespace Roda
+{
+    internal static class MemoryDiag
+    {
+        private static readonly ConcurrentDictionary<string, long> _allocated = new ConcurrentDictionary<string, long>();
+        private static readonly ConcurrentDictionary<string, long> _exceptions = new ConcurrentDictionary<string, long>();
+        private static readonly ConcurrentDictionary<string, long> _dispatched = new ConcurrentDictionary<string, long>();
+        [ThreadStatic] private static bool _inException;
+        private static Listener _listener;
+
+        public static void Start(Dispatcher ui, string file)
+        {
+            _listener = new Listener();
+            AppDomain.CurrentDomain.FirstChanceException += (s, e) => Count(e.Exception);
+            ui.Hooks.OperationStarted += (s, e) => Count(e.Operation);
+            new Thread(() =>
+            {
+                Thread.Sleep(10_000);
+                while (true)
+                {
+                    try { File.AppendAllText(file, Report()); }
+                    catch (Exception ex) { Debug.WriteLine(ex.Message); }
+                    Thread.Sleep(30_000);
+                }
+            }) { IsBackground = true, Name = "MemoryDiag" }.Start();
+        }
+
+        private static string Report()
+        {
+            var text = new StringBuilder();
+            string now = DateTime.Now.ToString("HH:mm:ss");
+            void Section(string name, Func<IEnumerable<string>> lines)
+            {
+                // a part LiberNT cannot answer must not silence the others
+                try { foreach (string line in lines()) text.AppendLine($"{now} {name}: {line}"); }
+                catch (Exception ex) { text.AppendLine($"{now} {name}: failed, {ex.GetType().Name} {ex.Message}"); }
+            }
+            Section("totals", Totals);
+            Section("handles", Handles);
+            Section("memory", Memory);
+            Section("alloc", () => Top(_allocated, 12, v => $"{v / 1024:n0} KB"));
+            Section("threw", () => Top(_exceptions, 10, v => $"{v}x"));
+            Section("ran", () => Top(_dispatched, 12, v => $"{v}x"));
+            return text.ToString();
+        }
+
+        private static IEnumerable<string> Totals()
+        {
+            using var me = Process.GetCurrentProcess();
+            var gc = GC.GetGCMemoryInfo();
+            yield return $"ws={me.WorkingSet64 >> 20}MB private={me.PrivateMemorySize64 >> 20}MB gcheap={GC.GetTotalMemory(false) >> 20}MB gccommitted={gc.TotalCommittedBytes >> 20}MB";
+            yield return $"gc={GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)} finalizers={gc.FinalizationPendingCount} threads={me.Threads.Count} handles={me.HandleCount} gdi={GetGuiResources(me.Handle, 0)} user={GetGuiResources(me.Handle, 1)}";
+        }
+
+        // what was counted since the last report, most first
+        private static IEnumerable<string> Top(ConcurrentDictionary<string, long> counts, int most, Func<long, string> show)
+        {
+            var taken = new List<KeyValuePair<string, long>>();
+            foreach (string key in counts.Keys)
+                if (counts.TryRemove(key, out long value)) taken.Add(new KeyValuePair<string, long>(key, value));
+            return taken.OrderByDescending(p => p.Value).Take(most).Select(p => $"{show(p.Value)} {Cut(p.Key, 160)}");
+        }
+
+        private static string Cut(string text, int length)
+        {
+            text = text.Replace('\r', ' ').Replace('\n', ' ');
+            return text.Length <= length ? text : text.Substring(0, length);
+        }
+
+        private static void Count(Exception ex)
+        {
+            if (_inException) return;
+            _inException = true;
+            try
+            {
+                var frame = new StackTrace(ex, false).GetFrames().FirstOrDefault()?.GetMethod();
+                _exceptions.AddOrUpdate($"{ex.GetType().Name} at {frame?.DeclaringType?.Name}.{frame?.Name}: {Cut(ex.Message, 80)}", 1, (_, n) => n + 1);
+            }
+            finally { _inException = false; }
+        }
+
+        private static void Count(DispatcherOperation operation)
+        {
+            object Field(string name) => typeof(DispatcherOperation).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(operation);
+            var method = (Delegate)Field("_method");
+            if (method == null) return;
+            // a timer's tick says nothing by itself: name what the timer calls, and how often it is set to
+            if (Field("_args") is DispatcherTimer timer
+                && typeof(DispatcherTimer).GetField("Tick", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(timer) is Delegate tick)
+            {
+                foreach (Delegate one in tick.GetInvocationList())
+                    Add($"timer {timer.Interval.TotalMilliseconds:0} ms {one.Method.DeclaringType?.FullName}.{one.Method.Name}");
+            }
+            else Add($"{method.Method.DeclaringType?.FullName}.{method.Method.Name} ({operation.Priority})");
+
+            static void Add(string key) => _dispatched.AddOrUpdate(key, 1, (_, n) => n + 1);
+        }
+
+        private sealed class Listener : EventListener
+        {
+            protected override void OnEventSourceCreated(EventSource source)
+            {
+                if (source.Name == "Microsoft-Windows-DotNETRuntime") EnableEvents(source, EventLevel.Verbose, (EventKeywords)0x1);
+            }
+
+            protected override void OnEventWritten(EventWrittenEventArgs e)
+            {
+                if (e.EventName == null || !e.EventName.StartsWith("GCAllocationTick")) return;
+                int type = e.PayloadNames.IndexOf("TypeName"), amount = e.PayloadNames.IndexOf("AllocationAmount64");
+                if (type < 0 || amount < 0) return;
+                long bytes = Convert.ToInt64(e.Payload[amount]);
+                _allocated.AddOrUpdate((string)e.Payload[type], bytes, (_, n) => n + bytes);
+            }
+        }
+
+        private static IEnumerable<string> Handles()
+        {
+            var types = new Dictionary<string, int>();
+            var names = new Dictionary<string, int>();
+            IntPtr buffer = Marshal.AllocHGlobal(4096);
+            try
+            {
+                for (int value = 4; value < 0x10000; value += 4)
+                {
+                    string type = Query((IntPtr)value, 2, buffer);
+                    if (type == null) continue;
+                    types[type] = types.GetValueOrDefault(type) + 1;
+                    // only the kinds whose name can be asked without hanging
+                    if (type != "Key" && type != "Event" && type != "Section" && type != "Mutant" && type != "Semaphore") continue;
+                    string name = type + " " + (Query((IntPtr)value, 1, buffer) ?? "(no name)");
+                    names[name] = names.GetValueOrDefault(name) + 1;
+                }
+            }
+            finally { Marshal.FreeHGlobal(buffer); }
+            yield return Cut(string.Join(" ", types.OrderByDescending(p => p.Value).Select(p => $"{p.Key}={p.Value}")), 200);
+            foreach (var p in names.OrderByDescending(p => p.Value).Take(8)) yield return $"{p.Value}x {Cut(p.Key, 170)}";
+        }
+
+        // both kinds of answer start with a UNICODE_STRING: its length in bytes, then the pointer to the text
+        private static string Query(IntPtr handle, int kind, IntPtr buffer)
+        {
+            if (NtQueryObject(handle, kind, buffer, 4096, out _) != 0) return null;
+            int length = Marshal.ReadInt16(buffer) & 0xFFFF;
+            return length == 0 ? null : Marshal.PtrToStringUni(Marshal.ReadIntPtr(buffer, IntPtr.Size), length / 2);
+        }
+
+        private static IEnumerable<string> Memory()
+        {
+            var allocations = new Dictionary<IntPtr, long>();
+            long reserved = 0, mapped = 0, image = 0;
+            IntPtr size = (IntPtr)Marshal.SizeOf<MemoryInfo>();
+            for (long address = 0; VirtualQuery((IntPtr)address, out MemoryInfo info, size) == size; address = (long)info.BaseAddress + (long)info.RegionSize)
+            {
+                if (info.State != 0x1000) continue;   // committed
+                if (info.Type == 0x20000)
+                {
+                    allocations[info.AllocationBase] = allocations.GetValueOrDefault(info.AllocationBase) + (long)info.RegionSize;
+                    reserved += (long)info.RegionSize;
+                }
+                else if (info.Type == 0x40000) mapped += (long)info.RegionSize;
+                else image += (long)info.RegionSize;
+            }
+            yield return $"private={reserved >> 20}MB mapped={mapped >> 20}MB image={image >> 20}MB private allocations={allocations.Count}";
+            var bySize = allocations.Values.GroupBy(v => v >> 10).Select(g => (kb: g.Key, count: g.Count())).OrderByDescending(g => g.kb * g.count).Take(8);
+            yield return "by size: " + string.Join(", ", bySize.Select(g => $"{g.count}x{g.kb}KB"));
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct MemoryInfo
+        {
+            public IntPtr BaseAddress, AllocationBase;
+            public uint AllocationProtect;
+            public IntPtr RegionSize;
+            public uint State, Protect, Type;
+        }
+
+        [DllImport("kernel32.dll")] private static extern IntPtr VirtualQuery(IntPtr address, out MemoryInfo info, IntPtr length);
+        [DllImport("user32.dll")] private static extern int GetGuiResources(IntPtr process, int flags);
+        [DllImport("ntdll.dll")] private static extern int NtQueryObject(IntPtr handle, int kind, IntPtr buffer, int length, out int needed);
+    }
+}

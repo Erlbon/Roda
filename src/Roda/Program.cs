@@ -495,6 +495,7 @@ namespace Roda
             StartupMarks.Mark("channels");
 #if !RODAPE
             HangProbe.Listen();   // 2827: the watchdog's posted question, answered only while this thread takes clicks and keys
+            MemoryDiag.Start(System.Windows.Threading.Dispatcher.CurrentDispatcher, System.IO.Path.Combine(Roda.Common.RodaPaths.LogsFolder, "roda-memory.txt"));
 #endif
             int exitCode = app.Run();
 #if !RODAPE
