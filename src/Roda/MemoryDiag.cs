@@ -53,6 +53,7 @@ namespace Roda
             Section("totals", Totals);
             Section("handles", Handles);
             Section("memory", Memory);
+            Section("thread starts", ThreadStarts);
             Section("alloc", () => Top(_allocated, 12, v => $"{v / 1024:n0} KB"));
             Section("threw", () => Top(_exceptions, 10, v => $"{v}x"));
             Section("ran", () => Top(_dispatched, 12, v => $"{v}x"));
@@ -162,6 +163,7 @@ namespace Roda
         private static IEnumerable<string> Memory()
         {
             var allocations = new Dictionary<IntPtr, long>();
+            var regions = new List<(IntPtr of, long at, long length, uint protect)>();
             long reserved = 0, mapped = 0, image = 0;
             IntPtr size = (IntPtr)Marshal.SizeOf<MemoryInfo>();
             for (long address = 0; VirtualQuery((IntPtr)address, out MemoryInfo info, size) == size; address = (long)info.BaseAddress + (long)info.RegionSize)
@@ -171,6 +173,7 @@ namespace Roda
                 {
                     allocations[info.AllocationBase] = allocations.GetValueOrDefault(info.AllocationBase) + (long)info.RegionSize;
                     reserved += (long)info.RegionSize;
+                    regions.Add((info.AllocationBase, (long)info.BaseAddress, (long)info.RegionSize, info.Protect));
                 }
                 else if (info.Type == 0x40000) mapped += (long)info.RegionSize;
                 else image += (long)info.RegionSize;
@@ -178,7 +181,101 @@ namespace Roda
             yield return $"private={reserved >> 20}MB mapped={mapped >> 20}MB image={image >> 20}MB private allocations={allocations.Count}";
             var bySize = allocations.Values.GroupBy(v => v >> 10).Select(g => (kb: g.Key, count: g.Count())).OrderByDescending(g => g.kb * g.count).Take(8);
             yield return "by size: " + string.Join(", ", bySize.Select(g => $"{g.count}x{g.kb}KB"));
+
+            var fresh = allocations.Where(a => a.Value >= 1 << 20 && !_seen.Contains(a.Key)).OrderByDescending(a => a.Value).ToList();
+            yield return $"new blocks of 1 MB or more since the last report: {fresh.Count}";
+            _seen.UnionWith(allocations.Keys);
+            foreach (var block in fresh.Take(3))
+                foreach (string line in Contents(block.Key, block.Value, regions.Where(r => r.of == block.Key && (r.protect & 0x101) == 0)))
+                    yield return line;
         }
+
+        // what fills new memory: pointers into a module (an object's table, a return address) and the values and texts
+        // that repeat name the part that asked for it
+        private static IEnumerable<string> Contents(IntPtr block, long size, IEnumerable<(IntPtr of, long at, long length, uint protect)> regions)
+        {
+            var modules = Modules();
+            var pointers = new Dictionary<ulong, int>();
+            var values = new Dictionary<ulong, int>();
+            var texts = new Dictionary<string, int>();
+            long zero = 0, total = 0;
+            string middle = "";
+            foreach (var region in regions)
+                for (long at = region.at; at < region.at + region.length; at += _buffer.Length)
+                {
+                    int want = (int)Math.Min(_buffer.Length, region.at + region.length - at);
+                    if (!ReadProcessMemory((IntPtr)(-1), (IntPtr)at, _buffer, want, out IntPtr read)) continue;
+                    foreach (ulong v in MemoryMarshal.Cast<byte, ulong>(_buffer.AsSpan(0, (int)read)))
+                    {
+                        total++;
+                        if (v == 0) zero++;
+                        else if (Module(modules, v) != null) Tally(pointers, v);
+                        else Tally(values, v);
+                    }
+                    Texts(_buffer, (int)read, texts);
+                    if (middle.Length == 0 && (int)read > 4096) middle = Convert.ToHexString(_buffer, (int)read / 2, 80);
+                }
+            yield return $"block {(long)block:x} {size >> 10}KB, {(total == 0 ? 0 : zero * 100 / total)}% zero";
+            foreach (var p in pointers.OrderByDescending(p => p.Value).Take(10)) yield return $"  pointer {p.Value}x {Module(modules, p.Key)}";
+            foreach (var p in values.OrderByDescending(p => p.Value).Take(6)) yield return $"  value {p.Value}x {p.Key:x16}";
+            foreach (var p in texts.OrderByDescending(p => p.Value).Take(8)) yield return $"  text {p.Value}x {Cut(p.Key, 120)}";
+            yield return "  middle " + middle;
+        }
+
+        private static void Tally<T>(Dictionary<T, int> counts, T key)
+        {
+            if (counts.TryGetValue(key, out int n)) counts[key] = n + 1;
+            else if (counts.Count < 100_000) counts[key] = 1;
+        }
+
+        // runs of 8 printable characters or more, one byte or two bytes each
+        private static void Texts(byte[] data, int length, Dictionary<string, int> texts)
+        {
+            foreach (int step in new[] { 1, 2 })
+            {
+                var run = new StringBuilder();
+                for (int i = 0; i + step <= length; i += step)
+                {
+                    byte c = data[i];
+                    if (c >= 32 && c < 127 && (step == 1 || data[i + 1] == 0)) { if (run.Length < 120) run.Append((char)c); continue; }
+                    if (run.Length >= 8) Tally(texts, run.ToString());
+                    run.Clear();
+                }
+            }
+        }
+
+        private static List<(ulong from, ulong to, string name)> Modules()
+        {
+            using var me = Process.GetCurrentProcess();
+            return me.Modules.Cast<ProcessModule>()
+                .Select(m => ((ulong)(long)m.BaseAddress, (ulong)(long)m.BaseAddress + (ulong)m.ModuleMemorySize, m.ModuleName)).ToList();
+        }
+
+        private static string Module(List<(ulong from, ulong to, string name)> modules, ulong address)
+        {
+            foreach (var m in modules)
+                if (address >= m.from && address < m.to) return $"{m.name}+0x{address - m.from:x}";
+            return null;
+        }
+
+        private static IEnumerable<string> ThreadStarts()
+        {
+            var modules = Modules();
+            var starts = new Dictionary<string, int>();
+            using var me = Process.GetCurrentProcess();
+            foreach (ProcessThread thread in me.Threads)
+            {
+                IntPtr handle = OpenThread(0x40, false, thread.Id);   // THREAD_QUERY_INFORMATION
+                if (handle == IntPtr.Zero) continue;
+                if (NtQueryInformationThread(handle, 9, out IntPtr start, IntPtr.Size, IntPtr.Zero) == 0)   // the Win32 start address
+                    Tally(starts, Module(modules, (ulong)(long)start) ?? "no module");
+                CloseHandle(handle);
+            }
+            return starts.OrderByDescending(p => p.Value).Take(10).Select(p => $"{p.Value}x {p.Key}").ToList();
+        }
+
+        private static readonly HashSet<IntPtr> _seen = new HashSet<IntPtr>();
+        private static readonly byte[] _buffer = new byte[1 << 20];
 
         [StructLayout(LayoutKind.Sequential)]
         private struct MemoryInfo
@@ -191,6 +288,10 @@ namespace Roda
 
         [DllImport("kernel32.dll")] private static extern IntPtr VirtualQuery(IntPtr address, out MemoryInfo info, IntPtr length);
         [DllImport("user32.dll")] private static extern int GetGuiResources(IntPtr process, int flags);
+        [DllImport("kernel32.dll")] private static extern bool ReadProcessMemory(IntPtr process, IntPtr from, byte[] to, int length, out IntPtr read);
+        [DllImport("kernel32.dll")] private static extern IntPtr OpenThread(int access, bool inherit, int id);
+        [DllImport("kernel32.dll")] private static extern bool CloseHandle(IntPtr handle);
+        [DllImport("ntdll.dll")] private static extern int NtQueryInformationThread(IntPtr thread, int kind, out IntPtr value, int length, IntPtr needed);
         [DllImport("ntdll.dll")] private static extern int NtQueryObject(IntPtr handle, int kind, IntPtr buffer, int length, out int needed);
     }
 }
