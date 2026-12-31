@@ -472,6 +472,29 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
+        public void Remove_names_the_folder_a_Spoke_has_its_data_in_now()
+        {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+            string before = Path.Combine(root, "windows"), home = Path.Combine(root, "Home", Environment.UserName, "Tabula");
+            var tabula = new PartEntry { Name = "Spoke-Tabula", DataStays = before };
+            string was = Roda.Places.RodaFolder.RootOverride;
+            Roda.Places.RodaFolder.RootOverride = root;
+            try
+            {
+                Assert.Equal(before, tabula.DataPlace);
+                Directory.CreateDirectory(home);
+                Assert.Equal(home, tabula.DataPlace);
+                Directory.CreateDirectory(before);   // a Spoke from before the move
+                Assert.Equal(before, tabula.DataPlace);
+            }
+            finally
+            {
+                Roda.Places.RodaFolder.RootOverride = was;
+                Directory.Delete(root, true);
+            }
+        }
+
+        [Fact]
         public void Garrio_says_where_the_saved_chats_stay_and_names_no_folder_that_Remove_may_take()
         {
             PartEntry garrio = SpokeList.BuiltInList().Single(p => p.Id == "garrio");

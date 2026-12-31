@@ -103,6 +103,16 @@ namespace Roda.Common.Spokes
         public string Data { get; init; }
         /// <summary>A data folder Remove only names: other programs use it or keep their secrets in it, so there is no tick to take it.</summary>
         public string DataStays { get; init; }
+        /// <summary>Where that data is now: a Spoke moves it to its folder in the account's home (31 Dec 2026), an older one still has it in DataStays.</summary>
+        public string DataPlace
+        {
+            get
+            {
+                if (DataStays == null || !Name.StartsWith("Spoke-", StringComparison.Ordinal) || Directory.Exists(DataStays)) return DataStays;
+                string moved = Path.Combine(Roda.Places.RodaFolder.Home, Name.Substring("Spoke-".Length));
+                return Directory.Exists(moved) ? moved : DataStays;
+            }
+        }
         /// <summary>3664A: the id of a part this one cannot work without, added first by its Add; null for none.</summary>
         public string Needs { get; init; }
         public string Licence { get; init; }
