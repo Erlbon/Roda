@@ -74,10 +74,9 @@ namespace Roda.Common
                     if (owner != (uint)pid) return true;
                     if (answer != null && TitleOf(hWnd) == WindowTitle) PostMessageW(hWnd, Question, IntPtr.Zero, IntPtr.Zero);   // no other window answers it
                     if (!asked.Add(thread)) return true;   // a thread answers for all its windows; asking each woke an idle Roda some 25 times (2698A)
+                    if (IsWineRenderThread(thread)) return true;
                     if (SendMessageTimeoutW(hWnd, WM_NULL, IntPtr.Zero, IntPtr.Zero, SMTO_BLOCK_ABORTIFHUNG, (uint)timeoutMs, out _) != IntPtr.Zero) return true;
-                    var name = new StringBuilder(256);
-                    GetClassNameW(hWnd, name, name.Capacity);
-                    silentWindow = "window class " + name;
+                    silentWindow = "window class " + ClassOf(hWnd);
                     return false;
                 }, IntPtr.Zero);
 
@@ -86,6 +85,22 @@ namespace Roda.Common
                 silent = silentWindow;
                 return silent == null;
             }
+        }
+
+        // Wine's Direct3D (LiberNT) has a thread of its own that never reads messages, with a hidden helper window of
+        // this class; Windows gives the thread an input method window too, so the whole thread is left out
+        private static bool IsWineRenderThread(uint thread)
+        {
+            bool found = false;
+            EnumThreadWindows(thread, (hWnd, _) => !(found = ClassOf(hWnd) == "WineD3D_OpenGL"), IntPtr.Zero);
+            return found;
+        }
+
+        private static string ClassOf(IntPtr hWnd)
+        {
+            var name = new StringBuilder(256);
+            GetClassNameW(hWnd, name, name.Capacity);
+            return name.ToString();
         }
 
         private static string TitleOf(IntPtr hWnd)
@@ -101,6 +116,7 @@ namespace Roda.Common
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
+        [DllImport("user32.dll")] private static extern bool EnumThreadWindows(uint threadId, EnumWindowsProc callback, IntPtr lParam);
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(IntPtr hWnd, StringBuilder name, int max);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetWindowTextW(IntPtr hWnd, StringBuilder text, int max);
