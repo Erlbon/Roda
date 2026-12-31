@@ -3,7 +3,10 @@
 // instructions of RtlAllocateHeap and RtlReAllocateHeap jump to a few of our own, which note the size and the stack of
 // a middle-sized request and go on to the real function, so calls from inside ntdll are seen too. Native code, since
 // managed code may not run inside an allocation the runtime itself makes.
+// LiberNT's ntdll keeps memory for every load of a DLL with static TLS (LdrpGrowThreadTlsVector), so the loader is
+// asked to tell of each load, and a DLL that is loaded a second time is pinned and never loaded again.
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -180,6 +183,72 @@ namespace Roda
             Marshal.WriteInt32(_ring, 0);
         }
 
+        private delegate void Notification(uint reason, IntPtr data, IntPtr context);
+        private static Notification _notification;   // held, or the loader calls a collected delegate
+        private static readonly ConcurrentDictionary<string, int> _loads = new ConcurrentDictionary<string, int>();
+        private static readonly ConcurrentDictionary<string, int> _unloads = new ConcurrentDictionary<string, int>();
+        private static readonly ConcurrentDictionary<string, bool> _loaded = new ConcurrentDictionary<string, bool>();
+        private static readonly ConcurrentDictionary<string, bool> _pinned = new ConcurrentDictionary<string, bool>();
+        private static readonly ConcurrentQueue<(string path, bool kept, long[] native, StackTrace managed)> _asked
+            = new ConcurrentQueue<(string, bool, long[], StackTrace)>();
+        private static string _listening;
+
+        public static void PinReloads()
+        {
+            _notification = Notified;
+            int status = LdrRegisterDllNotification(0, Marshal.GetFunctionPointerForDelegate(_notification), IntPtr.Zero, out _);
+            _listening = status == 0 ? "listening" : $"not listening, status {status:x8}";
+        }
+
+        // runs under the loader's locks, on whichever thread loads
+        private static void Notified(uint reason, IntPtr data, IntPtr context)
+        {
+            try
+            {
+                IntPtr name = Marshal.ReadIntPtr(data, 8);   // the full name, a UNICODE_STRING
+                string path = Marshal.PtrToStringUni(Marshal.ReadIntPtr(name, 8), (ushort)Marshal.ReadInt16(name) / 2);
+                (reason == 1 ? _loads : _unloads).AddOrUpdate(path, 1, (_, n) => n + 1);
+                if (reason != 1 || _loaded.TryAdd(path, true) || !_pinned.TryAdd(path, true)) return;
+                bool kept = GetModuleHandleExW(0x1 | 0x4, Marshal.ReadIntPtr(data, 24), out _);   // pin, by address
+                _asked.Enqueue((path, kept, Stack(), new StackTrace()));
+            }
+            catch (Exception ex) { Debug.WriteLine(ex.Message); }
+        }
+
+        // this thread's stack as it is: an unwind gets lost between the loader's frames and the runtime's
+        private static long[] Stack()
+        {
+            IntPtr context = Marshal.AllocHGlobal(1232);
+            RtlCaptureContext(context);
+            long rsp = Marshal.ReadInt64(context, 0x98);
+            Marshal.FreeHGlobal(context);
+            var region = new long[6];   // MEMORY_BASIC_INFORMATION: the base first, the size fourth
+            VirtualQuery((IntPtr)rsp, region, (IntPtr)48);
+            var stack = new long[Math.Min(8192, (region[0] + region[3] - rsp) / 8)];
+            Marshal.Copy((IntPtr)rsp, stack, 0, stack.Length);
+            return stack;
+        }
+
+        public static IEnumerable<string> Loads()
+        {
+            var loads = _loads.ToArray();
+            var unloads = new Dictionary<string, int>(_unloads);
+            _loads.Clear();
+            _unloads.Clear();
+            yield return $"{_listening}; {loads.Sum(p => p.Value)} loads and {unloads.Values.Sum()} unloads since the last report, {_pinned.Count} DLLs pinned so far";
+            foreach (var p in loads.OrderByDescending(p => p.Value).Take(8))
+                yield return $"{p.Value} loads, {unloads.GetValueOrDefault(p.Key)} unloads: {p.Key}" + (_pinned.ContainsKey(p.Key) ? " (pinned)" : "");
+            var modules = Modules();
+            while (_asked.TryDequeue(out var a))
+            {
+                yield return $"loaded again, {(a.kept ? "pinned" : "PIN FAILED")}: {a.path}";
+                foreach (var frame in a.managed.GetFrames().Skip(1).Take(16))
+                    yield return $"  managed {frame.GetMethod()?.DeclaringType?.FullName}.{frame.GetMethod()?.Name}";
+                foreach (long address in a.native.Where(v => modules.Any(m => m.Code.Any(c => v >= c.from && v < c.to))).Take(48))
+                    yield return "  stack " + Name(modules, address);
+            }
+        }
+
         // nothing in the walk may allocate from a heap it holds locked, so everything it fills is made beforehand
         private static List<string> Walk()
         {
@@ -279,6 +348,10 @@ namespace Roda
             [FieldOffset(16)] public uint Committed;
         }
 
+        [DllImport("ntdll.dll")] private static extern int LdrRegisterDllNotification(int flags, IntPtr function, IntPtr context, out IntPtr cookie);
+        [DllImport("ntdll.dll")] private static extern void RtlCaptureContext(IntPtr context);
+        [DllImport("kernel32.dll")] private static extern IntPtr VirtualQuery(IntPtr address, long[] information, IntPtr length);
+        [DllImport("kernel32.dll")] private static extern bool GetModuleHandleExW(int flags, IntPtr address, out IntPtr module);
         [DllImport("kernel32.dll")] private static extern uint GetProcessHeaps(int count, IntPtr[] heaps);
         [DllImport("kernel32.dll")] private static extern bool HeapLock(IntPtr heap);
         [DllImport("kernel32.dll")] private static extern bool HeapUnlock(IntPtr heap);

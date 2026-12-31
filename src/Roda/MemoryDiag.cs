@@ -26,6 +26,7 @@ namespace Roda
         public static void Start(Dispatcher ui, string file)
         {
             HeapTrace.Hook();
+            HeapTrace.PinReloads();
             _listener = new Listener();
             AppDomain.CurrentDomain.FirstChanceException += (s, e) => Count(e.Exception);
             ui.Hooks.OperationStarted += (s, e) => Count(e.Operation);
@@ -56,6 +57,7 @@ namespace Roda
             Section("memory", Memory);
             Section("thread starts", ThreadStarts);
             Section("heap", HeapTrace.Report);
+            Section("loads", HeapTrace.Loads);
             Section("alloc", () => Top(_allocated, 12, v => $"{v / 1024:n0} KB"));
             Section("threw", () => Top(_exceptions, 10, v => $"{v}x"));
             Section("ran", () => Top(_dispatched, 12, v => $"{v}x"));
