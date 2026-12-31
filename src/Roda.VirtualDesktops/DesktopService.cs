@@ -35,6 +35,7 @@ namespace Roda.VirtualDesktops
 
         private IDesktopBackend _backend;
         private IVirtualDesktopManager _public;
+        private bool _noDesktops;   // Windows always has the published class registered; LiberNT has none, so nothing to retry
         // the reading thread's own connection: a COM object belongs to the thread that made it
         private IDesktopBackend _readerBackend;
         private IVirtualDesktopManager _readerPublic;
@@ -106,7 +107,11 @@ namespace Roda.VirtualDesktops
             _backend = null;
             _public = null;
             try { _public = NewPublished(); }
-            catch (Exception ex) { LastProblem = "published interface: " + ex.Message; }
+            catch (Exception ex)
+            {
+                LastProblem = "published interface: " + ex.Message;
+                _noDesktops = ex.HResult == unchecked((int)0x80040154);   // REGDB_E_CLASSNOTREG
+            }
 
             if (!DesktopsServed())
             {
@@ -188,7 +193,7 @@ namespace Roda.VirtualDesktops
             _reader.Discard();
             if (_backend == null)
             {
-                if (DateTime.UtcNow < _retryAt) return;
+                if (_noDesktops || DateTime.UtcNow < _retryAt) return;
                 _retryAt = DateTime.UtcNow.AddSeconds(5);
                 Connect();
                 if (_backend == null)
