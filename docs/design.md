@@ -79,6 +79,7 @@ cut on each corner (about 4 px on buttons, 6 px on menus and panels), and thin d
 a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners are Windows 11's and macOS's shape.
 The box (`DecoBorder`), the fonts (`RodaFonts`), the buttons and the fields are in [Roda-Look](https://github.com/Erlbon/Roda-Look), the repository Roda and its Spokes share (4452A).
 Metal Light's and Dark's colours are there too, for the Spokes; Roda's theme files stay the source, and a test compares them.
+A window's frame is the full bar (4453A, the owner, 31 Dec 2026): the name at the left, a double line under it, cut corners. Fruor keeps its own look.
 The window bar has a single line (the owner, 28 Dec 2026): over an empty bar the double one looked like a window trapped
 at the screen's foot. RodaPE's keeps the double line.
 
