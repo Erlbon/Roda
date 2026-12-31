@@ -1904,11 +1904,6 @@ namespace Roda.FeatureDesktops.Deck
             ShowInTaskbar = false;
             Topmost = true;
 
-            SourceInitialized += (s, e) =>
-            {
-                bool dark = Background is SolidColorBrush b && (0.299 * b.Color.R + 0.587 * b.Color.G + 0.114 * b.Color.B) < 128;
-                WindowsMode.SetTitleBar(new WindowInteropHelper(this).Handle, dark);
-            };
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { DialogResult = false; e.Handled = true; } };
 
             var stack = new StackPanel { Margin = new Thickness(18, 16, 18, 18) };
@@ -1997,11 +1992,6 @@ namespace Roda.FeatureDesktops.Deck
             ShowInTaskbar = false;
             Topmost = true;
 
-            SourceInitialized += (s, e) =>
-            {
-                bool dark = Background is SolidColorBrush b && (0.299 * b.Color.R + 0.587 * b.Color.G + 0.114 * b.Color.B) < 128;
-                WindowsMode.SetTitleBar(new WindowInteropHelper(this).Handle, dark);
-            };
             PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { DialogResult = false; e.Handled = true; } };
 
             if (deck.Memory.Xtream is XtreamAccount existing)

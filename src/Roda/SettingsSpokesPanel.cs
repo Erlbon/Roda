@@ -628,6 +628,7 @@ namespace Roda
             ResizeMode = ResizeMode.NoResize;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             ShowInTaskbar = false;
+            SetResourceReference(StyleProperty, "RodaWindow");
             Background = owner.TryFindResource("SettingsWindowBackground") as Brush ?? SystemColors.WindowBrush;
             var text = owner.TryFindResource("SettingsText") as Brush ?? SystemColors.WindowTextBrush;
 

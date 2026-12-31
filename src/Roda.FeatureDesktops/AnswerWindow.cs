@@ -35,6 +35,7 @@ namespace Roda.FeatureDesktops
         public AnswerWindow(JobEntry job)
         {
             _job = job;
+            SetResourceReference(StyleProperty, "RodaWindow");
             ButtonLook.Use(this);
             SetBinding(TitleProperty, new Binding { Source = job.Name });
             Width = 760;

@@ -44,6 +44,7 @@ namespace Roda.FeatureDesktops.Deck
             MinHeight = 340;
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = false;
+            SetResourceReference(StyleProperty, "RodaWindow");
             this.SetResourceReference(BackgroundProperty, "RodaBarBack");
             this.SetResourceReference(ForegroundProperty, "RodaBarText");
             _status.SetResourceReference(TextBlock.ForegroundProperty, "RodaBarText");

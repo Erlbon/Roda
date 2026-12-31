@@ -18,7 +18,6 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using System.Windows.Shell;
 using System.Windows.Threading;
 using Roda.Common;
 using Roda.Common.Localization;
@@ -196,12 +195,6 @@ namespace Roda.MenuBar
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = true;
             UseLayoutRounding = true;
-            // Roda draws the title bar; Windows still moves, snaps, maximises and resizes the window
-            WindowChrome.SetWindowChrome(this, new WindowChrome
-            {
-                CaptionHeight = 34, ResizeBorderThickness = new Thickness(6), GlassFrameThickness = new Thickness(0, 0, 0, 1),
-                CornerRadius = new CornerRadius(0), UseAeroCaptionButtons = false,
-            });
             Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/Roda.MenuBar;component/TaskWindowStyles.xaml") });
 
             var root = new DockPanel();
@@ -210,7 +203,6 @@ namespace Roda.MenuBar
                 DockPanel.SetDock(part, side);
                 root.Children.Add(part);
             }
-            Put(TitleBar(), Dock.Top);
             Put(Tools(), Dock.Top);
             Put(_tiles, Dock.Top);
             _tiles.SizeChanged += (s, e) => SizeTiles();
@@ -219,10 +211,9 @@ namespace Roda.MenuBar
             BuildList();
             root.Children.Add(_list);
 
-            var frame = new Border { Child = root, BorderThickness = new Thickness(1) };
-            frame.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            Content = frame;
-            StateChanged += (s, e) => frame.Margin = WindowState == WindowState.Maximized ? Overhang() : new Thickness(0);
+            Content = root;
+            _problem.VerticalAlignment = VerticalAlignment.Center;
+            WindowFrame.SetTools(this, _problem);
             this.KeepInWorkArea();
             _tileScroll.PreviewMouseWheel += (s, e) =>
             {
@@ -236,47 +227,7 @@ namespace Roda.MenuBar
             Closed += (s, e) => _timer.Stop();
         }
 
-        /// <summary>Windows lays a maximised window a little past the work area on every side; the content stays inside it.</summary>
-        private Thickness Overhang()
-        {
-            Point corner = PresentationSource.FromVisual(this).CompositionTarget.TransformFromDevice.Transform(PointToScreen(new Point()));
-            Rect area = this.WorkArea();
-            double x = Math.Max(0, area.Left - corner.X), y = Math.Max(0, area.Top - corner.Y);
-            return new Thickness(x, y, x, y);
-        }
-
         // ---- the parts around the list ----
-
-        private UIElement TitleBar()
-        {
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            DockPanel.SetDock(buttons, Dock.Right);
-            void Add(string name, UIElement picture, Action act)
-            {
-                var b = new Button { Content = picture, Width = 34, Height = 24, Margin = new Thickness(4, 0, 0, 0), ToolTip = T(name) };
-                b.SetResourceReference(StyleProperty, "RodaIconButton");
-                AutomationProperties.SetName(b, T(name));
-                WindowChrome.SetIsHitTestVisibleInChrome(b, true);
-                b.Click += (s, e) => act();
-                buttons.Children.Add(b);
-            }
-            UIElement Mark(string shape)
-            {
-                var mark = new Path { Data = Geometry.Parse(shape), StrokeThickness = 1.1, Width = 11, Height = 11 };
-                mark.SetResourceReference(Shape.StrokeProperty, "RodaIconInk");
-                return mark;
-            }
-            Add("Minimise", Mark("M0,9 H10 M0,10 H0"), () => WindowState = WindowState.Minimized);
-            Add("Maximise", Mark("M0,0 H10 V10 H0 Z"), () => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
-            Add("Close", ButtonLook.Cross(10, 1.1), Close);
-
-            var title = new TextBlock { Text = Title, FontWeight = FontWeights.Bold, FontSize = RodaFonts.LargeSize, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-            _problem.VerticalAlignment = VerticalAlignment.Center;
-            var bar = new Border { Height = 36, Padding = new Thickness(12, 0, 8, 0), BorderThickness = new Thickness(0, 0, 0, 1), Child = new DockPanel { Children = { buttons, title, _problem } } };
-            bar.SetResourceReference(Border.BackgroundProperty, "RodaBarBack");
-            bar.SetResourceReference(Border.BorderBrushProperty, "RodaBarLine");
-            return bar;
-        }
 
         private UIElement Tools()
         {

@@ -35,6 +35,8 @@ namespace Roda.FeatureDesktops
             Width = 720;
             Height = 760;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            _view.Margin = new Thickness(6, 0, 6, 6);   // the engine's window would lie over the edges that resize
             Content = _view;
             _look.Tick += async (s, e) => await Look();
             Loaded += async (s, e) => await Open();

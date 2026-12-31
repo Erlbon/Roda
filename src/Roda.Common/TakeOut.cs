@@ -30,11 +30,11 @@ namespace Roda.Common
         }
 
         /// <summary>The box comes when the work takes more than half a second, and goes when it is done.</summary>
-        internal static async Task<T> Waiting<T>(Task<T> work, Func<RodaMessage> box)
+        internal static async Task<T> Waiting<T>(Task<T> work, Func<Window> box)
         {
             if (await Task.WhenAny(work, Task.Delay(500)) != work)
             {
-                RodaMessage wait = box();
+                Window wait = box();
                 wait.Show();
                 await work;
                 wait.Close();
@@ -42,19 +42,13 @@ namespace Roda.Common
             return await work;
         }
 
-        internal static RodaMessage WaitBox(string title, string doing, string message)
+        internal static RodaQuestion WaitBox(string title, string doing, string message)
         {
             var line = new WaitLine { Margin = new Thickness(0, 12, 0, 0) };
             line.Begin(doing, since: DateTime.UtcNow.AddMilliseconds(-500));
-            var box = new RodaMessage
-            {
-                Title = title,
-                Message = message,
-                Image = RodaMessageImage.Information,
-                Buttons = MessageBoxButton.OK,
-            };
-            box.OkButton.Content = AutoTranslate.Text("Close");
-            box.ContentPanel.Children.Add(line);
+            RodaQuestion box = RodaMessage.Make(message, title, RodaMessageImage.Information);
+            box.Add(AutoTranslate.Text("Close"), true, isDefault: true, isCancel: true);
+            box.Body.Children.Add(line);
             return box;
         }
 

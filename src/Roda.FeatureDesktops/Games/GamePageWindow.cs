@@ -25,6 +25,7 @@ namespace Roda.FeatureDesktops.Games
         {
             AutoTranslate.SetKeep(this, true);   // Roda's own words come through Text; the rest is the game's name and Steam's page
             Title = gameName;
+            SetResourceReference(StyleProperty, "RodaWindow");
             Owner = owner;
             Width = 760;
             Height = 680;

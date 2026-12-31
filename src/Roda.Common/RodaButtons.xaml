@@ -1,4 +1,4 @@
-<!-- What only Roda has beside the buttons and fields it shares with its Spokes (Roda-Look: Buttons.xaml, Inputs.xaml). Merged into the
+<!-- What only Roda has beside the buttons and fields it shares with its Spokes (Roda-Look: Buttons.xaml, Inputs.xaml, ScrollBar.xaml, Window.xaml). Merged into the
      application's resources by the theme service, with those, so every window, flyout, dialog and code-built control reaches
      them by key. Theme brushes only.
        RodaIconButton    a picture only, flat at rest; IconFrame.SetSelected marks it as switched on
@@ -13,6 +13,9 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Roda-Look/Buttons.xaml" />
         <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Roda-Look/Inputs.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Roda-Look/ScrollBar.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Roda-Look/Window.xaml" />
+        <deco:FrameWords />
     </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="RodaProgressBar" TargetType="ProgressBar">

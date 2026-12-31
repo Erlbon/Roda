@@ -26,7 +26,8 @@ namespace Roda.FeatureDesktops
             Width = 400;
             Height = 740;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            Roda.Common.ButtonLook.Use(this);
+            SetResourceReference(StyleProperty, "RodaDialogWindow");
+            _view.Margin = new Thickness(6, 0, 6, 6);   // the engine's window would lie over the edges that resize
             Content = _view;
             Loaded += async (s, e) => await Open(link);
             Closed += (s, e) => _view.Dispose();   // the sound stops with the window
