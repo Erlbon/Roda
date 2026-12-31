@@ -39,9 +39,14 @@ namespace Roda.MenuBarExtensions
         private static Settings _settings;
         private static EnuntioProgram _enuntio;
         private static ForegroundWindowTracker _window;
+        private static Action<int> _transcribeProgress;
+        private static Action<string, int, string> _transcribeDone;
 
         /// <summary>It came or went, or began or stopped speaking or reading.</summary>
         internal static event Action Changed;
+
+        /// <summary>Live caption text streamed when captions were started in embedded mode (e.g. for Spoke-Fruor's CRT).</summary>
+        public static event Action<string> EmbeddedCaptionChanged;
 
         internal static bool There => _enuntio != null;
         internal static bool Speaking { get; private set; }
@@ -49,6 +54,7 @@ namespace Roda.MenuBarExtensions
         /// <summary>The language of the captions that are on, or null.</summary>
         internal static string Captions { get; private set; }
         internal static bool CanCaption { get; private set; }
+        public static bool CanTranscribe { get; private set; }
 
         internal static void Start(Settings settings)
         {
@@ -74,6 +80,9 @@ namespace Roda.MenuBarExtensions
             _window?.Dispose();
             _window = null;
             CanCaption = false;
+            CanTranscribe = false;
+            _transcribeProgress = null;
+            _transcribeDone = null;
             Now(null, speaking: false, reading: false, captions: null);
         }
 
@@ -111,6 +120,7 @@ namespace Roda.MenuBarExtensions
             {
                 case "ready":
                     CanCaption = e.CanCaption;
+                    CanTranscribe = e.CanTranscribe;
                     if (e.Keys) ListKeys();
                     else ShellLogger.Warning("Enuntio: Windows gave it no key watcher; use the microphone on the menu bar");
                     break;
@@ -119,6 +129,14 @@ namespace Roda.MenuBarExtensions
                     Now(_enuntio, e.Speaking, e.Reading, e.Captions);
                     break;
                 case "place": _settings.CaptionsPlace = e.Place; break;
+                case "caption": EmbeddedCaptionChanged?.Invoke(e.Text ?? ""); break;
+                case "transcribeProgress": _transcribeProgress?.Invoke(e.Percent); break;
+                case "transcribeDone":
+                    var done = _transcribeDone;
+                    _transcribeProgress = null;
+                    _transcribeDone = null;
+                    done?.Invoke(e.Output, e.Cues, e.Error);
+                    break;
                 case "missing": GetPart?.Invoke($"{PartId}-{e.Part}"); break;
             }
         }
@@ -160,6 +178,45 @@ namespace Roda.MenuBarExtensions
 
         /// <summary>Captions in this language, or none with null (4425A).</summary>
         internal static void Caption(string language) => _enuntio?.Caption(language);
+
+        /// <summary>Starts process-isolated embedded captions streamed back via <see cref="EmbeddedCaptionChanged"/>.</summary>
+        public static bool StartEmbeddedCaptions(int pid, string language, bool translate)
+        {
+            if (_enuntio == null)
+            {
+                GetPart?.Invoke(PartId);
+                return false;
+            }
+            if (PartFolder($"{PartId}-speech") == null)
+            {
+                GetPart?.Invoke($"{PartId}-speech");
+                return false;
+            }
+            _enuntio.Caption(language, pid > 0 ? pid : (int?)null, embed: true, translate: translate);
+            return true;
+        }
+
+        /// <summary>Stops active embedded captions.</summary>
+        public static void StopEmbeddedCaptions() => _enuntio?.Caption(null);
+
+        /// <summary>Transcribes a 16 kHz mono WAV file into a timestamped .srt file via Enuntio's Whisper Turbo model.</summary>
+        public static bool TranscribeWavToSrt(string wavPath, string srtPath, string language, bool translate, Action<int> onProgress, Action<string, int, string> onDone)
+        {
+            if (_enuntio == null)
+            {
+                GetPart?.Invoke(PartId);
+                return false;
+            }
+            if (PartFolder($"{PartId}-speech") == null)
+            {
+                GetPart?.Invoke($"{PartId}-speech");
+                return false;
+            }
+            _transcribeProgress = onProgress;
+            _transcribeDone = onDone;
+            _enuntio.Transcribe(wavPath, srtPath, language, translate);
+            return true;
+        }
 
         /// <summary>The language you speak (4418A). Until you choose, Norwegian where Roda is in Norwegian.</summary>
         internal static string Language

@@ -449,6 +449,10 @@ namespace Roda
                 return place.There ? place.Folder : null;
             };
             Roda.MenuBarExtensions.SpeechService.GetPart = id => Roda.MenuBar.Spokes.SpokeManager.AddPart?.Invoke(id);
+            Roda.FeatureDesktops.FeatureDesktopHost.StartEmbeddedCaptions = Roda.MenuBarExtensions.SpeechService.StartEmbeddedCaptions;
+            Roda.FeatureDesktops.FeatureDesktopHost.StopEmbeddedCaptions = Roda.MenuBarExtensions.SpeechService.StopEmbeddedCaptions;
+            Roda.FeatureDesktops.FeatureDesktopHost.SubscribeEmbeddedCaptions = cb => Roda.MenuBarExtensions.SpeechService.EmbeddedCaptionChanged += cb;
+            Roda.FeatureDesktops.FeatureDesktopHost.TranscribeWavToSrt = Roda.MenuBarExtensions.SpeechService.TranscribeWavToSrt;
             // Fanum and Enuntio run as long as Roda does, so each is ended while its files change; Capio's work is waited for
             Roda.Common.Fanum.FanumProgram.Folder = () => spokes.PlaceOf(spokes.Find("fanum")).Folder ?? AppContext.BaseDirectory;
             Roda.MenuBar.Spokes.SpokeManager.LetGo = id =>

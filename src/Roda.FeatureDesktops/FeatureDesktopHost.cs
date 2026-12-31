@@ -64,6 +64,12 @@ namespace Roda.FeatureDesktops
 
         /// <summary>Opens Roda Settings at the Feature desktops page; set by the shell extension.</summary>
         public Action OpenSettings { get; set; }
+
+        /// <summary>Bridges Spoke-Enuntio Whisper live captions &amp; offline SRT transcription to the Media room deck.</summary>
+        public static Func<int, string, bool, bool> StartEmbeddedCaptions { get; set; }
+        public static Action StopEmbeddedCaptions { get; set; }
+        public static Action<Action<string>> SubscribeEmbeddedCaptions { get; set; }
+        public static Func<string, string, string, bool, Action<int>, Action<string, int, string>, bool> TranscribeWavToSrt { get; set; }
         private readonly List<IFeatureProgram> _programs = new List<IFeatureProgram> { new ProfilePrograms(FeatureKinds.Media) };
         private FeatureDesktopSet _set;
         private readonly Native.WinEventProc _winEvent;   // kept alive: Windows calls it
