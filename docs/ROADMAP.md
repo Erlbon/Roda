@@ -1730,7 +1730,7 @@ ManagedShell). The counter and how to use it: the build handover, "Counting what
 | Card | What | Status |
 |---|---|---|
 | 2690A | The panels open when the pointer enters their edge strip; the 100 ms check runs only while a panel is open. The slow jobs on the same timers go to one 1 s timer. Without edge strips the old check stays | built (found in the code, 11 Dec 2026) |
-| 2691A | At start Roda sets ManagedShell's two 100 ms timers (taskbar and tray check) to 1 s. A test names the two private fields, so a package update is noticed. Then an upstream suggestion to ManagedShell, posted only on the owner's yes | built (found in the code, 11 Dec 2026) |
+| 2691A | At start Roda sets ManagedShell's two 100 ms timers (taskbar and tray check) to 1 s. A test names the two private fields, so a package update is noticed. Then an upstream suggestion to ManagedShell, posted only on the owner's yes | built (found in the code, 11 Dec 2026); replaced 31 Dec 2026: ManagedShell 0.0.382 has the owner's own change (cairoshell/ManagedShell#175), which uses window events in place of both timers, so the workaround and its test are gone |
 | 2692A | The desktop list is read on foreground change and on Roda's own desktop switch, with a 2 s safety timer in place of the 300 ms one | built (found in the code, 11 Dec 2026) |
 | 2693A | The front program menu uses Windows' foreground and name-change events, no timer | built (found in the code, 11 Dec 2026) |
 | 2694B, 2695B | Keep as is | decided |

@@ -19,7 +19,7 @@
     <!-- CPU temperature: Windows' thermal zone counter through WMI (MIT) -->
     <PackageReference Include="System.Management" Version="11.0.1" />
     <!-- The reserved strip at the right edge (1795A, 1796A) is an app bar, like the menu bar and RodaBar (MIT) -->
-    <PackageReference Include="ManagedShell" Version="0.0.374" />
+    <PackageReference Include="ManagedShell" Version="0.0.382" />
   </ItemGroup>
 
   <ItemGroup>

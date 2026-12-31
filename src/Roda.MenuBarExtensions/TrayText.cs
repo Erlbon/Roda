@@ -37,7 +37,7 @@ namespace Roda.MenuBarExtensions
             return line.Replace('\n', ' ').Replace('\r', ' ');
         }
 
-        // ManagedShell 0.0.374 drops a balloon without a title, which Windows allows. Its tray window hands each
+        // ManagedShell 0.0.382 drops a balloon without a title, which Windows allows. Its tray window hands each
         // message on through a private delegate, so a blank title is put in on the way.
         public static void AllowUntitledBalloons(NotificationArea area)
         {

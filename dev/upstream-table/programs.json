@@ -58,15 +58,15 @@
    "repo_note": "(NuGet package)",
    "ours_ref": null,
    "compare_ref": null,
-   "manifest_token": "Include=\"ManagedShell\" Version=\"0.0.374\"",
-   "ours_label": "NuGet 0.0.374 (no tags in the repo, so no commit known)",
+   "manifest_token": "Include=\"ManagedShell\" Version=\"0.0.382\"",
+   "ours_label": "NuGet 0.0.382 (commit f2b3e921, per the package)",
    "patches": [
     "None."
    ],
    "sent": [],
    "issues_read": "No (no record found).",
-   "ahead_note": "release only, no commit known",
-   "rel_override": "NuGet 0.0.374 (read from nuget.org on 4 Dec 2026, not a gh call; the repo has no releases or tags)"
+   "ahead_note": "release only",
+   "rel_override": "NuGet 0.0.382 (read from nuget.org on 31 Dec 2026, not a gh call; the repo has no releases or tags)"
   },
   {
    "id": "powertoys-ocr",

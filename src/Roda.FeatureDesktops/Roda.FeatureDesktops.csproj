@@ -13,7 +13,7 @@
 
   <ItemGroup>
     <!-- The feature desktop's own bar is an app bar under the menu bar, like the menu bar itself (MIT) -->
-    <PackageReference Include="ManagedShell" Version="0.0.374" />
+    <PackageReference Include="ManagedShell" Version="0.0.382" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(RodaPE)'!='true'">
