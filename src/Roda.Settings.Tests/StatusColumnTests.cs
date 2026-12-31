@@ -97,22 +97,12 @@ namespace Roda.Settings.Tests
         }
 
         [Fact]
-        public void The_panel_stands_on_the_main_screen_or_one_with_a_free_edge() // 1797A, 1964B
+        public void The_panel_stands_on_the_picked_screen_or_else_the_main_one()
         {
-            // the owner's desk: a screen to the left of the main one, and one above it, 10 px to the right
-            var main = new System.Drawing.Rectangle(0, 0, 2560, 1440);
-            var left = new System.Drawing.Rectangle(-2560, -14, 2560, 1440);
-            var above = new System.Drawing.Rectangle(10, -1440, 2560, 1440);
-            var desk = new[] { above, left, main };
-            Assert.Equal(main, StatusColumn.PanelScreen(desk, desk, onLeft: false));   // the one above has a free edge too
-            Assert.Equal(above, StatusColumn.PanelScreen(desk, desk, onLeft: true));   // the main screen's left edge meets the left screen
-
-            var right = new System.Drawing.Rectangle(2560, 1000, 1920, 1080);   // beside only the foot of the main screen
-            Assert.Equal(right, StatusColumn.PanelScreen(new[] { main, right }, new[] { main, right }, onLeft: false));
-            Assert.Equal(main, StatusColumn.PanelScreen(new[] { main }, new[] { main, right }, onLeft: false));   // the right one is a room
-
-            var corner = new System.Drawing.Rectangle(2560, 1440, 1920, 1080);   // meets the main screen only at the corner
-            Assert.Equal(main, StatusColumn.PanelScreen(new[] { main, corner }, new[] { main, corner }, onLeft: false));
+            Assert.Equal("main", StatusColumn.PanelScreen(new[] { "right", "main" }, "main", null));
+            Assert.Equal("right", StatusColumn.PanelScreen(new[] { "right", "main" }, "main", "right"));
+            Assert.Equal("main", StatusColumn.PanelScreen(new[] { "main" }, "main", "right"));   // the picked one is a room (1964B)
+            Assert.Equal("right", StatusColumn.PanelScreen(new[] { "right" }, "main", null));   // the main one shows a room
         }
 
         [Fact]

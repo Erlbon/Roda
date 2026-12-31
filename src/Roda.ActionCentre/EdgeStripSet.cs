@@ -58,8 +58,8 @@ namespace Roda.ActionCentre
             if (_panelScreenOnly)
             {
                 if (!wanted.Any()) wanted = screens;   // only rooms' screens are left: the rail stands on one of them
-                System.Drawing.Rectangle place = StatusColumn.PanelScreen(wanted.Select(s => s.Bounds), screens.Select(s => s.Bounds), Side == PanelSide.Left);
-                wanted = wanted.Where(s => s.Bounds == place);
+                string place = StatusColumn.PanelScreen(wanted.Select(s => s.DeviceName).ToList());
+                wanted = wanted.Where(s => s.DeviceName == place).ToList();
             }
             foreach (AppBarScreen s in byRoom[true].Except(wanted))
                 ManagedShell.Common.Logging.ShellLogger.Info(_owner + ": no strip on " + s.DeviceName + " (a feature desktop)");

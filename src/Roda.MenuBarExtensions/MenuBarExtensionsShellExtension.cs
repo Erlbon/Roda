@@ -138,6 +138,7 @@ namespace Roda.MenuBarExtensions
             {
                 Roda.Common.Logging.StartupMarks.Mark("queued before action centre");   // Roda addition (8 Dec 2026): fine laps
                 Roda.Common.StatusColumn.SetOnLeft(_settings.SwapPanelSides);
+                Roda.Common.StatusColumn.PickedScreen = _settings.StatusPanelScreen;
                 ApplyUnderBar();
                 _settings.PropertyChanged += ActionCentreSettingChanged;
                 ApplyActionCentreSetting();
@@ -195,6 +196,12 @@ namespace Roda.MenuBarExtensions
                 _rodaApplication.Dispatch(ApplyActionCentreSetting);
             else if (e.PropertyName == nameof(Settings.SwapPanelSides))
                 _rodaApplication.Dispatch(ApplyPanelSides);
+            else if (e.PropertyName == nameof(Settings.StatusPanelScreen))
+                _rodaApplication.Dispatch(() =>
+                {
+                    Roda.Common.StatusColumn.PickedScreen = _settings.StatusPanelScreen;
+                    Roda.ActionCentre.ActionCentreHost.Instance?.MoveToPickedScreen();
+                });
             else if (e.PropertyName == nameof(Settings.MenuBarEdge) || e.PropertyName == nameof(Settings.EnableMenuBarAutoHide))
                 _rodaApplication.Dispatch(ApplyUnderBar);
         }

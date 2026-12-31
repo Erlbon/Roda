@@ -60,7 +60,7 @@ namespace Roda.Settings.Tests
         public void Input_controls_built_in_code_get_a_Roda_class()
         {
             string root = Path.GetDirectoryName(SrcPath("Roda.sln"));
-            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "BoxColoursPanel", "MachineScreensPanel" };
+            var settingsPages = new[] { "Settings", "CursorPicker", "FeatureDesktopsPage", "BoxColoursPanel", "MachineScreensPanel", "StatusPanelScreenPicker" };
             const string window = @"ButtonLook\.Use|RodaDialogWindow";
             var kinds = new[]
             {

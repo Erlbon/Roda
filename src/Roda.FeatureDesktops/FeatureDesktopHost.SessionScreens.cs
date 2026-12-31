@@ -19,6 +19,7 @@ using ManagedShell.Common.Logging;
 using Microsoft.Win32;
 using Roda.Common.Localization;
 using Roda.VirtualDesktops;
+using Roda.Common;
 
 namespace Roda.FeatureDesktops
 {

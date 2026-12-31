@@ -49,38 +49,23 @@ namespace Roda.Common
         public static bool BelongsOn(bool actionCentreOn, bool shortBar, bool featureBar, bool panelHere) =>
             actionCentreOn && !shortBar && !featureBar && panelHere;
 
-        /// <summary>1797A: no other screen lies beyond the screen's right edge anywhere along its length, so the pointer
-        /// stops there and the panel has its place. Rectangles in device pixels.</summary>
-        private static bool RightEdgeIsFree(System.Drawing.Rectangle screen, IEnumerable<System.Drawing.Rectangle> all)
+        /// <summary>The one screen the panel and its rail stand on (2788B), of those that are not rooms (1964B): the one
+        /// picked in Settings, else the main screen, else the first.</summary>
+        internal static string PanelScreen(IReadOnlyCollection<string> mayStand, string main, string picked) =>
+            mayStand.Contains(picked) ? picked : mayStand.Contains(main) ? main : mayStand.First();
+
+        /// <summary>The same for the screens as they are now, by device name.</summary>
+        public static string PanelScreen(IReadOnlyCollection<string> mayStand)
         {
-            foreach (System.Drawing.Rectangle other in all)
-            {
-                if (other == screen) continue;
-                bool across = other.Left <= screen.Right && other.Right > screen.Right;
-                if (across && screen.Top < other.Bottom && other.Top < screen.Bottom) return false;
-            }
-            return true;
+            var screens = System.Windows.Forms.Screen.AllScreens;
+            string picked = PickedScreen == "" ? null
+                : ScreenKey.Find(ScreenKey.Parse(PickedScreen), screens.Select(s => ScreenKey.IdOf(s.DeviceName)).ToList());
+            return PanelScreen(mayStand, screens.First(s => s.Primary).DeviceName, picked);
         }
 
-        /// <summary>The mirror of <see cref="RightEdgeIsFree"/>: no other screen lies beyond the screen's left edge.</summary>
-        private static bool LeftEdgeIsFree(System.Drawing.Rectangle screen, IEnumerable<System.Drawing.Rectangle> all)
-        {
-            foreach (System.Drawing.Rectangle other in all)
-            {
-                if (other == screen) continue;
-                bool across = other.Right >= screen.Left && other.Left < screen.Left;
-                if (across && screen.Top < other.Bottom && other.Top < screen.Bottom) return false;
-            }
-            return true;
-        }
-
-        /// <summary>The one screen the panel and its rail stand on (2788B), of those that are not rooms (1964B): the main
-        /// screen or else the first whose edge on the panel's side is free (1797A). None is free: the main screen.</summary>
-        public static System.Drawing.Rectangle PanelScreen(IEnumerable<System.Drawing.Rectangle> mayStand, IEnumerable<System.Drawing.Rectangle> all, bool onLeft)
-        {
-            var mainFirst = mayStand.OrderByDescending(s => s.Location.IsEmpty).ToList();   // Windows' main screen starts at 0,0
-            return mainFirst.FirstOrDefault(s => onLeft ? LeftEdgeIsFree(s, all) : RightEdgeIsFree(s, all), mainFirst[0]);
-        }
+        /// <summary>The screen picked for the panel in Settings (a <see cref="ScreenKey"/>), "" for the main one. Set at start
+        /// and when the setting changes.</summary>
+        public static string PickedScreen { get; set; } = "";
 
         private static string _panelScreen;
 
@@ -97,9 +82,7 @@ namespace Roda.Common
         public static bool PanelIsOn(string deviceName)
         {
             if (_panelScreen != null) return _panelScreen == deviceName;
-            var screens = System.Windows.Forms.Screen.AllScreens;
-            var all = screens.Select(s => s.Bounds).ToList();
-            return screens.First(s => s.Bounds == PanelScreen(all, all, OnLeft)).DeviceName == deviceName;
+            return PanelScreen(System.Windows.Forms.Screen.AllScreens.Select(s => s.DeviceName).ToList()) == deviceName;
         }
 
         /// <summary>Swap left and right: the status panel and its rail stand on the left edge (and the program panel on the

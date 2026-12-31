@@ -6,6 +6,7 @@ using System.Linq;
 #if !RODAPE
 using Roda.Ai;
 #endif
+using Roda.Common;
 using Roda.FeatureDesktops;
 using Xunit;
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
+using Roda.Common;
 using Xunit;
 
 namespace Roda.FeatureDesktops.Tests

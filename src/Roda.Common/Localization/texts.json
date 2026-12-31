@@ -5712,6 +5712,8 @@
   "Move to screen": "Flytt til skjerm",
   "Screen {0}": "Skjerm {0}",
   "Screen {0} (main)": "Skjerm {0} (hoved)",
+  "The status panel and its rail stand on this screen. While it is not connected, or is a room, they stand on the main screen.": "Statuspanelet og ikonraden står på denne skjermen. Når den ikke er koblet til, eller er et rom, står de på hovedskjermen.",
+  "The screen the status panel stands on": "Skjermen statuspanelet står på",
   "A machine's desktop opens on the screen you open the machine from. One that is given a screen here always opens there.": "Skrivebordet til en maskin åpnes på skjermen du åpner maskinen fra. En maskin som har fått en skjerm her, åpnes alltid der.",
   "Where I open it": "Der jeg åpner den",
   "A screen that is not connected": "En skjerm som ikke er koblet til",
