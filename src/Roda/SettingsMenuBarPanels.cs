@@ -250,6 +250,9 @@ namespace Roda
                 canvas.Children.Add(box);
             }
             pnlScreens.Children.Add(canvas);
+#if !RODAPE
+            pnlScreens.Children.Add(Roda.MenuBar.StatusPanelScreenPicker.Create(_settings));
+#endif
         }
 
         #endregion

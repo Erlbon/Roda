@@ -287,6 +287,9 @@ namespace Roda.ActionCentre
         private void CloseStrips() => _edges.Close();
 
 
+        /// <summary>Another screen was picked for the panel in Settings.</summary>
+        public void MoveToPickedScreen() => OnScreensChanged(this, EventArgs.Empty);
+
         private bool _following;
 
         private void OnScreensChanged(object sender, EventArgs e)

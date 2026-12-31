@@ -1,15 +1,16 @@
 // Roda addition (new file, 7 Dec 2026, 2144A). Licensed under the Apache License 2.0.
-// How Roda remembers which screen is the AI screen: by the monitor's own id from its EDID (maker, model and serial
-// number), so it stays the AI screen when the cable moves to another port; the screen's name (\\.\DISPLAY2) is only a
-// fallback, for monitors whose EDID cannot be read or that are two of the same with no serial. Plain C#, tested; the
-// caller reads the EDID from the registry.
+// How Roda remembers a screen (a room's, the status panel's): by the monitor's own id from its EDID (maker, model and
+// serial number), so it is the same screen when the cable moves to another port; the screen's name (\\.\DISPLAY2) is
+// only a fallback, for monitors whose EDID cannot be read or that are two of the same with no serial.
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Win32;
 
-namespace Roda.FeatureDesktops
+namespace Roda.Common
 {
     public sealed class ScreenId
     {
@@ -21,6 +22,38 @@ namespace Roda.FeatureDesktops
 
     public static class ScreenKey
     {
+        public static ScreenId IdOf(string deviceName) => new ScreenId { DeviceName = deviceName, Monitor = MonitorId(deviceName) };
+
+        /// <summary>The monitor id (from its EDID) of the screen with this device name (\\.\DISPLAY2), or null.</summary>
+        private static string MonitorId(string deviceName)
+        {
+            try
+            {
+                var dd = new DISPLAY_DEVICE { cb = Marshal.SizeOf<DISPLAY_DEVICE>() };
+                if (!EnumDisplayDevices(deviceName, 0, ref dd, EDD_GET_DEVICE_INTERFACE_NAME)) return null;
+                string path = RegistryPath(dd.DeviceID);
+                if (path == null) return null;
+                using RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + path + @"\Device Parameters");
+                return FromEdid(k?.GetValue("EDID") as byte[]);
+            }
+            catch (Exception) { return null; }
+        }
+
+        private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct DISPLAY_DEVICE
+        {
+            public int cb;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+            public int StateFlags;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE dd, uint flags);
+
         /// <summary>The setting's text: "monitor|devicename" (either part may be empty).</summary>
         public static string Format(ScreenId s) => s == null ? null : (s.Monitor ?? "") + "|" + (s.DeviceName ?? "");
 
@@ -84,23 +117,6 @@ namespace Roda.FeatureDesktops
             string[] parts = s.Split('#');
             if (parts.Length < 3 || parts[0].Length == 0 || parts[1].Length == 0 || parts[2].Length == 0) return null;
             return parts[0] + @"\" + parts[1] + @"\" + parts[2];
-        }
-    }
-
-    public static class Throttle
-    {
-        /// <summary>1991B: the processes to put in efficiency mode: those whose every visible top-level window is one
-        /// of the windows waiting behind (never a process with a window anyone can see, such as a browser that also
-        /// runs a site app, and never Roda itself).</summary>
-        public static HashSet<int> Plan(IEnumerable<(int Pid, long Hwnd)> visibleWindows, ICollection<long> behind, int self)
-        {
-            var result = new HashSet<int>();
-            foreach (var g in visibleWindows.GroupBy(w => w.Pid))
-            {
-                if (g.Key == self || g.Key <= 4) continue;
-                if (g.All(w => behind.Contains(w.Hwnd))) result.Add(g.Key);
-            }
-            return result;
         }
     }
 }

@@ -989,6 +989,14 @@ namespace Roda.Common
             set => Set(ref _swapPanelSides, value);
         }
 
+        private string _statusPanelScreen = "";
+        /// <summary>The screen the status panel and its rail stand on (a <see cref="ScreenKey"/>), "" for the main one.</summary>
+        public string StatusPanelScreen
+        {
+            get => _statusPanelScreen;
+            set => Set(ref _statusPanelScreen, value ?? "");
+        }
+
         private bool _showStacksRemovableDrives = false;
         public bool ShowStacksRemovableDrives
         {

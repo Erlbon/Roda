@@ -1,13 +1,11 @@
 // Roda addition (new file, 7 Dec 2026). Licensed under the Apache License 2.0.
-// The Win32 calls the feature desktops took over from the AI desktop (folded in, 2295A): describing windows, placing them, clipping their top, and
-// the monitors' EDID ids.
+// The Win32 calls the feature desktops took over from the AI desktop (folded in, 2295A): describing windows, placing them and clipping their top.
 
 using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Text;
-using Microsoft.Win32;
 
 namespace Roda.FeatureDesktops
 {
@@ -145,23 +143,6 @@ namespace Roda.FeatureDesktops
             SetForegroundWindow(h);
         }
 
-        // ---- monitors ----
-
-        /// <summary>The monitor id (from its EDID) of the screen with this device name (\\.\DISPLAY2), or null.</summary>
-        internal static string MonitorId(string deviceName)
-        {
-            try
-            {
-                var dd = new DISPLAY_DEVICE { cb = Marshal.SizeOf<DISPLAY_DEVICE>() };
-                if (!EnumDisplayDevices(deviceName, 0, ref dd, EDD_GET_DEVICE_INTERFACE_NAME)) return null;
-                string path = ScreenKey.RegistryPath(dd.DeviceID);
-                if (path == null) return null;
-                using RegistryKey k = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Enum\" + path + @"\Device Parameters");
-                return ScreenKey.FromEdid(k?.GetValue("EDID") as byte[]);
-            }
-            catch (Exception) { return null; }
-        }
-
         /// <summary>The part of a window below its clipped top, in its own pixels (empty when nothing is clipped).</summary>
         internal static Rectangle BelowCut(IntPtr h, Size source, int cut)
         {
@@ -183,25 +164,12 @@ namespace Roda.FeatureDesktops
         internal const uint SWP_NOOWNERZORDER = 0x200, SWP_ASYNCWINDOWPOS = 0x4000, GA_ROOTOWNER = 3;
         internal const int SW_SHOWMINNOACTIVE = 7;
         private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
-        private const uint EDD_GET_DEVICE_INTERFACE_NAME = 1;
-
 
         [StructLayout(LayoutKind.Sequential)]
         private struct RECT
         {
             public int Left, Top, Right, Bottom;
             public Rectangle ToRectangle() => Rectangle.FromLTRB(Left, Top, Right, Bottom);
-        }
-
-        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-        private struct DISPLAY_DEVICE
-        {
-            public int cb;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
-            public int StateFlags;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
-            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
         }
 
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
@@ -212,7 +180,6 @@ namespace Roda.FeatureDesktops
         [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool EnumDisplayDevices(string device, uint index, ref DISPLAY_DEVICE dd, uint flags);
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int value, int size);
         [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT value, int size);
         [DllImport("kernel32.dll")] private static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);

@@ -307,7 +307,7 @@ namespace Roda.FeatureDesktops
             {
                 if (_screenFacts.TryGetValue(deviceName, out var f)) return f;
                 var (path, name) = Native.MonitorOf(deviceName);
-                var id = new ScreenId { DeviceName = deviceName, Monitor = WinApi.MonitorId(deviceName) };
+                var id = ScreenKey.IdOf(deviceName);
                 f = (ScreenKey.Format(id), path, name, id);
                 _screenFacts[deviceName] = f;
                 return f;
