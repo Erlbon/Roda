@@ -28,6 +28,17 @@ namespace Roda.Settings.Tests
             finally { Registry.CurrentUser.DeleteSubKeyTree(path, false); }
         }
 
+        [Theory]
+        [InlineData(PrivacyUse.Camera, "C:#Windows#System32#svchost.exe", true, true)]
+        [InlineData(PrivacyUse.Camera, "C:#Windows#System32#svchost.exe", false, false)]
+        [InlineData(PrivacyUse.Camera, "C:#Tools#rec.exe", true, false)]
+        [InlineData(PrivacyUse.Microphone, "C:#Windows#System32#svchost.exe", true, false)]
+        public void Only_the_camera_services_own_record_is_ignored_and_only_while_the_service_is_stopped(
+            string device, string record, bool serviceStopped, bool ignored)
+        {
+            Assert.Equal(ignored, PrivacyUse.LeftOpen(device, record, () => serviceStopped));
+        }
+
         private static void Record(RegistryKey device, string name, long start, long stop)
         {
             using RegistryKey key = device.CreateSubKey(name);
