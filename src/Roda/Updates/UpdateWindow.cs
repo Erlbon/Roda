@@ -58,16 +58,12 @@ namespace Roda.Updates
             WindowStartupLocation = WindowStartupLocation.CenterScreen;
             ShowInTaskbar = true;
 
+            SetResourceReference(StyleProperty, "RodaWindow");
             SetResourceReference(BackgroundProperty, "SettingsWindowBackground");
             SetResourceReference(ForegroundProperty, "SettingsText");
             FontFamily = RodaFonts.Text;
 
-            var root = new Border
-            {
-                Padding = new Thickness(18),
-                BorderThickness = new Thickness(1),
-            };
-            root.SetResourceReference(Border.BorderBrushProperty, "SettingsButtonBorder");
+            var root = new Border { Padding = new Thickness(18) };
 
             var stack = new StackPanel { Orientation = Orientation.Vertical };
 

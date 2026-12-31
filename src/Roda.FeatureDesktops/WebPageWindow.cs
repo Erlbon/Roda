@@ -68,7 +68,7 @@ namespace Roda.FeatureDesktops
 
         public IntPtr Handle => new WindowInteropHelper(this).Handle;
 
-        /// <param name="alone">3911A: a web app opened from the Programs menu, in a window of its own with Windows' frame,
+        /// <param name="alone">3911A: a web app opened from the Programs menu, in a window of its own with Roda's frame,
         /// not placed by a feature screen's layout.</param>
         public WebPageWindow(WebPage page, bool alone = false)
         {
@@ -78,6 +78,7 @@ namespace Roda.FeatureDesktops
             ShowInTaskbar = true;
             if (alone)
             {
+                SetResourceReference(StyleProperty, "RodaWindow");
                 Width = 1100;
                 Height = 760;
                 WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -122,6 +123,7 @@ namespace Roda.FeatureDesktops
             stack.Children.Add(_view);
             stack.Children.Add(_offline);
             root.Children.Add(stack);
+            if (alone) root.Margin = new Thickness(6, 0, 6, 6);   // the engine's window would lie over the edges that resize
             Content = root;
 
             _retry.Tick += (s, e) => TryAgain();

@@ -34,9 +34,6 @@
 
   <ItemGroup>
     <Resource Include="Resources\dialogIconRoda.png" />
-    <Resource Include="Resources\dialogIconError.png" />
-    <Resource Include="Resources\dialogIconInformation.png" />
-    <Resource Include="Resources\dialogIconWarning.png" />
     <Resource Include="Resources\dialogIconLogOff.png" />
     <Resource Include="Resources\dialogIconRestart.png" />
     <Resource Include="Resources\dialogIconShutDown.png" />

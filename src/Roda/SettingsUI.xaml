@@ -16,7 +16,7 @@
         WindowStartupLocation="CenterScreen"
         Closing="Window_Closing"
         ResizeMode="CanResizeWithGrip"
-        WindowStyle="SingleBorderWindow"
+        Style="{DynamicResource RodaWindow}"
         SourceInitialized="Window_SourceInitialized">
     <Window.Resources>
         <Style x:Key="SettingsTabControl"

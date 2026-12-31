@@ -80,6 +80,8 @@ a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners 
 The box (`DecoBorder`), the fonts (`RodaFonts`), the buttons and the fields are in [Roda-Look](https://github.com/Erlbon/Roda-Look), the repository Roda and its Spokes share (4452A).
 Metal Light's and Dark's colours are there too, for the Spokes; Roda's theme files stay the source, and a test compares them.
 A window's frame is the full bar (4453A, the owner, 31 Dec 2026): the name at the left, a double line under it, cut corners. Fruor keeps its own look.
+Roda draws it, in its own windows and the Spokes' (4460A): the style `RodaWindow`, or `RodaDialogWindow` in Roda, which is based on it. A pin in it keeps a
+window on top; dialogs have none (4462A). A program's own buttons go in `WindowFrame.Tools`. The scroll bar is slim, one for all (4464A).
 The window bar has a single line (the owner, 28 Dec 2026): over an empty bar the double one looked like a window trapped
 at the screen's foot. RodaPE's keeps the double line.
 
@@ -467,7 +469,8 @@ windows stay on the window bar. How things are built today:
 | Window | Work of its own, with a title bar, on the window bar | When closed | Roda settings, RodaFind, Machines' dialogs, What is where |
 | Veil | A count before something happens to the whole PC or its screens: every screen dimmed, a card in each one's middle | When the count ends, on Abort, Esc or Alt+F4 (the veil under the pointer takes the keyboard from whatever program had it); the warning before the screens sleep, on any input | The power countdown, the warning before the screens sleep |
 
-A question or a message is Roda's own dialog, `RodaMessage` (`AskAsync` waits for the answer), with the action's name on its
+A question or a message is Roda's own dialog, `RodaMessage` (`AskAsync` waits for the answer), a small window in the shared
+frame (Roda-Look's `RodaQuestion`, 4463A; the Spokes call that directly), with the action's name on its
 button; never Windows' box. Windows' box is left only where Roda's look may not be there: a crash, the rescue panel, the
 watchdog, changing the Windows shell, and an APK opened while Roda is not running (24 Dec 2026; `BarLookTests` checks it).
 
