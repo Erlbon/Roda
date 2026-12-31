@@ -1046,7 +1046,7 @@ namespace Roda.Network.Tests
         {
             _ = System.Windows.Application.Current ?? new System.Windows.Application();   // for the pack address below
             var bar = new Slider { Width = 200, Height = 8, Maximum = 1 };
-            bar.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new System.Uri("pack://application:,,,/Roda.Common;component/Buttons.xaml") });
+            bar.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new System.Uri("pack://application:,,,/Roda.Common;component/RodaButtons.xaml") });
             foreach (string brush in new[] { "RodaBarRise", "RodaBarLine", "RodaAccent", "RodaBarAmber" }) bar.Resources[brush] = System.Windows.Media.Brushes.Gray;
             bar.Style = (Style)bar.FindResource("RodaSeekBar");
             foreach (double place in new[] { 0, 0.25, 1 })
@@ -1063,7 +1063,7 @@ namespace Roda.Network.Tests
         /// <summary>WPF only moves the knob on a press beside it; the pointer must be able to drag on from there, in both of Roda's slider looks.</summary>
         [Theory]
         [InlineData("Roda.MenuBarExtensions;component/RodaControls.xaml", "SpeedSlider")]
-        [InlineData("Roda.Common;component/Buttons.xaml", "RodaSeekBar")]
+        [InlineData("Roda.Common;component/RodaButtons.xaml", "RodaSeekBar")]
         public void A_press_beside_a_sliders_knob_takes_hold_of_it(string file, string style) => RailTrayTests.OnSta(() =>
         {
             _ = System.Windows.Application.Current ?? new System.Windows.Application();   // for the pack address below

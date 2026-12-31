@@ -243,7 +243,7 @@
             </Setter>
         </Style>
         <!-- Menu Bar page (21 Dec 2026, 3940B-3945B): round switches (the design rules keep switches round), headings over a thin
-             double line, the position picture's two strips. Buttons and segments are Roda's own classes (Buttons.xaml). -->
+             double line, the position picture's two strips. Buttons and segments are Roda's own classes (Roda-Look, Buttons.xaml). -->
         <Style x:Key="SettingsHeadText"
                TargetType="{x:Type TextBlock}">
             <Setter Property="Foreground"
