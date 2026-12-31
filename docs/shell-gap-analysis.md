@@ -46,7 +46,7 @@ Status words:
 | Broadcast `TaskbarCreated` so tray icons come back | Has | ManagedShell notification area (not re-read 16 Dec) | - |
 | Lock, sign out, sleep, hibernate, restart, shut down | Has | System menu, ManagedShell `PowerHelper`/`ShellHelper`. 19 Dec: VM 18 Dec (Z03), typed in the search: sign out, restart and shut down each ask first and work. 24 Dec: called off on Windows' screen because a program has unsaved work, each of the three left no shell; fixed in PR 630 and tried in the VM (round of 24 Dec below) | 483 |
 | Switch user | Has | 16 Dec: "Switch user" in the Roda menu's This PC box and typed in the search ("switch user", "bytt bruker"); it goes to the sign-in screen and keeps the session. 19 Dec: VM 18 Dec (Z04), it went to the sign-in screen and back to the same bars; programs staying open was not tried | 885 |
-| Alt+F4 on the desktop opens Shut down | Part | Code is there (`Desktop.xaml.cs`, from Cairo); untested, so one box on every press is not shown | 901 |
+| Alt+F4 on the desktop opens Shut down | Has | 31 Dec: one box each time in a test VM, as the shell and beside Explorer; not right after sign-in as the shell, before the first click | 901 |
 | Ctrl+Alt+Del screen, UAC prompts | Has | Windows' own (Winlogon, consent.exe); not the shell's job | - |
 | Start-up speed | Part | "Start faster at sign-in" and a loading wheel built (1b624923, 11 Dec); not measured on a real desktop | 498 |
 
@@ -590,7 +590,6 @@ the same run.
 | Run/RunOnce and Startup folders | Windows Security's tray program runs after sign-in | VM |
 | Restart after a crash | Shift at sign-in starts Explorer | Real keyboard |
 | Bar that hangs | `fault kind=hang`: Roda is ended and restarted | VM |
-| Alt+F4 on the desktop | One Shut down box, every time | VM |
 | Start-up speed | Time from sign-in to usable bars (498) | Real PC |
 | Win key | Win+Shift+S; the key in a program run as administrator | VM |
 | Snap layouts, Win+arrows | Win+Z, the maximise button, the other arrows | VM |

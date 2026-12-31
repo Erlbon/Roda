@@ -39,7 +39,6 @@ namespace Roda.DynamicDesktop
     public partial class Desktop : Window, INotifyPropertyChanged
     {
         private WindowInteropHelper helper;
-        private bool altF4Pressed;
         private readonly IRodaApplication _rodaApplication;
         private readonly ICommandService _commandService;
         private readonly DesktopManager _desktopManager;
@@ -144,15 +143,21 @@ namespace Roda.DynamicDesktop
             return IntPtr.Zero;
         }
 
-        private void Window_Closing(object sender, CancelEventArgs e)
+        /// <summary>Alt+F4 on the desktop or its overlay asks to shut down. Taken as the key: this window is a child, so Windows
+        /// would close the one it is in.</summary>
+        internal static IntPtr AltF4(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
-            if (altF4Pressed) // Show the Shutdown Confirmation Window
+            if (msg == (int)NativeMethods.WM.SYSKEYDOWN && (int)wParam == (int)NativeMethods.VK.F4 && Keyboard.Modifiers == ModifierKeys.Alt)
             {
                 SystemPower.ShowShutdownConfirmation();
-                altF4Pressed = false;
-                e.Cancel = true;
+                handled = true;
             }
-            else if (!AllowClose) // Eat it !!!
+            return IntPtr.Zero;
+        }
+
+        private void Window_Closing(object sender, CancelEventArgs e)
+        {
+            if (!AllowClose) // Eat it !!!
             {
                 e.Cancel = true;
             }
@@ -170,19 +175,12 @@ namespace Roda.DynamicDesktop
             InfoStamp.InfoStampService.Current?.DetachDesktop(stampLayer);
         }
 
-        private void Window_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
-        {
-            if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.F4)
-            {
-                altF4Pressed = true;
-            }
-        }
-
         private void Window_SourceInitialized(object sender, EventArgs e)
         {
             helper = new WindowInteropHelper(this);
             Handle = helper.Handle;
             HwndSource.FromHwnd(Handle).AddHook(new HwndSourceHook(WndProc));
+            HwndSource.FromHwnd(Handle).AddHook(AltF4);
 
             SetupPostInit();
         }

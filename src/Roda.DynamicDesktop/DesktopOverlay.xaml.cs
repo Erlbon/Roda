@@ -57,6 +57,7 @@ namespace Roda.DynamicDesktop
         {
             WindowInteropHelper helper = new WindowInteropHelper(this);
             Handle = helper.Handle;
+            HwndSource.FromHwnd(Handle).AddHook(Desktop.AltF4);
 
             WindowHelper.HideWindowFromTasks(Handle);
 
@@ -66,11 +67,6 @@ namespace Roda.DynamicDesktop
         private void DesktopOverlayWindow_LocationChanged(object sender, EventArgs e)
         {
             ResetPosition();
-        }
-
-        private void DesktopOverlayWindow_KeyDown(object sender, KeyEventArgs e)
-        {
-            _desktopManager.DesktopWindow?.RaiseEvent(e);
         }
 
         private void DesktopOverlayWindow_MouseUp(object sender, MouseButtonEventArgs e)

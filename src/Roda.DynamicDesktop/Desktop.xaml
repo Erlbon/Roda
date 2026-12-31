@@ -17,7 +17,6 @@
         Closed="RodaDesktopWindow_Closed"
         SourceInitialized="Window_SourceInitialized"
         LocationChanged="RodaDesktopWindow_LocationChanged"
-        KeyDown="Window_KeyDown"
         MouseRightButtonUp="RodaDesktopWindow_MouseRightButtonUp"
         DragOver="RodaDesktopWindow_DragOver"
         Drop="RodaDesktopWindow_Drop"

@@ -549,7 +549,6 @@ Rows whose status could not be settled from the code, with the reason.
 | Card | What | Why not checked |
 |---|---|---|
 | Section 4 | Code review and .NET 10 for older parts | Roadmap itself says to "first check which parts are meant"; all projects already target net10.0 |
-| 901 | Alt+F4 on the empty desktop opens Shut down every time; one box only | `Desktop.xaml.cs` has an `altF4Pressed` path that opens the shutdown box (inherited from Cairo). Whether it now fires every time, with one box, was not tested. The gap analysis (9 Dec) says Missing |
 | 1857A | RodaPE draws its wallpaper on every screen | Gap analysis says wallpaper per screen "Has"; the RodaPE-only code path was not isolated |
 | 2507A, 2514A, low storage, overheating | Vigil's ClamAV runner and PowerShell-to-C# port | Roadmap: "Still to build"; Vigil repository not searched |
 | 1963B | Windows kept off a feature screen | A guard exists in `FeatureDesktopHost.Placing.cs` per the handover; its rules were not read card by card |
@@ -830,7 +829,7 @@ Survey of the Windows 11 shell against Roda and of open-source shells and tools;
 | 897 | Keyboard-layout item reads the focused thread (`GetGUIThreadInfo`): right layout in Teams, WebView2, new Notepad | small | ManagedShell 5e19e4d (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 898 | Week numbers (`W`, `WW`) in the clock formats; only unquoted W is replaced | small | Cairo 3d657f1 (Apache). **Built** (found in the code, 11 Dec 2026): `src/Roda.Clock/IsoWeek.cs`, tests in `src/Roda.Clock.Tests/ClockTests.cs` |
 | 900 | Recycle Bin icon on the desktop: full / empty, Open, Empty | small | documented shell calls; YASB (MIT); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
-| 901 | Alt+F4 on the empty desktop opens Shut down every time; one box only | small | Cairo 5f1b985 (Apache) |
+| 901 | Alt+F4 on the empty desktop opens Shut down every time; one box only | small | Cairo 5f1b985 (Apache). **Built** 31 Dec 2026, also from the desktop overlay and with the keyboard on a bar when no window is left; seen in a test VM as the shell and beside Explorer. Before, as the shell, it closed Roda's desktop. Open: right after sign-in as the shell, with nothing clicked, the keyboard can be on Windows' app host, and the key does nothing |
 | 902 | VM round also checks: Win+K, Win+P, safely-remove icon, dead tray icons, Win+V, volume pop-up, Win+arrow snap, permission to read notifications (decides 487), 890's routes | small | - |
 | 903 | Win+1..9 (488): Shift+Win+N starts a new copy; Win+N on the window in front minimises it | small | RetroBar (Apache); **Built** (code found 21 Dec 2026, main f6c2a891; not run on a screen) |
 | 907 | ManagedShell 0.0.337 to 0.0.374 (mixed-DPI second screen as shell, DeferWorkArea, separate window list per bar); five `GWL_*` call sites change. Before the VM round. **Built 4 Dec 2026** (bd34a37, merged dcf9576), in both publishes 11:17; still to test as the shell in the VM round | medium | ManagedShell (Apache) |

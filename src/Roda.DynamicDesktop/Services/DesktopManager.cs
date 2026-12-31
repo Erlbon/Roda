@@ -365,6 +365,7 @@ namespace Roda.DynamicDesktop.Services
             // create native shell window; we must pass a native window's handle to SetShellWindow
             ShellWindow = new ShellWindow();
             ShellWindow.WallpaperChanged += WallpaperChanged;
+            ShellWindow.MessageReceived += AskInsteadOfClosing;
             Roda.Interop.TheDesktop.Own = ShellWindow.Handle;
 
             if (ShellWindow.IsShellWindow)
@@ -392,6 +393,14 @@ namespace Roda.DynamicDesktop.Services
             if ((position.flags & NativeMethods.SetWindowPosFlags.SWP_NOZORDER) != 0) return;
             position.hwndInsertAfter = (IntPtr)NativeMethods.WindowZOrder.HWND_BOTTOM;
             position.UpdateMessage(m.LParam);
+        }
+
+        /// <summary>Alt+F4 with the keyboard on this window or a child of it: closed, it would take the desktop with it.</summary>
+        private static void AskInsteadOfClosing(ref Message m, ref bool handled)
+        {
+            if (m.Msg != (int)NativeMethods.WM.SYSCOMMAND || ((int)m.WParam & 0xFFF0) != NativeMethods.SC_CLOSE) return;
+            SystemPower.ShowShutdownConfirmation();
+            handled = true;
         }
 
         private void DestroyShellWindow()
@@ -424,6 +433,7 @@ namespace Roda.DynamicDesktop.Services
                 DesktopOverlayWindow.grid.Children.Add(maskImage);
                 DesktopOverlayWindow.Show();
                 DesktopOverlayWindow.BringToFront();
+                DesktopOverlayWindow.Activate();
 
                 // migrate the desktop icons control
                 DesktopWindow.grid.Children.Clear();

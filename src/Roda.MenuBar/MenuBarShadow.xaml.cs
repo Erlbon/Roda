@@ -3,6 +3,7 @@ using System;
 using System.Windows;
 using System.Windows.Interop;
 using Roda.Application.Interfaces;
+using Roda.Common;
 using Roda.Infrastructure.ObjectModel;
 using ManagedShell.Common.Helpers;
 using System.Windows.Media;
@@ -72,6 +73,11 @@ namespace Roda.MenuBar
             {
                 handled = true;
                 return (IntPtr)HTTRANSPARENT;
+            }
+            else if (msg == (int)NativeMethods.WM.SYSCOMMAND && ((int)wparam & 0xFFF0) == NativeMethods.SC_CLOSE)
+            {
+                MenuKeyboard.AltF4(_menuBar.Handle);
+                handled = true;
             }
             else if (msg == (int)NativeMethods.WM.DPICHANGED)
             {
