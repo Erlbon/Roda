@@ -12,6 +12,7 @@ namespace Roda.FeatureDesktops
     public sealed class ScreenDesktop
     {
         public Guid Id { get; set; }
+        /// <summary>0 while its screen is not connected.</summary>
         public int Number { get; set; }
         public string Name { get; set; } = "";
         /// <summary>The screen it belongs to and is shown on.</summary>
@@ -69,28 +70,49 @@ namespace Roda.FeatureDesktops
         internal bool AnyScreens { get; private set; }
 
         /// <summary>Gives every screen but the main one (in place order, 2341C) a desktop to show, a room too, so each
-        /// screen has its own number. A screen that is gone keeps its desktops, numbers and windows' places for its return
-        /// (2348A, 1969B).</summary>
-        public void Sync(IReadOnlyList<string> screens, IReadOnlyCollection<string> rooms = null, string main = null)
+        /// screen has its own number. The connected screens have the first numbers, every other desktop comes after them. A
+        /// screen that is gone keeps its desktops and windows' places for its return (2348A, 1969B), but no number.</summary>
+        public void Sync(IReadOnlyList<string> screens, IReadOnlyCollection<string> rooms = null)
         {
             AnyScreens = screens.Count > 0;
             _here = new HashSet<string>(screens.Except(rooms ?? Array.Empty<string>()));
-            // when a remote session ends another screen is the main one for some seconds: the main screen's own number is
-            // free again, or the screens would end up with 1, 2, 3 and 5
-            if (main != null && Row(main) is { Count: 1 } row && row[0].Name == "" && Hidden.All(w => w.Desktop != row[0].Id))
-            {
-                Desktops.Remove(row[0]);
-                Shown.Remove(main);
-            }
             foreach (string screen in screens)
                 if (ShownOn(screen) == null) Shown[screen] = (Row(screen).FirstOrDefault() ?? Add(screen)).Id;
+            Renumber(screens);
+        }
+
+        private void Renumber(IReadOnlyList<string> screens)
+        {
+            // with the main screen alone Windows' desktops go by Windows' own order, and start from it when a screen comes
+            if (screens.Count == 0) Windows.Clear();
+            List<ScreenDesktop> firsts = screens.Select(s => Row(s)[0]).ToList();
+            List<ScreenDesktop> away = Desktops.Where(d => !screens.Contains(d.Home)).ToList();
+            // the same screens as before: every desktop keeps its number (2342A)
+            if (firsts.Select(d => d.Number).SequenceEqual(Enumerable.Range(2, firsts.Count)) && away.All(d => d.Number == 0)) return;
+
+            foreach (ScreenDesktop d in away) d.Number = 0;
+            var after = Desktops.Except(away).Except(firsts).Select(d => (d.Number, Give: (Action<int>)(x => d.Number = x)))
+                .Concat(Windows.Select(w => (Number: w.Value, Give: (Action<int>)(x => Windows[w.Key] = x))))
+                .OrderBy(x => x.Number == 0).ThenBy(x => x.Number).ToList();   // those of a screen that came back go last
+            int n = 2;
+            foreach (ScreenDesktop d in firsts) d.Number = n++;
+            foreach (var x in after) x.Give(n++);
+        }
+
+        /// <summary>The screen's own number stays with the screen when the desktop that had it leaves.</summary>
+        private void HandOver(string screen, ScreenDesktop leaving)
+        {
+            if (Row(screen).FirstOrDefault() is ScreenDesktop first && first.Number > leaving.Number)
+                (first.Number, leaving.Number) = (leaving.Number, first.Number);
         }
 
         /// <summary>2343A: a screen may pick any desktop no screen shows; it is that screen's from then on.</summary>
         public void Show(string screen, ScreenDesktop d)
         {
+            string from = d.Home;
             d.Home = screen;
             Shown[screen] = d.Id;
+            if (from != screen) HandOver(from, d);
         }
 
         /// <summary>The lowest free number from 2 (2340A, 2342A; 1 is the main screen's).</summary>
@@ -109,7 +131,7 @@ namespace Roda.FeatureDesktops
         }
 
         /// <summary>The numbers of Windows' desktops, given in Windows' order: the first is 1, the others keep the one they
-        /// got while they exist (2342A).</summary>
+        /// got while they exist and the screens stay the same (2342A).</summary>
         public List<int> WindowsNumbers(IReadOnlyList<Guid> ids)
         {
             foreach (Guid gone in Windows.Keys.Except(ids.Skip(1)).ToList()) Windows.Remove(gone);
@@ -150,6 +172,7 @@ namespace Roda.FeatureDesktops
             if (IsShown(d)) Shown[d.Home] = to.Id;
             foreach (HiddenWindow w in Hidden.Where(w => w.Desktop == d.Id)) w.Desktop = to.Id;
             Desktops.Remove(d);
+            HandOver(d.Home, d);
         }
     }
 }

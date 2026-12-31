@@ -132,7 +132,7 @@ namespace Roda.FeatureDesktops
                         .OrderBy(s => s.Bounds.Top).ThenBy(s => s.Bounds.Left).Select(s => s.Key).ToList();
                     // a room sends its screen's windows elsewhere (1963B): they are ordinary windows from then on
                     HashSet<string> rooms = _screens().Where(s => s.Room).Select(s => s.Key).ToHashSet();
-                    _set.Sync(screens, rooms, _screens().FirstOrDefault(s => s.Main)?.Key);
+                    _set.Sync(screens, rooms);
                     foreach (HiddenWindow w in _set.Hidden.ToList())
                     {
                         ScreenDesktop d = _set.Find(w.Desktop);

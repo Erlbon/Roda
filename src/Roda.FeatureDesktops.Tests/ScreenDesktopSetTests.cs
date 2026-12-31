@@ -29,7 +29,7 @@ namespace Roda.FeatureDesktops.Tests
         public void A_room_has_its_screens_own_number_and_no_desktops_in_use()
         {
             var set = new ScreenDesktopSet();
-            set.Sync(new[] { "games", "plain", "ai" }, new[] { "games", "ai" }, "main");
+            set.Sync(new[] { "games", "plain", "ai" }, new[] { "games", "ai" });
 
             Assert.Equal(new[] { 2, 3, 4 }, new[] { "games", "plain", "ai" }.Select(s => set.ShownOn(s).Number));
             Assert.Equal(new[] { false, true, false }, new[] { "games", "plain", "ai" }.Select(s => set.Here(set.ShownOn(s))));
@@ -41,17 +41,11 @@ namespace Roda.FeatureDesktops.Tests
         {
             var set = new ScreenDesktopSet();
             var screens = new[] { "a", "b", "c" };
-            set.Sync(screens, main: "main");
+            set.Sync(screens);
 
-            set.Sync(new[] { "a", "b", "main" }, main: "c");   // as Windows does when a remote session ends
-            set.Sync(screens, main: "main");
+            set.Sync(new[] { "a", "b", "main" });   // as Windows does when a remote session ends
+            set.Sync(screens);
             Assert.Equal(new[] { 2, 3, 4 }, screens.Select(s => set.ShownOn(s).Number));
-
-            // one with windows on record is kept, whatever is the main screen
-            ScreenDesktop c = set.ShownOn("c");
-            set.Hidden.Add(Hidden(c, 100));
-            set.Sync(new[] { "a", "b", "main" }, main: "c");
-            Assert.Same(c, set.ShownOn("c"));
         }
 
         [Fact]
@@ -80,11 +74,45 @@ namespace Roda.FeatureDesktops.Tests
 
             set.Sync(new[] { "left" });
             Assert.False(set.Here(right));
-            Assert.Equal(5, set.Add("left").Number);   // the absent screen's numbers are not reused
+            Assert.Equal(3, set.Add("left").Number);   // a screen that is not connected holds no number
 
             set.Sync(new[] { "left", "right" });
             Assert.Equal(second.Id, set.ShownOn("right").Id);
             Assert.Equal(right.Id, Assert.Single(set.Hidden).Desktop);
+            Assert.Equal(new[] { 2, 4 }, set.Row("left").Select(d => d.Number));
+            Assert.Equal(new[] { 3, 5 }, set.Row("right").Select(d => d.Number));
+        }
+
+        [Fact]
+        public void Connected_screens_come_before_absent_ones_and_Windows_desktops()
+        {
+            Guid main = Guid.NewGuid(), second = Guid.NewGuid();
+            var set = new ScreenDesktopSet();
+            set.Sync(new[] { "office" });
+            Assert.Equal(new[] { 1, 3 }, set.WindowsNumbers(new[] { main, second }));
+
+            set.Sync(new[] { "portable" });
+            Assert.Equal(2, set.ShownOn("portable").Number);
+            Assert.Equal(new[] { 1, 3 }, set.WindowsNumbers(new[] { main, second }));
+
+            set.Sync(new[] { "office", "portable" });
+            Assert.Equal(new[] { 2, 3 }, new[] { "office", "portable" }.Select(s => set.ShownOn(s).Number));
+            Assert.Equal(new[] { 1, 4 }, set.WindowsNumbers(new[] { main, second }));
+        }
+
+        [Fact]
+        public void A_screen_keeps_its_number_when_the_desktop_that_had_it_moves_or_is_closed()
+        {
+            var set = new ScreenDesktopSet();
+            set.Sync(new[] { "left", "right" });
+            ScreenDesktop first = set.ShownOn("left"), other = set.Add("left");
+            set.Show("left", other);
+            set.Show("right", first);
+            Assert.Equal(2, other.Number);
+            Assert.Equal(new[] { 3, 4 }, set.Row("right").Select(d => d.Number));
+
+            set.Close(set.Row("right")[0]);
+            Assert.Equal(3, first.Number);
         }
 
         [Fact]
