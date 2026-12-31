@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.ServiceProcess;
 using System.Threading;
 
 namespace Roda.Common
@@ -59,9 +60,29 @@ namespace Roda.Common
                 foreach (string device in devices)
                 {
                     using RegistryKey key = hive.OpenSubKey(Store + device);
-                    if (key != null) found.AddRange(InUseUnder(key));
+                    if (key != null) found.AddRange(InUseUnder(key).Where(record => !LeftOpen(device, record, CameraServiceStopped)));
                 }
             return found.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        }
+
+        /// <summary>When the camera service crashes, its record stays open (11 minutes on 31 Dec 2026, after waking to
+        /// face sign-in), so it counts only while the service runs. Other programs' records always count.</summary>
+        internal static bool LeftOpen(string device, string record, Func<bool> cameraServiceStopped) =>
+            device == Camera && IsServiceHost(record) && cameraServiceStopped();
+
+        private static bool IsServiceHost(string record) => record.EndsWith("#System32#svchost.exe", StringComparison.OrdinalIgnoreCase);
+
+        private static bool CameraServiceStopped()
+        {
+            try
+            {
+                using var service = new ServiceController("FrameServer");
+                return service.Status == ServiceControllerStatus.Stopped;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;   // no such service, or not readable: keep the sign
+            }
         }
 
         /// <summary>One device's records: a key per Windows app, and the ordinary programs under NonPackaged.</summary>
@@ -123,8 +144,10 @@ namespace Roda.Common
                 for (int i = 0; i < keys.Count; i++) Arm(keys[i], signals[i]);
                 while (true)
                 {
-                    int i = WaitHandle.WaitAny(signals);
-                    Arm(keys[i], signals[i]);
+                    // a crash of the camera service changes no record, so look again while the service holds the camera
+                    int i = WaitHandle.WaitAny(signals, InUse(Camera).Any(IsServiceHost) ? 5000 : Timeout.Infinite);
+                    if (i != WaitHandle.WaitTimeout) Arm(keys[i], signals[i]);
+                    else if (InUse(Camera).Any(IsServiceHost)) continue;
                     Changed?.Invoke();
                 }
             }
