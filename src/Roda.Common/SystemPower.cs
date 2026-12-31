@@ -1,5 +1,6 @@
 ﻿using Roda.Common.Localization;
 using System;
+using System.Linq;
 using ManagedShell.Common.Helpers;
 
 namespace Roda.Common
@@ -18,6 +19,11 @@ namespace Roda.Common
 
         private static void ShowActionConfirmation(string message, string title, RodaMessageImage image, string okButtonText, string cancelButtonText, Action systemAction)
         {
+            if (System.Windows.Application.Current.Windows.OfType<RodaQuestion>().FirstOrDefault(w => w.Title == title) is { } open)
+            {
+                open.Activate();
+                return;
+            }
             RodaMessage.ShowOkCancel(message, title, image, okButtonText, cancelButtonText,
                 result =>
                 {

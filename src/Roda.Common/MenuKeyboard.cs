@@ -76,7 +76,7 @@ namespace Roda.Common
 
         /// <summary>Gives a bar's menus the rule. <paramref name="always"/>: the keyboard goes back after a pick too; otherwise only
         /// when a menu is dismissed, since a pick may start a program, whose window has to come to the front.
-        /// Alt+F4 does nothing on a bar: once closed it does not come back.</summary>
+        /// Alt+F4 never closes a bar: once closed it does not come back.</summary>
         public static void Follow(Window bar, bool always = false)
         {
             IntPtr own = new WindowInteropHelper(bar).Handle;
@@ -91,7 +91,11 @@ namespace Roda.Common
                     Remember(own);
                 }
                 if (msg == WM_ACTIVATE) Activated(own, (int)wParam & 0xFFFF, lParam);
-                if (msg == WM_SYSCOMMAND && ((int)wParam & 0xFFF0) == SC_CLOSE) handled = true;
+                if (msg == WM_SYSCOMMAND && ((int)wParam & 0xFFF0) == SC_CLOSE)
+                {
+                    AltF4(own);
+                    handled = true;
+                }
                 return IntPtr.Zero;
             });
             // a right-click menu that WPF opens itself; it raises the event where there is no menu too
@@ -207,6 +211,12 @@ namespace Roda.Common
             await Task.Delay(250);   // Windows finishes the change first, and a window of the old desktop would call it back
             IntPtr front = GetForegroundWindow();
             if (Bars.Contains(front) && !InputManager.Current.IsInMenuMode) SetForegroundWindow(Under(front));
+        }
+
+        /// <summary>With no window left Windows gives a bar the keyboard, and Alt+F4 is meant for the desktop. With one open it does nothing.</summary>
+        public static void AltF4(IntPtr bar)
+        {
+            if (_taken != bar && Under(bar) == IntPtr.Zero) SystemPower.ShowShutdownConfirmation();
         }
 
         /// <summary>The first window in sight under this one that has a place on the window bar, or none.</summary>

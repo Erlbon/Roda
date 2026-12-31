@@ -79,7 +79,7 @@ namespace Roda.Network.Tests
             Assert.Null(converter.Convert("", typeof(string), "64", null));
         }
 
-        /// <summary>ManagedShell 0.0.374 drops a balloon without a title, which Windows allows; Roda lets it through.</summary>
+        /// <summary>ManagedShell 0.0.382 drops a balloon without a title, which Windows allows; Roda lets it through.</summary>
         [Fact]
         public void A_balloon_without_a_title_is_shown()
         {
