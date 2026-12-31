@@ -3541,6 +3541,7 @@
   "Makes copies of your pictures: smaller, as another type, cropped, turned, in better light, or several on one page. The originals are never changed.": "Lager kopier av bildene dine: mindre, som en annen type, beskåret, snudd, i bedre lys, eller flere på én side. Originalene endres aldri.",
   "Apache-2.0, like Roda; carries the fonts Jost and Atkinson Hyperlegible Next (SIL Open Font License 1.1)": "Apache-2.0, som Roda; har med skriftene Jost og Atkinson Hyperlegible Next (SIL Open Font License 1.1)",
   "Reads your PDFs, sorts their pages, fills them in, signs them, and scans papers. The original is never changed: what you do goes in a copy.": "Leser PDF-ene dine, sorterer sidene, fyller dem ut, signerer dem og skanner papirer. Originalen endres aldri: det du gjør, havner i en kopi.",
+  "Keeps a project's changes as cards in five columns, from Idea to Released.": "Holder endringene i et prosjekt som kort i fem kolonner, fra Idé til Utgitt.",
   "VNC computers and QEMU screens in Roda's own window (Machines menu)": "VNC-datamaskiner og QEMU-skjermer i Rodas eget vindu (Maskiner-menyen)",
   "Could not connect to {0}": "Kunne ikke koble til {0}",
   "Could not save {0}": "Kunne ikke lagre {0}",

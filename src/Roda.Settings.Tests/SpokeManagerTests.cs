@@ -260,7 +260,12 @@ namespace Roda.Settings.Tests
         public void The_list_built_into_Roda_holds_Capio_Fanum_Aliquid_Otium_Vigil_the_wallpapers_and_QEMU()
         {
             var list = SpokeList.BuiltInList();
-            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "presentmon", "enuntio", "enuntio-speech", "enuntio-norwegian", "enuntio-alba", "enuntio-jenny", "enuntio-aru", "vlc", "fruor", "yt-dlp" }, list.Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "capio", "fanum", "aliquid", "otium", "vigil", "wallpapers", "qemu", "aesopfenestra", "scrcpy", "generalmajor", "quadrum", "quaero", "ego", "garrio", "sincere", "peroxide", "gdu", "czkawka", "dossier", "ares", "scummvm", "generaluser-gs", "dosbox-staging", "phonebox", "littlejs", "puzzles", "aedilis", "east-delta", "struo", "compitum", "perdifficile", "imagemagick", "ffmpeg", "imaguncula", "dotnet", "presentmon", "enuntio", "enuntio-speech", "enuntio-norwegian", "enuntio-alba", "enuntio-jenny", "enuntio-aru", "tabula", "vlc", "fruor", "yt-dlp" }, list.Select(p => p.Id).ToArray());
+            var tabula = list[^4];                                              // Spoke-Tabula: the change board
+            Assert.Equal("Erlbon/Spoke-Tabula", tabula.Repository);
+            Assert.True(ReleaseRules.NameFits("Spoke-Tabula-0.1.0-win-x64.zip", tabula.Asset));
+            Assert.True(ReleaseRules.NameFits("Spoke-Tabula-0.1.0-win-x64-net10.zip", tabula.Shared));
+            Assert.NotNull(TextsFile.Lookup("nb_NO", tabula.About));
             var vlc = list[^3];                                                 // 4342B: a fixed zip, unpacked
             Assert.True(vlc.IsPinned && !vlc.IsOneFile);
             Assert.Equal("libvlc.dll", vlc.Check);
@@ -377,7 +382,7 @@ namespace Roda.Settings.Tests
         public void Only_the_Spokes_that_start_without_options_have_an_Open_button()
         {
             // Quadrum needs a computer to connect to: started alone it only shows an error
-            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "perdifficile", "imaguncula", "fruor" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
+            Assert.Equal(new[] { "generalmajor", "quaero", "sincere", "aedilis", "struo", "compitum", "perdifficile", "imaguncula", "tabula", "fruor" }, SpokeList.BuiltInList().Where(p => p.Opens).Select(p => p.Id).ToArray());
         }
 
         [Fact]
