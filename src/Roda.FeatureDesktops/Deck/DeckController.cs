@@ -35,6 +35,10 @@ namespace Roda.FeatureDesktops.Deck
         private List<DeckItem> _radioCombined;
         private long _lastResumeSavedTick;
         private int _epgTicket;
+        private MediaServerAccount _activeMediaServer;
+        private string _activeServerItemId;
+
+        internal static HttpClient SharedWeb => Web;
 
         private static string Folder => Path.Combine(Roda.Places.RodaFolder.Root, "Deck");
         private static string MemoryFile => Path.Combine(Folder, "deck.json");
@@ -138,6 +142,15 @@ namespace Roda.FeatureDesktops.Deck
         /// <summary>False until VLC's part is added: the deck then only steers other players, and offers the part.</summary>
         public bool HasEngine => VlcFolder != null;
 
+        private static string YtDlpExe
+        {
+            get
+            {
+                string exe = FeatureDesktopHost.PartProgram?.Invoke(MediaServerClient.YtDlpPartId, "yt-dlp.exe");
+                return exe != null && File.Exists(exe) ? exe : null;
+            }
+        }
+
         private bool Ready()
         {
             Problem = null;
@@ -150,7 +163,7 @@ namespace Roda.FeatureDesktops.Deck
             try
             {
                 bool wasRunning = _player.ProcessId != 0;
-                _player.Start(vlc, FeatureDesktopHost.GeneralUserSoundFont, Memory.LoudnessNorm);
+                _player.Start(vlc, FeatureDesktopHost.GeneralUserSoundFont, Memory.LoudnessNorm, YtDlpExe);
                 if (!wasRunning)
                     PushTvPrefs();
                 if (!string.IsNullOrWhiteSpace(Memory.EqPreset) && !string.Equals(Memory.EqPreset, "flat", StringComparison.OrdinalIgnoreCase))
@@ -185,9 +198,55 @@ namespace Roda.FeatureDesktops.Deck
 
         public void PlayCustomItem(string name, string url)
         {
+            _activeMediaServer = null;
+            _activeServerItemId = null;
             var items = new List<DeckItem> { new DeckItem(name, url) };
             SetBandQuietly(DialBand.Tape);
             Play(items, 0, DialBand.Tape);
+        }
+
+        public void PlayServerItems(IReadOnlyList<DeckItem> items, int index, double? resumeSeconds, MediaServerAccount server, string itemId, bool isVideo)
+        {
+            if (items == null || items.Count == 0 || !Ready()) return;
+            FlushResume();
+            _activeMediaServer = server;
+            _activeServerItemId = itemId;
+            DialBand targetBand = isVideo ? DialBand.Tv : DialBand.Tape;
+            SetBandQuietly(targetBand);
+            _list = items;
+            _listBand = targetBand;
+            double? startAt = resumeSeconds ?? DeckRules.GetResumeSeconds(Memory, items[index].Source);
+            _player.Open(items, index, startAt);
+            Changed?.Invoke();
+        }
+
+        public async Task PlayWebChannelAsync(string url)
+        {
+            if (string.IsNullOrWhiteSpace(url)) return;
+            string exe = YtDlpExe;
+            if (exe == null)
+            {
+                FeatureDesktopHost.GetPart?.Invoke(MediaServerClient.YtDlpPartId);
+                return;
+            }
+            LoadingChannels = true;
+            Changed?.Invoke();
+            try
+            {
+                List<DeckItem> items = await MediaServerClient.ExpandWebChannelAsync(exe, url);
+                if (items.Count == 0) return;
+                _activeMediaServer = null;
+                _activeServerItemId = null;
+                _rawChannels = items;
+                _channels = items;
+                SetBandQuietly(DialBand.Tv);
+                Play(items, 0, DialBand.Tv);
+            }
+            finally
+            {
+                LoadingChannels = false;
+                Changed?.Invoke();
+            }
         }
 
         private void OnState(FruorState state)
@@ -231,6 +290,11 @@ namespace Roda.FeatureDesktops.Deck
             {
                 if (DeckRules.RecordResume(Memory, cur.Source, State.Position, State.Length, true))
                     Save();
+            }
+            if (_activeMediaServer != null && !string.IsNullOrEmpty(_activeServerItemId) && State.Position >= 15)
+            {
+                bool finished = State.Length > 0 && (State.Position >= State.Length - 20 || State.Position / State.Length >= 0.92);
+                _ = MediaServerClient.ReportProgressAsync(Web, _activeMediaServer, _activeServerItemId, State.Position, State.Length, finished);
             }
         }
 
