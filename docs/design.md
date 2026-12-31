@@ -77,7 +77,7 @@ column, which reads like a level meter. Shapes are taken and drawn in Roda's own
 **Corners and ornament (2722, 2723).** The owner, 11 Dec 2026: "2722: cut · 2723: double lines". Boxes have a small 45°
 cut on each corner (about 4 px on buttons, 6 px on menus and panels), and thin double lines mark structure: the top of
 a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners are Windows 11's and macOS's shape.
-The box is `DecoBorder` in [Roda-Look](https://github.com/Erlbon/Roda-Look), the repository Roda and its Spokes share (4452A).
+The box (`DecoBorder`) and the fonts (`RodaFonts`) are in [Roda-Look](https://github.com/Erlbon/Roda-Look), the repository Roda and its Spokes share (4452A).
 The window bar has a single line (the owner, 28 Dec 2026): over an empty bar the double one looked like a window trapped
 at the screen's foot. RodaPE's keeps the double line.
 
