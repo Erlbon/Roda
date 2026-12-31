@@ -377,8 +377,8 @@ namespace Roda
             ApkSignal.Listen(apk => app.Dispatch(() => Roda.MenuBar.AndroidRoomService.Instance?.AddFromExplorer(apk)));
             // Garrio among the programs: its line follows whether it is on this PC, and opens it in this Roda
             GarrioSignal.Listen(() => app.Dispatch(() => _host.Services.GetRequiredService<ICommandService>().InvokeCommand("OpenSoMe")));
-            Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id => { if (id == "garrio") FollowGarrio(); };
-            System.Threading.Tasks.Task.Run(FollowGarrio);
+            Roda.MenuBar.Spokes.SpokeManager.Instance.Changed += id => { if (id == "garrio" || id == "tabula") FollowSpokeEntries(); };
+            System.Threading.Tasks.Task.Run(FollowSpokeEntries);
             // 2016B 2025D: the info stamp's alerts go to the action centre (looked up when one is posted)
             Roda.DynamicDesktop.InfoStamp.InfoStampService.PostAlert = (key, title, message, red, actionText, act) =>
                 PostActionCentreAlert("Info stamp", key, title, message, red, actionText, act);
@@ -513,14 +513,20 @@ namespace Roda
             new HotKey(System.Windows.Input.Key.I, HotKeyModifier.Win | HotKeyModifier.NoRepeat, null);
         }
 
-        /// <summary>Garrio's line among the programs is there while Garrio is.</summary>
-        private static void FollowGarrio()
+        /// <summary>Garrio's and Tabula's lines among the programs are there while they are.</summary>
+        private static void FollowSpokeEntries()
         {
             var spokes = Roda.MenuBar.Spokes.SpokeManager.Instance;
-            try { Roda.Machines.GarrioShortcut.Follow(spokes.IsThere(spokes.Find("garrio")), Environment.ProcessPath); }
+            try
+            {
+                Roda.Machines.SpokeShortcut.Follow("Garrio", spokes.IsThere(spokes.Find("garrio")), Environment.ProcessPath, Roda.Machines.SpokeShortcut.GarrioArgument);
+                var tabula = spokes.Find("tabula");
+                var place = spokes.PlaceOf(tabula);
+                Roda.Machines.SpokeShortcut.Follow("Tabula", place.There, place.There ? Path.Combine(place.Folder, tabula.Check) : null);
+            }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Runtime.InteropServices.COMException)
             {
-                ManagedShell.Common.Logging.ShellLogger.Warning("Garrio's line in the Start menu: " + e.Message);
+                ManagedShell.Common.Logging.ShellLogger.Warning("A Spoke's line in the Start menu: " + e.Message);
             }
         }
 

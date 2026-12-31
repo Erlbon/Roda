@@ -264,7 +264,7 @@ namespace Roda.Settings.Tests
             var tabula = list[^4];                                              // Spoke-Tabula: the change board
             Assert.Equal("Erlbon/Spoke-Tabula", tabula.Repository);
             Assert.True(ReleaseRules.NameFits("Spoke-Tabula-0.1.0-win-x64.zip", tabula.Asset));
-            Assert.True(ReleaseRules.NameFits("Spoke-Tabula-0.1.0-win-x64-net10.zip", tabula.Shared));
+            Assert.Null(tabula.Shared);                                        // 0.1.0 cannot find the shared .NET
             Assert.NotNull(TextsFile.Lookup("nb_NO", tabula.About));
             var vlc = list[^3];                                                 // 4342B: a fixed zip, unpacked
             Assert.True(vlc.IsPinned && !vlc.IsOneFile);

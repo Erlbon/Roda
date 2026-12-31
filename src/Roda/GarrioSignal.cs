@@ -1,5 +1,5 @@
 // Roda addition (27 Dec 2026). Licensed under the Apache License 2.0.
-// "Roda.exe /garrio", what Garrio's line in the Start menu runs (GarrioShortcut): asks the Roda running in this Windows
+// "Roda.exe /garrio", what Garrio's line in the Start menu runs (SpokeShortcut): asks the Roda running in this Windows
 // session to open Garrio, and starts nothing itself. As /add-apk (ApkSignal), without a file to hand over.
 #if !RODAPE
 using System;
@@ -23,7 +23,7 @@ namespace Roda
         internal static bool TryRunFromCommandLine(string[] args, out int exitCode)
         {
             exitCode = 0;
-            if (!args.Contains(Roda.Machines.GarrioShortcut.StartArgument, StringComparer.OrdinalIgnoreCase)) return false;
+            if (!args.Contains(Roda.Machines.SpokeShortcut.GarrioArgument, StringComparer.OrdinalIgnoreCase)) return false;
             if (!EventWaitHandle.TryOpenExisting(EventName, out EventWaitHandle signal))
             {
                 System.Windows.MessageBox.Show(AutoTranslate.Text("Roda is not running. Start Roda, then open Garrio again."), "Garrio",

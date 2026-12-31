@@ -591,7 +591,6 @@
       "about": "Keeps a project's changes as cards in five columns, from Idea to Released.",
       "repository": "Erlbon/Spoke-Tabula",
       "asset": "Spoke-Tabula-*-win-x64.zip",
-      "shared": "Spoke-Tabula-*-win-x64-net10.zip",
       "folder": "programs:Spoke-Tabula",
       "check": "Tabula.exe",
       "opens": true,

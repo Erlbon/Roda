@@ -535,18 +535,18 @@ namespace Roda.Machines.Tests
         }
 
         [Fact]
-        public void GarriosShortcutComesWithGarrioFollowsRodaAndGoesWithGarrio()
+        public void ASpokesShortcutComesWithItFollowsItsProgramAndGoesWithIt()
         {
             using var temp = new TempFolder();
             string path = Path.Combine(temp.Path, "Garrio.lnk"), first = Path.Combine(temp.Path, "Roda.exe"), moved = Path.Combine(temp.Path, "new", "Roda.exe");
             dynamic Read() => ((dynamic)Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"))).CreateShortcut(path);
-            GarrioShortcut.Follow(false, first, temp.Path);
+            SpokeShortcut.Follow("Garrio", false, first, "/garrio", temp.Path);
             Assert.False(File.Exists(path));
-            GarrioShortcut.Follow(true, first, temp.Path);
+            SpokeShortcut.Follow("Garrio", true, first, "/garrio", temp.Path);
             Assert.Equal((first, "/garrio"), ((string)Read().TargetPath, (string)Read().Arguments));
-            GarrioShortcut.Follow(true, moved, temp.Path);
+            SpokeShortcut.Follow("Garrio", true, moved, "/garrio", temp.Path);
             Assert.Equal(moved, (string)Read().TargetPath);
-            GarrioShortcut.Follow(false, moved, temp.Path);
+            SpokeShortcut.Follow("Garrio", false, moved, "/garrio", temp.Path);
             Assert.False(File.Exists(path));
         }
 
