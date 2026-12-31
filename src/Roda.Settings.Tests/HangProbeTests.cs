@@ -117,8 +117,51 @@ namespace Roda.Settings.Tests
             }
         }
 
+        [Fact]
+        public void The_thread_of_Wines_Direct3D_helper_window_is_not_asked()
+        {
+            using var done = new ManualResetEventSlim();
+            using var ready = new ManualResetEventSlim();
+            IntPtr window = IntPtr.Zero;
+            var thread = new Thread(() =>
+            {
+                var helper = new WindowClass { Procedure = NativeLibrary.GetExport(NativeLibrary.Load("user32.dll"), "DefWindowProcW"), Name = "WineD3D_OpenGL" };
+                RegisterClassW(ref helper);
+                window = CreateWindowExW(0, helper.Name, null, 0, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                ready.Set();
+                done.Wait();   // never reads its messages
+            });
+            thread.Start();
+            try
+            {
+                Assert.True(ready.Wait(10_000));
+                Assert.NotEqual(IntPtr.Zero, window);
+                Assert.Equal(IntPtr.Zero, SendMessageTimeoutW(window, 0, IntPtr.Zero, IntPtr.Zero, 0x3, 500, out _));
+                Assert.True(HangProbe.Answers(Environment.ProcessId, 500, askPosted: false, out string silent), silent);
+            }
+            finally
+            {
+                done.Set();
+                thread.Join();
+            }
+        }
+
         private static bool Answers(out string silent) => HangProbe.Answers(Environment.ProcessId, 2000, askPosted: true, out silent);
 
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        private struct WindowClass
+        {
+            public uint Style;
+            public IntPtr Procedure;
+            public int ClassExtra, WindowExtra;
+            public IntPtr Instance, Icon, Cursor, Background;
+            public string Menu, Name;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern ushort RegisterClassW(ref WindowClass windowClass);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern IntPtr CreateWindowExW(uint exStyle, string className, string title, uint style, int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
         [DllImport("user32.dll")]
         private static extern IntPtr SendMessageTimeoutW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr result);
     }
