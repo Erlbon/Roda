@@ -40,6 +40,8 @@ namespace Roda.FeatureDesktops.Deck
         public event Action FavToggleRequested;
         public event Action FavModeRequested;
         public event Action<int, bool, bool, bool?> TvPrefsChanged;
+        public event Action<string> AiCaptionsRequested;
+        public event Action<string> GenerateSrtRequested;
 
         /// <summary>Installed Spoke-Fruor when present, otherwise the carried copy beside Roda.exe.</summary>
         public static string Exe
@@ -130,6 +132,15 @@ namespace Roda.FeatureDesktops.Deck
         public void TvPrefs(int glass, bool fill, bool glow, bool? showMusic = null, bool? onlineLyrics = null, bool? scanlines = null, bool? silent = null) =>
             Send(new { cmd = "tvprefs", glass, fill, glow, showMusic, onlineLyrics, scanlines, silent });
 
+        public void LiveCaption(string text, string badge) =>
+            Send(new { cmd = "livecaption", drive = text ?? "", preset = badge });
+
+        public void AddSubtitle(string path) =>
+            Send(new { cmd = "addsub", drive = path });
+
+        public void ShowOsd(string text) =>
+            Send(new { cmd = "osd", drive = text });
+
         private void Send(object command)
         {
             if (!Running) return;
@@ -172,6 +183,12 @@ namespace Roda.FeatureDesktops.Deck
                             root.GetProperty("fill").GetBoolean(),
                             root.GetProperty("glow").GetBoolean(),
                             scan);
+                        break;
+                    case "aicaptions":
+                        AiCaptionsRequested?.Invoke(root.GetProperty("mode").GetString());
+                        break;
+                    case "generatesrt":
+                        GenerateSrtRequested?.Invoke(root.GetProperty("mode").GetString());
                         break;
                 }
             }
