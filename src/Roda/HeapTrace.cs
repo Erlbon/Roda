@@ -1,6 +1,7 @@
-// Diagnostic build only (branch claude/leak-diag, never merged): who asks the process heaps for the memory that
-// grows. Every module's imports of RtlAllocateHeap and RtlReAllocateHeap are pointed at a few instructions of our own,
-// which note the size and the stack of a middle-sized request and go on to the real function. Native code, since
+// Diagnostic build only (branch claude/leak-diag, never merged): what piles up in the process heaps, and who asked
+// for it. Every report walks the heaps and compares the blocks in use, by size, with the last walk. The first
+// instructions of RtlAllocateHeap and RtlReAllocateHeap jump to a few of our own, which note the size and the stack of
+// a middle-sized request and go on to the real function, so calls from inside ntdll are seen too. Native code, since
 // managed code may not run inside an allocation the runtime itself makes.
 using System;
 using System.Collections.Generic;
@@ -12,10 +13,13 @@ namespace Roda
 {
     internal static class HeapTrace
     {
-        private const int Slots = 2048, Depth = 96, SlotBytes = 8 * (2 + Depth), Head = 64;
+        private const int Slots = 16384, Depth = 96, SlotBytes = 8 * (2 + Depth), Head = 64;
         private const int Smallest = 2048, Largest = 1 << 18;
+        private const int Buckets = 1025;   // one a KB of block size, the last for everything of 1 MB or more
+        private const int Jump = 12;        // mov rax, stub; jmp rax
         private static IntPtr _ring;
-        private static readonly List<(IntPtr target, IntPtr stub)> _hooks = new List<(IntPtr, IntPtr)>();
+        private static string _hooked;
+        private static readonly long[] _blocks = new long[Buckets], _bytes = new long[Buckets], _before = new long[Buckets];
 
         private sealed class Module
         {
@@ -25,40 +29,50 @@ namespace Roda
             public (int rva, string name)[] Exports;
         }
 
-        public static IEnumerable<string> Report()
-        {
-            var modules = Modules();
-            if (_ring == IntPtr.Zero) Make();
-            int patched = Patch(modules);
-            int asked = Marshal.ReadInt32(_ring);
-            var groups = new Dictionary<string, (int n, long bytes, long least, long most, long[] stack)>();
-            for (int slot = 0; slot < Math.Min(asked, Slots); slot++)
-            {
-                IntPtr at = _ring + Head + slot * SlotBytes;
-                long size = Marshal.ReadInt64(at);
-                int count = (int)Math.Min(Depth, Marshal.ReadInt64(at + 8));
-                long[] stack = Enumerable.Range(0, count).Select(i => Marshal.ReadInt64(at + 16 + 8 * i))
-                    .Where(v => modules.Any(m => m.Code.Any(c => v >= c.from && v < c.to))).Take(12).ToArray();
-                string key = string.Join(" ", stack.Take(8));
-                if (!groups.TryGetValue(key, out var g)) g = (0, 0, long.MaxValue, 0, stack);
-                groups[key] = (g.n + 1, g.bytes + size, Math.Min(g.least, size), Math.Max(g.most, size), g.stack);
-            }
-            Marshal.WriteInt32(_ring, 0);
-            yield return $"{asked} requests of {Smallest}-{Largest} bytes since the last report, {patched} imports patched now";
-            foreach (var g in groups.Values.OrderByDescending(g => g.bytes).Take(4))
-            {
-                yield return $"{g.n}x, {g.bytes >> 10}KB, sizes {g.least}-{g.most}, asked from:";
-                foreach (long address in g.stack) yield return "  " + Name(modules, address);
-            }
-        }
-
-        private static void Make()
+        public static void Hook()
         {
             _ring = VirtualAlloc(IntPtr.Zero, (IntPtr)(Head + Slots * SlotBytes), 0x3000, 0x04);
             IntPtr ntdll = NativeLibrary.Load("ntdll.dll");
-            IntPtr allocate = NativeLibrary.GetExport(ntdll, "RtlAllocateHeap"), again = NativeLibrary.GetExport(ntdll, "RtlReAllocateHeap");
-            _hooks.Add((allocate, Stub(allocate, sizeInR9: false)));   // (heap, flags, size)
-            _hooks.Add((again, Stub(again, sizeInR9: true)));          // (heap, flags, memory, size)
+            _hooked = Hook(ntdll, "RtlAllocateHeap", sizeInR9: false) + ", "   // (heap, flags, size)
+                + Hook(ntdll, "RtlReAllocateHeap", sizeInR9: true);            // (heap, flags, memory, size)
+        }
+
+        private static string Hook(IntPtr ntdll, string name, bool sizeInR9)
+        {
+            IntPtr target = NativeLibrary.GetExport(ntdll, name);
+            byte[] start = new byte[32];
+            Marshal.Copy(target, start, 0, start.Length);
+            int length = Prologue(start);
+            if (length == 0) return $"{name} not hooked, it starts {Convert.ToHexString(start)}";
+            var back = new List<byte>(start.Take(length));
+            back.AddRange(new byte[] { 0xFF, 0x25, 0, 0, 0, 0 });              // jmp [the address that follows]
+            back.AddRange(BitConverter.GetBytes((long)target + length));
+            IntPtr stub = Stub(Runnable(back.ToArray()), sizeInR9);
+            byte[] jump = new byte[] { 0x48, 0xB8 }.Concat(BitConverter.GetBytes((long)stub)).Concat(new byte[] { 0xFF, 0xE0 }).ToArray();
+            if (!VirtualProtect(target, (IntPtr)Jump, 0x40, out uint old)) return $"{name} not hooked, its page stays read-only";
+            Marshal.Copy(jump, 0, target, Jump);
+            VirtualProtect(target, (IntPtr)Jump, old, out _);
+            FlushInstructionCache((IntPtr)(-1), target, (IntPtr)Jump);
+            return name + " hooked";
+        }
+
+        // the length of the whole instructions that the jump covers; only ones that do the same wherever they stand
+        private static int Prologue(byte[] code)
+        {
+            int at = 0;
+            while (at < Jump)
+            {
+                byte a = code[at], b = code[at + 1], c = code[at + 2];
+                if (a >= 0x50 && a <= 0x57) at += 1;                                        // push
+                else if ((a == 0x40 || a == 0x41) && b >= 0x50 && b <= 0x57) at += 2;
+                else if (a == 0x48 && b == 0x81 && c == 0xEC) at += 7;                      // sub rsp, n
+                else if (a == 0x48 && b == 0x83 && c == 0xEC) at += 4;
+                else if ((a == 0x48 || a == 0x4C) && b == 0x89 && (c & 0xC7) == 0x44 && code[at + 3] == 0x24) at += 5;   // mov [rsp+n], register
+                else if ((a == 0x48 || a == 0x4C) && b == 0x89 && (c & 0xC7) == 0x40) at += 4;   // mov [rax+n], register
+                else if (a == 0x48 && b == 0x8B && c == 0xC4) at += 3;                      // mov rax, rsp
+                else return 0;
+            }
+            return at;
         }
 
         // only rax, r10 and r11 are used: none of them carries an argument, and nothing is pushed, so there is no frame
@@ -103,10 +117,111 @@ namespace Roda
 
             byte[] all = code.ToArray();
             BitConverter.GetBytes(done - (skip + 4)).CopyTo(all, skip);
-            IntPtr memory = VirtualAlloc(IntPtr.Zero, (IntPtr)all.Length, 0x3000, 0x40);
-            Marshal.Copy(all, 0, memory, all.Length);
-            FlushInstructionCache((IntPtr)(-1), memory, (IntPtr)all.Length);
+            return Runnable(all);
+        }
+
+        private static IntPtr Runnable(byte[] code)
+        {
+            IntPtr memory = VirtualAlloc(IntPtr.Zero, (IntPtr)code.Length, 0x3000, 0x40);
+            Marshal.Copy(code, 0, memory, code.Length);
+            FlushInstructionCache((IntPtr)(-1), memory, (IntPtr)code.Length);
             return memory;
+        }
+
+        public static IEnumerable<string> Report()
+        {
+            int asked = Marshal.ReadInt32(_ring), held = Math.Min(asked, Slots);
+            var sizes = new long[held];
+            for (int slot = 0; slot < held; slot++) sizes[slot] = Marshal.ReadInt64(_ring + Head + slot * SlotBytes);
+            yield return $"{_hooked}; {asked} requests of {Smallest}-{Largest} bytes, {sizes.Sum() >> 20} MB, since the last report";
+
+            foreach (string line in Walk()) yield return line;
+            yield return "in use, by block size: " + string.Join(", ", Enumerable.Range(0, Buckets)
+                .OrderByDescending(b => _bytes[b]).Take(8).Select(b => $"{b} KB x {_blocks[b]} = {_bytes[b] >> 20} MB"));
+
+            var modules = Modules();
+            var code = modules.SelectMany(m => m.Code).OrderBy(c => c.from).ToArray();
+            long[] starts = code.Select(c => c.from).ToArray();
+            bool Runs(long v)
+            {
+                int i = Array.BinarySearch(starts, v);
+                if (i < 0) i = ~i - 1;
+                return i >= 0 && v < code[i].to;
+            }
+
+            foreach (int bucket in Enumerable.Range(0, Buckets).OrderByDescending(b => _bytes[b] - _before[b]).Take(3))
+            {
+                // the first three callers tell one asker from another; further up, old values left on the stack differ
+                var askers = new Dictionary<(long, long, long), (int n, long[] stack)>();
+                int of = 0;
+                for (int slot = 0; slot < held; slot++)
+                {
+                    if (Math.Min(sizes[slot] >> 10, Buckets - 1) != bucket) continue;
+                    of++;
+                    IntPtr at = _ring + Head + slot * SlotBytes;
+                    int depth = (int)Math.Min(Depth, Marshal.ReadInt64(at + 8));
+                    var stack = new long[12];
+                    for (int i = 0, n = 0; i < depth && n < stack.Length; i++)
+                    {
+                        long v = Marshal.ReadInt64(at + 16 + 8 * i);
+                        if (Runs(v)) stack[n++] = v;
+                    }
+                    var key = (stack[0], stack[1], stack[2]);
+                    askers[key] = askers.TryGetValue(key, out var a) ? (a.n + 1, a.stack) : (1, stack);
+                }
+                yield return $"grew most: blocks of {bucket} KB, {(_bytes[bucket] - _before[bucket]) >> 20} MB more, "
+                    + $"{_blocks[bucket]} in use, {of} requests of that size among the last {held}";
+                foreach (var a in askers.Values.OrderByDescending(a => a.n).Take(3))
+                {
+                    yield return $"  {a.n}x asked from:";
+                    foreach (long address in a.stack.Where(v => v != 0)) yield return "    " + Name(modules, address);
+                }
+            }
+            Marshal.WriteInt32(_ring, 0);
+        }
+
+        // nothing in the walk may allocate from a heap it holds locked, so everything it fills is made beforehand
+        private static List<string> Walk()
+        {
+            var heaps = new IntPtr[256];
+            int count = Math.Min((int)GetProcessHeaps(heaps.Length, heaps), heaps.Length);
+            var found = new (long blocks, long busy, long free, long committed, int segments, int error)[count];
+            Array.Copy(_bytes, _before, Buckets);
+            Array.Clear(_blocks);
+            Array.Clear(_bytes);
+            for (int i = 0; i < count; i++)
+            {
+                if (!HeapLock(heaps[i])) continue;
+                var entry = default(HeapEntry);
+                long blocks = 0, busy = 0, free = 0, committed = 0;
+                int segments = 0;
+                while (HeapWalk(heaps[i], ref entry))
+                {
+                    if ((entry.Flags & 4) != 0)
+                    {
+                        int bucket = (int)Math.Min(entry.Size >> 10, Buckets - 1);
+                        _blocks[bucket]++;
+                        _bytes[bucket] += entry.Size;
+                        blocks++;
+                        busy += entry.Size;
+                    }
+                    else if ((entry.Flags & 1) != 0) { segments++; committed += entry.Committed; }
+                    else if (entry.Flags == 0) free += entry.Size;
+                }
+                int error = Marshal.GetLastWin32Error();
+                HeapUnlock(heaps[i]);
+                found[i] = (blocks, busy, free, committed, segments, error);
+            }
+            var lines = new List<string> { $"{count} heaps" };
+            for (int i = 0; i < count; i++)
+            {
+                var f = found[i];
+                if (f.busy + f.free < 4 << 20 && f.error == 259) continue;
+                lines.Add($"heap {(long)heaps[i]:x}: {f.busy >> 20} MB in use in {f.blocks} blocks, {f.free >> 20} MB free, "
+                    + $"{f.segments} segments with {f.committed >> 20} MB committed"
+                    + (f.error == 259 ? "" : $", the walk stopped with error {f.error}"));
+            }
+            return lines;
         }
 
         private static List<Module> Modules()
@@ -128,29 +243,6 @@ namespace Roda
                 list.Add(module);
             }
             return list;
-        }
-
-        // modules loaded since the last time are patched at this one
-        private static int Patch(List<Module> modules)
-        {
-            int patched = 0;
-            foreach (Module module in modules)
-            {
-                IntPtr at = (IntPtr)module.From, header = at + Marshal.ReadInt32(at, 0x3C);
-                int imports = Marshal.ReadInt32(header, 24 + 112 + 8);
-                if (imports == 0) continue;
-                for (IntPtr entry = at + imports; Marshal.ReadInt32(entry, 16) != 0; entry += 20)
-                    for (IntPtr thunk = at + Marshal.ReadInt32(entry, 16); Marshal.ReadIntPtr(thunk) != IntPtr.Zero; thunk += 8)
-                        foreach (var (target, stub) in _hooks)
-                        {
-                            if (Marshal.ReadIntPtr(thunk) != target) continue;
-                            if (!VirtualProtect(thunk, (IntPtr)8, 0x04, out uint old)) continue;
-                            Marshal.WriteIntPtr(thunk, stub);
-                            VirtualProtect(thunk, (IntPtr)8, old, out _);
-                            patched++;
-                        }
-            }
-            return patched;
         }
 
         // module+offset, and the nearest exported name below it where there is one
@@ -178,6 +270,19 @@ namespace Roda
                 .OrderBy(e => e.rva).ToArray();
         }
 
+        // PROCESS_HEAP_ENTRY: the fields the walk reads
+        [StructLayout(LayoutKind.Explicit, Size = 40)]
+        private struct HeapEntry
+        {
+            [FieldOffset(8)] public uint Size;
+            [FieldOffset(14)] public ushort Flags;
+            [FieldOffset(16)] public uint Committed;
+        }
+
+        [DllImport("kernel32.dll")] private static extern uint GetProcessHeaps(int count, IntPtr[] heaps);
+        [DllImport("kernel32.dll")] private static extern bool HeapLock(IntPtr heap);
+        [DllImport("kernel32.dll")] private static extern bool HeapUnlock(IntPtr heap);
+        [DllImport("kernel32.dll", SetLastError = true)] private static extern bool HeapWalk(IntPtr heap, ref HeapEntry entry);
         [DllImport("kernel32.dll")] private static extern IntPtr VirtualAlloc(IntPtr address, IntPtr size, int type, int protect);
         [DllImport("kernel32.dll")] private static extern bool VirtualProtect(IntPtr address, IntPtr size, uint protect, out uint old);
         [DllImport("kernel32.dll")] private static extern bool FlushInstructionCache(IntPtr process, IntPtr address, IntPtr size);

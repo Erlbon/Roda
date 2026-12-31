@@ -25,6 +25,7 @@ namespace Roda
 
         public static void Start(Dispatcher ui, string file)
         {
+            HeapTrace.Hook();
             _listener = new Listener();
             AppDomain.CurrentDomain.FirstChanceException += (s, e) => Count(e.Exception);
             ui.Hooks.OperationStarted += (s, e) => Count(e.Operation);
