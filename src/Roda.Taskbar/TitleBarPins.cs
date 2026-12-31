@@ -92,7 +92,8 @@ namespace Roda.Taskbar
             try
             {
                 var wanted = new HashSet<IntPtr>();
-                IntPtr fg = RodaBarNative.GetForegroundWindow();
+                // a bar's open menu or pop-up is in front, but closing the pin then closed the pop-up too (31 Dec 2026)
+                IntPtr fg = MenuKeyboard.WindowInUse;
                 if (fg != IntPtr.Zero && RodaBarNative.IsTaskbarWindow(fg)) wanted.Add(fg);
                 foreach (IntPtr h in RodaBarNative.FindTaskbarWindows())
                 {
@@ -303,8 +304,10 @@ namespace Roda.Taskbar
             }
             if (!_shown) { Show(); _shown = true; }
             ApplyLook(false);
-            // topmost again each time: a window brought to the front, or newly kept on top, would otherwise cover it
-            SetWindowPos(_hwnd, HWND_TOPMOST, x, y, size, size, SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            // topmost again each time: a window brought to the front, or newly kept on top, would otherwise cover it.
+            // Not while a bar's menu or pop-up is open: the pin would lie over it
+            uint order = MenuKeyboard.WindowInUse == RodaBarNative.GetForegroundWindow() ? 0 : SWP_NOZORDER;
+            SetWindowPos(_hwnd, HWND_TOPMOST, x, y, size, size, SWP_NOACTIVATE | SWP_SHOWWINDOW | order);
         }
 
         /// <summary>Where the buttons are, from the window's top-right corner. Guess: the program did not answer.</summary>
@@ -471,7 +474,7 @@ namespace Roda.Taskbar
             IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, value) : new IntPtr(SetWindowLong32(hWnd, nIndex, value.ToInt32()));
         [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
-        private const uint SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
+        private const uint SWP_NOZORDER = 0x4, SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40;
         private const int GWL_EXSTYLE = -20, WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3, SM_CXSIZE = 30;
         private const long WS_EX_NOACTIVATE = 0x08000000, WS_EX_TOOLWINDOW = 0x80;
         private const int STATE_SYSTEM_INVISIBLE = 0x8000, STATE_SYSTEM_OFFSCREEN = 0x10000;
