@@ -1,11 +1,10 @@
 <!-- Roda addition (16 Dec 2026, 3152A). Licensed under the Apache License 2.0, like the rest of this tree.
-     What the flyouts share: the one button class (Buttons.xaml: RodaButton), here only with the flyouts' size, font and gap.
+     What the flyouts share: the one button class (Roda-Look, Buttons.xaml: RodaButton), here only with the flyouts' size, font and gap.
      It replaced NetButton, ComputerButton, ClipActionButton and Windows' own buttons, as each flyout moved onto FlyoutFrame. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Buttons.xaml" />
-        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Inputs.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/RodaButtons.xaml" />
     </ResourceDictionary.MergedDictionaries>
     <Style x:Key="FlyoutButton" TargetType="Button" BasedOn="{StaticResource RodaButton}">
         <Setter Property="FontFamily" Value="{DynamicResource GlobalFontFamily}" />

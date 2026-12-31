@@ -8,7 +8,7 @@ namespace Roda.Common
 {
     /// <summary>
     /// A window or panel built in code that holds buttons, input controls or lists with no style of their own calls <see cref="Use"/>
-    /// once, so every Button is a RodaButton (Buttons.xaml), every TextBox, PasswordBox, ComboBox, CheckBox and RadioButton
+    /// once, so every Button is a RodaButton (Roda-Look, Buttons.xaml), every TextBox, PasswordBox, ComboBox, CheckBox and RadioButton
     /// is the Roda class of Inputs.xaml, and every list has a dialog's colours, instead of Windows' grey and white boxes. A
     /// control with a style of its own keeps it.
     /// </summary>

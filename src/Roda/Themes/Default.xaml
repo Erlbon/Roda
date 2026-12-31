@@ -7,8 +7,7 @@
                     xmlns:system="clr-namespace:System;assembly=mscorlib">
     <!-- the buttons: one look per class, for every window and project (21 Dec 2026) -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Buttons.xaml" />
-        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/Inputs.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/Roda.Common;component/RodaButtons.xaml" />
     </ResourceDictionary.MergedDictionaries>
     <!-- Font resources -->
     <!-- RodaPE change (2 Dec 2026): fallbacks. WinPE has no Corbel; a TextBox whose fonts are all missing makes WPF
@@ -2639,7 +2638,7 @@
         <Setter Property="TextElement.Foreground"
                 Value="{DynamicResource ResourceKey=DialogMessageForeground}" />
     </Style>
-    <!-- 3458 (17 Dec 2026): one dialog button. The look is RodaButton's (Roda.Common/Buttons.xaml); this style only gives the
+    <!-- 3458 (17 Dec 2026): one dialog button. The look is RodaButton's (Roda-Look, Buttons.xaml); this style only gives the
          dialog its size and font. -->
     <Style x:Key="RodaButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource RodaButton}">
         <Setter Property="FontFamily" Value="{DynamicResource ResourceKey=DialogFontFamily}" />

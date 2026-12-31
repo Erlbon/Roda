@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Xml.Linq;
 using Xunit;
 
 namespace Roda.Settings.Tests
@@ -36,7 +37,7 @@ namespace Roda.Settings.Tests
         }
 
         // 21 Dec 2026: "one uniform look and behaviour per class of button". A file that builds a Button in code either styles
-        // it (a Roda.Common/Buttons.xaml class), or builds a window that does (RodaDialogWindow, ButtonLook.Use), or is a
+        // it (a class of Roda-Look's Buttons.xaml), or builds a window that does (RodaDialogWindow, ButtonLook.Use), or is a
         // Settings page, which sits in SettingsUI's implicit RodaButton style. A new bare window would show Windows' grey box.
         [Fact]
         public void Buttons_built_in_code_get_a_Roda_button_class()
@@ -52,7 +53,7 @@ namespace Roda.Settings.Tests
             Assert.True(bare.Count == 0, "Buttons built in code with no Roda button class: " + string.Join(", ", bare));
         }
 
-        // 21 Dec 2026, the same for the input controls (Roda.Common/Inputs.xaml). A file that builds a TextBox, PasswordBox,
+        // 21 Dec 2026, the same for the input controls (Roda-Look, Inputs.xaml). A file that builds a TextBox, PasswordBox,
         // ComboBox, CheckBox or RadioButton in code names a Roda class for that kind (or the round switch), or builds a
         // window that gives them (RodaDialogWindow, ButtonLook.Use), or is a Settings page. Checked per kind, so a styled
         // switch does not excuse a bare text box beside it.
@@ -83,7 +84,7 @@ namespace Roda.Settings.Tests
             {
                 string rel = file.Substring(root.Length + 1);
                 string name = Path.GetFileName(file);
-                if (rel.Contains("\\obj\\") || rel.Contains("\\bin\\") || name == "SettingsUI.xaml" || name == "Welcome.xaml" || name == "Inputs.xaml") continue;   // the first two carry implicit Roda styles, the last holds the classes
+                if (rel.Contains("\\obj\\") || rel.Contains("\\bin\\") || name == "SettingsUI.xaml" || name == "Welcome.xaml") continue;   // the first two carry implicit Roda styles, the last holds the classes
                 foreach (System.Text.RegularExpressions.Match m in inXaml.Matches(File.ReadAllText(file)))
                     if (!m.Value.Contains("Style=")) bare.Add(rel + " " + m.Value.Substring(0, Math.Min(50, m.Value.Length)));
             }
@@ -298,6 +299,23 @@ namespace Roda.Settings.Tests
             string xaml = Src("Roda", "Themes", theme);
             Assert.Contains("x:Key=\"MenuHeaderButtonRaised\"", xaml);
             Assert.Contains("x:Key=\"MenuHeaderButtonSunken\"", xaml);
+        }
+
+        // 4452A: Roda-Look has a copy of the colours the Spokes draw with, for a PC without Roda. The themes stay the source.
+        [Theory]
+        [InlineData("MetalLight.xaml", "Metal Light.xaml")]
+        [InlineData("Dark.xaml", "Default.xaml")]
+        public void The_Spokes_colours_are_the_themes(string shared, string theme)
+        {
+            XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+            Dictionary<string, string> Brushes(string file) => XDocument.Load(file).Root.Elements().Where(e => e.Name.LocalName.EndsWith("Brush"))
+                .ToDictionary(e => (string)e.Attribute(x + "Key"), e => string.Join(" ", e.DescendantsAndSelf().Select(d => d.Name.LocalName + " " +
+                    string.Join(" ", d.Attributes().Where(a => a.Name != x + "Key").OrderBy(a => a.Name.LocalName).Select(a => a.Name.LocalName + "=" + a.Value)))));
+
+            var roda = Brushes(SrcPath("Roda", "Themes", theme));
+            var spokes = Brushes(SrcPath("..", "Roda-Look", shared));
+            Assert.Equal(new[] { "LevelWarn", "PaneLine", "PaneMetal", "WindowMetal", "{x:Static SystemColors.ControlBrushKey}" }, spokes.Keys.Where(k => !roda.ContainsKey(k)).OrderBy(k => k, StringComparer.Ordinal));
+            Assert.All(spokes.Where(s => roda.ContainsKey(s.Key)), s => Assert.Equal((s.Key, roda[s.Key]), (s.Key, s.Value)));
         }
     }
 }

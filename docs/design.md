@@ -77,7 +77,8 @@ column, which reads like a level meter. Shapes are taken and drawn in Roda's own
 **Corners and ornament (2722, 2723).** The owner, 11 Dec 2026: "2722: cut · 2723: double lines". Boxes have a small 45°
 cut on each corner (about 4 px on buttons, 6 px on menus and panels), and thin double lines mark structure: the top of
 a menu, a panel's headings, the bars' inner edges. Not rounded: rounded corners are Windows 11's and macOS's shape.
-The box (`DecoBorder`) and the fonts (`RodaFonts`) are in [Roda-Look](https://github.com/Erlbon/Roda-Look), the repository Roda and its Spokes share (4452A).
+The box (`DecoBorder`), the fonts (`RodaFonts`), the buttons and the fields are in [Roda-Look](https://github.com/Erlbon/Roda-Look), the repository Roda and its Spokes share (4452A).
+Metal Light's and Dark's colours are there too, for the Spokes; Roda's theme files stay the source, and a test compares them.
 The window bar has a single line (the owner, 28 Dec 2026): over an empty bar the double one looked like a window trapped
 at the screen's foot. RodaPE's keeps the double line.
 
@@ -349,7 +350,7 @@ icon, name, count, an arrow and a double line under it; a press folds it. In Edi
 place. Programs, Files, Machines, Settings and Tasks all follow this: what the user chose is `MenuBoxSet`, the headings and
 Edit of the menus made in code are `MenuBoxEditor`. A new menu in boxes uses both.
 
-**Buttons: one look per class (21 Dec 2026).** Six classes in `Roda.Common/Buttons.xaml`, merged by every theme:
+**Buttons: one look per class (21 Dec 2026).** Six classes, four in Roda-Look's `Buttons.xaml` (4452A) and Roda's own in `Roda.Common/RodaButtons.xaml`, merged by every theme:
 `RodaButton` (an action), `RodaButtonHot` (the one to press now: the button's own ground with an accent border and semibold text, 4335A), `RodaToggle`, `RodaSegment` (flat, one of a set; `Tag="sel"`
 marks the one shown), `RodaIconButton` (drawn by `IconFrame`) and `RodaLinkButton`. All six follow the states above. A new
 button takes a class; a code-built window with plain buttons calls `ButtonLook.Use(this)`. The list of what was moved onto
