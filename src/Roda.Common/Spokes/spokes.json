@@ -585,6 +585,19 @@
       "neededBy": "Spoke-Enuntio: English text read aloud"
     },
     {
+      "id": "tabula",
+      "name": "Spoke-Tabula",
+      "kind": "spoke",
+      "about": "Keeps a project's changes as cards in five columns, from Idea to Released.",
+      "repository": "Erlbon/Spoke-Tabula",
+      "asset": "Spoke-Tabula-*-win-x64.zip",
+      "folder": "programs:Spoke-Tabula",
+      "check": "Tabula.exe",
+      "opens": true,
+      "dataStays": "%APPDATA%\\Spoke-Tabula",
+      "licence": "Apache-2.0, like Roda; carries the fonts Jost and Atkinson Hyperlegible Next (SIL Open Font License 1.1)"
+    },
+    {
       "id": "vlc",
       "name": "VLC",
       "kind": "program",

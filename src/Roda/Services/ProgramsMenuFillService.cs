@@ -137,8 +137,8 @@ namespace Roda.Services
                     if (seen != null && resorting)
                         foreach (ApplicationInfo app in installed.Where(ProgramClassifier.WasTakenForLink)) seen.Remove(ProgramSorter.KeyOf(app));
 
-                    // Garrio, removed and later added again, is new again
-                    if (!installed.Any(a => a.IsGarrio)) seen?.RemoveWhere(ApplicationInfo.IsGarrioShortcut);
+                    // a Spoke's line, removed and later added again, is new again
+                    seen?.RemoveWhere(key => ApplicationInfo.SpokePageOf(key) is { } page && !installed.Any(a => a.SpokePage == page));
 
                     int added = ProgramSorter.PlaceNew(list, installed, seen, PickFor, moves);
                     if (seen == null)

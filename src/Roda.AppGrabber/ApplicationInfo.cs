@@ -300,12 +300,17 @@ namespace Roda.AppGrabber
         /// <summary>True for a shortcut in a Start menu folder named "Web apps".</summary>
         public static bool IsWebAppShortcut(string lnkPath) => InStartFolder(lnkPath, "Web apps");
 
-        /// <summary>Roda addition (27 Dec 2026): Garrio, which Roda opens itself and lists as a shortcut while it is installed
-        /// (GarrioShortcut). It has no uninstaller: it is removed under "Roda and its parts".</summary>
-        public bool IsGarrio => IsGarrioShortcut(path);
+        /// <summary>Roda addition (27 Dec 2026): a Spoke that Roda lists as a shortcut while it is installed (SpokeShortcut):
+        /// its id on the Spokes page, or null. It has no uninstaller: it is removed under "Roda and its parts".</summary>
+        public string SpokePage => SpokePageOf(path);
 
-        public static bool IsGarrioShortcut(string lnkPath) =>
-            InStartFolder(lnkPath, "Roda") && System.IO.Path.GetFileName(lnkPath).Equals("Garrio.lnk", StringComparison.OrdinalIgnoreCase);
+        public static string SpokePageOf(string lnkPath)
+        {
+            if (!InStartFolder(lnkPath, "Roda")) return null;
+            string name = System.IO.Path.GetFileName(lnkPath);
+            return name.Equals("Garrio.lnk", StringComparison.OrdinalIgnoreCase) ? "garrio"
+                : name.Equals("Tabula.lnk", StringComparison.OrdinalIgnoreCase) ? "tabula" : null;
+        }
 
         private static bool InStartFolder(string lnkPath, string folderName)
         {
