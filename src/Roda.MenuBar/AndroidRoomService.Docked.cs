@@ -136,6 +136,7 @@ namespace Roda.MenuBar
                         if (!_docked.TryGetValue(run.Package, out DockedRun current) || current != run) return;   // it left the dock meanwhile
                     started.Refresh();
                     IntPtr window = started.MainWindowHandle;
+                    if (window == IntPtr.Zero) window = BoxedWindow(started.Id);
                     if (window == IntPtr.Zero) continue;
                     bool hidden;
                     lock (_gate)
@@ -150,6 +151,17 @@ namespace Roda.MenuBar
                 }
                 catch (InvalidOperationException) { return; }
             }
+        }
+
+        /// <summary>Aesop Fenestra runs an app with native code in a second process, inside a Windows box, and the window is
+        /// that process's.</summary>
+        private static IntPtr BoxedWindow(int startedId)
+        {
+            IntPtr window = IntPtr.Zero;
+            foreach (Process p in AesopFenestraProcesses())
+                using (p)
+                    if (window == IntPtr.Zero && Remote.ParentOf(p.Id) == startedId) window = p.MainWindowHandle;
+            return window;
         }
 
         private void DockedEnded(DockedRun run, AndroidTile app, string errorFile)

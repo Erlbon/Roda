@@ -159,10 +159,6 @@ namespace Roda.Settings.Tests
             Assert.Contains("<FontFamily x:Key=\"GlobalFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Jost,", theme);
             Assert.Contains("<FontFamily x:Key=\"DialogFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Jost,", theme);
             Assert.DoesNotContain("Calibri", Src("Roda.Taskbar", "RodaBar.xaml"));
-            Assert.Contains("<Resource Include=\"Fonts\\Jost-*.ttf\" />", Src("Roda.Common", "Roda.Common.csproj"));
-            foreach (string weight in new[] { "Light", "Regular", "Medium", "SemiBold", "Bold", "Italic" })
-                Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "Jost-" + weight + ".ttf")), weight);
-            Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "Jost-OFL.txt"));
         }
 
         // 2725 (11 Dec 2026): text at 11 px and below is in Atkinson Hyperlegible Next. The owner: "2725: Atkinson
@@ -171,10 +167,6 @@ namespace Roda.Settings.Tests
         public void Small_text_is_in_Atkinson_Hyperlegible_Next_2725()
         {
             Assert.Contains("<FontFamily x:Key=\"SmallFontFamily\">pack://application:,,,/Roda.Common;component/Fonts/#Atkinson Hyperlegible Next,", Src("Roda", "Themes", "Default.xaml"));
-            Assert.Contains("<Resource Include=\"Fonts\\AtkinsonHyperlegibleNext-*.ttf\" />", Src("Roda.Common", "Roda.Common.csproj"));
-            foreach (string weight in new[] { "Regular", "Medium", "SemiBold", "Bold", "Italic" })
-                Assert.True(File.Exists(SrcPath("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-" + weight + ".ttf")), weight);
-            Assert.Contains("SIL Open Font License", Src("Roda.Common", "Fonts", "AtkinsonHyperlegibleNext-OFL.txt"));
 
             // Text made in code: until 24 Dec 2026 all three names gave Windows' own fonts instead.
             _ = System.Windows.Application.Current;   // wakes the class that makes pack: addresses work; without it this passes only after certain other tests

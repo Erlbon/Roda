@@ -4,6 +4,7 @@
 #if !RODAPE
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -37,6 +38,9 @@ namespace Roda.FeatureDesktops.Deck
         private int _epgTicket;
         private MediaServerAccount _activeMediaServer;
         private string _activeServerItemId;
+        private string _aiCaptionBadge;
+        private string _lastAiCaptionMode = "no";
+        private bool _generatingSrt;
 
         internal static HttpClient SharedWeb => Web;
 
@@ -71,6 +75,12 @@ namespace Roda.FeatureDesktops.Deck
             _player.FavToggleRequested += () => _ui.BeginInvoke(new Action(ToggleCurrentTvFavourite));
             _player.FavModeRequested += () => _ui.BeginInvoke(new Action(() => _ = ToggleFavouriteChannelMode()));
             _player.TvPrefsChanged += (glass, fill, glow, scan) => _ui.BeginInvoke(new Action(() => SaveTvPrefs(glass, fill, glow, scan)));
+            _player.AiCaptionsRequested += mode => _ui.BeginInvoke(new Action(() => OnAiCaptionsRequested(mode)));
+            _player.GenerateSrtRequested += mode => _ui.BeginInvoke(new Action(() => _ = OnGenerateSrtRequestedAsync(mode)));
+            FeatureDesktopHost.SubscribeEmbeddedCaptions?.Invoke(text => _ui.BeginInvoke(new Action(() =>
+            {
+                if (_aiCaptionBadge != null) _player.LiveCaption(text, _aiCaptionBadge);
+            })));
         }
 
         public bool LoadingChannels { get; private set; }
@@ -281,6 +291,7 @@ namespace Roda.FeatureDesktops.Deck
             }
             if (state.Playing && !was.Playing) Started?.Invoke();
             if (state.Video && !was.Video) PictureShown?.Invoke(_player.ProcessId);
+            if (!state.Active && _aiCaptionBadge != null) StopAiCaptions(showOsd: false);
             Changed?.Invoke();
         }
 
@@ -1036,8 +1047,150 @@ namespace Roda.FeatureDesktops.Deck
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { ShellLogger.Warning("Deck: not remembered: " + ex.Message); }
         }
 
+        private void OnAiCaptionsRequested(string mode)
+        {
+            if (string.Equals(mode, "off", StringComparison.OrdinalIgnoreCase))
+            {
+                StopAiCaptions(showOsd: true);
+                return;
+            }
+            if (string.Equals(mode, "toggle", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_aiCaptionBadge != null) { StopAiCaptions(showOsd: true); return; }
+                mode = _lastAiCaptionMode;
+            }
+            bool translate = string.Equals(mode, "translate", StringComparison.OrdinalIgnoreCase);
+            string lang = translate ? "auto" : string.Equals(mode, "no", StringComparison.OrdinalIgnoreCase) ? "no" : "en";
+            string badge = translate ? "→EN" : lang == "no" ? "NO" : "EN";
+            _lastAiCaptionMode = translate ? "translate" : lang;
+            if (FeatureDesktopHost.StartEmbeddedCaptions?.Invoke(_player.ProcessId, lang, translate) == true)
+            {
+                _aiCaptionBadge = badge;
+                _player.LiveCaption("", badge);
+                _player.ShowOsd($"WHISPER: {badge}");
+            }
+            else
+            {
+                _aiCaptionBadge = null;
+            }
+        }
+
+        private void StopAiCaptions(bool showOsd)
+        {
+            bool wasOn = _aiCaptionBadge != null;
+            _aiCaptionBadge = null;
+            if (wasOn)
+            {
+                FeatureDesktopHost.StopEmbeddedCaptions?.Invoke();
+                _player.LiveCaption("", null);
+                if (showOsd) _player.ShowOsd("WHISPER: OFF");
+            }
+        }
+
+        private async Task OnGenerateSrtRequestedAsync(string mode)
+        {
+            if (_generatingSrt) { _player.ShowOsd("SRT ALREADY RUNNING"); return; }
+            DeckItem cur = Item(State.Index);
+            if (cur == null || string.IsNullOrWhiteSpace(cur.Source) || cur.Source.Contains("://") || !File.Exists(cur.Source))
+            {
+                _player.ShowOsd("SRT NEEDS A LOCAL FILE");
+                return;
+            }
+            string ffmpeg = FeatureDesktopHost.PartProgram?.Invoke("ffmpeg", Path.Combine("bin", "ffmpeg.exe"));
+            if (string.IsNullOrEmpty(ffmpeg) || !File.Exists(ffmpeg))
+            {
+                FeatureDesktopHost.GetPart?.Invoke("ffmpeg");
+                return;
+            }
+
+            bool translate = string.Equals(mode, "translate", StringComparison.OrdinalIgnoreCase);
+            string lang = translate ? "auto" : string.Equals(mode, "no", StringComparison.OrdinalIgnoreCase) ? "no" : "en";
+            string dir = Path.GetDirectoryName(cur.Source) ?? "";
+            string stem = Path.GetFileNameWithoutExtension(cur.Source);
+            string srtPath = Path.Combine(dir, translate ? $"{stem}.en.srt" : $"{stem}.srt");
+            string tempWav = Path.Combine(Path.GetTempPath(), $"roda-srt-{Guid.NewGuid():N}.wav");
+
+            _generatingSrt = true;
+            _player.ShowOsd("EXTRACTING AUDIO...");
+            try
+            {
+                bool extracted = await Task.Run(() => ExtractWav16k(ffmpeg, cur.Source, tempWav));
+                if (!extracted)
+                {
+                    TryDeleteFile(tempWav);
+                    _generatingSrt = false;
+                    _player.ShowOsd("AUDIO EXTRACT FAILED");
+                    return;
+                }
+                bool started = FeatureDesktopHost.TranscribeWavToSrt?.Invoke(
+                    tempWav,
+                    srtPath,
+                    lang,
+                    translate,
+                    pct => _ui.BeginInvoke(new Action(() => _player.ShowOsd($"WHISPER SRT: {pct}%"))),
+                    (outPath, cues, err) => _ui.BeginInvoke(new Action(() =>
+                    {
+                        TryDeleteFile(tempWav);
+                        _generatingSrt = false;
+                        if (string.IsNullOrEmpty(err) && File.Exists(outPath))
+                            _player.AddSubtitle(outPath);
+                        else
+                        {
+                            ShellLogger.Warning("Deck: SRT generation failed: " + (err ?? "no file written"));
+                            _player.ShowOsd("SRT FAILED");
+                        }
+                    }))) == true;
+                if (!started)
+                {
+                    TryDeleteFile(tempWav);
+                    _generatingSrt = false;
+                }
+            }
+            catch (Exception ex)
+            {
+                TryDeleteFile(tempWav);
+                _generatingSrt = false;
+                ShellLogger.Warning("Deck: SRT extraction failed: " + ex.Message);
+                _player.ShowOsd("SRT FAILED");
+            }
+        }
+
+        private static bool ExtractWav16k(string ffmpegExe, string mediaPath, string wavPath)
+        {
+            var psi = new ProcessStartInfo(ffmpegExe)
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardError = true,
+            };
+            psi.ArgumentList.Add("-y");
+            psi.ArgumentList.Add("-i");
+            psi.ArgumentList.Add(mediaPath);
+            psi.ArgumentList.Add("-vn");
+            psi.ArgumentList.Add("-ac");
+            psi.ArgumentList.Add("1");
+            psi.ArgumentList.Add("-ar");
+            psi.ArgumentList.Add("16000");
+            psi.ArgumentList.Add("-c:a");
+            psi.ArgumentList.Add("pcm_s16le");
+            psi.ArgumentList.Add(wavPath);
+            using var p = Process.Start(psi);
+            if (p == null) return false;
+            _ = p.StandardError.ReadToEnd();
+            p.WaitForExit(300_000);
+            return p.HasExited && p.ExitCode == 0 && File.Exists(wavPath);
+        }
+
+        private static void TryDeleteFile(string path)
+        {
+            try { if (File.Exists(path)) File.Delete(path); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
         public void Dispose()
         {
+            StopAiCaptions(showOsd: false);
             FlushResume();
             _player.Dispose();
         }

@@ -478,6 +478,9 @@ namespace Roda.Machines
         /// <summary>A process's command line, or null when it cannot be read.</summary>
         public static string CommandLineOf(int pid) => NativeMethods.CommandLineOf(pid);
 
+        /// <summary>The id of the process that started this one; 0 when it cannot be read.</summary>
+        public static int ParentOf(int pid) => NativeMethods.ParentOf(pid);
+
         private static List<(int pid, string commandLine)> Running(string processName)
         {
             var list = new List<(int, string)>();
@@ -607,6 +610,24 @@ namespace Roda.Machines
             }
             finally
             {
+                CloseHandle(h);
+            }
+        }
+
+        public static int ParentOf(int pid)
+        {
+            IntPtr h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+            if (h == IntPtr.Zero) return 0;
+            // PROCESS_BASIC_INFORMATION: six pointer-sized fields, the parent's id the last
+            IntPtr buf = Marshal.AllocHGlobal(6 * IntPtr.Size);
+            try
+            {
+                if (NtQueryInformationProcess(h, 0, buf, 6 * IntPtr.Size, out _) != 0) return 0;
+                return (int)Marshal.ReadIntPtr(buf, 5 * IntPtr.Size);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buf);
                 CloseHandle(h);
             }
         }

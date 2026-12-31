@@ -26,10 +26,11 @@ namespace Roda.Common.Emoji
             _selector = face.CharacterToGlyphMap[0xFE0F];
         }
 
-        /// <summary>The font built into Roda.Common.</summary>
+        /// <summary>The font built into Roda.Common: Noto Emoji in its thinnest weight, the emoji panel's line pictures (4270A). By
+        /// glyph, not as a FontFamily: WPF's text engine cannot draw this font's emoji above U+FFFF.</summary>
         public static EmojiGlyphs Load()
         {
-            var uri = new Uri(RodaFonts.EmojiFile);
+            var uri = new Uri("pack://application:,,,/Roda.Common;component/Fonts/NotoEmoji-Light.ttf");
             using var file = new MemoryStream();
             using (Stream s = Application.GetResourceStream(uri).Stream) s.CopyTo(file);
             return new EmojiGlyphs(new GlyphTypeface(uri), file.ToArray());
