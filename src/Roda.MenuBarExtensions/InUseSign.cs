@@ -124,6 +124,7 @@ namespace Roda.MenuBarExtensions
             };
             var button = new Button { Content = icon, Padding = new Thickness(6, 3, 6, 3), Visibility = Visibility.Collapsed };
             BarObjectUi.UseStripStyle(button);
+            button.Height = StatusColumn.MenuBarHeight;   // the style's 40 is for the edge panels: taller than the bar, it hangs from the top
             button.Click += (s, e) => ShellHelper.StartProcess(settingsPage);
             return button;
         }
