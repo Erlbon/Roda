@@ -175,5 +175,18 @@ namespace Roda.Machines.Tests
             Assert.Same(all[0], Containers.RunningIn(new Machine { InternalName = "docker-desktop" }, all).Single());
             Assert.Empty(Containers.RunningIn(new Machine { InternalName = "Ubuntu" }, all));
         }
+
+        [Theory]
+        [InlineData("{\"done\":true,\"linux\":\"ubuntu\",\"distro\":\"Ubuntu-24.04\"}", "Ubuntu-24.04")]
+        [InlineData("{\"done\":true,\"linux\":\"kiri\",\"distro\":\"kiri\"}", "kiri")]
+        [InlineData("{\"distro\":null}", "kiri")]
+        [InlineData("not json", "kiri")]
+        public void KirisContainersStopWithTheDistributionItsSetupChose(string setupJson, string distribution)
+        {
+            Assert.Equal(distribution, Containers.KiriDistribution(setupJson));
+            var web = new Machine { Kind = MachineKind.Container, State = MachineState.Running, Container = new ContainerInfo { Program = new ContainerProgram { Name = "Kiri", Distribution = Containers.KiriDistribution(setupJson) } } };
+            Assert.Single(Containers.RunningIn(new Machine { InternalName = distribution }, new[] { web }));
+            Assert.Empty(Containers.RunningIn(new Machine { InternalName = "Debian" }, new[] { web }));
+        }
     }
 }

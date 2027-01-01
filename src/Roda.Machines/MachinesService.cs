@@ -672,7 +672,7 @@ namespace Roda.Machines
                 if (known.Count == 0) return;
                 var pipes = Containers.PipeNames();
                 List<string> running = null;
-                if (known.Any(p => p.Distribution != null) && DateTime.Now - _wslChecked >= TimeSpan.FromMinutes(1))
+                if (known.Any(p => p.Pipe == null && p.Distribution != null) && DateTime.Now - _wslChecked >= TimeSpan.FromMinutes(1))
                 {
                     _wslChecked = DateTime.Now;
                     running = Wsl.RunningNames();
