@@ -220,6 +220,7 @@ namespace Roda.Settings.Tests
             bool closed = false;
             bar.Closed += (s, e) => closed = true;
             MenuKeyboard.Follow(bar);
+            SendMessage(own, 0x21 /* WM_MOUSEACTIVATE */, own, IntPtr.Zero);   // a press on the bar: without it, and with no window open, Alt+F4 asks to shut down
             SendMessage(own, 0x112 /* WM_SYSCOMMAND */, (IntPtr)0xF060 /* SC_CLOSE */, IntPtr.Zero);
             Assert.False(closed);
             bar.Close();

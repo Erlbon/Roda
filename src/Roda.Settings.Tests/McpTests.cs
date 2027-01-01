@@ -236,7 +236,11 @@ namespace Roda.Settings.Tests
             Within(mark =>
             {
                 string name = NewPipeName();
-                using var silent = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 1, System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous, 0, 0);
+                SecurityIdentifier me = WindowsIdentity.GetCurrent().User;
+                var security = new PipeSecurity();
+                security.SetOwner(me);   // run as administrator, the Administrators group would own it, and the helper refuses such a pipe unasked
+                security.AddAccessRule(new PipeAccessRule(me, PipeAccessRights.FullControl, AccessControlType.Allow));
+                using NamedPipeServerStream silent = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, security);
                 Task connected = silent.WaitForConnectionAsync();
                 mark("ask");
                 McpToolAnswer a = McpPipe.Ask(name, "roda_screens");
