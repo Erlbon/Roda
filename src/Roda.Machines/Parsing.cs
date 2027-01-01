@@ -44,7 +44,7 @@ namespace Roda.Machines
         /// ending in "-" ("podman-machine-default").</summary>
         public static readonly string[] KnownOtherPrograms =
         {
-            "docker-desktop", "docker-desktop-data", "rancher-desktop", "rancher-desktop-data", "podman-machine-",
+            "docker-desktop", "docker-desktop-data", "rancher-desktop", "rancher-desktop-data", "podman-machine-", "kiri",
         };
 
         public static bool BelongsToAnotherProgram(string name)

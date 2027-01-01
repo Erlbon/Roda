@@ -45,6 +45,7 @@ namespace Roda.Machines.Tests
         [InlineData("Docker-Desktop-Data", true)]
         [InlineData("podman-machine-default", true)]
         [InlineData("rancher-desktop", true)]
+        [InlineData("kiri", true)]
         [InlineData("Ubuntu", false)]
         [InlineData("docker-desktop-mine", false)]
         public void OtherProgramsDistributionsAreHidden(string name, bool hidden) =>

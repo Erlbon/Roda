@@ -11,6 +11,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 
 namespace Roda.Machines
@@ -32,7 +33,7 @@ namespace Roda.Machines
 
         public List<string> CliPrefix { get; set; } = new List<string>();
 
-        /// <summary>For an engine of its own in a WSL distribution: the distribution's name.</summary>
+        /// <summary>The WSL distribution its engine runs in, where that is known: an engine of its own in one, or Kiri's.</summary>
         public string Distribution { get; set; }
 
         /// <summary>wslc puts "container" before start, stop and logs.</summary>
@@ -186,6 +187,24 @@ namespace Roda.Machines
                 (string.Equals(p.Distribution, distribution.InternalName, StringComparison.OrdinalIgnoreCase)
                     || (p.Name == "Docker Desktop" && string.Equals(distribution.InternalName, "docker-desktop", StringComparison.OrdinalIgnoreCase)))).ToList();
 
+        /// <summary>The WSL distribution Kiri's engine runs in, from its setup.json: its own, or the person's Ubuntu when
+        /// that was chosen at setup. Its own ("kiri") when the file does not say.</summary>
+        public static string KiriDistribution(string setupJson)
+        {
+            try
+            {
+                string name = (string)JsonNode.Parse(setupJson)?["distro"];
+                return string.IsNullOrWhiteSpace(name) ? "kiri" : name;
+            }
+            catch (Exception ex) when (ex is JsonException || ex is InvalidOperationException) { return "kiri"; }
+        }
+
+        private static string ReadKiriSetup()
+        {
+            try { return File.ReadAllText(Path.Combine(LocalAppData, "Kiri", "setup.json")); }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return "{}"; }
+        }
+
         private static string ProgramFiles => Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         private static string LocalAppData => Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
@@ -250,6 +269,7 @@ namespace Roda.Machines
         public static (List<ContainerProgram> programs, List<Machine> containers) Read(IEnumerable<Machine> wsl)
         {
             var programs = Find(PipeNames(), File.Exists, Process.GetProcessesByName("dockerd").Length > 0);
+            foreach (var kiri in programs.Where(p => p.Name == "Kiri")) kiri.Distribution = KiriDistribution(ReadKiriSetup());
             var containers = new List<Machine>();
             var seen = new HashSet<string>();
             // one program's answer that cannot be read leaves out that program only
