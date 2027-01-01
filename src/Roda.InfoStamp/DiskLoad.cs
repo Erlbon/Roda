@@ -44,6 +44,10 @@ namespace Roda.InfoStamp
             {
                 if (_query == IntPtr.Zero)
                 {
+                    // LiberNT loads the counter DLLs anew for each reading and keeps memory for every such load (its
+                    // ntdll never frees a thread's old TLS vector): a reference held here keeps them loaded.
+                    foreach (string dll in new[] { "perfos.dll", "perfdisk.dll", "perfproc.dll", "perfctrs.dll" })
+                        NativeLibrary.TryLoad(dll, typeof(DiskLoad).Assembly, DllImportSearchPath.System32, out _);
                     if (PdhOpenQuery(null, IntPtr.Zero, out _query) != 0
                         || PdhAddEnglishCounter(_query, @"\PhysicalDisk(*)\% Idle Time", IntPtr.Zero, out _counter) != 0)
                     {
