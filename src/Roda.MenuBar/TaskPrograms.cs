@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -15,7 +16,9 @@ using Roda.Places;
 namespace Roda.MenuBar
 {
     /// <summary>The program behind each task: what it calls itself (2592A), its icon and whose it is, looked up once.
-    /// The Tasks menu and window ask from their background readings, so it is locked.</summary>
+    /// The Tasks menu and window ask from their background readings. A program file can lie on a drive that does not
+    /// answer, so nothing is locked while one is read (2 Jan 2027): the window thread only looks up what is known
+    /// (<see cref="Icon"/>, <see cref="Regroup"/>, <see cref="UsualGroup"/>) and never waits for a reading.</summary>
     internal static class TaskPrograms
     {
         // Windows' tasks without a program file
@@ -30,42 +33,44 @@ namespace Roda.MenuBar
             ["vmmemWSL"] = "Linux (WSL) memory",
         };
 
-        private static readonly object Gate = new object();
-        private static readonly Dictionary<string, (string File, string Group)> Tasks = new Dictionary<string, (string, string)>();
-        private static readonly Dictionary<string, string> Names = new Dictionary<string, string>();   // by file
-        private static readonly Dictionary<string, ImageSource> Icons = new Dictionary<string, ImageSource>();   // by file
+        private static readonly ConcurrentDictionary<string, (string File, string Group)> Tasks = new ConcurrentDictionary<string, (string, string)>();
+        private static readonly ConcurrentDictionary<string, string> Names = new ConcurrentDictionary<string, string>();   // by file
+        private static readonly ConcurrentDictionary<string, ImageSource> Icons = new ConcurrentDictionary<string, ImageSource>();   // by file
         private static readonly ConcurrentDictionary<string, string> Users = new ConcurrentDictionary<string, string>();   // by task
         private static readonly ConcurrentDictionary<string, string> Publishers = new ConcurrentDictionary<string, string>();   // by file
 
         /// <summary>Gives every task its file, its program's name and its group: the one of <paramref name="own"/> that has the
-        /// program, or the one its file belongs to.</summary>
+        /// program, or the one its file belongs to. Reads program files, so it is for a background reading. A program whose
+        /// drive has not answered keeps the task's own name, and is asked again at the next reading.</summary>
         public static void Fill(IReadOnlyList<RunningTask> tasks, IReadOnlyList<OwnTaskGroup> own)
         {
-            lock (Gate)
+            if (Tasks.Count > 5000) Tasks.Clear();
+            foreach (RunningTask t in tasks)
             {
-                if (Tasks.Count > 5000) Tasks.Clear();
-                foreach (RunningTask t in tasks)
+                (t.File, t.Group) = Tasks.GetOrAdd(TaskTree.KeyOf(t), _ =>
                 {
-                    string key = TaskTree.KeyOf(t);
-                    if (!Tasks.TryGetValue(key, out var known))
-                    {
-                        string file = TaskFiles.Of(t.Pid);
-                        Tasks[key] = known = (file, TaskFiles.GroupOf(file, new[] { RodaFolder.Root, AppContext.BaseDirectory }));
-                    }
-                    (t.File, t.Group) = known;
-                    if (t.File != null)
-                    {
-                        if (!Names.TryGetValue(t.File, out string name)) Names[t.File] = name = ProgramNames.OfTask(t.Pid, t.File);
-                        t.Title = name;
-                    }
-                    else if (Aliases.TryGetValue(t.Name, out string alias)) t.Title = DisplayString.Translate(alias);
+                    string file = TaskFiles.Of(t.Pid);
+                    return (file, TaskFiles.GroupOf(file, new[] { RodaFolder.Root, AppContext.BaseDirectory }));
+                });
+                if (t.File != null)
+                {
+                    if (!Names.TryGetValue(t.File, out string name) && (name = ProgramNames.OfTask(t.Pid, t.File)) != null) Names[t.File] = name;
+                    if (name != null) t.Title = name;
                 }
-                OwnTaskGroups.Assign(tasks, own);
+                else if (Aliases.TryGetValue(t.Name, out string alias)) t.Title = DisplayString.Translate(alias);
             }
+            OwnTaskGroups.Assign(tasks, own);
         }
 
-        /// <summary>Gives every task its user or publisher, for the columns that show them. Outside the lock: an account's name can
-        /// take Windows long to find, and the window's drawing waits for the lock.</summary>
+        /// <summary>The person changed their groups: every task gets its group again, from what is known.</summary>
+        public static void Regroup(IReadOnlyList<RunningTask> tasks, IReadOnlyList<OwnTaskGroup> own)
+        {
+            foreach (RunningTask t in tasks) t.Group = UsualGroup(t);
+            OwnTaskGroups.Assign(tasks, own);
+        }
+
+        /// <summary>Gives every task its user or publisher, for the columns that show them. For a background reading: an account's
+        /// name can take Windows long to find.</summary>
         public static void FillDetails(IReadOnlyList<RunningTask> tasks, bool users, bool publishers)
         {
             if (Users.Count > 5000) Users.Clear();
@@ -77,21 +82,24 @@ namespace Roda.MenuBar
         }
 
         /// <summary>The group the task's file belongs to, whatever group the person put its program in.</summary>
-        public static string UsualGroup(RunningTask task)
-        {
-            lock (Gate) return Tasks.TryGetValue(TaskTree.KeyOf(task), out var known) ? known.Group : task.Group;
-        }
+        public static string UsualGroup(RunningTask task) =>
+            Tasks.TryGetValue(TaskTree.KeyOf(task), out var known) ? known.Group : task.Group;
 
-        /// <summary>The program file's icon; null when there is no file or it cannot be read.</summary>
-        public static ImageSource Icon(string file)
+        /// <summary>Reads the icons of the tasks' program files that are not known yet, so that the drawing only looks them
+        /// up. For a background reading. The files are read on Roda's icon worker, one after another, so that a drive that
+        /// does not answer costs its time limit twice and no more; its programs then go without an icon.</summary>
+        public static void ReadIcons(IReadOnlyList<RunningTask> tasks)
         {
-            if (file == null) return null;
-            lock (Gate)
+            foreach (string file in tasks.Select(t => t.File).Where(file => file != null && !Icons.ContainsKey(file)).Distinct())
             {
-                if (!Icons.TryGetValue(file, out ImageSource icon)) Icons[file] = icon = Read(file);
-                return icon;
+                ImageSource[] read = IconWork.Shared.Run(IconWork.KindOf(file), () => new[] { Read(file) }).Result;
+                if (read != null) Icons[file] = read[0];   // null: the worker gave the file up, so it is asked again at the next reading
             }
         }
+
+        /// <summary>The program file's icon as <see cref="ReadIcons"/> found it; null when there is no file, or it has not been or
+        /// cannot be read.</summary>
+        public static ImageSource Icon(string file) => file != null && Icons.TryGetValue(file, out ImageSource icon) ? icon : null;
 
         private static ImageSource Read(string file)
         {

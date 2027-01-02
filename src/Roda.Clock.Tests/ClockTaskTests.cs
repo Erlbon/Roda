@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -384,15 +385,16 @@ namespace Roda.Clock.Tests
             Assert.Empty(store.List.Tasks);
             Assert.False(File.Exists(file));   // nothing is written until there is something to write
 
-            ClockTask ink = store.Add("Order printer ink", null);
+            store.Add("Order printer ink", null);
+            ClockTask ink = store.List.Tasks[0];
             Assert.Equal("- [ ] Order printer ink" + Environment.NewLine, File.ReadAllText(file));
             store.Add("Renew the passport", new DateTime(2026, 12, 11));
-            Assert.True(store.SetDone(ink, true, Today));
+            store.SetDone(ink, true, Today);
             Assert.Equal(
                 "- [x] Order printer ink  done:2026-12-09" + Environment.NewLine + "- [ ] Renew the passport  due:2026-12-11" + Environment.NewLine,
                 File.ReadAllText(file));
-            Assert.True(store.Edit(store.List.Tasks[1], "Renew the passport", null));
-            Assert.True(store.Remove(ink));
+            store.Edit(store.List.Tasks[1], "Renew the passport", null);
+            store.Remove(ink);
             Assert.Equal("- [ ] Renew the passport" + Environment.NewLine, File.ReadAllText(file));
             Assert.Equal(6, changes);   // the opening and five changes
             Assert.Null(store.Problem);
@@ -405,7 +407,7 @@ namespace Roda.Clock.Tests
             string file = Path.Combine(folder.Path, "notes", "deep", "tasks.md");
             using var store = new TaskStore();
             store.Open(file);
-            Assert.NotNull(store.Add("One", null));
+            store.Add("One", null);
             Assert.True(File.Exists(file));
             Assert.Null(store.Problem);
         }
@@ -432,7 +434,7 @@ namespace Roda.Clock.Tests
             store.Open(file);
             ClockTask one = store.List.Tasks[0];
             File.WriteAllText(file, "# Mine\n- [ ] Typed in an editor\n- [ ] One\n");
-            Assert.True(store.SetDone(one, true, Today));
+            store.SetDone(one, true, Today);
             Assert.Equal("# Mine\n- [ ] Typed in an editor\n- [x] One  done:2026-12-09\n", File.ReadAllText(file));
         }
 
@@ -518,10 +520,17 @@ namespace Roda.Clock.Tests
             using var store = new TaskStore();
             store.Open("");
             Assert.False(store.IsOpen);
-            Assert.Null(store.Add("One", null));
+            int changes = 0;
+            bool? removed = null;
+            store.Changed += (s, e) => changes++;
+            store.Add("One", null);
             Assert.False(store.Refresh());
-            Assert.Equal(0, store.RemoveDone());
-            Assert.False(store.Undo());
+            store.RemoveDone();
+            store.Undo();
+            store.Remove(TaskList.ParseLine("- [ ] One"), was => removed = was);
+            Assert.False(removed);
+            Assert.Empty(store.List.Tasks);
+            Assert.Equal(0, changes);
         }
 
         // ---- removing and Undo (10 Dec 2026: "an option to remove tasks") ----
@@ -537,14 +546,17 @@ namespace Roda.Clock.Tests
             store.Open(file);
             Assert.Null(store.UndoText);
 
-            Assert.True(store.Remove(store.List.Tasks[1]));
+            store.Remove(store.List.Tasks[1]);
             Assert.Equal("# Home\n- [ ] One\n\nnote\n- [ ] Three  due:2026-12-11\n", File.ReadAllText(file));
             Assert.Equal("Two, the way I typed it", store.UndoText);
 
-            Assert.True(store.Undo());
+            store.Undo();
             Assert.Equal(text, File.ReadAllText(file));   // back on line 3, its own spelling kept
             Assert.Null(store.UndoText);
-            Assert.False(store.Undo());                   // once only
+            int changes = 0;
+            store.Changed += (s, e) => changes++;
+            store.Undo();                                 // once only
+            Assert.Equal(0, changes);
         }
 
         [Fact]
@@ -557,13 +569,14 @@ namespace Roda.Clock.Tests
             using var store = new TaskStore { QuietMs = 60000 };
             store.Open(file);
 
-            Assert.Equal(3, store.RemoveDone());
+            store.RemoveDone();
             Assert.Equal("- [ ] B\n# Later\n- [ ] E\n", File.ReadAllText(file));
             Assert.Equal("3 done tasks", store.UndoText);
-            Assert.Equal(0, store.RemoveDone());          // none left: nothing changes, Undo still offered
+            store.RemoveDone();                           // none left: nothing changes, Undo still offered
+            Assert.Equal("- [ ] B\n# Later\n- [ ] E\n", File.ReadAllText(file));
             Assert.Equal("3 done tasks", store.UndoText);
 
-            Assert.True(store.Undo());
+            store.Undo();
             Assert.Equal(text, File.ReadAllText(file));
         }
 
@@ -573,15 +586,16 @@ namespace Roda.Clock.Tests
             using var folder = new TempFolder();
             using var store = new TaskStore { QuietMs = 60000 };
             store.Open(folder.File("tasks.md"));
-            ClockTask one = store.Add("One", null);
+            store.Add("One", null);
             store.Add("Two", null);
-            Assert.True(store.Remove(one));
+            store.Remove(store.List.Tasks[0]);
             Assert.NotNull(store.UndoText);
             store.Add("Three", null);
             Assert.Null(store.UndoText);
-            Assert.False(store.Undo());
+            store.Undo();
+            Assert.Equal(new[] { "Two", "Three" }, store.List.Tasks.Select(t => t.Text));
 
-            Assert.True(store.Remove(store.List.Tasks[0]));
+            store.Remove(store.List.Tasks[0]);
             store.ForgetUndo();   // the panel closed
             Assert.Null(store.UndoText);
         }
@@ -594,10 +608,83 @@ namespace Roda.Clock.Tests
             File.WriteAllText(file, "- [ ] One\n- [ ] Two\n- [ ] Three\n");
             using var store = new TaskStore { QuietMs = 60000 };
             store.Open(file);
-            Assert.True(store.Remove(store.List.Tasks[2]));
+            store.Remove(store.List.Tasks[2]);
             File.WriteAllText(file, "- [ ] Typed in an editor\n");   // shorter now
-            Assert.True(store.Undo());
+            store.Undo();
             Assert.Equal("- [ ] Typed in an editor\n- [ ] Three\n", File.ReadAllText(file));
+        }
+
+        // ---- off the owner's thread (2 Jan 2027: the file can lie on a drive that does not answer) ----
+
+        /// <summary>What the store asks of the drive waits here until the test runs it, as Roda's worker would.</summary>
+        private static Queue<Action> Worker(TaskStore store)
+        {
+            var parts = new Queue<Action>();
+            store.OffThread = (drive, then) => parts.Enqueue(() => then(drive()));
+            return parts;
+        }
+
+        [Fact]
+        public void With_a_worker_the_owners_thread_does_not_go_to_the_drive()
+        {
+            using var folder = new TempFolder();
+            string file = folder.File("tasks.md");
+            File.WriteAllText(file, "- [ ] One\n");
+            using var store = new TaskStore { QuietMs = 60000 };
+            Queue<Action> worker = Worker(store);
+            int changes = 0;
+            bool? edited = null;
+            store.Changed += (s, e) => changes++;
+
+            using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))   // whoever goes to the file now fails
+            {
+                store.Open(file);
+                store.Edit(TaskList.ParseLine("- [ ] One"), "One more", null, changed => edited = changed);
+                Assert.Null(store.Problem);
+                Assert.Empty(store.List.Tasks);
+                Assert.Equal(0, changes);
+            }
+
+            worker.Dequeue()();   // the file is read
+            Assert.Single(store.List.Tasks);
+            Assert.Equal(1, changes);
+            Assert.Null(edited);
+
+            worker.Dequeue()();   // read again for the change, which is then made
+            Assert.True(edited);
+            Assert.Equal("- [ ] One\n", File.ReadAllText(file));   // not written yet
+            Assert.Equal(1, changes);
+
+            worker.Dequeue()();   // written
+            Assert.Equal("- [ ] One more\n", File.ReadAllText(file));
+            Assert.Equal(2, changes);
+            Assert.Empty(worker);
+        }
+
+        [Fact]
+        public void A_change_on_disk_noticed_while_a_change_made_here_is_being_written_does_not_part_the_list_from_the_file()
+        {
+            using var folder = new TempFolder();
+            string file = folder.File("tasks.md");
+            File.WriteAllText(file, "- [ ] One\n");
+            using var store = new TaskStore { QuietMs = 100 };
+            Queue<Action> worker = Worker(store);
+            Action posted = null;
+            using var asked = new ManualResetEventSlim(false);
+            store.Post = read => { posted = read; asked.Set(); };
+            store.Open(file);
+            worker.Dequeue()();
+
+            store.Add("Two", null);
+            worker.Dequeue()();   // read, and the task added: its write waits for the worker
+            File.WriteAllText(file, "- [ ] Typed in an editor\n");
+            Assert.True(asked.Wait(5000), "the change on disk was not noticed");
+            posted();
+            Assert.Equal(new[] { "One", "Two" }, store.List.Tasks.Select(t => t.Text));   // what is about to be written
+
+            worker.Dequeue()();
+            Assert.Equal("- [ ] One\n- [ ] Two\n", File.ReadAllText(file));
+            Assert.Equal(new[] { "One", "Two" }, store.List.Tasks.Select(t => t.Text));
         }
     }
 }

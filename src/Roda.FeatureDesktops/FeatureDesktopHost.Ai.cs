@@ -87,7 +87,7 @@ namespace Roda.FeatureDesktops
         {
             AiHub.Sessions.Changed += OnAiSessionChanged;
             AiHub.ProfilesChanged += FillWalls;
-            JobQueue.Changed += ShowJobs;   // 4262A: Allow or Deny in the status panel
+            JobQueue.Changed += ShowJobs;   // a write has come back: one made here, or Allow or Deny in the status panel (4262A)
             SendToAiHook.AiDesktopFront = AiFront;
             // 2751A: the quota file is read again every 30 seconds (and its age drawn again) while a Code bar is up
             _quotaTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(30) };
@@ -174,26 +174,37 @@ namespace Roda.FeatureDesktops
         /// <summary>Every Code bar shows the queue again, read afresh.</summary>
         private void ShowJobs() => AiJobs(true);
 
+        // 2 Jan 2027: what a click in the Jobs list writes is written off the window thread too (JobQueue.Write), in its turn
+        private readonly Roda.Common.DriveRead _jobWrites = new Roda.Common.DriveRead();
+        private readonly HashSet<string> _rerunsOut = new HashSet<string>();
+
         /// <summary>2754B: Allow (allow = true) or Cancel for a job in the Jobs list: the job's file changes, and every Code
-        /// bar shows the queue again. A job that started in the meantime is left as it is; the list shows where it is now.</summary>
+        /// bar shows the queue again when it has (JobQueue.Changed). A job that started in the meantime is left as it is;
+        /// the list shows where it is now.</summary>
         private void AiJobAction(RoomBar bar, string id, bool allow)
         {
-            try
-            {
-                bool ok = allow ? JobQueue.Allow(JobQueue.DefaultRoot(), id, DateTime.Now) : JobQueue.Cancel(JobQueue.DefaultRoot(), id, DateTime.Now);
-                if (!ok) ShellLogger.Warning("Feature desktops: job " + id + " is not in the queue any more");
-            }
-            catch (Exception ex) { ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message); }
-            ShowJobs();
+            DateTime now = DateTime.Now;
+            JobQueue.Write(_jobWrites, () => allow ? JobQueue.Allow(JobQueue.DefaultRoot(), id, now) : JobQueue.Cancel(JobQueue.DefaultRoot(), id, now),
+                ok => { if (!ok) ShellLogger.Warning("Feature desktops: job " + id + " is not in the queue any more"); },
+                ex => ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message));
         }
 
         /// <summary>2984C: Run again for a lost or failed job: it goes back into the queue (an agent prompt waits for Allow
-        /// again), and every Code bar shows the queue again.</summary>
+        /// again), and every Code bar shows the queue again when it has.</summary>
         private void AiJobRerun(string id)
         {
-            try { if (JobQueue.Rerun(JobQueue.DefaultRoot(), id, DateTime.Now) == null) ShellLogger.Warning("Feature desktops: job " + id + " cannot be run again"); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException) { ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message); }
-            ShowJobs();
+            // on a drive that does not answer the button stays where it is: pressed again, it must not queue the job again
+            if (!_rerunsOut.Add(id)) return;
+            DateTime now = DateTime.Now;
+            JobQueue.Write(_jobWrites, () => JobQueue.Rerun(JobQueue.DefaultRoot(), id, now), queued =>
+            {
+                _rerunsOut.Remove(id);
+                if (queued == null) ShellLogger.Warning("Feature desktops: job " + id + " cannot be run again");
+            }, ex =>
+            {
+                _rerunsOut.Remove(id);
+                ShellLogger.Warning("Feature desktops: job " + id + ": " + ex.Message);
+            });
         }
 
         /// <summary>2986C: registers (install) or removes the dispatcher's scheduled task by running Spoke-Struo's install.ps1
@@ -238,14 +249,18 @@ namespace Roda.FeatureDesktops
         /// installed. Set by Roda's start.</summary>
         public static Func<string, Task<bool>> InstallProgram { get; set; }
 
-        /// <summary>The New job form's Queue job: writes the job's file (JobQueue.Enqueue), and every Code bar shows the queue
-        /// again. Returns an error for the form to show, or null.</summary>
-        private string AiJobCreate(NewJob job)
+        /// <summary>The New job form's Queue job: checks the job (its work folder can lie on any drive) and writes its file
+        /// (JobQueue.Validate, JobQueue.Enqueue), and every Code bar shows the queue again. <paramref name="then"/> gets an
+        /// error for the form to show, or null.</summary>
+        private void AiJobCreate(NewJob job, Action<string> then)
         {
-            try { JobQueue.Enqueue(JobQueue.DefaultRoot(), job, DateTime.Now); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { return $"The job could not be saved: {ex.Message}"; }
-            ShowJobs();
-            return null;
+            DateTime now = DateTime.Now;
+            JobQueue.Write(_jobWrites, () =>
+            {
+                string problem = JobQueue.Validate(job);
+                if (problem == null) JobQueue.Enqueue(JobQueue.DefaultRoot(), job, now);
+                return problem;
+            }, then, ex => then($"The job could not be saved: {ex.Message}"));
         }
 
         private const string CompitumPart = "compitum";

@@ -66,6 +66,12 @@ namespace Roda.DynamicDesktop.Wallpaper
 
         public Func<bool> Slideshow = WindowsWallpaper.IsSlideshow;
 
+        /// <summary>Whether a file is there, answered on the window thread. The picture kept from before can lie on any drive, and
+        /// one that does not answer must not stop Roda (2 Jan 2027): the drive is asked on another thread, one question at a time.</summary>
+        public Action<string, Action<bool>> FileThere;
+
+        private DriveRead _keptRead;
+
         /// <summary>The virtual desktop shown now and all of them, read from Windows now (the service itself hears of a switch up to
         /// two seconds late); null when they are not known.</summary>
         public Func<(Guid Here, IReadOnlyList<Guid> All)?> Desktops = () =>
@@ -92,6 +98,7 @@ namespace Roda.DynamicDesktop.Wallpaper
             _clock = clock;
             _asShell = asShell;
             _w11ppiFolder = W11ppiHandover.W11ppiCacheFolder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+            FileThere = (path, then) => (_keptRead ??= new DriveRead()).Start(() => File.Exists(path), then, ex => ShellLogger.Error($"WheelWallpaper: {ex.Message}"));
         }
 
         /// <summary>The picture Roda's desktop draws now (as the shell); null when it draws its usual background.</summary>
@@ -279,7 +286,15 @@ namespace Roda.DynamicDesktop.Wallpaper
             string now = Picture();
             if (!_colour)
             {
-                _told = WheelTicked || !File.Exists(KeptPath) || ShowPicture(true);
+                string kept = KeptPath;
+                _told = WheelTicked || string.IsNullOrEmpty(kept);
+                if (_told) return;
+                // not told until the drive has said whether the kept picture is there; CheckPicked asks again meanwhile
+                FileThere(kept, there =>
+                {
+                    if (_told || _colour || WheelTicked || kept != KeptPath) return;   // told, or something else was chosen, while the drive was asked
+                    _told = !there || ShowPicture(true);
+                });
                 return;
             }
             if (string.IsNullOrEmpty(now))   // hidden already

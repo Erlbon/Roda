@@ -311,7 +311,7 @@ namespace Roda.MenuBar
         {
             _own = groups;
             Settings.Instance.TaskGroups = OwnTaskGroups.ToSave(groups);
-            TaskPrograms.Fill(_tasks, _own);
+            TaskPrograms.Regroup(_tasks, _own);
             BuildTiles();
             Redraw();
         }
@@ -608,12 +608,12 @@ namespace Roda.MenuBar
                     List<RunningTask> tasks = _sampler.Read();
                     TaskPrograms.Fill(tasks, own);
                     TaskPrograms.FillDetails(tasks, users, publishers);
-                    foreach (RunningTask t in tasks) TaskPrograms.Icon(t.File);   // read here, so that drawing only looks them up
+                    TaskPrograms.ReadIcons(tasks);   // read here, so that drawing only looks them up
                     if (_hasRates) _history.Add(tasks);   // CPU and disk use need two readings
                     _hasRates = true;
                     return tasks;
                 });
-                if (own != _own) TaskPrograms.Fill(_tasks, _own);   // changed during the reading
+                if (own != _own) TaskPrograms.Regroup(_tasks, _own);   // changed during the reading
                 _problem.Text = "";
                 Redraw();
             }

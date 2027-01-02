@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Windows.Threading;
 using Roda.Ai;
+using Roda.Common;
 using Xunit;
 
 namespace Roda.Ai.Tests
@@ -187,25 +191,49 @@ namespace Roda.Ai.Tests
             Assert.False(File.Exists(path + ".tmp"));
         }
 
+        // 4262A. 2 Jan 2027: the dispatcher's folder can lie on a drive that does not answer, so the window thread does not write
         [Fact]
-        public void OnlyJobsThatNeedAllowWaitAndAnAnswerTellsEveryPlaceThatShowsThem()   // 4262A
+        public void OnlyJobsThatNeedAllowWaitAndAnAnswerIsWrittenOffTheWindowThreadThenToldToEveryPlaceThatShowsThem()
         {
             Put("queue", "20261212-180200-late", Claude("20261212-180200-late", false));
             Put("queue", "20261212-180000-early", Claude("20261212-180000-early", false));
             Put("queue", "20261212-180100-ok", Claude("20261212-180100-ok", true));
             Put("queue", "20261212-180100-s", Script("20261212-180100-s"));
+            Assert.Equal(new[] { "early", "late" }, JobQueue.Waiting(_root).Select(j => j.Name));
+
+            var answers = new List<bool>();
             int told = 0;
-            Action count = () => told++;
-            JobQueue.Changed += count;
-            try
+            bool wroteOffWindowThread = true, toldOnWindowThread = true, toldAfterTheAnswer = true;
+            var window = new Thread(() =>
             {
-                Assert.Equal(new[] { "early", "late" }, JobQueue.Waiting(_root).Select(j => j.Name));
-                Assert.True(JobQueue.Allow(_root, "20261212-180000-early", Now));
-                Assert.True(JobQueue.Cancel(_root, "20261212-180200-late", Now));
-                Assert.False(JobQueue.Cancel(_root, "20261212-180200-late", Now));
-            }
-            finally { JobQueue.Changed -= count; }
-            Assert.Equal(2, told);
+                Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+                Action count = () =>
+                {
+                    toldOnWindowThread &= Dispatcher.FromThread(Thread.CurrentThread) == dispatcher;
+                    toldAfterTheAnswer &= answers.Count == told + 1;
+                    if (++told == 3) dispatcher.InvokeShutdown();
+                };
+                JobQueue.Changed += count;
+                var drive = new DriveRead();
+                void Answer(Func<bool> write) => JobQueue.Write(drive, () =>
+                {
+                    wroteOffWindowThread &= Dispatcher.FromThread(Thread.CurrentThread) != dispatcher;
+                    return write();
+                }, answers.Add, ex => dispatcher.InvokeShutdown());
+                Answer(() => JobQueue.Allow(_root, "20261212-180000-early", Now));
+                Answer(() => JobQueue.Cancel(_root, "20261212-180200-late", Now));
+                Answer(() => JobQueue.Cancel(_root, "20261212-180200-late", Now));   // not in the queue any more
+                Dispatcher.Run();
+                JobQueue.Changed -= count;
+            });
+            window.SetApartmentState(ApartmentState.STA);
+            window.Start();
+            Assert.True(window.Join(TimeSpan.FromSeconds(30)), "the answers never came back");
+            Assert.Equal(new[] { true, true, false }, answers);
+            Assert.Equal(3, told);
+            Assert.True(wroteOffWindowThread);
+            Assert.True(toldOnWindowThread);
+            Assert.True(toldAfterTheAnswer);
             Assert.Empty(JobQueue.Waiting(_root));
             Assert.Empty(JobQueue.Waiting(Path.Combine(_root, "none")));
         }

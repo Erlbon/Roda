@@ -475,8 +475,8 @@ namespace Roda.FeatureDesktops
         /// <summary>Allow (true) or Cancel (false) pressed for a job id in the Jobs list.</summary>
         public event Action<RoomBar, string, bool> JobPicked;
 
-        /// <summary>Set by the host: queues the job the Jobs list's New job form describes; returns an error or null.</summary>
-        public Func<Roda.Ai.NewJob, string> JobCreate { get => _jobs.JobCreate; set => _jobs.JobCreate = value; }
+        /// <summary>Set by the host: queues the job the Jobs list's New job form describes; answers with an error or null.</summary>
+        public Action<Roda.Ai.NewJob, Action<string>> JobCreate { get => _jobs.JobCreate; set => _jobs.JobCreate = value; }
         public Func<Roda.Ai.JobEntry, string> JobContinue { get => _jobs.JobContinue; set => _jobs.JobContinue = value; }
         public Func<bool> CanContinueJob { get => _jobs.CanContinue; set => _jobs.CanContinue = value; }
 
