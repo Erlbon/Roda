@@ -69,12 +69,16 @@ namespace Roda.Machines
         public List<ContainerPort> Ports { get; set; } = new List<ContainerPort>();
 
         public ContainerProgram Program { get; set; }
+
+        /// <summary>For a Kiri machine: the Linux in it ("Ubuntu"), or null when it was made from an image.</summary>
+        public string Linux { get; set; }
     }
 
     /// <summary>The lists the programs give, read without any process or pipe, so they are tested.</summary>
     public static class ContainerParse
     {
         public const string ComposeProject = "com.docker.compose.project";
+        private const string KiriMachine = "dev.kiri.machine";
 
         /// <summary>The Docker Engine API's GET /containers/json (Docker, Podman and Kiri all answer it).</summary>
         public static List<Machine> FromEngineApi(string json, ContainerProgram program)
@@ -123,16 +127,22 @@ namespace Roda.Machines
                 : names?.ValueKind == JsonValueKind.String ? names.Value.GetString().Split(',')[0] : null;
             name = (name ?? "").TrimStart('/');
             if (name.Length == 0) name = id.Length > 12 ? id.Substring(0, 12) : id;
+            // Kiri's own rule: its snapshots carry the label too, so the container's name must fit it
+            string machine = program.Name == "Kiri" && Label(c, KiriMachine) is string own && name == "machine-" + own ? own : null;
             return new Machine
             {
                 Id = "container:" + program.Name.ToLowerInvariant() + ":" + name,
-                Kind = MachineKind.Container,
-                InternalName = name,
+                Kind = machine != null ? MachineKind.KiriMachine : MachineKind.Container,
+                InternalName = machine ?? name,
                 State = State(Text(c, "State")),
                 Engine = program.Name,
-                Container = new ContainerInfo { Id = id, Image = Text(c, "Image"), Project = Label(c, ComposeProject), Status = Text(c, "Status"), Ports = Ports(c), Program = program },
+                Container = new ContainerInfo { Id = id, Image = Text(c, "Image"), Project = Label(c, ComposeProject), Status = Text(c, "Status"), Ports = Ports(c), Program = program, Linux = machine != null ? LinuxName(Label(c, KiriMachine + ".distro")) : null },
             };
         }
+
+        // "ubuntu", or "custom" for a machine made from an image
+        private static string LinuxName(string distro) =>
+            string.IsNullOrEmpty(distro) || distro == "custom" ? null : char.ToUpperInvariant(distro[0]) + distro.Substring(1);
 
         // the API writes [{"IP":"0.0.0.0","PrivatePort":80,"PublicPort":8080,"Type":"tcp"}]; the command lines
         // "0.0.0.0:8080->80/tcp, [::]:8080->80/tcp, 6379/tcp", neighbours joined as "0.0.0.0:6080-6081->6080-6081/tcp"
@@ -378,6 +388,10 @@ namespace Roda.Machines
             var p = m.Container.Program;
             Terminal.Open(m.DisplayName, p.Cli, p.Args("exec", "-i", "-t", m.Container.Id, "sh", "-c", "command -v bash >/dev/null && exec bash || exec sh").ToArray());
         }
+
+        /// <summary>A Kiri machine's terminal (4470A), by Kiri's own command: it knows the machine's user and home folder.</summary>
+        public static void OpenKiriMachine(Machine m) =>
+            Terminal.Open(m.DisplayName, Path.Combine(Path.GetDirectoryName(m.Container.Program.Cli), "kiri.exe"), "machine", "shell", m.InternalName);
 
         /// <summary>Its live logs in Windows Terminal (1811B).</summary>
         public static void OpenLogs(Machine m)

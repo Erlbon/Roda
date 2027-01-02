@@ -5,8 +5,9 @@ using System.Linq;
 
 namespace Roda.Machines
 {
-    /// <summary>What runs a line in the Machines menu.</summary>
-    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, QemuOutside, Vnc, Quadrum, Database, FileServer, Ica, TailRemote, Container }
+    /// <summary>What runs a line in the Machines menu. KiriMachine is a Linux machine made in Kiri: a container underneath,
+    /// used like a WSL distribution (4470A).</summary>
+    public enum MachineKind { HyperV, Wsl, Sandbox, Rdp, Ssh, Qemu, QemuOutside, Vnc, Quadrum, Database, FileServer, Ica, TailRemote, Container, KiriMachine }
 
     /// <summary>A machine's state as the menu shows it. Remote computers are <see cref="Unknown"/>, or
     /// <see cref="Running"/> while a Remote Desktop or SSH window to them is open on this PC (10 Dec 2026): Roda reads
@@ -55,7 +56,7 @@ namespace Roda.Machines
         /// <summary>A remote computer with an open Remote Desktop or SSH window on this PC.</summary>
         public bool IsConnected => IsRemote && ConnectionProcessId != 0;
 
-        /// <summary>For a container (1953B): its id, image, compose project and the program that runs it.</summary>
+        /// <summary>For a container (1953B) or a Kiri machine: its id, image, compose project and the program that runs it.</summary>
         public ContainerInfo Container { get; set; }
 
         /// <summary>For a container: the address of its web page, set in Edit mode; null when Roda finds it from the ports.</summary>

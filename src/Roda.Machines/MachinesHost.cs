@@ -92,7 +92,7 @@ namespace Roda.Machines
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
             MachineKind.TailRemote => "TailRemote",
-            MachineKind.Container => m.Engine,
+            MachineKind.Container or MachineKind.KiriMachine => m.Engine,
             MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => MachinesText.L("Remote Desktop"),
         };

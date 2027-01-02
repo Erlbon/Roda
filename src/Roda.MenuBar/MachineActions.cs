@@ -63,6 +63,14 @@ namespace Roda.MenuBar
                     Add("Stop", () => StopDistribution(m), m.State != MachineState.Off);
                     Add("Open its files", () => MachinesMenu.Run(() => Wsl.OpenFiles(m), L("The files of {0}", m.DisplayName)));
                     break;
+                case MachineKind.KiriMachine:
+                    Add("Connect", () => Svc.Connect(m));
+                    if (!MachinesPanelModel.IsUp(m)) Add("Start", () => Svc.StartOnly(m));
+                    Add("Show the logs", () => Svc.OpenContainerLogs(m));
+                    menu.Items.Add(new Separator());
+                    Add("Restart", () => Svc.RestartContainer(m), m.State == MachineState.Running);
+                    Add("Stop", () => Svc.ShutDown(m), MachinesPanelModel.IsUp(m));
+                    break;
                 case MachineKind.Ica:
                     Add("Open", () => Svc.Connect(m));
                     break;
@@ -192,7 +200,7 @@ namespace Roda.MenuBar
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
             MachineKind.TailRemote => "TailRemote",
-            MachineKind.Container => m.Engine,
+            MachineKind.Container or MachineKind.KiriMachine => m.Engine,
             MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => L("Remote Desktop"),
         };

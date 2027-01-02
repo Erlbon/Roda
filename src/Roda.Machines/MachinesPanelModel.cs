@@ -426,7 +426,8 @@ namespace Roda.Machines
             return lines;
         }
 
-        /// <summary>A container, and WSL 1, which is not a virtual machine: it sits with the containers (2928A).</summary>
+        /// <summary>A container, and WSL 1, which is not a virtual machine: it sits with the containers (2928A).
+        /// A Kiri machine is the exception: a container that sits with the virtual machines (4470A).</summary>
         public static bool IsContainer(Machine m) => m.Kind == MachineKind.Container || (m.Kind == MachineKind.Wsl && m.WslVersion == 1);
 
         /// <summary>The small mark after a machine's name: its engine or protocol. Windows Sandbox is named by its line.</summary>
@@ -440,7 +441,7 @@ namespace Roda.Machines
             MachineKind.Vnc => "VNC",
             MachineKind.Quadrum => "Quadrum",
             MachineKind.TailRemote => "TailRemote",
-            MachineKind.Container => m.Engine,
+            MachineKind.Container or MachineKind.KiriMachine => m.Engine,
             MachineKind.Database or MachineKind.FileServer or MachineKind.Ica => ServerProtocols.Mark(m.Remote?.Protocol),
             _ => null,
         };
@@ -560,7 +561,7 @@ namespace Roda.Machines
     public static class LiveText
     {
         public static string Machine(Machine m, DateTime now) =>
-            string.Join(", ", new[] { MachinesPanelModel.MarkOf(m), RunningText.Of(m, now) }.Where(s => !string.IsNullOrEmpty(s)));
+            string.Join(", ", new[] { MachinesPanelModel.MarkOf(m), m.Container?.Linux, RunningText.Of(m, now) }.Where(s => !string.IsNullOrEmpty(s)));
 
         /// <summary>"Remote Desktop, 42 min"; without the time where Windows does not tell when the window was opened.</summary>
         public static string Connection(Machine m, DateTime now)
