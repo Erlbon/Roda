@@ -36,7 +36,12 @@ namespace Roda.Common
         private static extern bool QueryFullProcessImageNameW(IntPtr process, uint flags, StringBuilder name, ref int size);
 
         [DllImport("kernel32.dll")]
+        private static extern bool GetExitCodeProcess(IntPtr process, out uint code);
+
+        [DllImport("kernel32.dll")]
         private static extern bool CloseHandle(IntPtr handle);
+
+        private const uint STILL_ACTIVE = 259;
 
         /// <summary>
         /// The id of the process whose thread holds the mutex right now. 0 when there is no such mutex, nobody holds
@@ -82,6 +87,17 @@ namespace Roda.Common
             {
                 if (process != IntPtr.Zero) CloseHandle(process);
             }
+        }
+
+        /// <summary>True for a process that has been ended, also while Windows has not let go of it yet. 1 Jan 2027: a
+        /// Roda the watchdog had ended stayed for minutes, in a call to a drive that did not answer, and held the
+        /// single-instance name all the while. False for a process that runs, is not there or may not be asked.</summary>
+        public static bool HasEnded(int processId)
+        {
+            IntPtr process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, processId);
+            if (process == IntPtr.Zero) return false;
+            try { return GetExitCodeProcess(process, out uint code) && code != STILL_ACTIVE; }
+            finally { CloseHandle(process); }
         }
 
         /// <summary>True when both programs lie in the same folder (the program's name may differ). False for a

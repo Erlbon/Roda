@@ -51,6 +51,7 @@ namespace Roda.FeatureDesktops
     {
         private SteamLibrary _steam;
         private string _steamSignature;
+        private readonly DriveRead _steamRead = new DriveRead();
         private DispatcherTimer _gamesTimer;
         private int _gamesTicks;
         private readonly Dictionary<FeatureDesktop, GameLibraryWindow> _libraries = new Dictionary<FeatureDesktop, GameLibraryWindow>();
@@ -89,10 +90,10 @@ namespace Roda.FeatureDesktops
             bool want = HasGamesDesktop;
             if (want && _gamesTimer == null)
             {
-                ReadSteam();
                 _gamesTimer = new DispatcherTimer(DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(3) };
                 _gamesTimer.Tick += (s, e) => GamesTick();
                 _gamesTimer.Start();
+                ReadSteamSoon();
                 _gameMenuKey = HotKeyManager.RegisterHotKey(GameMenuKeys, _ => OpenGameMenu(), "Game menu");
             }
             else if (!want && _gamesTimer != null)
@@ -107,52 +108,39 @@ namespace Roda.FeatureDesktops
 
         private void GamesTick()
         {
-            try
-            {
-                if (SteamSignature() != _steamSignature)
-                {
-                    ReadSteam();
-                    ArrangeSoon();
-                }
-                else if (++_gamesTicks % 10 == 0) ArrangeSoon();   // about every 30 s: the running time on the bar
-            }
-            catch (Exception ex) { ShellLogger.Warning("Games: reading Steam: " + ex.Message); }
+            if (++_gamesTicks % 10 == 0) ArrangeSoon();   // about every 30 s: the running time on the bar
+            ReadSteamSoon();
         }
 
-        private void ReadSteam()
+        /// <summary>Steam's libraries can lie on any drive, so its files are never read on the window thread.</summary>
+        private void ReadSteamSoon()
         {
-            _steam = SteamLibrary.Read(SteamLibrary.SteamPathFromRegistry());
-            _steamSignature = SteamSignature();
-            foreach (GameLibraryWindow w in _libraries.Values) ShowGames(w);
+            SteamLibrary last = _steam;
+            string signature = _steamSignature;
+            _steamRead.Start(() => ReadSteam(last, signature), read =>
+            {
+                if (read.Library == null || _gamesTimer == null) return;   // nothing changed, or the last games desktop went meanwhile
+                _steam = read.Library;
+                _steamSignature = read.Signature;
+                foreach (GameLibraryWindow w in _libraries.Values)
+                {
+                    ShowGames(w);
+#if !RODAPE
+                    // made before Steam's files were read: its first tab is Steam's when Steam is on the PC
+                    if (last == null && _steam.Found && w.Desktop.LibraryArea == null) w.ShowArea(LibraryArea.Steam);
+#endif
+                }
+                ArrangeSoon();
+            }, ex => ShellLogger.Warning("Games: reading Steam: " + ex.Message));
         }
 
-        /// <summary>What changes when Steam installs, updates, plays or adds a game: the write times of the manifests,
-        /// libraryfolders.vdf, localconfig.vdf and shortcuts.vdf. Cheap enough to read every few seconds.</summary>
-        private string SteamSignature()
+        /// <summary>The library read anew when Steam's files have changed since <paramref name="signature"/> was taken
+        /// (null: nothing read yet); no library when they have not.</summary>
+        private static (SteamLibrary Library, string Signature) ReadSteam(SteamLibrary last, string signature)
         {
-            string path = _steam?.SteamPath ?? SteamLibrary.SteamPathFromRegistry();
-            if (path == null) return "";
-            var parts = new List<string> { path };
-            void Add(string file)
-            {
-                try { if (File.Exists(file)) parts.Add(file + "|" + File.GetLastWriteTimeUtc(file).Ticks); }
-                catch (Exception) { }
-            }
-            Add(Path.Combine(path, "steamapps", "libraryfolders.vdf"));
-            foreach (string lib in _steam?.LibraryPaths ?? new[] { path })
-            {
-                try
-                {
-                    foreach (string acf in Directory.EnumerateFiles(Path.Combine(lib, "steamapps"), "appmanifest_*.acf")) Add(acf);
-                }
-                catch (Exception) { }
-            }
-            if (_steam?.UserFolder != null)
-            {
-                Add(Path.Combine(_steam.UserFolder, "config", "localconfig.vdf"));
-                Add(Path.Combine(_steam.UserFolder, "config", "shortcuts.vdf"));
-            }
-            return string.Join(";", parts);
+            if (SteamLibrary.Signature(last) == signature) return (null, signature);
+            SteamLibrary lib = SteamLibrary.Read(SteamLibrary.SteamPathFromRegistry());
+            return (lib, SteamLibrary.Signature(lib));
         }
 
         #endregion
@@ -212,7 +200,8 @@ namespace Roda.FeatureDesktops
         private void ShowGames(GameLibraryWindow w)
         {
             SteamLibrary lib = _steam;
-            string empty = lib == null || !lib.Found ? "Steam is not installed on this PC."
+            string empty = lib == null ? ""   // not read yet
+                : !lib.Found ? "Steam is not installed on this PC."
                 : "No games are installed in Steam yet.";
             w.SetGames(lib == null ? new List<SteamGame>() : SteamLibrary.Sorted(lib.Games, w.Desktop.Sort), empty, lib?.Found == true);
         }

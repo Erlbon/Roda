@@ -18,6 +18,7 @@ namespace Roda.Clock
         private string _onDisk;     // the file's text as last read or written; null = no file
         private bool _bom;
         private int _retries;
+        private int _saves;         // writes made here, so a read that was out during one is not taken for newer
 
         /// <summary>Runs the read after a change on disk on the owner's thread (Roda sets its dispatcher here). Null
         /// (the tests): it runs on the timer's pool thread.</summary>
@@ -165,41 +166,45 @@ namespace Roda.Clock
         // ---- the file ----
 
         /// <summary>True when the file's text differed from what was known and the list was read anew.</summary>
-        private bool Read()
+        private bool Read() => Take(ReadFile(FilePath, _onDisk != null));
+
+        /// <summary>The file as it is on disk: its text (null = no file) and whether it starts with a byte order mark, or
+        /// why it could not be read. Touches nothing of the store, so the watcher's read runs off the owner's thread.</summary>
+        private static (string Text, bool Bom, string Problem) ReadFile(string path, bool wasThere)
         {
-            string text;
             try
             {
                 // an editor that saves by delete-then-rename leaves a gap: look once more before taking the list as empty (card 3431)
-                if (_onDisk != null && !File.Exists(FilePath)) Thread.Sleep(200);
-                if (!File.Exists(FilePath)) text = null;
-                else
+                if (wasThere && !File.Exists(path)) Thread.Sleep(200);
+                if (!File.Exists(path)) return (null, false, null);
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 {
-                    using (var stream = new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    var bytes = new byte[stream.Length];
+                    int read = 0;
+                    while (read < bytes.Length)
                     {
-                        var bytes = new byte[stream.Length];
-                        int read = 0;
-                        while (read < bytes.Length)
-                        {
-                            int n = stream.Read(bytes, read, bytes.Length - read);
-                            if (n <= 0) break;
-                            read += n;
-                        }
-                        bool bom = read >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-                        text = new UTF8Encoding(false).GetString(bytes, bom ? 3 : 0, read - (bom ? 3 : 0));
-                        _bom = bom;
+                        int n = stream.Read(bytes, read, bytes.Length - read);
+                        if (n <= 0) break;
+                        read += n;
                     }
+                    bool bom = read >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+                    return (new UTF8Encoding(false).GetString(bytes, bom ? 3 : 0, read - (bom ? 3 : 0)), bom, null);
                 }
-                Problem = null;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Problem = ex.Message;   // being written right now: what is known stays, the watcher tries again
-                return false;
+                return (null, false, ex.Message);   // being written right now: what is known stays, the watcher tries again
             }
-            if (text == _onDisk) return false;
-            _onDisk = text;
-            List = TaskList.Parse(text);
+        }
+
+        private bool Take((string Text, bool Bom, string Problem) file)
+        {
+            Problem = file.Problem;
+            if (file.Problem != null) return false;
+            if (file.Text != null) _bom = file.Bom;
+            if (file.Text == _onDisk) return false;
+            _onDisk = file.Text;
+            List = TaskList.Parse(file.Text);
             return true;
         }
 
@@ -219,6 +224,7 @@ namespace Roda.Clock
                 }
                 File.Move(temp, FilePath, true);
                 _onDisk = text;   // so the watcher's echo of our own write changes nothing
+                _saves++;
                 Problem = null;
                 if (_watcher == null) Watch();
             }
@@ -262,17 +268,24 @@ namespace Roda.Clock
             catch (ObjectDisposedException) { }
         }
 
+        // On the timer's thread, and the file is read here (2 Jan 2027): the file can lie on a drive that does not
+        // answer, and the owner's thread is Roda's window thread. That thread only takes what was read.
         private void QuietPassed(object state)
         {
+            string path = FilePath;
+            if (path == null) return;
+            int saves = Volatile.Read(ref _saves);
+            var file = ReadFile(path, _onDisk != null);
             Action<Action> post = Post;
-            if (post != null) post(AfterQuiet);
-            else AfterQuiet();
+            if (post != null) post(() => AfterQuiet(path, saves, file));
+            else AfterQuiet(path, saves, file);
         }
 
-        private void AfterQuiet()
+        private void AfterQuiet(string path, int saves, (string Text, bool Bom, string Problem) file)
         {
-            if (!IsOpen) return;
-            bool changed = Read();
+            if (path != FilePath) return;   // closed, or another file was opened meanwhile
+            if (saves != _saves) return;    // written here while the read was out: the watcher reads again after that write
+            bool changed = Take(file);
             if (Problem != null && _retries++ < 5)
             {
                 // still locked by whoever writes it: try again shortly

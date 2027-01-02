@@ -10,7 +10,8 @@
 //  - Roda restarted itself (for example after a render-thread failure) and the new copy is there: watch that one;
 //  - another shell took over (someone started Explorer): done;
 //  - a Roda that has not answered for about twenty seconds is ended and counts as a crash (card 2827), after a dump of
-//    it is saved in the log folder;
+//    it is saved in the log folder; one that Windows does not let go of at once (1 Jan 2027: it was in a call to a drive
+//    that did not answer) is waited for, since no new Roda can start beside it, and is never taken for a new one;
 //  - the first sign-in with Roda as the shell: the watchdog asks "Keep Roda as your shell?" (1860C, KeepRodaQuestion). No answer
 //    within a minute, or a Roda that cannot stay up meanwhile: Explorer now, and from the next sign-in;
 //  - Roda asked for Explorer before it ended (1859A, ExplorerRequest): Explorer is started, and Roda again if it does not come;
@@ -45,6 +46,7 @@ namespace Roda
         private const string BesideArg = "/beside=true";
         private static readonly TimeSpan TakeOverWait = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan UpWait = TimeSpan.FromSeconds(30);
+        private static readonly TimeSpan LetGoWait = TimeSpan.FromMinutes(10);
         private static volatile KeepAnswer _keep = KeepAnswer.NotAsked;
         private const int IntentionalExitCode = ExitCodes.Intentional;
         private const uint ProbeEveryMs = 5000;
@@ -484,7 +486,19 @@ namespace Roda
                 Log($"Roda has not answered for {HangWatch.SilentLimitMs / 1000} s ({silent}): ended.");
                 SaveDump(pid);
                 End(pid, explorer.IsMade ? IntentionalExitCode : ExitCodes.Hung);
-                WaitForSingleObject(shell, (uint)TakeOverWait.TotalMilliseconds);
+                // Explorer needs no place of Roda's and is not kept waiting
+                if (WaitForSingleObject(shell, (uint)TakeOverWait.TotalMilliseconds) != WAIT_TIMEOUT || explorer.IsMade) return;
+                // 1 Jan 2027: a Roda in a call to a drive that did not answer stayed for three and a half minutes after it
+                // was ended. It holds the single-instance name until Windows lets go of it, so a Roda started before
+                // that finds its place taken and ends: one hang then counted as two ends, and Roda was not started again.
+                Log("Windows has not let go of the ended Roda yet (it waits for a drive or a driver): waiting for that.");
+                long untilMs = Environment.TickCount64 + (long)LetGoWait.TotalMilliseconds;
+                while (!explorer.IsMade && WaitForSingleObject(shell, ProbeEveryMs) == WAIT_TIMEOUT)
+                {
+                    if (Environment.TickCount64 < untilMs) continue;
+                    Log($"The ended Roda is still there after {LetGoWait.TotalMinutes:0} minutes: going on without waiting for it.");
+                    break;
+                }
                 return;
             }
         }
@@ -521,6 +535,7 @@ namespace Roda
         /// ended with 1 the watchdog stopped and no shell was left. Those copies never hold the name (/quit takes it
         /// for an instant, so the same holder must be seen twice running). The name lives in this session, so its
         /// holder does too.
+        /// 2 Jan 2027: nor a Roda that has been ended and still holds the name because Windows has not let go of it.
         /// </summary>
         private static int WaitForOtherRoda(TimeSpan wait)
         {
@@ -530,7 +545,8 @@ namespace Roda
             do
             {
                 int owner = MutexOwner.ProcessId(Program.MutexName);
-                int real = MutexOwner.RealInstance(owner, self, owner == 0 ? null : MutexOwner.ProgramPath(owner), ExePath);
+                string ownerPath = owner == 0 || MutexOwner.HasEnded(owner) ? null : MutexOwner.ProgramPath(owner);
+                int real = MutexOwner.RealInstance(owner, self, ownerPath, ExePath);
                 if (real != 0 && real == seen) return real;
                 seen = real;
                 Thread.Sleep(250);

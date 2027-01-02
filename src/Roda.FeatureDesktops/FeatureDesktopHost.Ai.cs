@@ -93,11 +93,9 @@ namespace Roda.FeatureDesktops
             _quotaTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background, _dispatcher) { Interval = TimeSpan.FromSeconds(30) };
             _quotaTimer.Tick += (s, e) =>
             {
-                try
-                {
-                    foreach (RoomBar bar in AllBars.Where(b => IsAi(b.Desktop))) { bar.SetQuota(AiQuota(true)); bar.SetJobs(AiJobs(true)); }
-                }
-                catch (Exception ex) { ShellLogger.Warning("Feature desktops: AI quota: " + ex.Message); }
+                if (!AllBars.Any(b => IsAi(b.Desktop))) return;
+                AiQuota(true);
+                AiJobs(true);
             };
             _quotaTimer.Start();
         }
@@ -113,19 +111,33 @@ namespace Roda.FeatureDesktops
         }
 
         private System.Windows.Threading.DispatcherTimer _quotaTimer;
+        // 2 Jan 2027: Spoke-Struo's files are read off the window thread, so a drive that does not answer cannot stop Roda
+        private readonly Roda.Common.DriveRead _quotaRead = new Roda.Common.DriveRead(), _jobsRead = new Roda.Common.DriveRead();
         private BarQuota _quotaBar;
         private DateTime _quotaReadAt;
 
         /// <summary>2751A: what the Code bar's quota strip shows now, from Spoke-Struo's quota files (Claude's, and agy's when
-        /// the dispatcher has read them, 3006A). The files are read at most every 15 seconds, and always by the 30-second timer.</summary>
+        /// the dispatcher has read them, 3006A): the last reading, null before the first has come. The files are read again
+        /// when that is older than 15 seconds, and always by the 30-second timer; every Code bar shows the new reading when it comes.</summary>
         private BarQuota AiQuota(bool reread = false)
         {
             DateTime t = DateTime.UtcNow;
-            if (reread || _quotaBar == null || t - _quotaReadAt > TimeSpan.FromSeconds(15))
+            if (reread || t - _quotaReadAt > TimeSpan.FromSeconds(15))
             {
-                try { _quotaBar = AiQuotaBar.Read(DateTimeOffset.Now); }
-                catch (Exception ex) { ShellLogger.Warning("Feature desktops: quota file: " + ex.Message); _quotaBar = AiQuotaBar.From(new QuotaReading { Note = "The quota file cannot be read." }, DateTimeOffset.Now); }
                 _quotaReadAt = t;
+                _quotaRead.Start(() =>
+                {
+                    try { return AiQuotaBar.Read(DateTimeOffset.Now); }
+                    catch (Exception ex)
+                    {
+                        ShellLogger.Warning("Feature desktops: quota file: " + ex.Message);
+                        return AiQuotaBar.From(new QuotaReading { Note = "The quota file cannot be read." }, DateTimeOffset.Now);
+                    }
+                }, read =>
+                {
+                    _quotaBar = read;
+                    foreach (RoomBar bar in AllBars.Where(b => IsAi(b.Desktop))) bar.SetQuota(read);
+                }, ex => ShellLogger.Warning("Feature desktops: AI quota: " + ex.Message));
             }
             return _quotaBar;
         }
@@ -133,26 +145,34 @@ namespace Roda.FeatureDesktops
         private JobQueueSnapshot _jobsSnapshot;
         private DateTime _jobsReadAt;
 
-        /// <summary>2754B: the Code bar's Jobs list now, from Spoke-Struo's dispatcher folder. The folder is read at most
-        /// every 5 seconds (several bars may ask), always by the 30-second timer and when the list opens.</summary>
+        /// <summary>2754B: the Code bar's Jobs list now, from Spoke-Struo's dispatcher folder: the last reading, null before
+        /// the first has come. The folder is read again when that is older than 5 seconds (several bars may ask), always by
+        /// the 30-second timer and when the list opens; every Code bar shows the new reading when it comes.</summary>
         private JobQueueSnapshot AiJobs(bool reread = false)
         {
             DateTime t = DateTime.UtcNow;
-            if (reread || _jobsSnapshot == null || t - _jobsReadAt > TimeSpan.FromSeconds(5))
+            if (reread || t - _jobsReadAt > TimeSpan.FromSeconds(5))
             {
-                try { _jobsSnapshot = JobQueue.Read(JobQueue.DefaultRoot(), DateTime.Now); }
-                catch (Exception ex) { ShellLogger.Warning("Feature desktops: job queue: " + ex.Message); _jobsSnapshot = new JobQueueSnapshot { FolderMissing = true }; }
                 _jobsReadAt = t;
+                _jobsRead.Start(() =>
+                {
+                    try { return JobQueue.Read(JobQueue.DefaultRoot(), DateTime.Now); }
+                    catch (Exception ex)
+                    {
+                        ShellLogger.Warning("Feature desktops: job queue: " + ex.Message);
+                        return new JobQueueSnapshot { FolderMissing = true };
+                    }
+                }, read =>
+                {
+                    _jobsSnapshot = read;
+                    foreach (RoomBar b in AllBars.Where(x => IsAi(x.Desktop))) b.SetJobs(read);
+                }, ex => ShellLogger.Warning("Feature desktops: job queue: " + ex.Message));
             }
             return _jobsSnapshot;
         }
 
         /// <summary>Every Code bar shows the queue again, read afresh.</summary>
-        private void ShowJobs()
-        {
-            JobQueueSnapshot s = AiJobs(true);
-            foreach (RoomBar b in AllBars.Where(x => IsAi(x.Desktop))) b.SetJobs(s);
-        }
+        private void ShowJobs() => AiJobs(true);
 
         /// <summary>2754B: Allow (allow = true) or Cancel for a job in the Jobs list: the job's file changes, and every Code
         /// bar shows the queue again. A job that started in the meantime is left as it is; the list shows where it is now.</summary>
