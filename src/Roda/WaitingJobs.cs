@@ -19,11 +19,14 @@ namespace Roda
     {
         private const string KeyStart = "job-waiting:";
         private static DispatcherTimer _timer;
+        private static Roda.Common.DriveRead _read;
         private static HashSet<string> _shown = new HashSet<string>();
 
-        /// <summary>On the window thread. The queue folder is read every 10 seconds, and at once when Roda changed it.</summary>
+        /// <summary>On the window thread. The queue folder is read every 10 seconds, and at once when Roda changed it;
+        /// the read itself is on another thread, so a drive that does not answer cannot stop Roda (2 Jan 2027).</summary>
         internal static void Start()
         {
+            _read = new Roda.Common.DriveRead();
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
             _timer.Tick += (s, e) => Show();
             _timer.Start();
@@ -34,14 +37,13 @@ namespace Roda
         {
             AlertCenter center = ActionCentreHost.Instance?.Center;
             if (center == null) return;
-            List<JobEntry> waiting;
-            try { waiting = JobQueue.Waiting(JobQueue.DefaultRoot()); }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { ShellLogger.Warning("Waiting for you: job queue: " + ex.Message); return; }
-
-            var now = new HashSet<string>(waiting.Select(j => KeyStart + j.Id));
-            foreach (string gone in _shown.Where(k => !now.Contains(k)).ToList()) center.DismissKey(gone);
-            foreach (JobEntry job in waiting.Where(j => !_shown.Contains(KeyStart + j.Id))) center.Post(AlertFor(job));
-            _shown = now;
+            _read.Start(() => JobQueue.Waiting(JobQueue.DefaultRoot()), waiting =>
+            {
+                var now = new HashSet<string>(waiting.Select(j => KeyStart + j.Id));
+                foreach (string gone in _shown.Where(k => !now.Contains(k)).ToList()) center.DismissKey(gone);
+                foreach (JobEntry job in waiting.Where(j => !_shown.Contains(KeyStart + j.Id))) center.Post(AlertFor(job));
+                _shown = now;
+            }, ex => ShellLogger.Warning("Waiting for you: job queue: " + ex.Message));
         }
 
         private static Alert AlertFor(JobEntry job) => new Alert

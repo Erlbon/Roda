@@ -457,7 +457,7 @@ namespace Roda.FeatureDesktops
                 bar.ShowDeckButton();   // 4343B: folds the deck away and back
                 bar.DeckPressed += _ => ToggleDeck();
             }
-            bar.JobsOpening += b => b.SetJobs(AiJobs(true));                 // 2754B: the list is read again when it opens
+            bar.JobsOpening += b => AiJobs(true);                            // 2754B: the list is read again when it opens
             bar.JobPicked += (b, id, allow) => AiJobAction(b, id, allow);   // 2754B: Allow and Cancel
             bar.JobCreate = AiJobCreate;                                     // the New job form
             bar.CanContinueJob = () => PartExe(CompitumPart, "Compitum.exe") != null;
@@ -1384,23 +1384,35 @@ namespace Roda.FeatureDesktops
 
         private readonly Dictionary<string, ImageSource> _icons = new Dictionary<string, ImageSource>(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>The program file's icon. The file can lie on any drive, so it is read on Roda's icon worker
+        /// (2 Jan 2027): null until it has come, and the bars are then drawn again with it.</summary>
         private ImageSource IconOf(string path)
         {
             if (string.IsNullOrEmpty(path)) return null;
             if (_icons.TryGetValue(path, out ImageSource cached)) return cached;
-            ImageSource src = null;
-            try
+            _icons[path] = null;
+            IconWork.Shared.Run(IconWork.KindOf(path), () =>
             {
-                using System.Drawing.Icon icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
-                if (icon != null)
+                try
                 {
-                    src = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(16, 16));
+                    using System.Drawing.Icon icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
+                    if (icon == null) return null;
+                    ImageSource src = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromWidthAndHeight(16, 16));
                     src.Freeze();
+                    return src;
                 }
-            }
-            catch (Exception ex) { ShellLogger.Warning("Feature desktops: icon of " + path + ": " + ex.Message); }
-            _icons[path] = src;
-            return src;
+                catch (Exception ex)
+                {
+                    ShellLogger.Warning("Feature desktops: icon of " + path + ": " + ex.Message);
+                    return null;
+                }
+            }).ContinueWith(read => _dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (read.Result == null) return;
+                _icons[path] = read.Result;
+                ArrangeSoon();
+            })), System.Threading.Tasks.TaskScheduler.Default);
+            return null;
         }
 
         #endregion

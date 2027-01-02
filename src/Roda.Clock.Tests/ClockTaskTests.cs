@@ -473,6 +473,31 @@ namespace Roda.Clock.Tests
         }
 
         [Fact]
+        public void A_change_on_disk_is_read_before_the_owners_thread_is_asked()
+        {
+            using var folder = new TempFolder();
+            string file = folder.File("tasks.md");
+            File.WriteAllText(file, "- [ ] One\n");
+            using var store = new TaskStore { QuietMs = 100 };
+            Action posted = null;
+            using var asked = new ManualResetEventSlim(false);
+            store.Post = read => { posted = read; asked.Set(); };
+            store.Open(file);
+
+            File.WriteAllText(file, "- [ ] One\n- [ ] Two\n");
+            Assert.True(asked.Wait(5000), "the change on disk was not noticed");
+            Assert.Single(store.List.Tasks);   // nothing changes until the owner's thread takes it
+
+            // the owner's thread does not go to the drive: the file cannot be opened now, and the list is still the new one
+            using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                posted();
+                Assert.Equal(2, store.List.Tasks.Count);
+                Assert.Null(store.Problem);
+            }
+        }
+
+        [Fact]
         public void A_file_with_a_byte_order_mark_keeps_it()
         {
             using var folder = new TempFolder();

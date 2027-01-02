@@ -154,6 +154,36 @@ namespace Roda.Settings.Tests
         }
     }
 
+    /// <summary>2 Jan 2027: a program's name is read from its file, which can lie on a drive that does not answer. The
+    /// caller then goes on without the name, and gets it once the drive has answered.</summary>
+    public class ProgramNameTests
+    {
+        [Fact]
+        public void A_name_does_not_wait_for_a_drive_that_does_not_answer()
+        {
+            string exe = Path.Combine(Path.GetTempPath(), $"roda-slow-{Guid.NewGuid():N}", "slow.exe");
+            using var drive = new ManualResetEventSlim(false);
+            int reads = 0;
+            Func<string, string> real = ProgramNames.ReadDescription;
+            ProgramNames.ReadDescription = file => { Interlocked.Increment(ref reads); drive.Wait(); return "Slow Program"; };
+            try
+            {
+                Assert.Null(ProgramNames.Resolve(IntPtr.Zero, exe));   // waited a short while, then went on
+                Assert.Null(ProgramNames.Resolve(IntPtr.Zero, exe));   // still out: no second read beside the first
+                Assert.True(Volatile.Read(ref reads) <= 1);
+                drive.Set();
+                Assert.True(SpinWait.SpinUntil(() => ProgramNames.Resolve(IntPtr.Zero, exe) != null, TimeSpan.FromMinutes(2)), "the name never came");
+                Assert.Equal("Slow Program", ProgramNames.Resolve(IntPtr.Zero, exe));
+                Assert.Equal(1, Volatile.Read(ref reads));
+            }
+            finally
+            {
+                drive.Set();
+                ProgramNames.ReadDescription = real;
+            }
+        }
+    }
+
     /// <summary>Card 2833 (B7): a wallpaper is decoded no larger than the screen needs.</summary>
     public class WallpaperDecodeTests
     {

@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
+using System.Windows.Threading;
+using Roda.Common;
 using Roda.FeatureDesktops.Games;
 using Xunit;
 
@@ -249,6 +252,56 @@ namespace Roda.FeatureDesktops.Tests
             Assert.False(lib.Found);
             Assert.Empty(lib.Games);
             Assert.Null(SteamLibrary.FindUserFolder(f.Steam));   // no userdata folder
+        }
+
+        [Fact]
+        public void The_signature_changes_when_steam_writes_a_manifest_in_any_library()
+        {
+            using var f = new SteamFixture();
+            f.Standard();
+            SteamLibrary lib = SteamLibrary.Read(f.Steam);
+            string before = SteamLibrary.Signature(lib);
+            Assert.Equal(before, SteamLibrary.Signature(lib));
+            f.Write("SteamLibrary/steamapps/appmanifest_620.acf", SteamFixture.Manifest(620, "Portal 2", "Portal 2"));
+            Assert.NotEqual(before, SteamLibrary.Signature(lib));
+        }
+
+        // 1 Jan 2027: a drive that did not answer for minutes froze Roda from the games desktop's three-second timer
+        [Fact]
+        public void A_read_that_does_not_come_back_leaves_the_window_thread_free_and_starts_no_other()
+        {
+            var drive = new ManualResetEventSlim();
+            int reads = 0, got = 0;
+            bool freeMeanwhile = false, gotOnWindowThread = true;
+            var window = new Thread(() =>
+            {
+                Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+                var read = new DriveRead();
+                void Tick() => read.Start(
+                    () => { Interlocked.Increment(ref reads); drive.Wait(); return 7; },
+                    value =>
+                    {
+                        gotOnWindowThread &= value == 7 && Dispatcher.FromThread(Thread.CurrentThread) == dispatcher;
+                        if (++got == 2) dispatcher.InvokeShutdown();
+                    },
+                    ex => dispatcher.InvokeShutdown());
+                Tick();
+                Tick();
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    Tick();   // a later tick, with the first read still out: read once more when that has come back
+                    freeMeanwhile = true;
+                    drive.Set();
+                }));
+                Dispatcher.Run();
+            });
+            window.SetApartmentState(ApartmentState.STA);
+            window.Start();
+            Assert.True(window.Join(TimeSpan.FromSeconds(30)), "the window thread waited for the read");
+            Assert.True(freeMeanwhile);
+            Assert.True(gotOnWindowThread);
+            Assert.Equal(2, got);
+            Assert.Equal(2, reads);
         }
 
         [Fact]

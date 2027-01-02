@@ -204,6 +204,35 @@ namespace Roda.FeatureDesktops.Games
             return lib;
         }
 
+        /// <summary>What changes when Steam installs, updates, plays or adds a game: the write times of the manifests,
+        /// libraryfolders.vdf, localconfig.vdf and shortcuts.vdf of the library as last read (null: none yet).</summary>
+        public static string Signature(SteamLibrary last)
+        {
+            string path = last?.SteamPath ?? SteamPathFromRegistry();
+            if (path == null) return "";
+            var parts = new List<string> { path };
+            void Add(string file)
+            {
+                try { if (File.Exists(file)) parts.Add(file + "|" + File.GetLastWriteTimeUtc(file).Ticks); }
+                catch (Exception) { }
+            }
+            Add(System.IO.Path.Combine(path, "steamapps", "libraryfolders.vdf"));
+            foreach (string lib in last?.LibraryPaths ?? new[] { path })
+            {
+                try
+                {
+                    foreach (string acf in Directory.EnumerateFiles(System.IO.Path.Combine(lib, "steamapps"), "appmanifest_*.acf")) Add(acf);
+                }
+                catch (Exception) { }
+            }
+            if (last?.UserFolder != null)
+            {
+                Add(System.IO.Path.Combine(last.UserFolder, "config", "localconfig.vdf"));
+                Add(System.IO.Path.Combine(last.UserFolder, "config", "shortcuts.vdf"));
+            }
+            return string.Join(";", parts);
+        }
+
         /// <summary>Every library folder in libraryfolders.vdf, the Steam folder first and always.</summary>
         public static IReadOnlyList<string> ReadLibraryPaths(string steamPath)
         {

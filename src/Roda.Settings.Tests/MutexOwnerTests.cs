@@ -48,6 +48,16 @@ namespace Roda.Settings.Tests
             Assert.Null(MutexOwner.ProgramPath(-1));
         }
 
+        // 1 Jan 2027: a Roda the watchdog had ended was still there, held the name, and was taken for a new Roda
+        [Fact]
+        public void A_process_that_was_ended_counts_as_ended_while_it_is_still_there()
+        {
+            using var ended = Process.Start(new ProcessStartInfo("cmd.exe", "/c exit 6") { UseShellExecute = false, CreateNoWindow = true });
+            ended.WaitForExit();   // the Process object keeps a handle, so Windows has not let go of it
+            Assert.True(MutexOwner.HasEnded(ended.Id));
+            Assert.False(MutexOwner.HasEnded(Environment.ProcessId));
+        }
+
         [Theory]
         [InlineData(@"C:\Roda\Roda.exe", @"C:\Roda\Roda.exe", true)]
         [InlineData(@"C:\Roda\Roda.exe", @"c:\roda\RODA.EXE", true)]

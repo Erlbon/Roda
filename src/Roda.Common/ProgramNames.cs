@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Roda.Common
 {
@@ -47,7 +48,8 @@ namespace Roda.Common
                     string appExe = ExeOf(appPid);
                     string key = "app:" + appExe;
                     if (_byKey.TryGetValue(key, out string known)) return known;
-                    string name = StoreName(appPid) ?? DescriptionOrFile(appExe);
+                    string name = StoreName(appPid) ?? DescriptionSoon(appExe);
+                    if (name == null) return null;   // not there yet; asked again later
                     _byKey[key] = name;
                     return name;
                 }
@@ -55,7 +57,8 @@ namespace Roda.Common
                 string result = null;
                 if (exePath.IndexOf("\\WindowsApps\\", StringComparison.OrdinalIgnoreCase) >= 0)
                     result = StoreName(PidOf(h));
-                if (string.IsNullOrWhiteSpace(result)) result = DescriptionOrFile(exePath);
+                if (string.IsNullOrWhiteSpace(result)) result = DescriptionSoon(exePath);
+                if (result == null) return null;   // not there yet; asked again later
                 _byKey[exePath] = result;
                 if (_byKey.Count > 1000) _byKey.Clear();
                 return result;
@@ -157,6 +160,27 @@ namespace Roda.Common
         /// bars showed "aesopfenestraw" beside the app's name (F6). Null for any other program.</summary>
         public static string OfAesopFenestra(string exe) =>
             Path.GetFileNameWithoutExtension(exe ?? "").StartsWith("aesopfenestra", StringComparison.OrdinalIgnoreCase) ? "Aesop Fenestra" : null;
+
+        /// <summary>How long a caller waits for a program file to be read.</summary>
+        private const int DescriptionWaitMs = 300;
+
+        private static readonly ConcurrentDictionary<string, Task<string>> _reading = new ConcurrentDictionary<string, Task<string>>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Reads a program file's name; the tests put a drive that does not answer here.</summary>
+        internal static Func<string, string> ReadDescription = DescriptionOrFile;
+
+        /// <summary><see cref="DescriptionOrFile"/> for a caller that may be the window thread (2 Jan 2027): the file is
+        /// read on another thread, one read per file at a time, and the caller waits a short while for it, once. Null
+        /// while a drive that does not answer has not given it; asked again later, the name is there when it has.</summary>
+        private static string DescriptionSoon(string exe)
+        {
+            if (string.IsNullOrEmpty(exe)) return null;
+            bool asked = _reading.TryGetValue(exe, out Task<string> read);
+            if (!asked) _reading[exe] = read = Task.Run(() => ReadDescription(exe));
+            if (asked ? !read.IsCompleted : !read.Wait(DescriptionWaitMs)) return null;
+            _reading.TryRemove(exe, out _);
+            return read.Result;
+        }
 
         private static string DescriptionOrFile(string exe)
         {
