@@ -91,11 +91,12 @@ namespace Roda.Common
             catch { return ""; }
         }
 
-        /// <summary>What the program of a task calls itself, for a task that need not have a window.</summary>
+        /// <summary>What the program of a task calls itself, for a task that need not have a window. Null while the drive
+        /// its file lies on has not answered (2 Jan 2027); asked again later, the name is there when it has.</summary>
         public static string OfTask(int pid, string exe)
         {
             string name = exe.Contains("\\WindowsApps\\", StringComparison.OrdinalIgnoreCase) ? StoreName((uint)pid) : null;
-            return string.IsNullOrWhiteSpace(name) ? DescriptionOrFile(exe) : name;
+            return string.IsNullOrWhiteSpace(name) ? DescriptionSoon(exe) : name;
         }
 
         private static uint PidOf(IntPtr h)
@@ -169,7 +170,7 @@ namespace Roda.Common
         /// <summary>Reads a program file's name; the tests put a drive that does not answer here.</summary>
         internal static Func<string, string> ReadDescription = DescriptionOrFile;
 
-        /// <summary><see cref="DescriptionOrFile"/> for a caller that may be the window thread (2 Jan 2027): the file is
+        /// <summary><see cref="DescriptionOrFile"/> for a caller that must not wait for a drive (2 Jan 2027): the file is
         /// read on another thread, one read per file at a time, and the caller waits a short while for it, once. Null
         /// while a drive that does not answer has not given it; asked again later, the name is there when it has.</summary>
         private static string DescriptionSoon(string exe)

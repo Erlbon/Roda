@@ -182,6 +182,29 @@ namespace Roda.Settings.Tests
                 ProgramNames.ReadDescription = real;
             }
         }
+
+        [Fact]
+        public void A_tasks_name_does_not_wait_for_a_drive_that_does_not_answer()
+        {
+            string exe = Path.Combine(Path.GetTempPath(), $"roda-slow-{Guid.NewGuid():N}", "task.exe");
+            using var drive = new ManualResetEventSlim(false);
+            int reads = 0;
+            Func<string, string> real = ProgramNames.ReadDescription;
+            ProgramNames.ReadDescription = file => { Interlocked.Increment(ref reads); drive.Wait(); return "Slow Task"; };
+            try
+            {
+                Assert.Null(ProgramNames.OfTask(0, exe));   // the Tasks window then shows the task's own name
+                Assert.Null(ProgramNames.OfTask(0, exe));   // asked again at the next reading: no second read beside the first
+                Assert.True(Volatile.Read(ref reads) <= 1);
+                drive.Set();
+                Assert.True(SpinWait.SpinUntil(() => ProgramNames.OfTask(0, exe) != null, TimeSpan.FromMinutes(2)), "the name never came");
+            }
+            finally
+            {
+                drive.Set();
+                ProgramNames.ReadDescription = real;
+            }
+        }
     }
 
     /// <summary>Card 2833 (B7): a wallpaper is decoded no larger than the screen needs.</summary>

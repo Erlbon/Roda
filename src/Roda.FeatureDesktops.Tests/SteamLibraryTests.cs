@@ -304,6 +304,46 @@ namespace Roda.FeatureDesktops.Tests
             Assert.Equal(2, reads);
         }
 
+        // 2 Jan 2027: what a click writes (a job's file, the tasks file) goes to the drive the same way, and none of it is dropped
+        [Fact]
+        public void Writes_wait_their_turn_behind_one_that_does_not_come_back_and_are_all_made_in_order()
+        {
+            var drive = new ManualResetEventSlim();
+            int started = 0, startedWhileOut = -1;
+            var made = new List<string>();
+            bool freeMeanwhile = false;
+            var window = new Thread(() =>
+            {
+                Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+                var write = new DriveRead();
+                void Click(string name, Action then = null) => write.InTurn(
+                    () => { Interlocked.Increment(ref started); drive.Wait(); return name; },
+                    done =>
+                    {
+                        made.Add(done);
+                        then?.Invoke();
+                        if (made.Count == 4) dispatcher.InvokeShutdown();
+                    },
+                    ex => dispatcher.InvokeShutdown());
+                Click("first", () => Click("first's own"));   // as a change to the tasks file: its read, then its write
+                Click("second");
+                Click("third");
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    freeMeanwhile = true;
+                    startedWhileOut = Volatile.Read(ref started);
+                    drive.Set();
+                }));
+                Dispatcher.Run();
+            });
+            window.SetApartmentState(ApartmentState.STA);
+            window.Start();
+            Assert.True(window.Join(TimeSpan.FromSeconds(30)), "the window thread waited for the write");
+            Assert.True(freeMeanwhile);
+            Assert.True(startedWhileOut <= 1, "a second write was started beside the one that had not come back");
+            Assert.Equal(new[] { "first", "first's own", "second", "third" }, made);
+        }
+
         [Fact]
         public void Older_library_list_and_user_folder_without_loginusers()
         {

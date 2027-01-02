@@ -113,8 +113,9 @@ namespace Roda.FeatureDesktops
         private string _key;
         private bool _inForm;
 
-        /// <summary>Set by the host: queues the job the New job form describes; returns an error to show, or null when it is queued.</summary>
-        public Func<NewJob, string> JobCreate { get; set; }
+        /// <summary>Set by the host: checks and queues the job the New job form describes, off the window thread; answers with an
+        /// error to show, or null when it is queued.</summary>
+        public Action<NewJob, Action<string>> JobCreate { get; set; }
 
         /// <summary>Set by the host: opens a finished Claude Code job's session in Spoke-Compitum; returns an error to show, or null.</summary>
         public Func<JobEntry, string> JobContinue { get; set; }
@@ -272,8 +273,10 @@ namespace Roda.FeatureDesktops
             var error = new Border { Margin = new Thickness(12, 2, 12, 0) };
 
             var foot = new DockPanel { Margin = new Thickness(12, 6, 12, 2), LastChildFill = false };
+            bool asked = false;   // the host has the job and has not answered: Queue job pressed again must not queue it twice
             UIElement queue = Action("Queue job", true, () =>
             {
+                if (asked) return;
                 var job = new NewJob
                 {
                     Name = name.Text, Prompt = prompt.Text, WorkDir = folder.Text,
@@ -308,12 +311,18 @@ namespace Roda.FeatureDesktops
                     int? m = JobQueue.ParseMinutes(stop.Text);
                     if (m == null) problem = problem ?? "The time limit must be a whole number of minutes"; else job.TimeLimitMinutes = m.Value;
                 }
-                problem = problem ?? JobQueue.Validate(job) ?? JobCreate?.Invoke(job);
-                if (problem == null) { Build(); return; }
-                TextBlock shown = Text(problem);
-                shown.Foreground = Frozen(Color.FromRgb(0xF2, 0x8B, 0x82));
-                shown.TextWrapping = TextWrapping.Wrap;
-                error.Child = shown;
+                void Answer(string trouble)
+                {
+                    asked = false;
+                    if (trouble == null) { Build(); return; }
+                    TextBlock shown = Text(trouble);
+                    shown.Foreground = Frozen(Color.FromRgb(0xF2, 0x8B, 0x82));
+                    shown.TextWrapping = TextWrapping.Wrap;
+                    error.Child = shown;
+                }
+                if (problem != null || JobCreate == null) { Answer(problem); return; }
+                asked = true;
+                JobCreate(job, Answer);
             });
             UIElement cancel = Action("Cancel", false, () => Build());
             DockPanel.SetDock(queue, Dock.Right);

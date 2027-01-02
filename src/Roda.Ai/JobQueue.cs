@@ -8,8 +8,8 @@
 //     heartbeat.txt       the first line is the time of the dispatcher's last check (it checks every minute)
 // Allow sets "allowedAt" in the job's file; Cancel moves a job that has not started to done\ as "cancelled". Both do what
 // the dispatcher's allow-job.ps1 and cancel-job.ps1 do, so the buttons and the scripts can be used side by side.
-// Nothing is guessed: no folder is "no dispatcher yet", a file that cannot be read is skipped. Pure logic, no WPF:
-// tests in Roda.Ai.Tests.
+// Nothing is guessed: no folder is "no dispatcher yet", a file that cannot be read is skipped. Pure logic, no WPF
+// (but for Write, the window thread's way to the actions): tests in Roda.Ai.Tests.
 
 using System;
 using System.Collections.Generic;
@@ -117,9 +117,16 @@ namespace Roda.Ai
 
         public const int TodayLimit = 5;
 
-        /// <summary>Raised when Roda put a job in the queue, allowed it or cancelled it, on the thread that did, so every
+        /// <summary>Raised on the window thread when a write Roda made (<see cref="Write"/>) has come back, so every
         /// place that shows the queue agrees (4262A).</summary>
         public static event Action Changed;
+
+        /// <summary>What a click asks of the queue (<see cref="Allow"/>, <see cref="Cancel"/>, <see cref="Enqueue"/>,
+        /// <see cref="Rerun"/>) is made through this, on the window thread: the dispatcher's folder can lie on a drive
+        /// that does not answer, so the write runs on another thread, in its turn (2 Jan 2027). The window thread gets
+        /// the answer, or what the write threw, and then <see cref="Changed"/>.</summary>
+        public static void Write<T>(Roda.Common.DriveRead drive, Func<T> write, Action<T> done, Action<Exception> failed) =>
+            drive.InTurn(write, answer => { done(answer); Changed?.Invoke(); }, ex => { failed(ex); Changed?.Invoke(); });
 
         /// <summary>4262A: only the jobs that wait for Allow, oldest first.</summary>
         public static List<JobEntry> Waiting(string root)
@@ -367,7 +374,6 @@ namespace Roda.Ai
             n["allowedAt"] = now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             WriteAtomic(path, n);
             Log(root, "ALLOW " + id, now);
-            Changed?.Invoke();
             return true;
         }
 
@@ -387,7 +393,6 @@ namespace Roda.Ai
             WriteAtomic(Path.Combine(done, id + ".json"), n);
             File.Delete(path);
             Log(root, "CANCEL " + id, now);
-            Changed?.Invoke();
             return true;
         }
 
@@ -482,7 +487,6 @@ namespace Roda.Ai
             if (j.AllowWeb) job["allowWeb"] = true;
             WriteAtomic(Path.Combine(queue, id + ".json"), job);
             Log(root, "NEW " + id, now);
-            Changed?.Invoke();
             return id;
         }
 
@@ -515,7 +519,6 @@ namespace Roda.Ai
             job["condition"] = null;
             WriteAtomic(Path.Combine(queue, newId + ".json"), job);
             Log(root, "RERUN " + id + " as " + newId, now);
-            Changed?.Invoke();
             return newId;
         }
 

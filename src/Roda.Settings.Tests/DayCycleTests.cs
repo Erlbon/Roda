@@ -226,6 +226,7 @@ namespace Roda.Settings.Tests
             public string File, Named;
             public string Screens, ScreensPut;   // 1851C: Windows' pictures on each screen as the text kept, and what was put back
             public bool Hidden;
+            public Action<string, Action<bool>> FileThere = (path, then) => then(System.IO.File.Exists(path));   // a drive that answers at once
 
             public WheelWallpaperService Start(RodaSettings settings, bool asShell)
             {
@@ -249,6 +250,7 @@ namespace Roda.Settings.Tests
                     SetPicture = path => File = Named = path,
                     ScreensBefore = () => Screens,
                     SetBackScreens = text => ScreensPut = text,
+                    FileThere = FileThere,
                 };
                 service.Start();
                 return service;
@@ -345,6 +347,27 @@ namespace Roda.Settings.Tests
             Assert.Equal(RodaSettings.SolidColour, settings.DesktopBackgroundType);
             settings.DesktopBackgroundType = RodaSettings.WindowsBackground;
             windows.Shows(Mine);
+        }
+
+        // 2 Jan 2027: the picture from before can lie on a drive that does not answer. Roda asks, and goes on without the answer.
+        [Fact]
+        public void The_picture_from_before_is_shown_again_once_its_drive_has_answered_and_nothing_waits_for_it()
+        {
+            var windows = new FakeWindows { File = Mine, Named = "", Hidden = true };
+            var asked = new List<Action<bool>>();
+            windows.FileThere = (path, then) => asked.Add(then);
+            var settings = new RodaSettings { WheelWallpaper = false, WallpaperBefore = DayCycle.BeforeText(Mine, "6", "0") };
+
+            using var beside = windows.Start(settings, asShell: false);   // came back with the drive still silent
+            beside.CheckPicked();                                         // and so does the look ten seconds on
+            Assert.True(windows.Hidden);
+            Assert.Equal(Mine, DayCycle.ParseBefore(settings.WallpaperBefore).Path);   // not given up meanwhile
+
+            asked[0](true);
+            windows.Shows(Mine);
+            windows.Hidden = true;
+            foreach (Action<bool> later in asked.Skip(1)) later(true);   // the answers to the later looks ask nothing more of Windows
+            Assert.True(windows.Hidden);
         }
 
         [Fact]

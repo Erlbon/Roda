@@ -9,20 +9,29 @@ namespace Roda.Clock
 {
     /// <summary>The tasks file (2550A, 9 Dec 2026): reads tasks.md, writes it after every change made here, and reads
     /// it again when it changes on disk (an editor, a synced folder). Editors write in several steps, so the read
-    /// waits until the file has been quiet for a moment. <see cref="Changed"/> is raised on the caller's thread for
-    /// a change made here, and through <see cref="Post"/> for a change on disk.</summary>
+    /// waits until the file has been quiet for a moment. The file can lie on a drive that does not answer, so with
+    /// <see cref="OffThread"/> set nothing here goes to the drive on the owner's thread (2 Jan 2027): a change is made
+    /// when the file has been read, and <see cref="Changed"/> is raised, on the owner's thread, when it has been
+    /// written.</summary>
     public sealed class TaskStore : IDisposable
     {
         private FileSystemWatcher _watcher;
         private Timer _quiet;
+        private object _use;        // one for each Open: what comes back from the drive for an earlier one is dropped
         private string _onDisk;     // the file's text as last read or written; null = no file
         private bool _bom;
         private int _retries;
         private int _saves;         // writes made here, so a read that was out during one is not taken for newer
+        private bool _writing;      // a change made here is on its way to the file
 
         /// <summary>Runs the read after a change on disk on the owner's thread (Roda sets its dispatcher here). Null
         /// (the tests): it runs on the timer's pool thread.</summary>
         public Action<Action> Post { get; set; }
+
+        /// <summary>Runs the first part off the owner's thread and then the second on it, with what the first gave:
+        /// one at a time and in the order asked, but what a second part itself asks for goes before those that wait
+        /// (Roda sets Roda.Common.DriveRead.InTurn here). Null (the tests): both run at once, on the caller's thread.</summary>
+        public Action<Func<object>, Action<object>> OffThread { get; set; }
 
         /// <summary>How long the file must be quiet before it is read again.</summary>
         public int QuietMs { get; set; } = 400;
@@ -46,9 +55,15 @@ namespace Roda.Clock
             Close();
             if (string.IsNullOrWhiteSpace(path)) return;
             FilePath = path;
-            Read();
-            Watch();
-            Changed?.Invoke(this, EventArgs.Empty);
+            object use = _use = new object();
+            _quiet = new Timer(QuietPassed, null, Timeout.Infinite, Timeout.Infinite);
+            Drive(() => (File: ReadFile(path, false), Watch: NewWatcher(path)), got =>
+            {
+                if (!Keep(use, got.Watch.Watcher)) return;
+                Take(got.File);
+                Problem = got.Watch.Problem ?? Problem;
+                Changed?.Invoke(this, EventArgs.Empty);
+            });
         }
 
         public void Close()
@@ -57,8 +72,10 @@ namespace Roda.Clock
             _watcher = null;
             _quiet?.Dispose();
             _quiet = null;
+            _use = null;
             FilePath = null;
             _onDisk = null;
+            _writing = false;
             Problem = null;
             _undo = null;
             List = TaskList.Parse(null);
@@ -68,63 +85,36 @@ namespace Roda.Clock
 
         // ---- changes made here: read what is on disk first, change, write ----
 
-        public ClockTask Add(string text, DateTime? due)
-        {
-            if (!IsOpen) return null;
-            Read();
-            ClockTask task = List.Add(text, due);
-            if (task != null) Written();
-            return task;
-        }
+        public void Add(string text, DateTime? due) => Change(() => List.Add(text, due) != null);
 
-        public bool SetDone(ClockTask task, bool done, DateTime today)
-        {
-            if (!IsOpen) return false;
-            Read();
-            bool changed = List.SetDone(task, done, today);
-            if (changed) Written();
-            return changed;
-        }
+        public void SetDone(ClockTask task, bool done, DateTime today) => Change(() => List.SetDone(task, done, today));
 
-        public bool Edit(ClockTask task, string text, DateTime? due)
-        {
-            if (!IsOpen) return false;
-            Read();
-            bool changed = List.Edit(task, text, due);
-            if (changed) Written();
-            return changed;
-        }
+        /// <summary><paramref name="then"/> hears whether anything was changed.</summary>
+        public void Edit(ClockTask task, string text, DateTime? due, Action<bool> then = null) => Change(() => List.Edit(task, text, due), then);
 
-        /// <summary>Removes a task; <see cref="Undo"/> puts it back.</summary>
-        public bool Remove(ClockTask task)
+        /// <summary>Removes a task; <see cref="Undo"/> puts it back. <paramref name="then"/> hears whether it was there.</summary>
+        public void Remove(ClockTask task, Action<bool> then = null) => Change(() =>
         {
-            if (!IsOpen) return false;
-            Read();
             ClockTask found = List.Find(task);   // the file may have been read again: the task as it is now
             int line = List.Take(found);
             if (line < 0) return false;
             _undo = new List<(ClockTask, int)> { (found, line) };
-            Written(keepUndo: true);
             return true;
-        }
+        }, then, keepUndo: true);
 
-        /// <summary>Removes every done task at once (10 Dec 2026); <see cref="Undo"/> puts them all back. The count
-        /// removed.</summary>
-        public int RemoveDone()
+        /// <summary>Removes every done task at once (10 Dec 2026); <see cref="Undo"/> puts them all back.</summary>
+        public void RemoveDone() => Change(() =>
         {
-            if (!IsOpen) return 0;
-            Read();
             var taken = new List<(ClockTask, int)>();
             foreach (ClockTask done in List.Tasks.Where(t => t.Done).ToList())
             {
                 int line = List.Take(done);
                 if (line >= 0) taken.Add((done, line));
             }
-            if (taken.Count == 0) return 0;
+            if (taken.Count == 0) return false;
             _undo = taken;
-            Written(keepUndo: true);
-            return taken.Count;
-        }
+            return true;
+        }, keepUndo: true);
 
         /// <summary>What the last removal took (10 Dec 2026): the task's words, or "3 done tasks"; null when there is
         /// nothing to undo. Any other change ends the chance to undo.</summary>
@@ -133,26 +123,44 @@ namespace Roda.Clock
             : $"{_undo.Count} done tasks";
 
         /// <summary>Puts back what the last removal took, each on the line it stood on.</summary>
-        public bool Undo()
+        public void Undo() => Change(() =>
         {
-            if (!IsOpen || _undo == null) return false;
-            Read();
+            if (_undo == null) return false;
             // the last taken first: each line number was counted with the ones before it already gone
             for (int i = _undo.Count - 1; i >= 0; i--) List.Restore(_undo[i].Task, _undo[i].Line);
-            Written();
             return true;
-        }
+        });
 
         /// <summary>The chance to undo ends (the panel closed).</summary>
         public void ForgetUndo() => _undo = null;
 
         private List<(ClockTask Task, int Line)> _undo;
 
-        private void Written(bool keepUndo = false)
+        /// <summary>A change made here: the file is read, the change is made to what it holds now, and that is
+        /// written. <paramref name="then"/> hears whether anything was changed, before it is written.</summary>
+        private void Change(Func<bool> change, Action<bool> then = null, bool keepUndo = false)
         {
-            if (!keepUndo) _undo = null;
-            Save();
-            Changed?.Invoke(this, EventArgs.Empty);
+            string path = FilePath;
+            object use = _use;
+            bool wasThere = _onDisk != null;
+            if (path == null)
+            {
+                then?.Invoke(false);
+                return;
+            }
+            Drive(() => ReadFile(path, wasThere), file =>
+            {
+                bool changed = use == _use;
+                if (changed)
+                {
+                    Take(file);
+                    changed = change();
+                }
+                then?.Invoke(changed);
+                if (!changed) return;
+                if (!keepUndo) _undo = null;
+                Save();
+            });
         }
 
         /// <summary>Reads the file now if it differs from what is known; true (and <see cref="Changed"/>) when it did.</summary>
@@ -165,11 +173,35 @@ namespace Roda.Clock
 
         // ---- the file ----
 
+        private void Drive<T>(Func<T> drive, Action<T> then)
+        {
+            Action<Func<object>, Action<object>> off = OffThread;
+            if (off == null) then(drive());
+            else off(() => drive(), got => then((T)got));
+        }
+
+        /// <summary>True when the file that was asked about is still the one in use; a watcher that came with the
+        /// answer is then the store's, and else closed.</summary>
+        private bool Keep(object use, FileSystemWatcher watcher)
+        {
+            if (use != _use)
+            {
+                watcher?.Dispose();
+                return false;
+            }
+            if (watcher != null)
+            {
+                _watcher?.Dispose();
+                _watcher = watcher;
+            }
+            return true;
+        }
+
         /// <summary>True when the file's text differed from what was known and the list was read anew.</summary>
         private bool Read() => Take(ReadFile(FilePath, _onDisk != null));
 
         /// <summary>The file as it is on disk: its text (null = no file) and whether it starts with a byte order mark, or
-        /// why it could not be read. Touches nothing of the store, so the watcher's read runs off the owner's thread.</summary>
+        /// why it could not be read. Touches nothing of the store, so it runs off the owner's thread.</summary>
         private static (string Text, bool Bom, string Problem) ReadFile(string path, bool wasThere)
         {
             try
@@ -210,53 +242,77 @@ namespace Roda.Clock
 
         private void Save()
         {
-            string text = List.ToText();
+            string path = FilePath, text = List.ToText();
+            object use = _use;
+            bool bom = _bom, watch = _watcher == null;
+            _writing = true;
+            Drive(() =>
+            {
+                string problem = WriteFile(path, text, bom);
+                return (Problem: problem, Watch: problem == null && watch ? NewWatcher(path) : default);
+            }, got =>
+            {
+                if (!Keep(use, got.Watch.Watcher)) return;
+                _writing = false;
+                if (got.Problem == null)
+                {
+                    _onDisk = text;   // so the watcher's echo of our own write changes nothing
+                    _saves++;
+                }
+                Problem = got.Problem ?? got.Watch.Problem;
+                Changed?.Invoke(this, EventArgs.Empty);
+            });
+        }
+
+        /// <summary>Why the file could not be written; null when it was. Touches nothing of the store, so it runs
+        /// off the owner's thread.</summary>
+        private static string WriteFile(string path, string text, bool bom)
+        {
             try
             {
-                string folder = Path.GetDirectoryName(FilePath);
+                string folder = Path.GetDirectoryName(path);
                 if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
-                string temp = FilePath + ".tmp";   // written whole first, then moved over: a crash or a sync client never meets half a file
-                using (var file = new StreamWriter(temp, false, new UTF8Encoding(_bom)))
+                string temp = path + ".tmp";   // written whole first, then moved over: a crash or a sync client never meets half a file
+                using (var file = new StreamWriter(temp, false, new UTF8Encoding(bom)))
                 {
                     file.Write(text);
                     file.Flush();
                     ((FileStream)file.BaseStream).Flush(flushToDisk: true);   // on the disk before the move, or a power cut can leave an empty list
                 }
-                File.Move(temp, FilePath, true);
-                _onDisk = text;   // so the watcher's echo of our own write changes nothing
-                _saves++;
-                Problem = null;
-                if (_watcher == null) Watch();
+                File.Move(temp, path, true);
+                return null;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                Problem = ex.Message;
+                return ex.Message;
             }
         }
 
-        private void Watch()
+        /// <summary>A watcher on the file's folder, or why there is none; neither when the folder is not there yet.
+        /// Opening the folder goes to the drive, so this runs off the owner's thread.</summary>
+        private (FileSystemWatcher Watcher, string Problem) NewWatcher(string path)
         {
+            FileSystemWatcher watcher = null;
             try
             {
-                string folder = Path.GetDirectoryName(FilePath);
-                if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
-                _quiet = _quiet ?? new Timer(QuietPassed, null, Timeout.Infinite, Timeout.Infinite);
-                _watcher = new FileSystemWatcher(folder, Path.GetFileName(FilePath))
+                string folder = Path.GetDirectoryName(path);
+                if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return (null, null);
+                watcher = new FileSystemWatcher(folder, Path.GetFileName(path))
                 {
                     NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size | NotifyFilters.CreationTime
                 };
                 FileSystemEventHandler touched = (s, e) => Touched();
-                _watcher.Changed += touched;
-                _watcher.Created += touched;
-                _watcher.Deleted += touched;
-                _watcher.Renamed += (s, e) => Touched();
-                _watcher.EnableRaisingEvents = true;
+                watcher.Changed += touched;
+                watcher.Created += touched;
+                watcher.Deleted += touched;
+                watcher.Renamed += (s, e) => Touched();
+                watcher.EnableRaisingEvents = true;
+                return (watcher, null);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException)
             {
-                Problem = ex.Message;
-                _watcher?.Dispose();
-                _watcher = null;
+                watcher?.Dispose();
+                return (null, ex.Message);
             }
         }
 
@@ -284,7 +340,8 @@ namespace Roda.Clock
         private void AfterQuiet(string path, int saves, (string Text, bool Bom, string Problem) file)
         {
             if (path != FilePath) return;   // closed, or another file was opened meanwhile
-            if (saves != _saves) return;    // written here while the read was out: the watcher reads again after that write
+            // written here while the read was out, or being written now: the watcher reads again after that write
+            if (saves != _saves || _writing) return;
             bool changed = Take(file);
             if (Problem != null && _retries++ < 5)
             {

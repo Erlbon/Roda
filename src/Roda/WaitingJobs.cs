@@ -5,9 +5,7 @@
 #if !RODAPE
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Windows.Threading;
 using ManagedShell.Common.Logging;
 using Roda.ActionCentre;
@@ -19,14 +17,16 @@ namespace Roda
     {
         private const string KeyStart = "job-waiting:";
         private static DispatcherTimer _timer;
-        private static Roda.Common.DriveRead _read;
+        private static Roda.Common.DriveRead _read, _answers;
         private static HashSet<string> _shown = new HashSet<string>();
 
         /// <summary>On the window thread. The queue folder is read every 10 seconds, and at once when Roda changed it;
-        /// the read itself is on another thread, so a drive that does not answer cannot stop Roda (2 Jan 2027).</summary>
+        /// the read, and the write of an answer, are on another thread, so a drive that does not answer cannot stop Roda
+        /// (2 Jan 2027).</summary>
         internal static void Start()
         {
             _read = new Roda.Common.DriveRead();
+            _answers = new Roda.Common.DriveRead();
             _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(10) };
             _timer.Tick += (s, e) => Show();
             _timer.Start();
@@ -60,16 +60,14 @@ namespace Roda
 
         private static void Answer(string id, bool allow)
         {
-            try
-            {
-                bool ok = allow ? JobQueue.Allow(JobQueue.DefaultRoot(), id, DateTime.Now) : JobQueue.Cancel(JobQueue.DefaultRoot(), id, DateTime.Now);
-                if (!ok) ShellLogger.Warning("Waiting for you: job " + id + " is not in the queue any more");
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException)
-            {
-                ShellLogger.Warning("Waiting for you: job " + id + ": " + ex.Message);
-                _shown.Remove(KeyStart + id);   // the answer did not reach the file, so the question comes back
-            }
+            DateTime now = DateTime.Now;
+            JobQueue.Write(_answers, () => allow ? JobQueue.Allow(JobQueue.DefaultRoot(), id, now) : JobQueue.Cancel(JobQueue.DefaultRoot(), id, now),
+                ok => { if (!ok) ShellLogger.Warning("Waiting for you: job " + id + " is not in the queue any more"); },
+                ex =>
+                {
+                    ShellLogger.Warning("Waiting for you: job " + id + ": " + ex.Message);
+                    _shown.Remove(KeyStart + id);   // the answer did not reach the file, so the question comes back
+                });
         }
     }
 }

@@ -89,6 +89,9 @@ namespace Roda.ActionCentre
         {
             Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
             Tasks.Post = read => dispatcher.BeginInvoke(read);
+            // 2 Jan 2027: the tasks file can lie on a drive that does not answer, so it is read and written off this thread
+            var drive = new Roda.Common.DriveRead();
+            Tasks.OffThread = (work, then) => drive.InTurn(work, then, ex => ManagedShell.Common.Logging.ShellLogger.Error($"Tasks file: {ex}"));
             Tasks.Open(_options.TasksFile);
             _options.TasksFileChanged += OnTasksFileChanged;
             ClockHub.ShowTasks = () =>

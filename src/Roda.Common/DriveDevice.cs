@@ -134,7 +134,7 @@ namespace Roda.Common
                     while (reader.ReadEvent() is EventRecord line)
                         using (line) pids.Add(Convert.ToInt32(line.Properties[0].Value));
                 }
-                return TaskList.Take().Where(t => pids.Contains(t.Pid)).Select(t => TaskFiles.Of(t.Pid) is string file ? ProgramNames.OfTask(t.Pid, file) : t.Name).Distinct().ToList();
+                return TaskList.Take().Where(t => pids.Contains(t.Pid)).Select(t => (TaskFiles.Of(t.Pid) is string file ? ProgramNames.OfTask(t.Pid, file) : null) ?? t.Name).Distinct().ToList();
             }
             catch (Exception e)
             {

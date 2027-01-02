@@ -313,8 +313,9 @@ namespace Roda.ActionCentre
                 _taskEditing = null;
                 _taskEditBox = null;
                 BeginTyping(_taskBox);   // the keyboard stays in the panel, in the line at the bottom
-                bool changed = text.Length == 0 ? Store.Remove(task) : Store.Edit(task, text, due);
-                if (!changed) RefreshTasks();   // nothing was changed: only the box goes
+                Action<bool> then = changed => { if (!changed) RefreshTasks(); };   // nothing was changed: only the box goes
+                if (text.Length == 0) Store.Remove(task, then);
+                else Store.Edit(task, text, due, then);
             }
             else if (e.Key == Key.Escape)
             {
