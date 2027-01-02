@@ -1328,6 +1328,26 @@ namespace Roda.Machines.Tests
             Container = new ContainerInfo { Id = name, Project = project, Status = status, Program = program ?? Kiri, Ports = ports.ToList() },
         };
 
+        [Fact]
+        public void AKiriMachineIsWithTheVirtualMachinesByItsOwnNameAlsoWhenItIsOff()
+        {
+            const string json = @"[
+                {""Id"":""a"",""Names"":[""/machine-dev""],""State"":""running"",""Labels"":{""dev.kiri.machine"":""dev"",""dev.kiri.machine.distro"":""ubuntu""}},
+                {""Id"":""b"",""Names"":[""/machine-old""],""State"":""exited"",""Labels"":{""dev.kiri.machine"":""old"",""dev.kiri.machine.distro"":""custom""}},
+                {""Id"":""c"",""Names"":[""/from-snapshot""],""State"":""running"",""Labels"":{""dev.kiri.machine"":""dev""}},
+                {""Id"":""d"",""Names"":[""/machine-web""],""State"":""running"",""Labels"":{}}]";
+            var snap = Of(ContainerParse.FromEngineApi(json, Kiri).ToArray());
+            var boxes = MachinesPanelModel.Build(snap, new MachinesData(), null).Boxes;
+            var vms = boxes.Single(b => b.Kind == PanelBoxKind.VirtualMachines).Lines;
+            Assert.Equal(new[] { "dev", "old" }, vms.Select(l => l.Machine.DisplayName));
+            Assert.Equal("Kiri, Ubuntu", vms[0].Live);
+            Assert.Equal(new[] { LineButton.Show }, vms[0].Buttons);
+            Assert.Equal(new[] { "Kiri" }, vms[1].Marks);
+            Assert.Equal("container:kiri:machine-dev", vms[0].Machine.Id);   // as before 4470A: a name or tag set in Roda stays
+            Assert.Equal(new[] { "from-snapshot", "machine-web" }, boxes.Single(b => b.Kind == PanelBoxKind.Containers).Lines.Select(l => l.Machine.DisplayName));
+            Assert.Equal("Connect to old (Kiri)", MachineSearch.Label(vms[1].Machine));
+        }
+
         private static MachinesSnapshot Of(params Machine[] containers) => new MachinesSnapshot { ContainerPrograms = { Kiri }, Containers = containers.ToList() };
 
         [Fact]

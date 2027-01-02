@@ -481,6 +481,9 @@ namespace Roda.Machines
                         // 23 Dec 2026: its web page, until feature desktops (2100A); a stopped one is never started by a click
                         if (m.State == MachineState.Running) OpenWebPage(m);
                         break;
+                    case MachineKind.KiriMachine:
+                        if (m.State == MachineState.Running || StartContainer(m)) Containers.OpenKiriMachine(m);
+                        break;
                     default:
                         if (m.IsRemote) MaybeWakeAndLearnMac(m);
                         var sshGw = Store.FindGateway(m.Remote?.GatewayId);
@@ -515,7 +518,7 @@ namespace Roda.Machines
         {
             if (m.Kind == MachineKind.HyperV) StartHyperV(m);
             else if (m.Kind == MachineKind.Qemu) StartQemu(m);
-            else if (m.Kind == MachineKind.Container) StartContainer(m);
+            else if (m.Kind is MachineKind.Container or MachineKind.KiriMachine) StartContainer(m);
             else if (m.Kind == MachineKind.Sandbox)
             {
                 MarkPending(m, MachineState.Starting, TimeSpan.FromMinutes(2));
@@ -558,6 +561,7 @@ namespace Roda.Machines
                     Report(m, "Could not stop {0}", Qemu.TurnOff(Reread(m)));
                     break;
                 case MachineKind.Container:
+                case MachineKind.KiriMachine:
                     ClearPending(m);
                     Report(m, "Could not stop {0}", Containers.Run(m, "stop"));
                     break;
@@ -588,6 +592,7 @@ namespace Roda.Machines
                     Report(m, "Could not end {0}", QemuOutside.End(m));
                     break;
                 case MachineKind.Container:
+                case MachineKind.KiriMachine:
                     MarkPending(m, MachineState.Stopping, TimeSpan.FromMinutes(1));
                     Report(m, "Could not stop {0}", Containers.Run(m, "stop"));
                     ClearPending(m);
